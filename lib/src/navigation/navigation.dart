@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -158,22 +157,69 @@ class LiquidGlassNavBar extends StatefulWidget {
   State<LiquidGlassNavBar> createState() => _LiquidGlassNavBarState();
 }
 
-class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
+class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
+    with SingleTickerProviderStateMixin {
   double? _dragX;
   double _stretch = 1;
-  bool _pressed = false;
   bool _travelling = false;
-  double? _lastCentre;
-  double _travelFrom = 0;
-  double _travelTo = 0;
+
+  // ONE controller drives centre, morph, icon shift/scale and label
+  // opacity together during tap travel, so nothing can drift out of
+  // sync and jerk. Position is in item units (0 = first item).
+  late final AnimationController _ctrl;
+  double _fromPos = 0;
+  double _toPos = 0;
+  double _fromMorph = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _fromPos = _toPos = widget.index.toDouble();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() => _travelling = false);
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  double get _eased => Curves.easeOutCubic.transform(_ctrl.value);
+
+  double get _currentPos =>
+      _travelling ? _fromPos + (_toPos - _fromPos) * _eased : _toPos;
+
+  double get _currentMorph {
+    if (!_travelling) return _dragX != null ? 1 : 0;
+    final e = _eased;
+    // Pill -> lens -> pill; from a drag (morph 1) it simply shrinks.
+    return _fromMorph * (1 - e) + math.sin(e * math.pi) * (1 - _fromMorph);
+  }
+
+  void _startTravel(double toPos) {
+    _fromPos = _currentPos;
+    _fromMorph = _currentMorph;
+    _toPos = toPos;
+    _travelling = true;
+    _ctrl.forward(from: 0);
+  }
 
   @override
   void didUpdateWidget(LiquidGlassNavBar old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index && _dragX == null) {
-      _travelling = true;
-      _travelFrom = 0;
-      _travelTo = 0;
+    if (old.index != widget.index) {
+      if (_dragX == null) {
+        _startTravel(widget.index.toDouble());
+      } else {
+        _toPos = widget.index.toDouble();
+      }
     }
   }
 
@@ -188,7 +234,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
   Widget build(BuildContext context) {
     final height = widget.compact ? 60.0 : 68.0;
     final dark = context.springIsDark;
-    final active = _pressed || _dragX != null || _travelling;
     return Padding(
       // Room for the sliding lens overflowing top/bottom.
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -199,27 +244,29 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
           builder: (context, c) {
             const inset = 10.0;
             final slot = (c.maxWidth - inset * 2) / widget.items.length;
-            final centre = _dragX ?? (inset + widget.index * slot + slot / 2);
-            if (_travelling && _travelTo == 0) {
-              _travelFrom = _lastCentre ?? centre;
-              _travelTo = centre;
-            }
-            if (_dragX == null) _lastCentre = centre;
+            double dragPos() => ((_dragX! - inset - slot / 2) / slot)
+                .clamp(0.0, widget.items.length - 1.0);
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) {
-                setState(() => _pressed = true);
-                _select(((d.localPosition.dx - inset) / slot)
+                final i = ((d.localPosition.dx - inset) / slot)
                     .floor()
-                    .clamp(0, widget.items.length - 1));
+                    .clamp(0, widget.items.length - 1);
+                if (i == widget.index && _dragX == null) {
+                  // Same-item tap: gentle glass pop on the same
+                  // controller, no separate animations.
+                  _startTravel(i.toDouble());
+                }
+                _select(i);
               },
-              onTapUp: (_) => setState(() => _pressed = false),
-              onTapCancel: () => setState(() => _pressed = false),
-              onHorizontalDragStart: (d) => setState(() {
-                _pressed = true;
-                _dragX =
-                    d.localPosition.dx.clamp(inset + slot / 2, c.maxWidth - inset - slot / 2);
-              }),
+              onHorizontalDragStart: (d) {
+                _ctrl.stop();
+                setState(() {
+                  _travelling = false;
+                  _dragX = d.localPosition.dx
+                      .clamp(inset + slot / 2, c.maxWidth - inset - slot / 2);
+                });
+              },
               onHorizontalDragUpdate: (d) {
                 setState(() {
                   _dragX = d.localPosition.dx
@@ -232,204 +279,171 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                     .floor()
                     .clamp(0, widget.items.length - 1));
               },
-              onHorizontalDragEnd: (_) => setState(() {
-                _dragX = null;
-                _stretch = 1;
-                _pressed = false;
-              }),
+              onHorizontalDragEnd: (_) {
+                final from = _dragX == null ? _toPos : dragPos();
+                setState(() {
+                  _dragX = null;
+                  _stretch = 1;
+                });
+                // Settle from the finger position on the same
+                // controller/morph, so release has no snap.
+                _fromPos = from;
+                _fromMorph = 1;
+                _toPos = widget.index.toDouble();
+                _travelling = true;
+                _ctrl.forward(from: 0);
+              },
               onHorizontalDragCancel: () => setState(() {
                 _dragX = null;
                 _stretch = 1;
-                _pressed = false;
               }),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Bar: white in light, smoked #2C2C2E in dark.
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(height / 2),
-                        color: dark
-                            ? const Color(0xFF2C2C2E)
-                            : Colors.white,
-                        border: Border.all(
-                          color: dark
-                              ? Colors.white.withValues(alpha: 0.14)
-                              : Colors.black.withValues(alpha: 0.08),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black
-                                .withValues(alpha: dark ? 0.45 : 0.10),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Selection BELOW icons: grey pill at rest morphs into a
-                  // wide clear oval lens while pressed/sliding. Icons are
-                  // rendered above it, so they always stay sharp/visible.
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(end: centre),
-                    duration: _dragX != null
-                        ? Duration.zero
-                        : const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    onEnd: () {
-                      if (_travelling && mounted) {
-                        setState(() => _travelling = false);
-                      }
-                    },
-                    builder: (context, animCentre, _) {
-                      return TweenAnimationBuilder<double>(
-                        tween: Tween(end: active ? 1.0 : 0.0),
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, morphT, _) {
-                          // Single motion: while travelling, lens
-                          // amount follows travel progress (pill ->
-                          // lens -> pill), settling exactly on
-                          // arrival with no pause.
-                          double t = morphT;
-                          if (_travelling && _travelTo != _travelFrom) {
-                            final prog = ((animCentre - _travelFrom) /
-                                    (_travelTo - _travelFrom))
-                                .clamp(0.0, 1.0);
-                            t = math.sin(prog * math.pi);
-                          }
-                          // Wide stadium oval, never a circle: rest
-                          // pill slot*1.30 x (bar-14), sliding lens
-                          // slot*1.75 x (bar+18), width clearly
-                          // greater than height, centred on its icon.
-                          // Lens only slightly bigger than rest pill.
-                          final w = (slot * 1.25) * (1 - t) +
-                              (slot * 1.62 * _stretch) * t;
-                          final h = (height - 16) * (1 - t) +
-                              (height + 8) * t;
-                          // Never outside the bar horizontally.
-                          final left = (animCentre - w / 2)
-                              .clamp(6.0, c.maxWidth - w - 6);
-                          return Positioned(
-                            left: left,
-                            top: (height - h) / 2,
-                            width: w,
-                            height: h,
-                            child: _GlassLens(dark: dark, t: t),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                  // Icons ABOVE pill/lens: full-opacity black/white,
-                  // magnified near the lens centre.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: inset),
-                    child: Row(
+              child: AnimatedBuilder(
+                animation: _ctrl,
+                builder: (context, _) {
+                  final pos = _dragX != null ? dragPos() : _currentPos;
+                  final t = _currentMorph;
+                  final centre = inset + pos * slot + slot / 2;
+                  final w = (slot * 1.25) * (1 - t) +
+                      (slot * 1.62 * _stretch) * t;
+                  final h = (height - 16) * (1 - t) + (height + 8) * t;
+                  final left =
+                      (centre - w / 2).clamp(6.0, c.maxWidth - w - 6);
+                  return Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      for (var i = 0; i < widget.items.length; i++)
-                        Expanded(
-                          child: Semantics(
-                            label: widget.items[i].label,
-                            selected: i == widget.index,
-                            child: Center(
-                              child: Builder(builder: (context) {
-                                final iconCentre = inset + i * slot + slot / 2;
-                                final dist =
-                                    (iconCentre - centre).abs() / slot;
-                                final prox = (1 - dist).clamp(0.0, 1.0);
-                                final scale =
-                                    active ? 1 + 0.25 * prox : 1.0;
-                                // First/last icon moves to pill centre.
-                                final pillW = slot * 1.25;
-                                final pillCentre = (iconCentre - pillW / 2)
-                                        .clamp(6.0, c.maxWidth - pillW - 6) +
-                                    pillW / 2;
-                                final shift = i == widget.index
-                                    ? pillCentre - iconCentre
-                                    : 0.0;
-                                return AnimatedSlide(
-                                  offset: Offset(shift / slot, 0),
-                                  duration: const Duration(milliseconds: 380),
-                                  curve: Curves.easeOutCubic,
-                                  child: AnimatedScale(
-                                  scale: scale,
-                                  duration: _dragX == null
-                                      ? const Duration(milliseconds: 300)
-                                      : Duration.zero,
-                                  curve: Curves.easeOutCubic,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        widget.items[i].icon,
-                                        size: 24,
-                                        color: dark
-                                            ? Colors.white
-                                            : Colors.black,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      AnimatedOpacity(
-                                        duration: const Duration(
-                                            milliseconds: 220),
-                                        opacity: i == widget.index
-                                            ? 1
-                                            : (active ? 0.15 + 0.85 * prox : 0.15),
-                                        child: Text(
-                                          widget.items[i].label,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            color: dark
-                                                ? Colors.white
-                                                : Colors.black,
+                      // Bar: white in light, smoked #2C2C2E in dark.
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(height / 2),
+                            color: dark
+                                ? const Color(0xFF2C2C2E)
+                                : Colors.white,
+                            border: Border.all(
+                              color: dark
+                                  ? Colors.white.withValues(alpha: 0.14)
+                                  : Colors.black.withValues(alpha: 0.08),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                    alpha: dark ? 0.45 : 0.10),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Pill/lens BELOW icons, driven by the same
+                      // controller value as everything else.
+                      Positioned(
+                        left: left,
+                        top: (height - h) / 2,
+                        width: w,
+                        height: h,
+                        child: _GlassLens(dark: dark, t: t),
+                      ),
+                      // Icons ABOVE pill/lens. Shift, scale and
+                      // label opacity all derive from the same
+                      // animated position/morph: no AnimatedSlide,
+                      // AnimatedScale or AnimatedOpacity competing.
+                      Padding(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: inset),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < widget.items.length; i++)
+                              Expanded(
+                                child: Semantics(
+                                  label: widget.items[i].label,
+                                  selected: i == widget.index,
+                                  child: Center(
+                                    child: Builder(builder: (context) {
+                                      final iconCentre =
+                                          inset + i * slot + slot / 2;
+                                      final prox =
+                                          (1 - (pos - i).abs()).clamp(0.0, 1.0);
+                                      final pillW = slot * 1.25;
+                                      final pillCentre =
+                                          (iconCentre - pillW / 2).clamp(
+                                                  6.0,
+                                                  c.maxWidth - pillW - 6) +
+                                              pillW / 2;
+                                      final shift =
+                                          (pillCentre - iconCentre) * prox;
+                                      return Transform.translate(
+                                        offset: Offset(shift, 0),
+                                        child: Transform.scale(
+                                          scale: 1 + 0.25 * prox * t,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                widget.items[i].icon,
+                                                size: 24,
+                                                color: dark
+                                                    ? Colors.white
+                                                    : Colors.black,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Opacity(
+                                                opacity: 0.15 + 0.85 * prox,
+                                                child: Text(
+                                                  widget.items[i].label,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: dark
+                                                        ? Colors.white
+                                                        : Colors.black,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      );
+                                    }),
                                   ),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
-                    ),
-                  ),
-                  // Badges above the lens.
-                  for (var i = 0; i < widget.items.length; i++)
-                    if (widget.items[i].badge > 0)
-                      Positioned(
-                        left: inset + i * slot + slot / 2 + 8,
-                        top: 8,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                              minWidth: 17, minHeight: 17),
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: SpringColors.accentYellow,
-                            borderRadius: BorderRadius.circular(99),
-                            border:
-                                Border.all(color: Colors.white, width: 1.5),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '${widget.items[i].badge}',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                color: SpringColors.navy,
+                      ),
+                      // Badges above the lens.
+                      for (var i = 0; i < widget.items.length; i++)
+                        if (widget.items[i].badge > 0)
+                          Positioned(
+                            left: inset + i * slot + slot / 2 + 8,
+                            top: 8,
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                  minWidth: 17, minHeight: 17),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4),
+                              decoration: BoxDecoration(
+                                color: SpringColors.accentYellow,
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                    color: Colors.white, width: 1.5),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${widget.items[i].badge}',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    color: SpringColors.navy,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                ],
+                    ],
+                  );
+                },
               ),
             );
           },
