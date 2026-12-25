@@ -158,6 +158,23 @@ final List<_Category> _categories = [
       _Demo('Day / Night Toggle', 'Tap it',
           () => const _SpringToggleDemo(
               style: SpringToggleStyle.dayNight)),
+      _Demo('Liquid Fill Toggle', 'Auto top-up',
+          () => const _LabelledToggleDemo(
+              label: 'Auto top-up', style: SpringToggleStyle.liquidFill)),
+      _Demo('Page Flip Toggle', 'Auto-save',
+          () => const _LabelledToggleDemo(
+              label: 'Auto-save', style: SpringToggleStyle.pageFlip)),
+      _Demo('Bouncy Hop Toggle', 'Reminders',
+          () => const _LabelledToggleDemo(
+              label: 'Reminders', style: SpringToggleStyle.bouncyHop)),
+      _Demo('Dot Matrix Toggle', 'Always-on display',
+          () => const _LabelledToggleDemo(
+              label: 'Always-on display',
+              style: SpringToggleStyle.dotMatrix)),
+      _Demo('Coin Roll Toggle', 'Round-up savings',
+          () => const _LabelledToggleDemo(
+              label: 'Round-up savings',
+              style: SpringToggleStyle.coinRoll)),
     ],
   ),
   _Category(
@@ -268,6 +285,8 @@ final List<_Category> _categories = [
     blurb: 'Press, slide, hold and morph',
     icon: Icons.smart_button_rounded,
     demos: [
+      _Demo('Button Styles 2026', 'Eight trending styles, tap each',
+          () => const _SpringButtonStylesDemo()),
       _Demo('App Button', 'Loading / Success', () => const ButtonDemo()),
       _Demo('Split Confirm', 'Confirm pickup',
           () => const SplitConfirm()),
@@ -1349,6 +1368,97 @@ class _MeshBackground extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
       ),
+    );
+  }
+}
+
+class _LabelledToggleDemo extends StatefulWidget {
+  const _LabelledToggleDemo({required this.label, required this.style});
+
+  final String label;
+  final SpringToggleStyle style;
+
+  @override
+  State<_LabelledToggleDemo> createState() => _LabelledToggleDemoState();
+}
+
+class _LabelledToggleDemoState extends State<_LabelledToggleDemo> {
+  bool _on = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            widget.label,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              color: context.springInk,
+            ),
+          ),
+        ),
+        SpringToggle(
+          value: _on,
+          style: widget.style,
+          onChanged: (v) => setState(() => _on = v),
+        ),
+      ],
+    );
+  }
+}
+
+class _SpringButtonStylesDemo extends StatelessWidget {
+  const _SpringButtonStylesDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    const styles = <(String, SpringButtonStyle)>[
+      ('01 Glass', SpringButtonStyle.glass),
+      ('02 Liquid Glass', SpringButtonStyle.liquidGlass),
+      ('03 Neumorphic', SpringButtonStyle.neumorphic),
+      ('04 Brutalist', SpringButtonStyle.brutalist),
+      ('05 Aurora Glow', SpringButtonStyle.auroraGlow),
+      ('06 Clay', SpringButtonStyle.clay),
+      ('07 Tactile 3D', SpringButtonStyle.tactile3d),
+      ('08 Morphing', SpringButtonStyle.morphing),
+    ];
+    return Column(
+      children: [
+        for (final (name, style) in styles)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 118,
+                  child: Text(
+                    name,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      color: context.springSubInk,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SpringButton(
+                      label: 'Get started',
+                      style: style,
+                      width: style == SpringButtonStyle.morphing
+                          ? 190
+                          : null,
+                      onTap: () {},
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

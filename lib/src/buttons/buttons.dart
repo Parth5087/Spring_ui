@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1263,6 +1264,492 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// SPRING BUTTON — 2026/27 button styles
+// ===========================================================================
+
+/// Visual style for [SpringButton], following the 2026/27 button trends.
+enum SpringButtonStyle {
+  /// Frosted glass layers over a soft blue tint.
+  glass,
+
+  /// Liquid glass: backdrop blur, specular rim and a highlight sweep.
+  liquidGlass,
+
+  /// Soft extruded surface with dual light/shadow (neumorphism).
+  neumorphic,
+
+  /// Bold border with a hard offset shadow that collapses on press.
+  brutalist,
+
+  /// Dark pill with a pulsing aurora glow rim.
+  auroraGlow,
+
+  /// Puffy claymorphism with inner highlight and soft drop shadow.
+  clay,
+
+  /// Chunky 3D bottom edge that compresses when pressed.
+  tactile3d,
+
+  /// Pill morphs into a circle with a check, then back.
+  morphing,
+}
+
+/// A button in eight 2026/27 styles: glass, liquid glass, neumorphic,
+/// brutalist, aurora glow, clay, tactile 3D and morphing.
+///
+/// Real-use API: [label], [onTap], [style], optional [icon] and [width].
+/// Adapts to light and dark themes automatically.
+class SpringButton extends StatefulWidget {
+  const SpringButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.style = SpringButtonStyle.liquidGlass,
+    this.icon,
+    this.width,
+  });
+
+  /// Button text.
+  final String label;
+
+  /// Called when tapped (after the morph, for [SpringButtonStyle.morphing]).
+  final VoidCallback? onTap;
+
+  /// Visual style.
+  final SpringButtonStyle style;
+
+  /// Optional leading icon.
+  final IconData? icon;
+
+  /// Optional fixed width; defaults to the label size.
+  final double? width;
+
+  @override
+  State<SpringButton> createState() => _SpringButtonState();
+}
+
+class _SpringButtonState extends State<SpringButton>
+    with SingleTickerProviderStateMixin {
+  bool _pressed = false;
+  bool _morphed = false;
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    HapticFeedback.selectionClick();
+    if (widget.style == SpringButtonStyle.morphing) {
+      if (_morphed) return;
+      setState(() => _morphed = true);
+      widget.onTap?.call();
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      if (mounted) setState(() => _morphed = false);
+    } else {
+      widget.onTap?.call();
+    }
+  }
+
+  Widget _content(Color fg) {
+    if (widget.style == SpringButtonStyle.morphing && _morphed) {
+      return const Icon(Icons.check_rounded, color: Colors.white, size: 26);
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (widget.icon != null) ...[
+          Icon(widget.icon, size: 19, color: fg),
+          const SizedBox(width: 8),
+        ],
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: fg,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.springIsDark;
+    final ink = context.springInk;
+    const height = 56.0;
+    final w = widget.style == SpringButtonStyle.morphing && _morphed
+        ? height
+        : widget.width;
+
+    Widget button;
+    switch (widget.style) {
+      case SpringButtonStyle.glass:
+        button = ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              height: height,
+              width: w,
+              padding: const EdgeInsets.symmetric(horizontal: 26),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: dark ? 0.18 : 0.55),
+                    SpringColors.primary
+                        .withValues(alpha: dark ? 0.22 : 0.18),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.35 : 0.8),
+                  width: 1.2,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: _content(ink),
+            ),
+          ),
+        );
+      case SpringButtonStyle.liquidGlass:
+        button = ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              height: height,
+              width: w,
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: dark ? 0.28 : 0.65),
+                    Colors.white.withValues(alpha: dark ? 0.06 : 0.25),
+                    SpringColors.primary
+                        .withValues(alpha: dark ? 0.20 : 0.12),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.55 : 0.9),
+                  width: 1.4,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: SpringColors.primary
+                        .withValues(alpha: dark ? 0.35 : 0.18),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Specular top rim.
+                  Positioned(
+                    top: 5,
+                    left: 24,
+                    right: 24,
+                    child: Container(
+                      height: 10,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0),
+                            Colors.white.withValues(alpha: 0.85),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Highlight sweep on press.
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 450),
+                    curve: Curves.easeOutCubic,
+                    left: _pressed ? 220 : -70,
+                    top: 0,
+                    bottom: 0,
+                    width: 46,
+                    child: Transform.rotate(
+                      angle: 0.35,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0),
+                              Colors.white.withValues(alpha: 0.55),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  _content(ink),
+                ],
+              ),
+            ),
+          ),
+        );
+      case SpringButtonStyle.neumorphic:
+        final base = dark ? const Color(0xFF141B2E) : const Color(0xFFE8EDF5);
+        button = AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          height: height,
+          width: w,
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          decoration: BoxDecoration(
+            color: base,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: _pressed
+                ? [
+                    BoxShadow(
+                      color: dark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.white,
+                      blurRadius: 6,
+                      offset: const Offset(-2, -2),
+                    ),
+                    BoxShadow(
+                      color: dark
+                          ? Colors.black.withValues(alpha: 0.7)
+                          : const Color(0xFFB9C4D8),
+                      blurRadius: 6,
+                      offset: const Offset(3, 3),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: dark
+                          ? Colors.white.withValues(alpha: 0.09)
+                          : Colors.white,
+                      blurRadius: 14,
+                      offset: const Offset(-6, -6),
+                    ),
+                    BoxShadow(
+                      color: dark
+                          ? Colors.black.withValues(alpha: 0.75)
+                          : const Color(0xFFB9C4D8),
+                      blurRadius: 14,
+                      offset: const Offset(7, 7),
+                    ),
+                  ],
+          ),
+          alignment: Alignment.center,
+          child: _content(ink),
+        );
+      case SpringButtonStyle.brutalist:
+        final fg = dark ? Colors.black : ink;
+        button = AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(
+              _pressed ? 4 : 0, _pressed ? 4 : 0, 0),
+          height: height,
+          width: w,
+          padding: const EdgeInsets.symmetric(horizontal: 26),
+          decoration: BoxDecoration(
+            color: dark ? SpringColors.accent : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: dark ? Colors.white : Colors.black, width: 2.4),
+            boxShadow: [
+              BoxShadow(
+                color: dark ? Colors.white : Colors.black,
+                offset: Offset(_pressed ? 1 : 6, _pressed ? 1 : 6),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: _content(fg),
+        );
+      case SpringButtonStyle.auroraGlow:
+        button = AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, child) {
+            final t = Curves.easeInOut.transform(_pulse.value);
+            return Container(
+              height: height,
+              width: w,
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0A1120),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: Color.lerp(const Color(0xFF38BDF8),
+                      const Color(0xFF818CF8), t)!,
+                  width: 1.6,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color.lerp(const Color(0xFF2563EB),
+                            const Color(0xFF7C3AED), t)!
+                        .withValues(alpha: 0.35 + 0.30 * t),
+                    blurRadius: 22 + 14 * t,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: child,
+            );
+          },
+          child: _content(Colors.white),
+        );
+      case SpringButtonStyle.clay:
+        button = AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(0, _pressed ? 2 : 0, 0),
+          height: height + 4,
+          width: w,
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF7FB2FF), SpringColors.primary],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: SpringColors.deep.withValues(alpha: 0.45),
+                blurRadius: _pressed ? 10 : 20,
+                offset: Offset(0, _pressed ? 5 : 12),
+              ),
+              // Inner puffy highlight (top) via inset-like light shadow.
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.55),
+                blurRadius: 10,
+                offset: const Offset(-4, -6),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: _content(Colors.white),
+        );
+      case SpringButtonStyle.tactile3d:
+        final edge = _pressed ? 2.0 : 7.0;
+        button = SizedBox(
+          height: height + 7,
+          width: w,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: height,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: SpringColors.deep,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 110),
+                curve: Curves.easeOutCubic,
+                left: 0,
+                right: 0,
+                bottom: edge,
+                height: height,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  decoration: BoxDecoration(
+                    gradient: Glass.flood,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
+                  child: _content(Colors.white),
+                ),
+              ),
+            ],
+          ),
+        );
+      case SpringButtonStyle.morphing:
+        button = AnimatedContainer(
+          duration: const Duration(milliseconds: 480),
+          curve: Curves.easeOutCubic,
+          height: height,
+          width: w ?? 210,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            gradient: _morphed
+                ? const LinearGradient(
+                    colors: [Color(0xFF34C759), SpringColors.success])
+                : Glass.flood,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: [
+              BoxShadow(
+                color: (_morphed
+                        ? SpringColors.success
+                        : SpringColors.primary)
+                    .withValues(alpha: 0.40),
+                blurRadius: 20,
+                offset: const Offset(0, 9),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            transitionBuilder: (child, animation) => ScaleTransition(
+              scale: CurvedAnimation(
+                  parent: animation, curve: Curves.easeOutBack),
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey<bool>(_morphed),
+              child: _content(Colors.white),
+            ),
+          ),
+        );
+    }
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: _tap,
+      child: AnimatedScale(
+        scale: _pressed &&
+                widget.style != SpringButtonStyle.brutalist &&
+                widget.style != SpringButtonStyle.tactile3d
+            ? 0.965
+            : 1,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: button,
       ),
     );
   }

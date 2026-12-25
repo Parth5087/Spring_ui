@@ -15,7 +15,9 @@ light themes, and motion that stays smooth on every phone.
   automatically; smoked glass at night, bright frosted glass by day.
   Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes
 - **Type sets** — five checkbox styles (`SpringCheckbox`), three quantity
-  steppers (`QuantityStepper`), three toggle styles (`SpringToggle`),
+  steppers (`QuantityStepper`), eight toggle styles (`SpringToggle`),
+  eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
+  neumorphic, brutalist, aurora glow, clay, tactile 3D, morphing),
   seven navigation bars, icon morphs and more
 - **Zero dependencies** — only Flutter itself
 - **Haptics and reduced-motion support** built in
@@ -101,7 +103,7 @@ SpringColors.accent  // #F5B921
 `ElasticToggle`, `ToggleSquash`, `SeatStepper`
 
 **Buttons and actions** — `AppButton`, `SlideToConfirm`, `HoldToConfirm`,
-`MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,
+`SpringButton` (8 styles), `MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,
 `ButtonToProgress`, `CopyToCheck`, `AddToCartFly`, `SnowCapButton`,
 `PressScale`
 

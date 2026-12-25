@@ -2799,9 +2799,24 @@ enum SpringToggleStyle {
 
   /// Sun/moon icons swap inside the knob.
   dayNight,
+
+  /// A wave of liquid rises to fill the track; droplet knob.
+  liquidFill,
+
+  /// Knob flips like a page between close and check.
+  pageFlip,
+
+  /// Bell knob hops in an arc across the track.
+  bouncyHop,
+
+  /// Dotted matrix track lights up behind the knob.
+  dotMatrix,
+
+  /// Gold coin knob rolls across the track.
+  coinRoll,
 }
 
-/// A toggle switch with three selectable animation styles.
+/// A toggle switch with eight selectable animation styles.
 ///
 /// Real-use API: [value] and [onChanged].
 class SpringToggle extends StatelessWidget {
@@ -2824,6 +2839,9 @@ class SpringToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = value;
+    if (style.index >= SpringToggleStyle.liquidFill.index) {
+      return _ReelToggle(value: value, onChanged: onChanged, style: style);
+    }
     return PressScale(
       onTap: () => onChanged(!on),
       child: AnimatedContainer(
@@ -2893,4 +2911,372 @@ class SpringToggle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Wave fill painter for [SpringToggleStyle.liquidFill].
+class _WaveFillPainter extends CustomPainter {
+  _WaveFillPainter(this.progress, this.color);
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final paint = Paint()..color = color;
+    final level = size.height * (1 - progress);
+    final path = Path()..moveTo(0, size.height);
+    for (double x = 0; x <= size.width; x += 4) {
+      final y = level +
+          math.sin((x / size.width) * math.pi * 2.2 + progress * 6) *
+              3.2 *
+              (1 - progress * 0.6);
+      path.lineTo(x, y.clamp(0, size.height));
+    }
+    path
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_WaveFillPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// Reel-inspired toggle styles: liquid fill, page flip, bouncy hop,
+/// dot matrix and coin roll.
+class _ReelToggle extends StatelessWidget {
+  const _ReelToggle({
+    required this.value,
+    required this.onChanged,
+    required this.style,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final SpringToggleStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = value;
+    final dark = context.springIsDark;
+    const w = 68.0;
+    const h = 38.0;
+    const thumb = 30.0;
+
+    Widget trackChild;
+    Color? trackColor;
+    Gradient? trackGradient;
+    Border? trackBorder;
+
+    switch (style) {
+      case SpringToggleStyle.liquidFill:
+        trackColor = context.springSurface;
+        trackBorder = Border.all(
+            color: context.springSubInk.withValues(alpha: 0.25));
+        trackChild = Stack(
+          children: [
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: on ? 1 : 0),
+                  duration: const Duration(milliseconds: 650),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, _) => CustomPaint(
+                    painter: _WaveFillPainter(
+                      t,
+                      const Color(0xFF22B8F0),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 480),
+              curve: Curves.easeOutBack,
+              alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: thumb,
+                height: thumb,
+                margin: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: Icon(
+                  Icons.water_drop_rounded,
+                  size: 17,
+                  color: on
+                      ? const Color(0xFF0891C7)
+                      : context.springSubInk.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ],
+        );
+      case SpringToggleStyle.pageFlip:
+        trackGradient = on ? Glass.flood : null;
+        trackColor = on ? null : context.springSurface;
+        trackBorder = Border.all(
+            color: on
+                ? Colors.transparent
+                : context.springSubInk.withValues(alpha: 0.25));
+        trackChild = AnimatedAlign(
+          duration: const Duration(milliseconds: 480),
+          curve: Curves.easeOutCubic,
+          alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: on ? 1 : 0),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutCubic,
+            builder: (context, t, child) => Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.004)
+                ..rotateY(t * math.pi),
+              child: Container(
+                width: thumb,
+                height: thumb,
+                margin: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..rotateY(t > 0.5 ? math.pi : 0),
+                  child: Icon(
+                    t > 0.5 ? Icons.check_rounded : Icons.close_rounded,
+                    size: 18,
+                    color: t > 0.5
+                        ? SpringColors.success
+                        : context.springSubInk,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      case SpringToggleStyle.bouncyHop:
+        trackGradient = on
+            ? const LinearGradient(
+                colors: [Color(0xFFFFB020), Color(0xFFFF7A45)])
+            : null;
+        trackColor = on ? null : context.springSurface;
+        trackBorder = Border.all(
+            color: on
+                ? Colors.transparent
+                : context.springSubInk.withValues(alpha: 0.25));
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 620),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, _) {
+            final hop = math.sin(t * math.pi) * 16;
+            final x = 4 + t * (w - thumb - 8);
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: x,
+                  top: (h - thumb) / 2 - hop,
+                  child: Transform.rotate(
+                    angle: math.sin(t * math.pi * 2) * 0.35,
+                    child: Container(
+                      width: thumb,
+                      height: thumb,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black
+                                .withValues(alpha: dark ? 0.4 : 0.15),
+                            blurRadius: 8,
+                            offset: Offset(0, 3 + hop * 0.3),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        on
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_off_rounded,
+                        size: 17,
+                        color: on
+                            ? const Color(0xFFFF7A45)
+                            : context.springSubInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      case SpringToggleStyle.dotMatrix:
+        trackColor = dark
+            ? Colors.white.withValues(alpha: 0.08)
+            : const Color(0xFFEFF3FA);
+        trackBorder = Border.all(
+            color: context.springSubInk.withValues(alpha: 0.20));
+        trackChild = Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _DotMatrixPainter(
+                  on: on,
+                  active: SpringColors.primary,
+                  idle: context.springSubInk.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 460),
+              curve: Curves.easeOutBack,
+              alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: thumb,
+                height: thumb,
+                margin: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: on ? Glass.flood : null,
+                  color: on ? null : Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black
+                          .withValues(alpha: dark ? 0.4 : 0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.grid_view_rounded,
+                  size: 15,
+                  color: on ? Colors.white : context.springSubInk,
+                ),
+              ),
+            ),
+          ],
+        );
+      case SpringToggleStyle.coinRoll:
+        trackGradient = on
+            ? const LinearGradient(
+                colors: [Color(0xFF8A6D1F), Color(0xFFB8912A)])
+            : null;
+        trackColor = on ? null : context.springSurface;
+        trackBorder = Border.all(
+            color: on
+                ? Colors.transparent
+                : context.springSubInk.withValues(alpha: 0.25));
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 640),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, _) {
+            final x = 4 + t * (w - thumb - 8);
+            return Stack(
+              children: [
+                Positioned(
+                  left: x,
+                  top: (h - thumb) / 2,
+                  child: Transform.rotate(
+                    angle: t * math.pi * 2,
+                    child: Container(
+                      width: thumb,
+                      height: thumb,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFFFE29A),
+                            Color(0xFFF5B921),
+                            Color(0xFFD99A06),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: const Color(0xFFB97E04),
+                          width: 1.6,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: SpringColors.accent
+                                .withValues(alpha: on ? 0.55 : 0.25),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.star_rounded,
+                        size: 17,
+                        color: Color(0xFF8A5A00),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      default:
+        trackChild = const SizedBox.shrink();
+    }
+
+    return PressScale(
+      onTap: () => onChanged(!on),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: trackGradient,
+          color: trackColor,
+          border: trackBorder,
+        ),
+        child: trackChild,
+      ),
+    );
+  }
+}
+
+/// Dotted track painter for [SpringToggleStyle.dotMatrix].
+class _DotMatrixPainter extends CustomPainter {
+  _DotMatrixPainter({
+    required this.on,
+    required this.active,
+    required this.idle,
+  });
+
+  final bool on;
+  final Color active;
+  final Color idle;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const cols = 9;
+    const rows = 3;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final x = 10 + c * (size.width - 20) / (cols - 1);
+        final y = 9 + r * (size.height - 18) / (rows - 1);
+        final lit = on ? c < cols - 2 : c > 1;
+        final paint = Paint()
+          ..color = lit && on ? active : idle.withValues(alpha: lit ? 0.5 : 0.25);
+        canvas.drawCircle(Offset(x, y), lit && on ? 2.4 : 1.9, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotMatrixPainter old) =>
+      old.on != on || old.active != active || old.idle != idle;
 }
