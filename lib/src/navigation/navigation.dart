@@ -163,24 +163,18 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
   double _stretch = 1;
   bool _pressed = false;
   bool _travelling = false;
-  Timer? _travelTimer;
+  double? _lastCentre;
+  double _travelFrom = 0;
+  double _travelTo = 0;
 
   @override
   void didUpdateWidget(LiquidGlassNavBar old) {
     super.didUpdateWidget(old);
     if (old.index != widget.index && _dragX == null) {
       _travelling = true;
-      _travelTimer?.cancel();
-      _travelTimer = Timer(const Duration(milliseconds: 360), () {
-        if (mounted) setState(() => _travelling = false);
-      });
+      _travelFrom = 0;
+      _travelTo = 0;
     }
-  }
-
-  @override
-  void dispose() {
-    _travelTimer?.cancel();
-    super.dispose();
   }
 
   void _select(int i) {
@@ -206,6 +200,11 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
             const inset = 10.0;
             final slot = (c.maxWidth - inset * 2) / widget.items.length;
             final centre = _dragX ?? (inset + widget.index * slot + slot / 2);
+            if (_travelling && _travelTo == 0) {
+              _travelFrom = _lastCentre ?? centre;
+              _travelTo = centre;
+            }
+            if (_dragX == null) _lastCentre = centre;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) {
@@ -277,16 +276,30 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                     tween: Tween(end: centre),
                     duration: _dragX != null
                         ? Duration.zero
-                        : Duration(milliseconds: _travelling ? 300 : 300),
-                    curve: _travelling
-                        ? Curves.easeInOutCubic
-                        : Curves.easeOutCubic,
+                        : const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    onEnd: () {
+                      if (_travelling && mounted) {
+                        setState(() => _travelling = false);
+                      }
+                    },
                     builder: (context, animCentre, _) {
                       return TweenAnimationBuilder<double>(
                         tween: Tween(end: active ? 1.0 : 0.0),
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeOutCubic,
-                        builder: (context, t, _) {
+                        builder: (context, morphT, _) {
+                          // Single motion: while travelling, lens
+                          // amount follows travel progress (pill ->
+                          // lens -> pill), settling exactly on
+                          // arrival with no pause.
+                          double t = morphT;
+                          if (_travelling && _travelTo != _travelFrom) {
+                            final prog = ((animCentre - _travelFrom) /
+                                    (_travelTo - _travelFrom))
+                                .clamp(0.0, 1.0);
+                            t = math.sin(prog * math.pi);
+                          }
                           // Wide stadium oval, never a circle: rest
                           // pill slot*1.30 x (bar-14), sliding lens
                           // slot*1.75 x (bar+18), width clearly
