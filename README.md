@@ -129,7 +129,7 @@ swatch picker on its home screen.
 `GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
 `MagneticNavBar`, `InkWipeNavBar`, `DynamicIslandNavBar`, `OrbitNavBar`,
 `ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,
-`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticDock`,
+`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
 `QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
 `OriginMenu`, `AccordionReveal`

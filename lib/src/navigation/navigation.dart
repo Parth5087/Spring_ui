@@ -5864,3 +5864,369 @@ class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
     );
   }
 }
+
+/// Tabs where labels are pulled magnetically toward the finger and the
+/// selection snaps into place with a spring. Drag or tap.
+class MagneticSnapTabs extends StatefulWidget {
+  /// Creates magnetic snap tabs.
+  const MagneticSnapTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<MagneticSnapTabs> createState() => _MagneticSnapTabsState();
+}
+
+class _MagneticSnapTabsState extends State<MagneticSnapTabs>
+    with _TabDrag<MagneticSnapTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springSurface,
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.18)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 520)
+                  : Duration.zero,
+              curve: Curves.elasticOut,
+              builder: (context, centre, _) {
+                final pillW = slot - 10;
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: (centre - pillW / 2)
+                          .clamp(5.0, c.maxWidth - pillW - 5),
+                      top: 5,
+                      width: pillW,
+                      height: 46,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < widget.labels.length; i++)
+                          Expanded(
+                            child: Builder(
+                              builder: (context) {
+                                final home = i * slot + slot / 2;
+                                final pull =
+                                    ((centre - home) / slot).clamp(-1.0, 1.0);
+                                final near = 1 - pull.abs();
+                                return Center(
+                                  child: Transform.translate(
+                                    offset: Offset(pull * 7 * near, 0),
+                                    child: Transform.scale(
+                                      scale: 1 + 0.08 * near,
+                                      child: Text(
+                                        widget.labels[i],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: i == widget.index
+                                              ? Colors.white
+                                              : context.springMutedIcon,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Tabs where a liquid wave fills the selected pill from the bottom,
+/// sloshing as it travels between tabs. Drag or tap.
+class WaveFillTabs extends StatefulWidget {
+  /// Creates wave fill tabs.
+  const WaveFillTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<WaveFillTabs> createState() => _WaveFillTabsState();
+}
+
+class _WaveFillTabsState extends State<WaveFillTabs>
+    with _TabDrag<WaveFillTabs>, SingleTickerProviderStateMixin {
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springSurface,
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.18)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final centre = dragX ?? (widget.index * slot + slot / 2);
+          final pillW = slot - 10;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: dragX == null
+                      ? const Duration(milliseconds: 460)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  left: (centre - pillW / 2)
+                      .clamp(5.0, c.maxWidth - pillW - 5),
+                  top: 5,
+                  width: pillW,
+                  height: 46,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: AnimatedBuilder(
+                      animation: _wave,
+                      builder: (context, _) => CustomPaint(
+                        painter: _WaveFillPainter(
+                          phase: _wave.value * math.pi * 2,
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: tabLabels(widget.labels,
+                      selectedColor: Colors.white),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WaveFillPainter extends CustomPainter {
+  const _WaveFillPainter({required this.phase, required this.gradient});
+
+  final double phase;
+  final LinearGradient gradient;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final path = Path()..moveTo(0, size.height);
+    for (var x = 0.0; x <= size.width; x += 4) {
+      final y = size.height * 0.30 +
+          math.sin(phase + x / size.width * math.pi * 2) * 4;
+      path.lineTo(x, y);
+    }
+    path
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(
+        path, Paint()..shader = gradient.createShader(rect));
+  }
+
+  @override
+  bool shouldRepaint(_WaveFillPainter old) => old.phase != phase;
+}
+
+/// Minimal text tabs with a gradient dot that orbits under the labels,
+/// arcing between tabs like a small planet. Drag or tap.
+class OrbitDotTabs extends StatefulWidget {
+  /// Creates orbit dot tabs.
+  const OrbitDotTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<OrbitDotTabs> createState() => _OrbitDotTabsState();
+}
+
+class _OrbitDotTabsState extends State<OrbitDotTabs>
+    with _TabDrag<OrbitDotTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 58,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 520)
+                  : Duration.zero,
+              curve: Curves.easeInOutCubic,
+              builder: (context, centre, _) {
+                final travel =
+                    ((centre - target).abs() / slot).clamp(0.0, 1.0);
+                final lift = math.sin(travel * math.pi) * 10;
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 10,
+                      child: CustomPaint(
+                        size: const Size(double.infinity, 14),
+                        painter: _OrbitTrackPainter(
+                          color: context.springMutedIcon
+                              .withValues(alpha: 0.30),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: centre - 6,
+                      bottom: 8 + lift,
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: tabLabels(widget.labels,
+                            selectedColor: context.springPrimary,
+                            fontSize: 15),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _OrbitTrackPainter extends CustomPainter {
+  const _OrbitTrackPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.4
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..quadraticBezierTo(
+          size.width / 2, -size.height, size.width, size.height);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_OrbitTrackPainter old) => old.color != color;
+}

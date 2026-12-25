@@ -153,6 +153,12 @@ final List<_Category> _categories = [
           () => const _NewTabsDemo(kind: 'pill')),
       _Demo('Segmented Glass Tabs', 'Drag the thumb',
           () => const _NewTabsDemo(kind: 'segmented')),
+      _Demo('Magnetic Snap Tabs', 'Drag, it snaps',
+          () => const _NewTabsDemo(kind: 'magnetic')),
+      _Demo('Wave Fill Tabs', 'Liquid wave fill',
+          () => const _NewTabsDemo(kind: 'wave')),
+      _Demo('Orbit Dot Tabs', 'Dot arcs between tabs',
+          () => const _NewTabsDemo(kind: 'orbit')),
     ],
   ),
   _Category(
@@ -1279,6 +1285,13 @@ class _NewTabsDemoState extends State<_NewTabsDemo> {
       case 'segmented':
         return SegmentedGlassTabs(
             labels: _labels, index: _index, onChanged: _set);
+      case 'magnetic':
+        return MagneticSnapTabs(
+            labels: _labels, index: _index, onChanged: _set);
+      case 'wave':
+        return WaveFillTabs(labels: _labels, index: _index, onChanged: _set);
+      case 'orbit':
+        return OrbitDotTabs(labels: _labels, index: _index, onChanged: _set);
       default:
         return LiquidLensTabs(
             labels: _labels, index: _index, onChanged: _set);
