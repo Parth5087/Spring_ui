@@ -69,7 +69,7 @@ class SpringPalette {
   int get hashCode => name.hashCode;
 }
 
-/// The thirty-five built-in [SpringPalette] presets.
+/// The thirty-six built-in [SpringPalette] presets.
 ///
 /// [springBlue] is the default brand palette. The rest are tasteful
 /// six-shade sets in the spirit of modern UI palette boards — deep
@@ -547,6 +547,14 @@ class SpringPalettes {
     primary: Color(0xFFDC2626), deep: Color(0xFF7F1D1D), accent: Color(0xFFF5B921),
   );
 
+  /// Soft blush pink luxury to pale rose.
+  static const SpringPalette blushPink = SpringPalette(
+    name: 'Blush Pink',
+    description: 'Soft blush pink with a luxury finish',
+    shades: [Color(0xFF9D174D), Color(0xFFDB2777), Color(0xFFF472B6), Color(0xFFFDA4AF), Color(0xFFFBCFE8), Color(0xFFFFF1F6)],
+    primary: Color(0xFFDB2777), deep: Color(0xFF9D174D), accent: Color(0xFFF5B921),
+  );
+
   /// Every preset, brand blue first.
   static const List<SpringPalette> all = [
     springBlue,
@@ -584,6 +592,7 @@ class SpringPalettes {
     nordicBlue,
     amberSunset,
     crimsonRose,
+    blushPink,
   ];
 }
 

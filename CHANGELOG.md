@@ -1,5 +1,7 @@
 ## 0.2.0
 
+- Palettes now 36 presets: Blush Pink added.
+
 - Palettes now 35 presets: eight more added — Coral Blush, Azure Blue, Emerald Green Luxury, Golden Yellow, Royal Violet, Nordic Blue, Amber Sunset and Crimson Rose.
 
 - Palettes now 27 presets: six more added — Plum Orchid, Forest Olive, Golden Amber, Lavender Night, Teal Mint Luxury and Modern Neutral.
