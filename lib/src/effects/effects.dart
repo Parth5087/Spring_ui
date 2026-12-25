@@ -624,7 +624,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
           gradient: _open ? context.springFlood : null,
-          color: _open ? null : Colors.white,
+          color: _open ? null : context.springOpaqueCard,
           border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.16)),
           boxShadow: [
             BoxShadow(
@@ -913,7 +913,7 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 300,
-        color: Colors.white,
+        color: context.springOpaqueCard,
         child: Stack(
           children: [
             Transform.translate(

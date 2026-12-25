@@ -192,12 +192,19 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: 0.38),
-                    Colors.white.withValues(alpha: 0.16),
-                  ],
+                  colors: context.springIsDark
+                      ? [
+                          Colors.white.withValues(alpha: 0.13),
+                          Colors.white.withValues(alpha: 0.05),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.38),
+                          Colors.white.withValues(alpha: 0.16),
+                        ],
                 ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.70)),
+                border: Border.all(
+                    color: Colors.white
+                        .withValues(alpha: context.springIsDark ? 0.34 : 0.70)),
                 boxShadow: [
                   BoxShadow(
                     color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
@@ -280,13 +287,21 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.55),
-                                  Colors.white.withValues(alpha: 0.26),
-                                ],
+                                colors: context.springIsDark
+                                    ? [
+                                        context.springPrimary
+                                            .withValues(alpha: 0.42),
+                                        context.springPrimary
+                                            .withValues(alpha: 0.20),
+                                      ]
+                                    : [
+                                        Colors.white.withValues(alpha: 0.55),
+                                        Colors.white.withValues(alpha: 0.26),
+                                      ],
                               ),
                               border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.85)),
+                                  color: Colors.white.withValues(
+                                      alpha: context.springIsDark ? 0.45 : 0.85)),
                               boxShadow: [
                                 BoxShadow(
                                   color: SpringColors.primaryColor.withValues(alpha: 0.16),
@@ -337,9 +352,10 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                               widget.items[i].icon,
                                               size: widget.compact ? 22 : 25,
                                               color: i == widget.index
-                                                  ? SpringColors.shadeColorTwo
-                                                  : context.springSubInk
-                                                      .withValues(alpha: 0.55),
+                                                  ? (context.springIsDark
+                                                      ? Colors.white
+                                                      : SpringColors.deep)
+                                                  : context.springMutedIcon,
                                             ),
                                           ),
                                           if (widget.items[i].badge > 0)
@@ -363,7 +379,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                                     style: TextStyle(
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.w900,
-                                                      color: context.springSubInk,
+                                                      color: SpringColors.navy,
                                                     ),
                                                   ),
                                                 ),
@@ -571,7 +587,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: context.springSurface,
+          color: context.springOpaqueCard,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
@@ -637,7 +653,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
               transform: Matrix4.translationValues(_offset, 0, 0),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                color: context.springCard,
+                color: context.springOpaqueCard,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                     color: SpringColors.primaryColor.withValues(alpha: 0.12)),
@@ -673,7 +689,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                       padding:
                           const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: context.springSurface,
+                        color: context.springPrimary.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(widget.trailing!,
@@ -884,7 +900,7 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.center,
       child: GlassBox(
         radius: 999,
         padding: const EdgeInsets.all(6),
@@ -913,19 +929,24 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
                 duration: Duration(milliseconds: 380 + i * 60),
                 curve: Curves.easeOutCubic,
                 width: _open ? 62 : 0,
-                child: AnimatedOpacity(
+                child: ClipRect(
+                  child: AnimatedOpacity(
                   opacity: _open ? 1 : 0,
                   duration: Duration(milliseconds: 260 + i * 70),
                   child: PressScale(
                     onTap: _open ? () => widget.onAction?.call(_actions[i].$2) : null,
                     child: SizedBox(
                       width: 62,
+                      height: 50,
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(_actions[i].$1, color: SpringColors.shadeColorTwo),
+                          Icon(_actions[i].$1, color: context.springPrimary),
                           SizedBox(height: 3),
                           Text(_actions[i].$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
                               style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -936,6 +957,7 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
                   ),
                 ),
               ),
+                ),
           ],
         ),
       ),
@@ -1413,8 +1435,10 @@ class _MagneticDockState extends State<MagneticDock> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
                     decoration: BoxDecoration(
-                      color: context.springSubInk,
+                      color: const Color(0xFF111827).withValues(alpha: 0.94),
                       borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.22)),
                     ),
                     child: Text(_names[_selected],
                         style: const TextStyle(
@@ -1668,10 +1692,12 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 190,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
+    return LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        height: 190,
+        width: constraints.maxWidth,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
         children: [
           for (var i = 0; i < _actions.length; i++)
             AnimatedPositioned(
@@ -1679,8 +1705,8 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
               curve: Curves.easeOutBack,
               bottom: _open ? 92 : 18,
               left: _open
-                  ? MediaQuery.sizeOf(context).width / 2 - 128 + i * 68
-                  : MediaQuery.sizeOf(context).width / 2 - 27,
+                  ? constraints.maxWidth / 2 - 128 + i * 68
+                  : constraints.maxWidth / 2 - 27,
               child: AnimatedScale(
                 scale: _open ? 1 : 0.35,
                 duration: Duration(milliseconds: 480 + i * 70),
@@ -1690,9 +1716,12 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
                   height: 54,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: context.springOpaqueCard,
                     border: Border.all(
-                        color: SpringColors.primaryColor.withValues(alpha: 0.2)),
+                        color: context.springIsDark
+                            ? Colors.white.withValues(alpha: 0.24)
+                            : SpringColors.primaryColor
+                                .withValues(alpha: 0.2)),
                     boxShadow: [
                       BoxShadow(
                         color: SpringColors.shadeColorTwo.withValues(alpha: 0.18),
@@ -1701,7 +1730,7 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
                       ),
                     ],
                   ),
-                  child: Icon(_actions[i], color: SpringColors.shadeColorTwo),
+                  child: Icon(_actions[i], color: context.springPrimary),
                 ),
               ),
             ),
@@ -1735,7 +1764,8 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1762,10 +1792,13 @@ class _RadialMenuState extends State<RadialMenu> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 250,
-      child: Stack(
-        alignment: Alignment.center,
+    return Center(
+      child: SizedBox(
+        width: 260,
+        height: 260,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
         children: [
           for (var i = 0; i < _actions.length; i++)
             AnimatedContainer(
@@ -1785,9 +1818,12 @@ class _RadialMenuState extends State<RadialMenu> {
                   height: 56,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: context.springOpaqueCard,
                     border: Border.all(
-                        color: SpringColors.primaryColor.withValues(alpha: 0.2)),
+                        color: context.springIsDark
+                            ? Colors.white.withValues(alpha: 0.24)
+                            : SpringColors.primaryColor
+                                .withValues(alpha: 0.2)),
                     boxShadow: [
                       BoxShadow(
                         color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
@@ -1796,7 +1832,7 @@ class _RadialMenuState extends State<RadialMenu> {
                       ),
                     ],
                   ),
-                  child: Icon(_actions[i], color: SpringColors.shadeColorTwo),
+                  child: Icon(_actions[i], color: context.springPrimary),
                 ),
               ),
             ),
@@ -1826,6 +1862,7 @@ class _RadialMenuState extends State<RadialMenu> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -1867,9 +1904,20 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
               width: width.clamp(74.0, 248.0),
               height: double.infinity,
               decoration: BoxDecoration(
-                gradient: context.springFlood,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    context.springPrimary.withValues(alpha: 0.92),
+                    context.springDeep.withValues(alpha: 0.88),
+                  ],
+                ),
                 borderRadius:
-                    BorderRadius.horizontal(right: Radius.circular(30)),
+                    const BorderRadius.horizontal(right: Radius.circular(30)),
+                border: Border(
+                  right: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.28)),
+                ),
               ),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -2016,7 +2064,7 @@ class FloatingPillNavBar extends StatelessWidget {
                               size: 22,
                               color: i == index
                                   ? Colors.white
-                                  : SpringColors.navy),
+                                  : context.springMutedIcon),
                           _navBadge(items[i].badge),
                         ],
                       ),
@@ -2119,9 +2167,8 @@ class DotIndicatorNavBar extends StatelessWidget {
                                   child: Icon(items[i].icon,
                                       size: 24,
                                       color: i == index
-                                          ? SpringColors.deep
-                                          : SpringColors.navy
-                                              .withValues(alpha: 0.55)),
+                                          ? context.springPrimary
+                                          : context.springMutedIcon),
                                 ),
                                 _navBadge(items[i].badge),
                               ],
@@ -2185,8 +2232,8 @@ class CenterFabNavBar extends StatelessWidget {
                     child: Icon(items[i].icon,
                         size: 25,
                         color: i == index
-                            ? SpringColors.deep
-                            : SpringColors.navy.withValues(alpha: 0.55)),
+                            ? context.springPrimary
+                            : context.springMutedIcon),
                   ),
                   _navBadge(items[i].badge),
                 ],
@@ -2233,7 +2280,11 @@ class CenterFabNavBar extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: context.springFlood,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
+                border: Border.all(
+                    color: context.springIsDark
+                        ? const Color(0xFF0B1526)
+                        : Colors.white,
+                    width: 2.5),
                 boxShadow: [
                   BoxShadow(
                     color: SpringColors.primary.withValues(alpha: 0.45),
@@ -2284,8 +2335,10 @@ class _LabelNavBarState extends State<LabelNavBar> {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: SpringColors.surface,
+        color: context.springSurface,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.14)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -2317,7 +2370,7 @@ class _LabelNavBarState extends State<LabelNavBar> {
                   width: slot,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: context.springCard,
+                      color: context.springOpaqueCard,
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
@@ -2346,9 +2399,8 @@ class _LabelNavBarState extends State<LabelNavBar> {
                                     Icon(widget.items[i].icon,
                                         size: 22,
                                         color: i == active
-                                            ? SpringColors.deep
-                                            : SpringColors.navy
-                                                .withValues(alpha: 0.55)),
+                                            ? context.springPrimary
+                                            : context.springMutedIcon),
                                     _navBadge(widget.items[i].badge),
                                   ],
                                 ),
@@ -2360,9 +2412,8 @@ class _LabelNavBarState extends State<LabelNavBar> {
                                             ? FontWeight.w800
                                             : FontWeight.w600,
                                         color: i == active
-                                            ? SpringColors.deep
-                                            : SpringColors.navy
-                                                .withValues(alpha: 0.55))),
+                                            ? context.springPrimary
+                                            : context.springMutedIcon)),
                               ],
                             ),
                           ),
@@ -2412,8 +2463,10 @@ class _TopSegmentNavState extends State<TopSegmentNav> {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: SpringColors.surface,
+        color: context.springSurface,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.14)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -2474,7 +2527,7 @@ class _TopSegmentNavState extends State<TopSegmentNav> {
                                   fontSize: 14,
                                   color: i == active
                                       ? Colors.white
-                                      : SpringColors.navy,
+                                      : context.springSubInk,
                                 ),
                                 child: Text(widget.labels[i]),
                               ),
@@ -2568,8 +2621,7 @@ class SideRailNav extends StatelessWidget {
                                 size: 24,
                                 color: i == index
                                     ? Colors.white
-                                    : SpringColors.navy
-                                        .withValues(alpha: 0.55)),
+                                    : context.springMutedIcon),
                           ),
                           _navBadge(items[i].badge),
                         ],

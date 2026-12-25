@@ -823,69 +823,84 @@ class _CategoryScreenState extends State<_CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final category = widget.category;
+    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       body: Stack(
         children: [
           const Positioned.fill(child: _MeshBackground()),
-          ListView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.paddingOf(context).top + 16,
-              20,
-              48,
-            ),
+          Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 76),
-                child: Row(
+              // Fixed header: the bulb hangs here, never over the
+              // scrolling demos or their hints.
+              SizedBox(
+                height: top + 132,
+                child: Stack(
                   children: [
-                    PressScale(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: context.springCard,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: context.springPrimary
-                                  .withValues(alpha: 0.18)),
-                        ),
-                        child: Icon(Icons.arrow_back_rounded,
-                            color: context.springInk),
+                    Positioned(
+                      left: 20,
+                      right: 92,
+                      bottom: 10,
+                      child: Row(
+                        children: [
+                          PressScale(
+                            onTap: () => Navigator.of(context).pop(),
+                            child: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: context.springCard,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: context.springPrimary
+                                        .withValues(alpha: 0.18)),
+                              ),
+                              child: Icon(Icons.arrow_back_rounded,
+                                  color: context.springInk),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(category.name,
+                                    style: TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        color: context.springInk)),
+                                Text(
+                                    '${category.demos.length} widgets · ${category.blurb}',
+                                    style: TextStyle(
+                                        color: context.springSubInk,
+                                        fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(category.name,
-                              style: TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w900,
-                                  color: context.springInk)),
-                          Text(
-                              '${category.demos.length} widgets · ${category.blurb}',
-                              style: TextStyle(
-                                  color: context.springSubInk, fontSize: 12)),
-                        ],
+                    Positioned(
+                      top: 0,
+                      right: 10,
+                      child: PullCordThemeSwitch(
+                        isDark: widget.isDark,
+                        onToggle: widget.onToggleTheme,
                       ),
                     ),
                   ],
                 ),
               ),
-              for (var i = 0; i < category.demos.length; i++)
-                _section(i, category.demos[i]),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 48),
+                  children: [
+                    for (var i = 0; i < category.demos.length; i++)
+                      _section(i, category.demos[i]),
+                  ],
+                ),
+              ),
             ],
-          ),
-          Positioned(
-            top: 0,
-            right: 10,
-            child: PullCordThemeSwitch(
-              isDark: widget.isDark,
-              onToggle: widget.onToggleTheme,
-            ),
           ),
         ],
       ),

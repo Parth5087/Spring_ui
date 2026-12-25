@@ -180,4 +180,15 @@ extension SpringThemeColors on BuildContext {
   Color get springSurface => springIsDark
       ? Colors.white.withValues(alpha: 0.08)
       : SpringColors.surface;
+
+  /// Fully opaque card colour. Use where a translucent surface would
+  /// let content behind show through, e.g. a swipe-to-delete row
+  /// covering its red delete background.
+  Color get springOpaqueCard =>
+      springIsDark ? const Color(0xFF18263F) : Colors.white;
+
+  /// Unselected icon colour, readable on glass in both themes.
+  Color get springMutedIcon => springIsDark
+      ? Colors.white.withValues(alpha: 0.68)
+      : SpringColors.navy.withValues(alpha: 0.55);
 }
