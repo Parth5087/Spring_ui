@@ -132,6 +132,7 @@ class RollingNumber extends StatelessWidget {
   }
 }
 
-extension on LinearGradient {
+/// Internal helper: wraps a gradient in a [BoxDecoration].
+extension SpringGradientBox on LinearGradient {
   BoxDecoration createShaderBox() => BoxDecoration(gradient: this);
 }
