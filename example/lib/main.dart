@@ -28,6 +28,8 @@ class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
       palette: _palette,
       child: MaterialApp(
       debugShowCheckedModeBanner: false,
+      // No iOS elastic overscroll anywhere in the app.
+      scrollBehavior: const _NoBounceScrollBehavior(),
       title: 'Spring UI',
       themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: const Duration(milliseconds: 520),
@@ -1064,7 +1066,20 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
               index: _index,
               onChanged: _set,
               minimized: _minimized,
-              onSearchTap: () => setState(() => _minimized = false),
+              onSearchTap: () {
+                setState(() => _minimized = false);
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: const Text('Search tapped'),
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(milliseconds: 1600),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999)),
+                    ),
+                  );
+              },
             ),
             const SizedBox(height: 10),
             TextButton(
@@ -1694,4 +1709,20 @@ class _SpringButtonStylesDemo extends StatelessWidget {
       ],
     );
   }
+}
+
+
+/// Scroll behaviour without the iOS elastic bounce: lists stop
+/// firmly at their edges on every screen.
+class _NoBounceScrollBehavior extends ScrollBehavior {
+  const _NoBounceScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics();
+
+  @override
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
 }

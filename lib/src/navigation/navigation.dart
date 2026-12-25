@@ -176,7 +176,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
     final active = _pressed || _dragX != null;
     return Padding(
       // Room for the sliding lens overflowing top/bottom.
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Container(
         height: height,
         margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -263,11 +263,15 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeOutCubic,
                         builder: (context, t, _) {
-                          final w = (slot * 1.25) * (1 - t) +
-                              (slot * 1.7 * _stretch) * t;
+                          // Rest pill is slot-8 wide so it centres
+                          // exactly on its icon; the sliding lens is
+                          // only slightly bigger (slot*1.35 oval).
+                          final w = (slot - 8) * (1 - t) +
+                              (slot * 1.35 * _stretch) * t;
                           final h = (height - 12) * (1 - t) +
-                              (height + 24) * t;
-                          final minLeft = 6 * (1 - t) + (-4) * t;
+                              (height + 16) * t;
+                          final minLeft =
+                              4 * (1 - t) + (-slot * 0.175) * t;
                           final left = (animCentre - w / 2)
                               .clamp(minLeft, c.maxWidth - w - minLeft);
                           return Positioned(
@@ -297,7 +301,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                     (iconCentre - centre).abs() / slot;
                                 final prox = (1 - dist).clamp(0.0, 1.0);
                                 final scale =
-                                    active ? 1 + 0.18 * prox : 1.0;
+                                    active ? 1 + 0.20 * prox : 1.0;
                                 return AnimatedScale(
                                   scale: scale,
                                   duration: _dragX == null
@@ -2778,7 +2782,7 @@ Widget _navIcon(BuildContext context, NavItem item, bool selected,
 /// shrinks to icons only on the left while a search orb splits off to
 /// the right through a stretching liquid bridge. Tapping the orb calls
 /// [onSearchTap] (the host usually expands the bar again).
-class ScrollShrinkNavBar extends StatelessWidget {
+class ScrollShrinkNavBar extends StatefulWidget {
   /// Creates a scroll-shrinking navigation bar.
   const ScrollShrinkNavBar({
     super.key,
@@ -2805,7 +2809,18 @@ class ScrollShrinkNavBar extends StatelessWidget {
   final VoidCallback? onSearchTap;
 
   @override
+  State<ScrollShrinkNavBar> createState() => _ScrollShrinkNavBarState();
+}
+
+class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
+  int _orbPulse = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
+    final index = widget.index;
+    final onChanged = widget.onChanged;
+    final minimized = widget.minimized;
     return LayoutBuilder(
       builder: (context, c) {
         final width = c.maxWidth;
@@ -2815,7 +2830,7 @@ class ScrollShrinkNavBar extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, t, _) {
             final height = 68 - 8 * t;
-            final orb = 64 - 8 * t;
+            final orb = height; // orb always matches bar height
             final expandedBar = width - orb - 12;
             final minimizedBar = math.min(expandedBar, width * 0.64);
             final barWidth = expandedBar + (minimizedBar - expandedBar) * t;
@@ -2831,7 +2846,10 @@ class ScrollShrinkNavBar extends StatelessWidget {
                         fromX: barWidth - 8,
                         toX: orbLeft + 8,
                         centreY: height / 2,
-                        strength: math.sin(math.pi * t.clamp(0.0, 1.0)),
+                        // Bridge only mid-animation, never at rest.
+                        strength: (t > 0.03 && t < 0.97)
+                            ? math.sin(math.pi * t)
+                            : 0.0,
                         color: context.springOpaqueCard,
                       ),
                     ),
@@ -2888,10 +2906,18 @@ class ScrollShrinkNavBar extends StatelessWidget {
                     top: (height - orb) / 2,
                     child: PressScale(
                       onTap: () {
-                        HapticFeedback.selectionClick();
-                        onSearchTap?.call();
+                        HapticFeedback.mediumImpact();
+                        setState(() => _orbPulse++);
+                        widget.onSearchTap?.call();
                       },
-                      child: Container(
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey(_orbPulse),
+                        tween: Tween(begin: _orbPulse == 0 ? 1.0 : 0.82, end: 1.0),
+                        duration: const Duration(milliseconds: 480),
+                        curve: Curves.easeOutBack,
+                        builder: (context, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: Container(
                         width: orb,
                         height: orb,
                         decoration: BoxDecoration(
@@ -2910,6 +2936,7 @@ class ScrollShrinkNavBar extends StatelessWidget {
                         ),
                         child: Icon(Icons.search_rounded,
                             color: Colors.white, size: 26 - 2 * t),
+                        ),
                       ),
                     ),
                   ),
@@ -2940,7 +2967,7 @@ class _BridgePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (strength <= 0.02 || toX <= fromX) return;
+    if (strength <= 0.08 || toX <= fromX) return;
     final paint = Paint()..color = color;
     final midX = (fromX + toX) / 2;
     final neck = 24 * strength;
@@ -3029,7 +3056,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
               final n = widget.actions.length == 1
                   ? 0.0
                   : (i / (widget.actions.length - 1) - 0.5) * 2;
-              return Offset(centreX + n * spread / 2, 36 + n * n * 34);
+              return Offset(centreX + n * spread / 2, 34 + n * n * 26);
             }(),
         ];
         return AnimatedSize(
@@ -3038,7 +3065,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
           alignment: Alignment.bottomCenter,
           child: SizedBox(
             width: width,
-            height: _open ? 192 : 68,
+            height: _open ? 208 : 68,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -3050,7 +3077,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                       curve: Curves.easeOutCubic,
                       builder: (context, t, _) => CustomPaint(
                         painter: _GooeyPainter(
-                          from: Offset(centreX, 192 - 34),
+                          from: Offset(centreX, 208 - 34),
                           targets: targets,
                           progress: t,
                           color: context.springPrimary,
@@ -3144,7 +3171,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
       duration: Duration(milliseconds: 520 + i * 70),
       curve: Curves.easeOutBack,
       left: (_open ? target.dx : centreX) - 38,
-      top: _open ? target.dy - 30 : 192 - 64,
+      top: _open ? target.dy - 27 : 208 - 64,
       width: 76,
       child: AnimatedOpacity(
         duration: Duration(milliseconds: 300 + i * 70),
@@ -4064,9 +4091,14 @@ class _DynamicIslandNavBarState extends State<DynamicIslandNavBar> {
           curve: Curves.easeOutBack,
           builder: (context, rawT, child) {
             final t = rawT.clamp(0.0, 1.0);
-            final islandWidth = math.min(196.0, maxWidth * 0.62);
+            // Island fits icon + label (+ badge) snugly, height 52.
+            final fitWidth = 96 +
+                selected.label.length * 8.5 +
+                (selected.badge > 0 ? 30 : 0);
+            final islandWidth =
+                fitWidth.clamp(132.0, math.min(196.0, maxWidth * 0.62));
             final width = islandWidth + (maxWidth - islandWidth) * t;
-            final height = 54 + 18 * t;
+            final height = 52 + 20 * t;
             return Center(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -4285,7 +4317,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
       builder: (context, child) {
         final t = _curve.value;
         final tc = t.clamp(0.0, 1.0);
-        final height = 76 + 132 * tc;
+        final height = 76 + 176 * tc;
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
@@ -4301,8 +4333,8 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                       child: CustomPaint(
                         painter: _OrbitRingPainter(
                           centre: centre,
-                          radiusX: 118 * tc,
-                          radiusY: 96 * tc,
+                          radiusX: 130 * tc,
+                          radiusY: 120 * tc,
                           color: context.springPrimary
                               .withValues(alpha: 0.28 * tc),
                         ),
@@ -4346,18 +4378,22 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                     Builder(builder: (context) {
                       final local =
                           ((t - i * 0.06) / 0.72).clamp(0.0, 1.0);
+                      // Arc from -150deg to -30deg so end circles
+                      // sit above the bar, never overlapping it.
                       final angle = widget.items.length == 1
                           ? -math.pi / 2
-                          : -math.pi +
-                              i * math.pi / (widget.items.length - 1);
+                          : -math.pi * 5 / 6 +
+                              i *
+                                  (math.pi * 2 / 3) /
+                                  (widget.items.length - 1);
                       final pos = Offset(
-                        centre.dx + math.cos(angle) * 118 * local,
-                        centre.dy + math.sin(angle) * 96 * local,
+                        centre.dx + math.cos(angle) * 130 * local,
+                        centre.dy + math.sin(angle) * 120 * local,
                       );
                       final active = i == widget.index;
                       return Positioned(
-                        left: pos.dx - 27,
-                        top: pos.dy - 27,
+                        left: pos.dx - 26,
+                        top: pos.dy - 26,
                         child: IgnorePointer(
                           ignoring: !_open,
                           child: Opacity(
@@ -4368,15 +4404,12 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                                 scale: 0.4 + 0.6 * local,
                                 child: GestureDetector(
                                   onTap: () => _select(i),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
                                     children: [
-                                      Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
                                           Container(
-                                            width: 54,
-                                            height: 54,
+                                            width: 52,
+                                            height: 52,
                                             decoration: BoxDecoration(
                                               gradient: active
                                                   ? context.springFlood
@@ -4400,23 +4433,29 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                                                 ),
                                               ],
                                             ),
-                                            child: Icon(widget.items[i].icon,
-                                                size: 24,
-                                                color: active
-                                                    ? Colors.white
-                                                    : context.springInk),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(widget.items[i].icon,
+                                                    size: 21,
+                                                    color: active
+                                                        ? Colors.white
+                                                        : context.springInk),
+                                                Text(widget.items[i].label,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                        fontSize: 8.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: active
+                                                            ? Colors.white
+                                                            : context
+                                                                .springMutedIcon)),
+                                              ],
+                                            ),
                                           ),
                                           _navBadge(widget.items[i].badge),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(widget.items[i].label,
-                                          style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w800,
-                                              color: active
-                                                  ? context.springPrimary
-                                                  : context.springMutedIcon)),
                                     ],
                                   ),
                                 ),
@@ -4495,8 +4534,8 @@ class _OrbitRingPainter extends CustomPainter {
     const segments = 36;
     for (var i = 0; i < segments; i++) {
       if (i.isOdd) continue;
-      final a1 = -math.pi + i * math.pi / segments;
-      final a2 = -math.pi + (i + 1) * math.pi / segments;
+      final a1 = -math.pi * 5 / 6 + i * (math.pi * 2 / 3) / segments;
+      final a2 = -math.pi * 5 / 6 + (i + 1) * (math.pi * 2 / 3) / segments;
       canvas.drawLine(
         Offset(centre.dx + math.cos(a1) * radiusX,
             centre.dy + math.sin(a1) * radiusY),
