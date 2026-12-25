@@ -12218,7 +12218,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('$',
+            const Text('\$',
                 style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
             const SizedBox(width: 8),
             for (var i = 0; i < digits.length; i++)
