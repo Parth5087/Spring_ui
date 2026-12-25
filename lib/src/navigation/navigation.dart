@@ -2915,12 +2915,13 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
           curve: Curves.easeOutCubic,
           builder: (context, t, _) {
             final height = 68 - 8 * t;
-            final orb = height; // orb always matches bar height
+            final orb = math.min(56.0, height);
             final expandedBar = width - orb - 12;
             final minimizedBar = math.min(expandedBar, width * 0.64);
             final barWidth = expandedBar + (minimizedBar - expandedBar) * t;
             final orbLeft = width - orb;
             return SizedBox(
+              width: width,
               height: height,
               child: Stack(
                 clipBehavior: Clip.none,

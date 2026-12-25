@@ -1081,6 +1081,7 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
         );
       case 'shrink':
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ScrollShrinkNavBar(
               items: _navItems,
