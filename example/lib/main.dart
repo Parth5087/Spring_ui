@@ -1069,7 +1069,7 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
               onSearchTap: () {
                 setState(() => _minimized = false);
                 ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
+                  ..clearSnackBars()
                   ..showSnackBar(
                     SnackBar(
                       content: const Text('Search tapped'),

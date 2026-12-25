@@ -263,17 +263,20 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeOutCubic,
                         builder: (context, t, _) {
-                          // Rest pill is slot-8 wide so it centres
-                          // exactly on its icon; the sliding lens is
-                          // only slightly bigger (slot*1.35 oval).
-                          final w = (slot - 8) * (1 - t) +
-                              (slot * 1.35 * _stretch) * t;
-                          final h = (height - 12) * (1 - t) +
-                              (height + 16) * t;
-                          final minLeft =
-                              4 * (1 - t) + (-slot * 0.175) * t;
-                          final left = (animCentre - w / 2)
-                              .clamp(minLeft, c.maxWidth - w - minLeft);
+                          // Wide stadium oval, never a circle: rest
+                          // pill slot*1.30 x (bar-14), sliding lens
+                          // slot*1.75 x (bar+18), width clearly
+                          // greater than height, centred on its icon.
+                          final w = (slot * 1.30) * (1 - t) +
+                              (slot * 1.75 * _stretch) * t;
+                          final h = (height - 14) * (1 - t) +
+                              (height + 18) * t;
+                          // Keep the oval centred on the first/last
+                          // icon too, even if it overflows the bar
+                          // ends slightly like the reference.
+                          final left = (animCentre - w / 2).clamp(
+                              slot / 2 - w / 2,
+                              c.maxWidth - slot / 2 - w / 2);
                           return Positioned(
                             left: left,
                             top: (height - h) / 2,
@@ -2780,7 +2783,7 @@ Widget _navIcon(BuildContext context, NavItem item, bool selected,
 
 /// An iOS 26 style navigation bar that minimises on scroll: the bar
 /// shrinks to icons only on the left while a search orb splits off to
-/// the right through a stretching liquid bridge. Tapping the orb calls
+/// the right, the gap between them animating open. Tapping the orb calls
 /// [onSearchTap] (the host usually expands the bar again).
 class ScrollShrinkNavBar extends StatefulWidget {
   /// Creates a scroll-shrinking navigation bar.
@@ -2840,20 +2843,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _BridgePainter(
-                        fromX: barWidth - 8,
-                        toX: orbLeft + 8,
-                        centreY: height / 2,
-                        // Bridge only mid-animation, never at rest.
-                        strength: (t > 0.03 && t < 0.97)
-                            ? math.sin(math.pi * t)
-                            : 0.0,
-                        color: context.springOpaqueCard,
-                      ),
-                    ),
-                  ),
+                  // No bridge band: the gap simply animates open.
                   Container(
                     width: barWidth,
                     height: height,
@@ -2901,15 +2891,21 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
                       ],
                     ),
                   ),
+                  // Search orb is the TOP layer with an opaque,
+                  // enlarged hit area so taps always land, in both
+                  // expanded and minimised states.
                   Positioned(
-                    left: orbLeft,
-                    top: (height - orb) / 2,
-                    child: PressScale(
+                    left: orbLeft - 8,
+                    top: (height - orb) / 2 - 8,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () {
                         HapticFeedback.mediumImpact();
                         setState(() => _orbPulse++);
                         widget.onSearchTap?.call();
                       },
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
                       child: TweenAnimationBuilder<double>(
                         key: ValueKey(_orbPulse),
                         tween: Tween(begin: _orbPulse == 0 ? 1.0 : 0.82, end: 1.0),
@@ -2938,6 +2934,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
                             color: Colors.white, size: 26 - 2 * t),
                         ),
                       ),
+                      ),
                     ),
                   ),
                 ],
@@ -2950,44 +2947,6 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
   }
 }
 
-class _BridgePainter extends CustomPainter {
-  const _BridgePainter({
-    required this.fromX,
-    required this.toX,
-    required this.centreY,
-    required this.strength,
-    required this.color,
-  });
-
-  final double fromX;
-  final double toX;
-  final double centreY;
-  final double strength;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (strength <= 0.08 || toX <= fromX) return;
-    final paint = Paint()..color = color;
-    final midX = (fromX + toX) / 2;
-    final neck = 24 * strength;
-    final path = Path()
-      ..moveTo(fromX, centreY - neck)
-      ..quadraticBezierTo(midX, centreY - neck * 0.32, toX, centreY - neck)
-      ..lineTo(toX, centreY + neck)
-      ..quadraticBezierTo(midX, centreY + neck * 0.32, fromX, centreY + neck)
-      ..close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_BridgePainter old) =>
-      old.fromX != fromX ||
-      old.toX != toX ||
-      old.centreY != centreY ||
-      old.strength != strength ||
-      old.color != color;
-}
 
 /// One action bubble in a [GooeyCenterNavBar].
 class NavAction {
@@ -3060,8 +3019,8 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
             }(),
         ];
         return AnimatedSize(
-          duration: const Duration(milliseconds: 560),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 520),
+          curve: Curves.easeInOutCubic,
           alignment: Alignment.bottomCenter,
           child: SizedBox(
             width: width,
@@ -3138,14 +3097,6 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                         border: Border.all(
                             color: Colors.white.withValues(alpha: 0.35),
                             width: 1),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                context.springPrimary.withValues(alpha: 0.45),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
                       ),
                       child: AnimatedRotation(
                         turns: _open ? 0.125 : 0,
@@ -3168,8 +3119,8 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
   Widget _bubble(BuildContext context, int i, Offset target, double centreX) {
     final action = widget.actions[i];
     return AnimatedPositioned(
-      duration: Duration(milliseconds: 520 + i * 70),
-      curve: Curves.easeOutBack,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOutCubic,
       left: (_open ? target.dx : centreX) - 38,
       top: _open ? target.dy - 27 : 208 - 64,
       width: 76,
@@ -3195,13 +3146,6 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                     shape: BoxShape.circle,
                     border: Border.all(
                         color: Colors.white.withValues(alpha: 0.35)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: context.springPrimary.withValues(alpha: 0.40),
-                        blurRadius: 16,
-                        offset: const Offset(0, 7),
-                      ),
-                    ],
                   ),
                   child: Icon(action.icon, color: Colors.white, size: 25),
                 ),
