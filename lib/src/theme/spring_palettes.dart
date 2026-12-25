@@ -69,7 +69,7 @@ class SpringPalette {
   int get hashCode => name.hashCode;
 }
 
-/// The twenty-seven built-in [SpringPalette] presets.
+/// The thirty-five built-in [SpringPalette] presets.
 ///
 /// [springBlue] is the default brand palette. The rest are tasteful
 /// six-shade sets in the spirit of modern UI palette boards — deep
@@ -483,6 +483,70 @@ class SpringPalettes {
     primary: Color(0xFF374151), deep: Color(0xFF111827), accent: Color(0xFFF5B921),
   );
 
+  /// Warm coral blush to soft cream.
+  static const SpringPalette coralBlush = SpringPalette(
+    name: 'Coral Blush',
+    description: 'Warm coral blush to soft cream',
+    shades: [Color(0xFF7F1D3F), Color(0xFFBE185D), Color(0xFFF43F5E), Color(0xFFFB7185), Color(0xFFFED7AA), Color(0xFFFFF7ED)],
+    primary: Color(0xFFF43F5E), deep: Color(0xFFBE185D), accent: Color(0xFFF5B921),
+  );
+
+  /// Clean azure blue to pale sky.
+  static const SpringPalette azureBlue = SpringPalette(
+    name: 'Azure Blue',
+    description: 'Clean azure blue to pale sky',
+    shades: [Color(0xFF0B2545), Color(0xFF134E7C), Color(0xFF3B82F6), Color(0xFF93C5FD), Color(0xFFDBEAFE), Color(0xFFF8FAFF)],
+    primary: Color(0xFF3B82F6), deep: Color(0xFF134E7C), accent: Color(0xFFF5B921),
+  );
+
+  /// Fresh emerald green with a luxury finish.
+  static const SpringPalette emeraldGreenLuxury = SpringPalette(
+    name: 'Emerald Green Luxury',
+    description: 'Fresh emerald green with a luxury finish',
+    shades: [Color(0xFF064E3B), Color(0xFF10B981), Color(0xFF34D399), Color(0xFFA7F3D0), Color(0xFFD1FAE5), Color(0xFFF0FDF4)],
+    primary: Color(0xFF10B981), deep: Color(0xFF064E3B), accent: Color(0xFFF5B921),
+  );
+
+  /// Golden yellow glowing to pale cream.
+  static const SpringPalette goldenYellow = SpringPalette(
+    name: 'Golden Yellow',
+    description: 'Golden yellow glowing to pale cream',
+    shades: [Color(0xFF4D3200), Color(0xFFB7791F), Color(0xFFF4B400), Color(0xFFFFD766), Color(0xFFFFF1C2), Color(0xFFFFFBE6)],
+    primary: Color(0xFFF4B400), deep: Color(0xFFB7791F), accent: Color(0xFF7A4A21),
+  );
+
+  /// Royal violet softening to pale lilac.
+  static const SpringPalette royalViolet = SpringPalette(
+    name: 'Royal Violet',
+    description: 'Royal violet softening to pale lilac',
+    shades: [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFA78BFA), Color(0xFFC4B5FD), Color(0xFFEDE9FE), Color(0xFFFAF5FF)],
+    primary: Color(0xFF7C3AED), deep: Color(0xFF4C1D95), accent: Color(0xFFF472B6),
+  );
+
+  /// Nordic blue, clean and modern.
+  static const SpringPalette nordicBlue = SpringPalette(
+    name: 'Nordic Blue',
+    description: 'Nordic blue, clean and modern',
+    shades: [Color(0xFF0F172A), Color(0xFF1D4ED8), Color(0xFF3B82F6), Color(0xFF93C5FD), Color(0xFFDBEAFE), Color(0xFFF8FAFF)],
+    primary: Color(0xFF3B82F6), deep: Color(0xFF1D4ED8), accent: Color(0xFFF5B921),
+  );
+
+  /// Warm amber sunset to soft cream.
+  static const SpringPalette amberSunset = SpringPalette(
+    name: 'Amber Sunset',
+    description: 'Warm amber sunset to soft cream',
+    shades: [Color(0xFF7C2D12), Color(0xFFEA580C), Color(0xFFF59E0B), Color(0xFFFCD34D), Color(0xFFFEF3C7), Color(0xFFFFFDF4)],
+    primary: Color(0xFFF59E0B), deep: Color(0xFFEA580C), accent: Color(0xFF7C2D12),
+  );
+
+  /// Bold crimson rose to pale blush.
+  static const SpringPalette crimsonRose = SpringPalette(
+    name: 'Crimson Rose',
+    description: 'Bold crimson rose to pale blush',
+    shades: [Color(0xFF7F1D1D), Color(0xFFDC2626), Color(0xFFF87171), Color(0xFFFCA5A5), Color(0xFFFEE2E2), Color(0xFFFFF5F5)],
+    primary: Color(0xFFDC2626), deep: Color(0xFF7F1D1D), accent: Color(0xFFF5B921),
+  );
+
   /// Every preset, brand blue first.
   static const List<SpringPalette> all = [
     springBlue,
@@ -512,6 +576,14 @@ class SpringPalettes {
     lavenderNight,
     tealMintLuxury,
     modernNeutral,
+    coralBlush,
+    azureBlue,
+    emeraldGreenLuxury,
+    goldenYellow,
+    royalViolet,
+    nordicBlue,
+    amberSunset,
+    crimsonRose,
   ];
 }
 
