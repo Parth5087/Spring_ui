@@ -1,5 +1,7 @@
 ## 0.2.0
 
+- Palettes now 27 presets: six more added — Plum Orchid, Forest Olive, Golden Amber, Lavender Night, Teal Mint Luxury and Modern Neutral.
+
 - Palettes now 21 presets: exact shades for Midnight Blue, Rosewood, Sage & Sand and Mocha Earth, plus six new dark palettes — Mono Noir, Emerald Night, Slate Steel, Teal Abyss, Violet Void and Crimson Velvet.
 
 - Added three more tab variants: `MagneticSnapTabs` (labels pulled magnetically, elastic snap), `WaveFillTabs` (liquid wave fills the pill), `OrbitDotTabs` (dot arcs under labels) — Tabs category now has 13 demos, 157 total.

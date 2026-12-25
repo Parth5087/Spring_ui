@@ -69,7 +69,7 @@ class SpringPalette {
   int get hashCode => name.hashCode;
 }
 
-/// The twenty-one built-in [SpringPalette] presets.
+/// The twenty-seven built-in [SpringPalette] presets.
 ///
 /// [springBlue] is the default brand palette. The rest are tasteful
 /// six-shade sets in the spirit of modern UI palette boards — deep
@@ -435,6 +435,54 @@ class SpringPalettes {
     accent: Color(0xFFF5B921),
   );
 
+  /// Plum orchid purples softening to pale lilac.
+  static const SpringPalette plumOrchid = SpringPalette(
+    name: 'Plum Orchid',
+    description: 'Plum orchid softening to pale lilac',
+    shades: [Color(0xFF2E1A2E), Color(0xFF563054), Color(0xFF7D4A78), Color(0xFFA56B9F), Color(0xFFD2A7C8), Color(0xFFF2E4F3)],
+    primary: Color(0xFF7D4A78), deep: Color(0xFF563054), accent: Color(0xFFF5B921),
+  );
+
+  /// Forest olive greens with a stone finish.
+  static const SpringPalette forestOlive = SpringPalette(
+    name: 'Forest Olive',
+    description: 'Forest olive greens with a stone finish',
+    shades: [Color(0xFF0F1F17), Color(0xFF1E3A2E), Color(0xFF3E5A3F), Color(0xFF6B7F67), Color(0xFFC7CBB8), Color(0xFF3D4337)],
+    primary: Color(0xFF3E5A3F), deep: Color(0xFF1E3A2E), accent: Color(0xFFD9A441),
+  );
+
+  /// Golden amber glowing to pale cream.
+  static const SpringPalette goldenAmber = SpringPalette(
+    name: 'Golden Amber',
+    description: 'Golden amber glowing to pale cream',
+    shades: [Color(0xFF2B1D00), Color(0xFF4A3200), Color(0xFF7A5200), Color(0xFFB78400), Color(0xFFF5D76A), Color(0xFFFFF3C2)],
+    primary: Color(0xFFB78400), deep: Color(0xFF7A5200), accent: Color(0xFF7A4A21),
+  );
+
+  /// Lavender night purples to soft white.
+  static const SpringPalette lavenderNight = SpringPalette(
+    name: 'Lavender Night',
+    description: 'Lavender night purples to soft white',
+    shades: [Color(0xFF0D0B14), Color(0xFF1E1829), Color(0xFF352E46), Color(0xFF6B5F84), Color(0xFFB8AFCC), Color(0xFFF4F2FA)],
+    primary: Color(0xFF6B5F84), deep: Color(0xFF352E46), accent: Color(0xFFF472B6),
+  );
+
+  /// Teal mint luxury, fresh and modern.
+  static const SpringPalette tealMintLuxury = SpringPalette(
+    name: 'Teal Mint Luxury',
+    description: 'Fresh teal mint with a luxury finish',
+    shades: [Color(0xFF0B3D3B), Color(0xFF115E59), Color(0xFF14B8A6), Color(0xFF5EEAD4), Color(0xFFCFFAFE), Color(0xFFF0FDFA)],
+    primary: Color(0xFF14B8A6), deep: Color(0xFF115E59), accent: Color(0xFFF5B921),
+  );
+
+  /// Modern neutral greys, timeless and versatile.
+  static const SpringPalette modernNeutral = SpringPalette(
+    name: 'Modern Neutral',
+    description: 'Timeless neutral greys for any brand',
+    shades: [Color(0xFF111827), Color(0xFF374151), Color(0xFF6B7280), Color(0xFFD1D5DB), Color(0xFFE5E7EB), Color(0xFFF9FAFB)],
+    primary: Color(0xFF374151), deep: Color(0xFF111827), accent: Color(0xFFF5B921),
+  );
+
   /// Every preset, brand blue first.
   static const List<SpringPalette> all = [
     springBlue,
@@ -458,6 +506,12 @@ class SpringPalettes {
     tealAbyss,
     violetVoid,
     crimsonVelvet,
+    plumOrchid,
+    forestOlive,
+    goldenAmber,
+    lavenderNight,
+    tealMintLuxury,
+    modernNeutral,
   ];
 }
 
