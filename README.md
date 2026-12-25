@@ -14,6 +14,11 @@ light themes, and motion that stays smooth on every phone.
 - **Dark + light themes** — widgets adapt to `Theme` brightness
   automatically; smoked glass at night, bright frosted glass by day.
   Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes
+- **15 colour palette presets** — `SpringPalettes` (Spring Blue,
+  Midnight Blue, Rosewood, Sage & Sand, Mocha Earth, Midnight Emerald,
+  Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose,
+  Cyber Lime, Teal Ocean, Amethyst, Burnt Copper). Wrap your app in
+  `SpringPaletteScope` and widget gradients recolor to match
 - **Type sets** — five checkbox styles (`SpringCheckbox`), three quantity
   steppers (`QuantityStepper`), eight toggle styles (`SpringToggle`),
   eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
@@ -90,6 +95,34 @@ SpringColors.accent  // #F5B921
 
 `AppColor` remains available as a backwards-compatible alias.
 
+## Colour palettes
+
+Pick a preset and the whole widget set recolors — gradients, selected
+states and accents follow the active palette in both themes:
+
+```dart
+SpringPaletteScope(
+  palette: SpringPalettes.midnightEmerald,
+  child: MaterialApp(
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: SpringPalettes.midnightEmerald.primary,
+      ),
+    ),
+    home: const HomeScreen(),
+  ),
+)
+```
+
+Each `SpringPalette` carries six shades (dark to light), `primary`,
+`deep`, `accent`, and `backgroundDark` / `backgroundLight` tints.
+Read the active palette anywhere with `context.springPalette`,
+`context.springPrimary`, `context.springDeep`, `context.springAccent`
+or `context.springFlood` (the signature gradient). Without a scope,
+widgets use the default `SpringPalettes.springBlue` brand blue.
+Browse all fifteen in `SpringPalettes.all` — the example app has a
+swatch picker on its home screen.
+
 ## Widget catalogue
 
 **Navigation** — `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `LiquidTabs`, `MagneticDock`,
@@ -136,7 +169,8 @@ SpringColors.accent  // #F5B921
 ## Example
 
 Run the example app to try every widget. It opens in dark (night) theme;
-pull the bulb cord in the top-right corner for light theme. Widgets are
+pull the bulb cord in the top-right corner for light theme, and tap a
+palette swatch to recolor the whole app. Widgets are
 grouped in strict per-type categories with search across all of them:
 
 ```bash

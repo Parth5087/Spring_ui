@@ -8,6 +8,7 @@ import '../buttons/buttons.dart';
 import '../core/glass.dart';
 import '../effects/effects.dart';
 import '../theme/spring_colors.dart';
+import '../theme/spring_palettes.dart';
 
 // ===========================================================================
 // ===========================================================================
@@ -66,7 +67,7 @@ class _LiveIslandState extends State<LiveIsland>
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(34),
-          gradient: Glass.flood,
+          gradient: context.springFlood,
           boxShadow: [
             BoxShadow(
               color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -560,7 +561,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
           child: Container(
             height: 190,
             width: double.infinity,
-            decoration: const BoxDecoration(gradient: Glass.flood),
+            decoration: BoxDecoration(gradient: context.springFlood),
             child: Stack(
               children: [
                 Positioned(
@@ -796,7 +797,7 @@ class _ToastStackState extends State<ToastStack> {
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            gradient: Glass.flood,
+            gradient: context.springFlood,
           ),
           child: const Text('Show toasts again',
               textAlign: TextAlign.center,
@@ -1051,7 +1052,7 @@ class _FaceIdUnlockState extends State<FaceIdUnlock>
           height: _stage == 2 ? 64 : 132,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_stage == 2 ? 999 : 38),
-            gradient: _stage == 2 ? null : Glass.flood,
+            gradient: _stage == 2 ? null : context.springFlood,
             color: _stage == 2 ? SpringColors.successGreen : null,
             boxShadow: [
               BoxShadow(
@@ -1981,7 +1982,7 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
                     height: 46,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: _pull > 58 || _refreshing ? Glass.flood : null,
+                      gradient: _pull > 58 || _refreshing ? context.springFlood : null,
                       color: _pull > 58 || _refreshing
                           ? null
                           : context.springSurface,

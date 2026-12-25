@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../buttons/buttons.dart';
 import '../core/glass.dart';
 import '../theme/spring_colors.dart';
+import '../theme/spring_palettes.dart';
 
 // ===========================================================================
 // 9) GUARDIAN PROFILE CARD
@@ -40,7 +41,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                   height: 54,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                   ),
                   child: const Center(
                     child: Text('P',
@@ -99,7 +100,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
-                        gradient: Glass.flood,
+                        gradient: context.springFlood,
                         boxShadow: [
                           BoxShadow(
                             color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -446,7 +447,7 @@ class _BookingStepperState extends State<BookingStepper> {
                     ? 0
                     : (MediaQuery.sizeOf(context).width - 140) * (_step / 2),
                 decoration: BoxDecoration(
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -467,7 +468,7 @@ class _BookingStepperState extends State<BookingStepper> {
                           height: 52,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: i <= _step ? Glass.flood : null,
+                            gradient: i <= _step ? context.springFlood : null,
                             color: i <= _step ? null : Colors.white,
                             border: Border.all(
                               color: i <= _step
@@ -533,7 +534,7 @@ class _BookingStepperState extends State<BookingStepper> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: _step == 2 ? null : Glass.flood,
+              gradient: _step == 2 ? null : context.springFlood,
               color: _step == 2 ? SpringColors.successGreen : null,
               boxShadow: [
                 BoxShadow(
@@ -656,7 +657,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                             height: 50,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: Glass.flood,
+                              gradient: context.springFlood,
                             ),
                             child: const Center(
                               child: Text('A',
@@ -800,7 +801,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                     boxShadow: [
                       BoxShadow(
                         color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -959,7 +960,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                   border: Border.all(color: Colors.white, width: 3),
                   boxShadow: [
                     BoxShadow(
@@ -1250,7 +1251,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                   child: Container(
                     height: 10,
                     decoration: BoxDecoration(
-                      gradient: Glass.flood,
+                      gradient: context.springFlood,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -1269,7 +1270,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                     height: 38,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: Glass.flood,
+                      gradient: context.springFlood,
                     ),
                     child: Center(
                       child: Text(entry.$1[0],
@@ -1310,7 +1311,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
               padding: const EdgeInsets.symmetric(vertical: 15),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 boxShadow: [
                   BoxShadow(
                     color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -1498,7 +1499,7 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                           height: i == current ? 34 : 24,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: i <= current ? Glass.flood : null,
+                            gradient: i <= current ? context.springFlood : null,
                             color: i <= current
                                 ? null
                                 : context.springSurface,
@@ -1682,7 +1683,7 @@ class _SpringGaugeState extends State<SpringGauge> {
             width: 250,
             height: 165,
             child: CustomPaint(
-              painter: _GaugePainter(value),
+              painter: _GaugePainter(value, gradient: context.springFlood),
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Column(
@@ -1720,9 +1721,10 @@ class _SpringGaugeState extends State<SpringGauge> {
 }
 
 class _GaugePainter extends CustomPainter {
-  _GaugePainter(this.value);
+  _GaugePainter(this.value, {required this.gradient});
 
   final double value;
+  final LinearGradient gradient;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1746,7 +1748,7 @@ class _GaugePainter extends CustomPainter {
       math.pi * value.clamp(0.0, 1.0),
       false,
       Paint()
-        ..shader = Glass.flood.createShader(rect)
+        ..shader = gradient.createShader(rect)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 17
         ..strokeCap = StrokeCap.round,
@@ -1784,7 +1786,8 @@ class _GaugePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GaugePainter old) => old.value != value;
+  bool shouldRepaint(_GaugePainter old) =>
+      old.value != value || old.gradient != gradient;
 }
 
 /// A flip-clock style MM:SS countdown.
@@ -2264,7 +2267,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                               borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(11)),
                               gradient: i == _selected
-                                  ? Glass.flood
+                                  ? context.springFlood
                                   : LinearGradient(colors: [
                                       SpringColors.primaryColor
                                           .withValues(alpha: 0.42),

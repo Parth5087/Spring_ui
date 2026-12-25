@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
 import '../theme/spring_colors.dart';
+import '../theme/spring_palettes.dart';
 
 // ===========================================================================
 // 11) SPLIT CONFIRM
@@ -44,7 +45,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
                   padding: const EdgeInsets.symmetric(vertical: 17),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                     boxShadow: [
                       BoxShadow(
                         color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -94,7 +95,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
                         padding: const EdgeInsets.symmetric(vertical: 17),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
-                          gradient: Glass.flood,
+                          gradient: context.springFlood,
                         ),
                         child: const Text('Confirm pickup',
                             textAlign: TextAlign.center,
@@ -181,7 +182,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                   curve: Curves.easeOutCubic,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: _done ? null : Glass.flood,
+                    gradient: _done ? null : context.springFlood,
                     color: _done ? SpringColors.successGreen : null,
                   ),
                 ),
@@ -384,7 +385,7 @@ class _MagneticButtonState extends State<MagneticButton> {
           padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 17),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            gradient: Glass.flood,
+            gradient: context.springFlood,
             boxShadow: [
               BoxShadow(
                 color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
@@ -489,7 +490,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
-                            gradient: _stage == 2 ? null : Glass.flood,
+                            gradient: _stage == 2 ? null : context.springFlood,
                             color: _stage == 2 ? SpringColors.successGreen : null,
                           ),
                         ),
@@ -562,7 +563,7 @@ class _CopyToCheckState extends State<CopyToCheck> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                gradient: _copied ? null : Glass.flood,
+                gradient: _copied ? null : context.springFlood,
                 color: _copied ? SpringColors.successGreen : null,
               ),
               child: AnimatedSwitcher(
@@ -616,7 +617,7 @@ class _MagneticSaveState extends State<MagneticSave> {
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: _saved ? Glass.flood : null,
+              gradient: _saved ? context.springFlood : null,
               color: _saved ? null : context.springSurface,
               boxShadow: _saved
                   ? [
@@ -711,7 +712,7 @@ class _SnowCapButtonState extends State<SnowCapButton> {
               padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 17),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 boxShadow: [
                   BoxShadow(
                     color: SpringColors.shadeColorTwo.withValues(alpha: 0.38),
@@ -806,7 +807,7 @@ class AppButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           gradient: state == AppButtonState.success || danger
               ? null
-              : (enabled ? Glass.flood : null),
+              : (enabled ? context.springFlood : null),
           color: state == AppButtonState.success
               ? SpringColors.successGreen
               : (danger
@@ -1020,7 +1021,7 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
                         Color(0xFF7C5CFF),
                         Color(0xFFFF8FA3),
                       ])
-                    : Glass.flood,
+                    : context.springFlood,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(88 + t * 42),
                   topRight: Radius.circular(128 - t * 44),
@@ -1226,7 +1227,7 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
         borderRadius: BorderRadius.circular(999),
         child: Container(
           height: 64,
-          decoration: const BoxDecoration(gradient: Glass.flood),
+          decoration: BoxDecoration(gradient: context.springFlood),
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
@@ -1686,7 +1687,7 @@ class _SpringButtonState extends State<SpringButton>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   decoration: BoxDecoration(
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   alignment: Alignment.center,
@@ -1707,7 +1708,7 @@ class _SpringButtonState extends State<SpringButton>
             gradient: _morphed
                 ? const LinearGradient(
                     colors: [Color(0xFF34C759), SpringColors.success])
-                : Glass.flood,
+                : context.springFlood,
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(

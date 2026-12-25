@@ -6,6 +6,7 @@
 - Example app rebuilt with strict per-type categories (Navigation Bars, Tabs, Dock & Toolbar, Lists & Rows, Toggles, Checkbox & Radio, Quantity Selectors, Sliders, Rating, Inputs, Buttons, Icons, Feedback, Charts & Numbers, Cards, Loaders, Effects) and search across all widgets.
 - Dark/light theme support: widgets adapt to `Theme` brightness (smoked liquid glass at night), example defaults to dark, pull-cord bulb `PullCordThemeSwitch` in the top-right corner flips themes.
 - Added type sets: `SpringCheckbox` (5 styles), `QuantityStepper` (3 styles), `SpringToggle` (8 styles: liquid morph, power dial, day/night, liquid fill, page flip, bouncy hop, dot matrix, coin roll), icon morphs `BookmarkMorph`, `ShareMorph`, `PlayPauseMorph`.
+- Added 15 colour palette presets (`SpringPalette`, `SpringPalettes.all`: Spring Blue, Midnight Blue, Rosewood, Sage & Sand, Mocha Earth, Midnight Emerald, Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose, Cyber Lime, Teal Ocean, Amethyst, Burnt Copper) with `SpringPaletteScope`; widget gradients recolor via `context.springFlood`, example app gains a palette swatch picker.
 - Added `SpringButton` with eight 2026/27 styles: glass, liquid glass, neumorphic, brutalist, aurora glow, clay, tactile 3D and morphing.
 - Added six navigation bar variants: `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`.
 - Generic sample content and pricing for any app.

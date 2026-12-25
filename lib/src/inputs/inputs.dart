@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/glass.dart';
 import '../effects/effects.dart';
 import '../theme/spring_colors.dart';
+import '../theme/spring_palettes.dart';
 
 // ===========================================================================
 // 2) OTP FUSION
@@ -85,7 +86,7 @@ class _OtpFusionState extends State<OtpFusion> {
                 height: 72,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  gradient: _verified ? Glass.flood : null,
+                  gradient: _verified ? context.springFlood : null,
                   color: _verified ? null : Colors.white.withValues(alpha: 0.75),
                   border: Border.all(
                     color: _verified
@@ -223,7 +224,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            gradient: Glass.flood,
+            gradient: context.springFlood,
             boxShadow: [
               BoxShadow(
                 color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -288,7 +289,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                   ),
                   child: const Text('Done',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
@@ -413,7 +414,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
               height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: [
                   BoxShadow(
@@ -482,7 +483,7 @@ class ElasticToggle extends StatelessWidget {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                     boxShadow: [
                       BoxShadow(
                         color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -603,7 +604,7 @@ class SeatStepper extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: filled ? Glass.flood : null,
+            gradient: filled ? context.springFlood : null,
             color: filled ? null : context.springSurface,
             boxShadow: filled
                 ? [
@@ -860,7 +861,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: _on ? Glass.flood : null,
+              gradient: _on ? context.springFlood : null,
               color: _on ? null : context.springSubInk.withValues(alpha: 0.16),
               boxShadow: _on
                   ? [
@@ -1108,7 +1109,7 @@ class _DetentScrubberState extends State<DetentScrubber> {
                         child: Container(
                           height: 7,
                           decoration: BoxDecoration(
-                            gradient: Glass.flood,
+                            gradient: context.springFlood,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -1214,7 +1215,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
                 height: 54 + _limit * 34,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                 ),
                 child: const Icon(Icons.directions_bus_rounded,
                     color: Colors.white, size: 34),
@@ -1585,7 +1586,7 @@ class _ChildSelectorState extends State<ChildSelector> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
-                    gradient: i == _index ? Glass.flood : null,
+                    gradient: i == _index ? context.springFlood : null,
                     color: i == _index ? null : Colors.white,
                     border: Border.all(
                         color: SpringColors.primaryColor.withValues(alpha: 0.16)),
@@ -1721,7 +1722,7 @@ class _SeatMapState extends State<SeatMap> {
                   curve: Curves.easeOutBack,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: selected ? Glass.flood : null,
+                    gradient: selected ? context.springFlood : null,
                     color: selected
                         ? null
                         : (booked
@@ -1821,7 +1822,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
-                        gradient: i == _day ? Glass.flood : null,
+                        gradient: i == _day ? context.springFlood : null,
                         color: i == _day ? null : Colors.white,
                         border: Border.all(
                             color:
@@ -1879,7 +1880,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                       const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: i == _slot ? Glass.flood : null,
+                    gradient: i == _slot ? context.springFlood : null,
                     color: i == _slot ? null : context.springSurface,
                   ),
                   child: Text(_slots[i],
@@ -2106,7 +2107,7 @@ class _ChatComposerState extends State<ChatComposer> {
                     bottomLeft: Radius.circular(message.$2 ? 20 : 6),
                     bottomRight: Radius.circular(message.$2 ? 6 : 20),
                   ),
-                  gradient: message.$2 ? Glass.flood : null,
+                  gradient: message.$2 ? context.springFlood : null,
                   color: message.$2 ? null : context.springSurface,
                 ),
                 child: Text(message.$1,
@@ -2156,7 +2157,7 @@ class _ChatComposerState extends State<ChatComposer> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient:
-                        _controller.text.trim().isEmpty ? null : Glass.flood,
+                        _controller.text.trim().isEmpty ? null : context.springFlood,
                     color: _controller.text.trim().isEmpty
                         ? context.springSubInk.withValues(alpha: 0.16)
                         : null,
@@ -2242,7 +2243,7 @@ class _RadioBloomState extends State<RadioBloom> {
                               height: 15,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: Glass.flood,
+                                gradient: context.springFlood,
                               ),
                             ),
                           ),
@@ -2560,7 +2561,7 @@ class _SpringCheckboxState extends State<SpringCheckbox>
                         gradient: on &&
                                 widget.style !=
                                     SpringCheckboxStyle.liquidFill
-                            ? Glass.flood
+                            ? context.springFlood
                             : null,
                       ),
                       child: ClipRRect(
@@ -2575,7 +2576,7 @@ class _SpringCheckboxState extends State<SpringCheckbox>
                                 widthFactor: 1,
                                 child: const DecoratedBox(
                                   decoration:
-                                      BoxDecoration(gradient: Glass.flood),
+                                      BoxDecoration(gradient: context.springFlood),
                                 ),
                               ),
                             Center(
@@ -2686,7 +2687,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
           height: 38,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: Glass.flood,
+            gradient: context.springFlood,
             boxShadow: [
               BoxShadow(
                 color: SpringColors.deep.withValues(alpha: 0.30),
@@ -2775,7 +2776,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 26, vertical: 13),
                     decoration: BoxDecoration(
-                      gradient: Glass.flood,
+                      gradient: context.springFlood,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -2855,7 +2856,7 @@ class SpringToggle extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
-          gradient: on ? Glass.flood : null,
+          gradient: on ? context.springFlood : null,
           color: on ? null : context.springSurface,
           border: Border.all(
             color: on
@@ -3020,7 +3021,7 @@ class _ReelToggle extends StatelessWidget {
           ],
         );
       case SpringToggleStyle.pageFlip:
-        trackGradient = on ? Glass.flood : null;
+        trackGradient = on ? context.springFlood : null;
         trackColor = on ? null : context.springSurface;
         trackBorder = Border.all(
             color: on
@@ -3146,7 +3147,7 @@ class _ReelToggle extends StatelessWidget {
                 margin: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: on ? Glass.flood : null,
+                  gradient: on ? context.springFlood : null,
                   color: on ? null : Colors.white,
                   boxShadow: [
                     BoxShadow(

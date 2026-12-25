@@ -1,0 +1,405 @@
+import 'package:flutter/material.dart';
+
+import 'spring_colors.dart';
+
+/// A named colour palette preset: six shades from dark to light, plus
+/// the working colours widgets need (primary, deep, accent and
+/// background tints for both themes).
+///
+/// Wrap your app in [SpringPaletteScope] with a palette from
+/// [SpringPalettes] and every widget that paints with the brand
+/// gradient recolors to match:
+///
+/// ```dart
+/// SpringPaletteScope(
+///   palette: SpringPalettes.midnightEmerald,
+///   child: MaterialApp(...),
+/// )
+/// ```
+///
+/// Without a scope, widgets use [SpringPalettes.springBlue], the
+/// default Spring UI brand blue.
+class SpringPalette {
+  /// Creates a palette. [shades] must hold six colours, darkest first.
+  const SpringPalette({
+    required this.name,
+    required this.description,
+    required this.shades,
+    required this.primary,
+    required this.deep,
+    required this.accent,
+  }) : assert(shades.length == 6, 'A palette needs exactly six shades');
+
+  /// Display name, for example "Midnight Emerald".
+  final String name;
+
+  /// One-line description of the mood.
+  final String description;
+
+  /// Six shades, darkest first, lightest last.
+  final List<Color> shades;
+
+  /// Main brand colour: buttons, selected states, gradient start.
+  final Color primary;
+
+  /// Deeper partner colour: gradient end, pressed states.
+  final Color deep;
+
+  /// Warm highlight for badges, stars and small accents.
+  final Color accent;
+
+  /// Background tint for dark (night) theme.
+  Color get backgroundDark => shades.first;
+
+  /// Background tint for light (day) theme.
+  Color get backgroundLight => shades.last;
+
+  /// The signature gradient, [primary] flowing into [deep].
+  LinearGradient get flood => LinearGradient(
+        colors: [primary, deep],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpringPalette && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+}
+
+/// The fifteen built-in [SpringPalette] presets.
+///
+/// [springBlue] is the default brand palette. The rest are tasteful
+/// six-shade sets in the spirit of modern UI palette boards — deep
+/// midnight tones, earthy neutrals and vivid jewel colours — each
+/// tuned to work in both dark and light themes.
+class SpringPalettes {
+  SpringPalettes._();
+
+  /// The default Spring UI brand blue.
+  static const SpringPalette springBlue = SpringPalette(
+    name: 'Spring Blue',
+    description: 'The signature Spring UI blue',
+    shades: [
+      Color(0xFF071A33),
+      SpringColors.navy,
+      SpringColors.deep,
+      SpringColors.primary,
+      Color(0xFF9CC2FF),
+      Color(0xFFEAF2FF),
+    ],
+    primary: SpringColors.primary,
+    deep: SpringColors.deep,
+    accent: SpringColors.accent,
+  );
+
+  /// Deep midnight blues fading to pale ice.
+  static const SpringPalette midnightBlue = SpringPalette(
+    name: 'Midnight Blue',
+    description: 'Cool blues from near-black to pale ice',
+    shades: [
+      Color(0xFF111522),
+      Color(0xFF1B2440),
+      Color(0xFF2E4A7A),
+      Color(0xFF4A7FC1),
+      Color(0xFF8FB0DC),
+      Color(0xFFDCE3EF),
+    ],
+    primary: Color(0xFF4A7FC1),
+    deep: Color(0xFF2E4A7A),
+    accent: Color(0xFFE8B44A),
+  );
+
+  /// Burgundy and wine softening into blush pink.
+  static const SpringPalette rosewood = SpringPalette(
+    name: 'Rosewood',
+    description: 'Burgundy wine softening into blush',
+    shades: [
+      Color(0xFF1D1015),
+      Color(0xFF3A1E2A),
+      Color(0xFF6E3448),
+      Color(0xFFA65A72),
+      Color(0xFFD29AAB),
+      Color(0xFFF1DDE0),
+    ],
+    primary: Color(0xFFA65A72),
+    deep: Color(0xFF6E3448),
+    accent: Color(0xFFE8B44A),
+  );
+
+  /// Forest green easing into warm sand and cream.
+  static const SpringPalette sageSand = SpringPalette(
+    name: 'Sage & Sand',
+    description: 'Forest green easing into warm sand',
+    shades: [
+      Color(0xFF17251F),
+      Color(0xFF2C4238),
+      Color(0xFF5A7A66),
+      Color(0xFF93B09A),
+      Color(0xFFC9C3A6),
+      Color(0xFFF1EBDD),
+    ],
+    primary: Color(0xFF5A7A66),
+    deep: Color(0xFF2C4238),
+    accent: Color(0xFFD9A441),
+  );
+
+  /// Warm coffee browns lightening to taupe.
+  static const SpringPalette mochaEarth = SpringPalette(
+    name: 'Mocha Earth',
+    description: 'Coffee browns lightening to taupe',
+    shades: [
+      Color(0xFF211B1A),
+      Color(0xFF3E2F2B),
+      Color(0xFF6B4F43),
+      Color(0xFF9A7765),
+      Color(0xFFC4A892),
+      Color(0xFFE8D8CE),
+    ],
+    primary: Color(0xFF9A7765),
+    deep: Color(0xFF6B4F43),
+    accent: Color(0xFFD98E4A),
+  );
+
+  /// Rich emerald green with a mint glow.
+  static const SpringPalette midnightEmerald = SpringPalette(
+    name: 'Midnight Emerald',
+    description: 'A rich, modern green palette',
+    shades: [
+      Color(0xFF061F1A),
+      Color(0xFF0C3B32),
+      Color(0xFF12705C),
+      Color(0xFF1FA37F),
+      Color(0xFF6FD3AE),
+      Color(0xFFE2F5EC),
+    ],
+    primary: Color(0xFF1FA37F),
+    deep: Color(0xFF12705C),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Warm coral and peach over deep plum-brown.
+  static const SpringPalette sunsetCoral = SpringPalette(
+    name: 'Sunset Coral',
+    description: 'Warm coral melting into peach',
+    shades: [
+      Color(0xFF2A1215),
+      Color(0xFF5C2430),
+      Color(0xFF9E3B47),
+      Color(0xFFE86A5E),
+      Color(0xFFF6A57F),
+      Color(0xFFFFE9DD),
+    ],
+    primary: Color(0xFFE86A5E),
+    deep: Color(0xFF9E3B47),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Glacial blues and bright arctic cyan.
+  static const SpringPalette arcticIce = SpringPalette(
+    name: 'Arctic Ice',
+    description: 'Glacial blue with a bright cyan edge',
+    shades: [
+      Color(0xFF0A1E2E),
+      Color(0xFF14425E),
+      Color(0xFF2A7CA5),
+      Color(0xFF5FB8D6),
+      Color(0xFFA8DFF0),
+      Color(0xFFEAF7FB),
+    ],
+    primary: Color(0xFF2A7CA5),
+    deep: Color(0xFF14425E),
+    accent: Color(0xFFF59E0B),
+  );
+
+  /// Regal sapphire blue with a golden accent.
+  static const SpringPalette royalSapphire = SpringPalette(
+    name: 'Royal Sapphire',
+    description: 'Regal sapphire with a golden accent',
+    shades: [
+      Color(0xFF0A1230),
+      Color(0xFF16266B),
+      Color(0xFF2447B8),
+      Color(0xFF3E6BE0),
+      Color(0xFF8AA8F5),
+      Color(0xFFE8EEFF),
+    ],
+    primary: Color(0xFF3E6BE0),
+    deep: Color(0xFF2447B8),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Champagne gold over deep espresso brown.
+  static const SpringPalette champagneGold = SpringPalette(
+    name: 'Champagne Gold',
+    description: 'Champagne gold over deep espresso',
+    shades: [
+      Color(0xFF241A0E),
+      Color(0xFF4A3517),
+      Color(0xFF8A6420),
+      Color(0xFFC49A3F),
+      Color(0xFFE3C87E),
+      Color(0xFFFBF3DE),
+    ],
+    primary: Color(0xFFC49A3F),
+    deep: Color(0xFF8A6420),
+    accent: Color(0xFF7A4A21),
+  );
+
+  /// Muted dusty rose with a copper warmth.
+  static const SpringPalette dustyRose = SpringPalette(
+    name: 'Dusty Rose',
+    description: 'Muted rose with a copper warmth',
+    shades: [
+      Color(0xFF2A1A20),
+      Color(0xFF4E2E3A),
+      Color(0xFF8A5568),
+      Color(0xFFB98A9B),
+      Color(0xFFDDB8C4),
+      Color(0xFFF9EEF1),
+    ],
+    primary: Color(0xFFB98A9B),
+    deep: Color(0xFF8A5568),
+    accent: Color(0xFFC98A5E),
+  );
+
+  /// Electric lime over dark olive-black.
+  static const SpringPalette cyberLime = SpringPalette(
+    name: 'Cyber Lime',
+    description: 'Electric lime with a digital edge',
+    shades: [
+      Color(0xFF131A08),
+      Color(0xFF2A3D10),
+      Color(0xFF557A16),
+      Color(0xFF8FC31F),
+      Color(0xFFC6E86B),
+      Color(0xFFF2FBD8),
+    ],
+    primary: Color(0xFF8FC31F),
+    deep: Color(0xFF557A16),
+    accent: Color(0xFF22D3EE),
+  );
+
+  /// Deep teal ocean brightening to seafoam.
+  static const SpringPalette tealOcean = SpringPalette(
+    name: 'Teal Ocean',
+    description: 'Deep teal brightening to seafoam',
+    shades: [
+      Color(0xFF06222B),
+      Color(0xFF0B4552),
+      Color(0xFF0E7C86),
+      Color(0xFF2AB7B0),
+      Color(0xFF7ADCD2),
+      Color(0xFFE0F7F4),
+    ],
+    primary: Color(0xFF0E7C86),
+    deep: Color(0xFF0B4552),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Violet amethyst with a pink spark.
+  static const SpringPalette amethyst = SpringPalette(
+    name: 'Amethyst',
+    description: 'Violet amethyst with a pink spark',
+    shades: [
+      Color(0xFF1B1030),
+      Color(0xFF341C5E),
+      Color(0xFF5B379E),
+      Color(0xFF8B5CF6),
+      Color(0xFFBEA6F7),
+      Color(0xFFF0EAFE),
+    ],
+    primary: Color(0xFF8B5CF6),
+    deep: Color(0xFF5B379E),
+    accent: Color(0xFFF472B6),
+  );
+
+  /// Burnt copper and terracotta warmth.
+  static const SpringPalette burntCopper = SpringPalette(
+    name: 'Burnt Copper',
+    description: 'Burnt copper and terracotta warmth',
+    shades: [
+      Color(0xFF26130C),
+      Color(0xFF4E2718),
+      Color(0xFF8A4A26),
+      Color(0xFFC06B3A),
+      Color(0xFFE09A6B),
+      Color(0xFFFBEADD),
+    ],
+    primary: Color(0xFFC06B3A),
+    deep: Color(0xFF8A4A26),
+    accent: Color(0xFFE8B44A),
+  );
+
+  /// Every preset, brand blue first.
+  static const List<SpringPalette> all = [
+    springBlue,
+    midnightBlue,
+    rosewood,
+    sageSand,
+    mochaEarth,
+    midnightEmerald,
+    sunsetCoral,
+    arcticIce,
+    royalSapphire,
+    champagneGold,
+    dustyRose,
+    cyberLime,
+    tealOcean,
+    amethyst,
+    burntCopper,
+  ];
+}
+
+/// Provides a [SpringPalette] to the widget tree.
+///
+/// Widgets read it through `context.springPalette` (and friends), so
+/// switching the palette recolors gradients, selected states and
+/// accents across the app. Place it above [MaterialApp] so dialogs
+/// and sheets inherit it too.
+class SpringPaletteScope extends InheritedWidget {
+  /// Creates a scope carrying [palette] for [child] and below.
+  const SpringPaletteScope({
+    super.key,
+    required this.palette,
+    required super.child,
+  });
+
+  /// The active palette for this subtree.
+  final SpringPalette palette;
+
+  /// The nearest palette, or [SpringPalettes.springBlue] when no
+  /// scope is present.
+  static SpringPalette of(BuildContext context) {
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<SpringPaletteScope>();
+    return scope?.palette ?? SpringPalettes.springBlue;
+  }
+
+  @override
+  bool updateShouldNotify(SpringPaletteScope oldWidget) =>
+      palette != oldWidget.palette;
+}
+
+/// Palette-aware colours on [BuildContext].
+///
+/// These follow the nearest [SpringPaletteScope]; without one they
+/// resolve to the default brand blue, so existing code is unchanged.
+extension SpringPaletteColors on BuildContext {
+  /// The active [SpringPalette] for this context.
+  SpringPalette get springPalette => SpringPaletteScope.of(this);
+
+  /// Active palette primary colour.
+  Color get springPrimary => springPalette.primary;
+
+  /// Active palette deep colour.
+  Color get springDeep => springPalette.deep;
+
+  /// Active palette accent colour.
+  Color get springAccent => springPalette.accent;
+
+  /// Active palette signature gradient (primary into deep).
+  LinearGradient get springFlood => springPalette.flood;
+}

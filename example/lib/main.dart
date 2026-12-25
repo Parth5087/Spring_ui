@@ -15,12 +15,18 @@ class SpringUiExampleApp extends StatefulWidget {
 
 class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
   bool _dark = true;
+  SpringPalette _palette = SpringPalettes.springBlue;
 
   void _toggleTheme() => setState(() => _dark = !_dark);
 
+  void _selectPalette(SpringPalette palette) =>
+      setState(() => _palette = palette);
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return SpringPaletteScope(
+      palette: _palette,
+      child: MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Spring UI',
       themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
@@ -29,19 +35,25 @@ class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
-        scaffoldBackgroundColor: Colors.white,
-        colorScheme: ColorScheme.fromSeed(seedColor: SpringColors.primary),
+        scaffoldBackgroundColor: _palette.backgroundLight,
+        colorScheme: ColorScheme.fromSeed(seedColor: _palette.primary),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF070B16),
+        scaffoldBackgroundColor: _palette.backgroundDark,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: SpringColors.primary,
+          seedColor: _palette.primary,
           brightness: Brightness.dark,
         ),
       ),
-      home: _HomeScreen(isDark: _dark, onToggleTheme: _toggleTheme),
+        home: _HomeScreen(
+          isDark: _dark,
+          onToggleTheme: _toggleTheme,
+          palette: _palette,
+          onPaletteChanged: _selectPalette,
+        ),
+      ),
     );
   }
 }
@@ -483,10 +495,17 @@ final List<_Category> _categories = [
 ];
 
 class _HomeScreen extends StatefulWidget {
-  const _HomeScreen({required this.isDark, required this.onToggleTheme});
+  const _HomeScreen({
+    required this.isDark,
+    required this.onToggleTheme,
+    required this.palette,
+    required this.onPaletteChanged,
+  });
 
   final bool isDark;
   final VoidCallback onToggleTheme;
+  final SpringPalette palette;
+  final ValueChanged<SpringPalette> onPaletteChanged;
 
   @override
   State<_HomeScreen> createState() => _HomeScreenState();
@@ -555,11 +574,15 @@ class _HomeScreenState extends State<_HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Spring UI',
-                        style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w900,
-                            color: context.springInk)),
+                    ShaderMask(
+                      shaderCallback: (bounds) =>
+                          context.springFlood.createShader(bounds),
+                      child: const Text('Spring UI',
+                          style: TextStyle(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white)),
+                    ),
                     Text('$total premium animated widgets',
                         style: TextStyle(
                             color: context.springSubInk,
@@ -591,19 +614,24 @@ class _HomeScreenState extends State<_HomeScreen> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(
-                        color: SpringColors.primary.withValues(alpha: 0.25)),
+                        color: context.springPrimary.withValues(alpha: 0.25)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(
-                        color: SpringColors.primary.withValues(alpha: 0.25)),
+                        color: context.springPrimary.withValues(alpha: 0.25)),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
-                    borderSide: const BorderSide(
-                        color: SpringColors.primary, width: 1.6),
+                    borderSide: BorderSide(
+                        color: context.springPrimary, width: 1.6),
                   ),
                 ),
+              ),
+              const SizedBox(height: 20),
+              _PalettePicker(
+                selected: widget.palette,
+                onChanged: widget.onPaletteChanged,
               ),
               const SizedBox(height: 22),
               if (_query.isNotEmpty) ...[
@@ -628,11 +656,11 @@ class _HomeScreenState extends State<_HomeScreen> {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                               color:
-                                  SpringColors.primary.withValues(alpha: 0.16)),
+                                  context.springPrimary.withValues(alpha: 0.16)),
                         ),
                         child: Row(
                           children: [
-                            Icon(category.icon, color: SpringColors.primary),
+                            Icon(category.icon, color: context.springPrimary),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -676,13 +704,13 @@ class _HomeScreenState extends State<_HomeScreen> {
                               color: context.springCard,
                               borderRadius: BorderRadius.circular(26),
                               border: Border.all(
-                                  color: SpringColors.primary
+                                  color: context.springPrimary
                                       .withValues(alpha: 0.16)),
                               boxShadow: [
                                 BoxShadow(
                                   color: context.springIsDark
                                       ? Colors.black.withValues(alpha: 0.35)
-                                      : SpringColors.deep
+                                      : context.springDeep
                                           .withValues(alpha: 0.08),
                                   blurRadius: 20,
                                   offset: const Offset(0, 9),
@@ -696,7 +724,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                                   width: 46,
                                   height: 46,
                                   decoration: BoxDecoration(
-                                    gradient: Glass.flood,
+                                    gradient: context.springFlood,
                                     borderRadius: BorderRadius.circular(15),
                                   ),
                                   child: Icon(_categories[i].icon,
@@ -716,8 +744,8 @@ class _HomeScreenState extends State<_HomeScreen> {
                                         height: 1.35)),
                                 const SizedBox(height: 8),
                                 Text('${_categories[i].demos.length} widgets',
-                                    style: const TextStyle(
-                                        color: SpringColors.primary,
+                                    style: TextStyle(
+                                        color: context.springPrimary,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12)),
                               ],
@@ -820,7 +848,7 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                           color: context.springCard,
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: SpringColors.primary
+                              color: context.springPrimary
                                   .withValues(alpha: 0.18)),
                         ),
                         child: Icon(Icons.arrow_back_rounded,
@@ -875,10 +903,10 @@ class _CategoryScreenState extends State<_CategoryScreen> {
         padding: highlighted ? const EdgeInsets.all(14) : EdgeInsets.zero,
         decoration: highlighted
             ? BoxDecoration(
-                color: SpringColors.primary.withValues(alpha: 0.08),
+                color: context.springPrimary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                    color: SpringColors.primary.withValues(alpha: 0.35)),
+                    color: context.springPrimary.withValues(alpha: 0.35)),
               )
             : null,
         child: Column(
@@ -890,7 +918,7 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                   (index + 1).toString().padLeft(2, '0'),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
-                    color: SpringColors.primary.withValues(alpha: 0.7),
+                    color: context.springPrimary.withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1315,6 +1343,94 @@ class _StaggerInState extends State<_StaggerIn> {
   }
 }
 
+
+/// Horizontal palette swatch row: tap a swatch and the whole app —
+/// background glow, header, cards and widget gradients — recolors.
+class _PalettePicker extends StatelessWidget {
+  const _PalettePicker({required this.selected, required this.onChanged});
+
+  final SpringPalette selected;
+  final ValueChanged<SpringPalette> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.palette_rounded,
+                size: 18, color: context.springPrimary),
+            const SizedBox(width: 8),
+            Text('Colour palette',
+                style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                    color: context.springInk)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(selected.name,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: context.springSubInk)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 62,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: SpringPalettes.all.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final palette = SpringPalettes.all[i];
+              final active = palette == selected;
+              return PressScale(
+                onTap: () => onChanged(palette),
+                child: Tooltip(
+                  message: palette.name,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: palette.flood,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: active
+                            ? context.springInk
+                            : Colors.white.withValues(alpha: 0.35),
+                        width: active ? 2.6 : 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: palette.primary
+                              .withValues(alpha: active ? 0.55 : 0.28),
+                          blurRadius: active ? 16 : 8,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: active
+                        ? const Icon(Icons.check_rounded,
+                            color: Colors.white, size: 24)
+                        : null,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Text(selected.description,
+            style: TextStyle(color: context.springSubInk, fontSize: 12)),
+      ],
+    );
+  }
+}
+
 /// Ambient background: deep navy with blue/violet glow orbs at night
 /// (liquid glass pops), soft white mesh in day mode.
 class _MeshBackground extends StatelessWidget {
@@ -1327,7 +1443,9 @@ class _MeshBackground extends StatelessWidget {
       duration: const Duration(milliseconds: 520),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF070B16) : Colors.white,
+        color: dark
+            ? context.springPalette.backgroundDark
+            : context.springPalette.backgroundLight,
       ),
       child: Stack(
         children: [
@@ -1336,7 +1454,7 @@ class _MeshBackground extends StatelessWidget {
             right: -80,
             child: _glow(
                 340,
-                SpringColors.primary
+                context.springPrimary
                     .withValues(alpha: dark ? 0.34 : 0.20)),
           ),
           Positioned(
@@ -1344,7 +1462,7 @@ class _MeshBackground extends StatelessWidget {
             left: -140,
             child: _glow(
                 340,
-                (dark ? const Color(0xFF7C3AED) : SpringColors.deep)
+                context.springDeep
                     .withValues(alpha: dark ? 0.30 : 0.22)),
           ),
           Positioned(
@@ -1352,7 +1470,7 @@ class _MeshBackground extends StatelessWidget {
             right: -60,
             child: _glow(
                 320,
-                SpringColors.accent
+                context.springAccent
                     .withValues(alpha: dark ? 0.16 : 0.28)),
           ),
         ],

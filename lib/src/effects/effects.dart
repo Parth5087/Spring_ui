@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
 import '../theme/spring_colors.dart';
+import '../theme/spring_palettes.dart';
 
 // ===========================================================================
 // ===========================================================================
@@ -332,7 +333,7 @@ class _TypingDotsState extends State<TypingDots>
           height: 42,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            gradient: Glass.flood,
+            gradient: context.springFlood,
           ),
           child: const Center(
             child: Text('R',
@@ -437,7 +438,7 @@ class _PulseRingsState extends State<PulseRings>
                   height: 52,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                     boxShadow: [
                       BoxShadow(
                         color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
@@ -622,7 +623,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          gradient: _open ? Glass.flood : null,
+          gradient: _open ? context.springFlood : null,
           color: _open ? null : Colors.white,
           border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.16)),
           boxShadow: [
@@ -650,7 +651,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                             SpringColors.accentYellow,
                             Color(0xFFFF8FA3),
                           ])
-                        : Glass.flood,
+                        : context.springFlood,
                   ),
                   child: const Icon(Icons.directions_bus_rounded,
                       color: Colors.white, size: 30),
@@ -836,7 +837,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                               height: 10,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: Glass.flood,
+                                gradient: context.springFlood,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -922,7 +923,7 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
                 child: Container(
                   height: 190,
                   width: double.infinity,
-                  decoration: const BoxDecoration(gradient: Glass.flood),
+                  decoration: BoxDecoration(gradient: context.springFlood),
                   child: Stack(
                     children: [
                       Positioned(
@@ -1747,7 +1748,7 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(30),
                         gradient: depth == 0
-                            ? Glass.flood
+                            ? context.springFlood
                             : LinearGradient(colors: [
                                 SpringColors.primaryColor
                                     .withValues(alpha: 1 - depth * 0.28),
@@ -2070,7 +2071,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                 height: 76,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                 ),
                 child: const Icon(Icons.groups_rounded,
                     color: Colors.white, size: 36),
@@ -2155,7 +2156,7 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
         borderRadius: BorderRadius.circular(30),
         child: Container(
           height: 215,
-          decoration: const BoxDecoration(gradient: Glass.flood),
+          decoration: BoxDecoration(gradient: context.springFlood),
           child: Stack(
             children: [
               for (final ripple in _ripples)
@@ -2459,7 +2460,7 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
               height: 56,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: Glass.flood,
+                gradient: context.springFlood,
               ),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
@@ -2568,7 +2569,7 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
               height: 82,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: Glass.flood,
+                gradient: context.springFlood,
               ),
               child: const Icon(Icons.auto_awesome_rounded,
                   color: Colors.white, size: 38),
@@ -3115,7 +3116,7 @@ class _ShareMorphState extends State<ShareMorph> {
         height: 52,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: _done ? null : Glass.flood,
+          gradient: _done ? null : context.springFlood,
           color: _done ? SpringColors.success : null,
         ),
         child: AnimatedSwitcher(
@@ -3162,7 +3163,7 @@ class PlayPauseMorph extends StatelessWidget {
         height: 64,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: Glass.flood,
+          gradient: context.springFlood,
           boxShadow: [
             BoxShadow(
               color: SpringColors.deep.withValues(alpha: 0.35),

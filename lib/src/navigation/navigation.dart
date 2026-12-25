@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
 import '../theme/spring_colors.dart';
+import '../theme/spring_palettes.dart';
 
 // ===========================================================================
 // ===========================================================================
@@ -86,7 +87,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
-                        gradient: Glass.flood,
+                        gradient: context.springFlood,
                         boxShadow: [
                           BoxShadow(
                             color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -475,7 +476,7 @@ class PaginationPill extends StatelessWidget {
                     child: Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: Glass.flood,
+                        gradient: context.springFlood,
                         boxShadow: [
                           BoxShadow(
                             color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -744,7 +745,7 @@ class _QuickSearchExpandState extends State<QuickSearchExpand> {
                   height: 44,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                   ),
                   child: Icon(
                     _open ? Icons.close_rounded : Icons.search_rounded,
@@ -833,7 +834,7 @@ class _ReorderStopsState extends State<ReorderStops> {
                 height: 34,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                 ),
                 child: Center(
                   child: Text('${i + 1}',
@@ -901,7 +902,7 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
                   height: 50,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: Glass.flood,
+                    gradient: context.springFlood,
                   ),
                   child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
                 ),
@@ -976,7 +977,7 @@ class _TapPillGlideState extends State<TapPillGlide> {
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      gradient: Glass.flood,
+                      gradient: context.springFlood,
                       boxShadow: [
                         BoxShadow(
                           color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -1250,7 +1251,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                           height: 3.5,
                           width: i == _index ? 54 : 0,
                           decoration: BoxDecoration(
-                            gradient: Glass.flood,
+                            gradient: context.springFlood,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -1329,7 +1330,7 @@ class _Bar extends StatelessWidget {
         height: height,
         margin: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          gradient: Glass.flood,
+          gradient: context.springFlood,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
         ),
       ),
@@ -1358,7 +1359,7 @@ class _ConfigRow extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: on ? Glass.flood : null,
+              gradient: on ? context.springFlood : null,
               color: on ? null : context.springSubInk.withValues(alpha: 0.16),
             ),
             child: Align(
@@ -1470,7 +1471,7 @@ class _MagneticDockState extends State<MagneticDock> {
                                       borderRadius: BorderRadius.circular(15),
                                       gradient:
                                           i == _selected && _hoverX != null
-                                              ? Glass.flood
+                                              ? context.springFlood
                                               : null,
                                       color: i == _selected && _hoverX != null
                                           ? null
@@ -1570,7 +1571,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                 height: 62,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(19),
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                   boxShadow: [
                     BoxShadow(
                       color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
@@ -1715,7 +1716,7 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
                 height: _open ? 58 : 68,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: Glass.flood,
+                  gradient: context.springFlood,
                   boxShadow: [
                     BoxShadow(
                       color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
@@ -1806,7 +1807,7 @@ class _RadialMenuState extends State<RadialMenu> {
               height: 74,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 boxShadow: [
                   BoxShadow(
                     color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
@@ -1866,7 +1867,7 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
               width: width.clamp(74.0, 248.0),
               height: double.infinity,
               decoration: const BoxDecoration(
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 borderRadius:
                     BorderRadius.horizontal(right: Radius.circular(30)),
               ),
@@ -2002,7 +2003,7 @@ class FloatingPillNavBar extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: i == index ? 16 : 12, vertical: 10),
                   decoration: BoxDecoration(
-                    gradient: i == index ? Glass.flood : null,
+                    gradient: i == index ? context.springFlood : null,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -2230,7 +2231,7 @@ class CenterFabNavBar extends StatelessWidget {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 4),
                 boxShadow: [
@@ -2444,7 +2445,7 @@ class _TopSegmentNavState extends State<TopSegmentNav> {
                   width: slot,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: Glass.flood,
+                      gradient: context.springFlood,
                       borderRadius: BorderRadius.circular(999),
                       boxShadow: [
                         BoxShadow(
@@ -2542,7 +2543,7 @@ class SideRailNav extends StatelessWidget {
             height: slotHeight - 12,
             child: Container(
               decoration: BoxDecoration(
-                gradient: Glass.flood,
+                gradient: context.springFlood,
                 borderRadius: BorderRadius.circular(18),
               ),
             ),
