@@ -8,6 +8,7 @@
 - Added type sets: `SpringCheckbox` (5 styles), `QuantityStepper` (3 styles), `SpringToggle` (8 styles: liquid morph, power dial, day/night, liquid fill, page flip, bouncy hop, dot matrix, coin roll), icon morphs `BookmarkMorph`, `ShareMorph`, `PlayPauseMorph`.
 - Added 15 colour palette presets (`SpringPalette`, `SpringPalettes.all`: Spring Blue, Midnight Blue, Rosewood, Sage & Sand, Mocha Earth, Midnight Emerald, Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose, Cyber Lime, Teal Ocean, Amethyst, Burnt Copper) with `SpringPaletteScope`; widget gradients recolor via `context.springFlood`, example app gains a palette swatch picker.
 - Added `SpringButton` with eight 2026/27 styles: glass, liquid glass, neumorphic, brutalist, aurora glow, clay, tactile 3D and morphing.
+- Added five premium navigation bars: `DynamicIslandNavBar` (island morphs into a full bar), `OrbitNavBar` (destinations orbit around the centre button), `ElasticRopeNavBar` (selected icon on a stretchy painted rope), `LiquidSplitNavBar` (two halves with a metaball bridge), `ParticleTrailNavBar` (sliding pill with a sparkle trail).
 - Added seven trending navigation bars: `ScrollShrinkNavBar` (iOS 26 minimise with liquid-bridge search orb), `GooeyCenterNavBar` (metaball action bubbles), `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`, `MagneticNavBar`, `InkWipeNavBar`.
 - Added six navigation bar variants: `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`.
 - Generic sample content and pricing for any app.

@@ -114,6 +114,16 @@ final List<_Category> _categories = [
           () => const _NavVariantDemo(kind: 'magnetic')),
       _Demo('Ink Wipe Nav Bar', 'Tap or drag',
           () => const _NavVariantDemo(kind: 'ink')),
+      _Demo('Dynamic Island Nav', 'Tap the island',
+          () => const _NavVariantDemo(kind: 'island')),
+      _Demo('Orbit Nav', 'Tap +, icons orbit out',
+          () => const _NavVariantDemo(kind: 'orbit')),
+      _Demo('Elastic Rope Nav', 'Drag the selected icon',
+          () => const _NavVariantDemo(kind: 'rope')),
+      _Demo('Liquid Split Nav', 'Tap or fling sideways',
+          () => const _NavVariantDemo(kind: 'split')),
+      _Demo('Particle Trail Nav', 'Slide for sparkles',
+          () => const _NavVariantDemo(kind: 'particle')),
     ],
   ),
   _Category(
@@ -1096,6 +1106,21 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
             items: _navItems, index: _index, onChanged: _set);
       case 'ink':
         return InkWipeNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'island':
+        return DynamicIslandNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'orbit':
+        return OrbitNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'rope':
+        return ElasticRopeNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'split':
+        return LiquidSplitNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'particle':
+        return ParticleTrailNavBar(
             items: _navItems, index: _index, onChanged: _set);
       default:
         return LiquidGlassNavBar(
