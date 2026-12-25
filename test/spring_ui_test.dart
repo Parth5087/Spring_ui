@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spring_ui/spring_ui.dart';
+
+void main() {
+  testWidgets('AppButton renders its label', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: AppButton(label: 'Login', onTap: () {}))),
+    );
+    expect(find.text('Login'), findsOneWidget);
+  });
+
+  testWidgets('LiquidGlassNavBar renders 5 icons', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LiquidGlassNavBar(
+            items: const [
+              NavItem(Icons.home_rounded, 'Home'),
+              NavItem(Icons.route_rounded, 'Route'),
+              NavItem(Icons.location_on_rounded, 'Track'),
+              NavItem(Icons.notifications_rounded, 'Alerts'),
+              NavItem(Icons.person_rounded, 'Profile'),
+            ],
+            index: 0,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+  });
+}
