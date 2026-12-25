@@ -176,8 +176,8 @@ class _LiveIslandState extends State<LiveIsland>
                                         color: SpringColors.accentYellow,
                                         shape: BoxShape.circle,
                                       ),
-                                      child: const Icon(Icons.directions_bus_rounded,
-                                          size: 11, color: SpringColors.subFontColor),
+                                      child: Icon(Icons.directions_bus_rounded,
+                                          size: 11, color: context.springSubInk),
                                     ),
                                   ),
                                 ],
@@ -329,7 +329,7 @@ class _ReactionDockState extends State<ReactionDock>
                           width: 68,
                           padding: const EdgeInsets.symmetric(vertical: 5),
                           decoration: BoxDecoration(
-                            color: SpringColors.subFontColor,
+                            color: context.springSubInk,
                             borderRadius: BorderRadius.circular(999),
                             boxShadow: [
                               BoxShadow(
@@ -474,8 +474,8 @@ class _ReactionDockState extends State<ReactionDock>
                 const SizedBox(height: 12),
                 Text(
                   'Send a reaction · ${_emojis[_selected]}',
-                  style: const TextStyle(
-                      color: SpringColors.subFontColor,
+                  style: TextStyle(
+                      color: context.springSubInk,
                       fontWeight: FontWeight.w700),
                 ),
               ],
@@ -683,18 +683,18 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                     padding: const EdgeInsets.symmetric(vertical: 26),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(26),
-                      color: SpringColors.listCardBGColor,
+                      color: context.springSurface,
                       border: Border.all(
                           color: SpringColors.accentYellow.withValues(alpha: 0.7),
                           width: 1.6),
                     ),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Text('🎁 Gift card',
                             style: TextStyle(
                                 fontSize: 20, fontWeight: FontWeight.w900)),
                         Text('Tap to reveal',
-                            style: TextStyle(color: SpringColors.subFontColor)),
+                            style: TextStyle(color: context.springSubInk)),
                       ],
                     ),
                   ),
@@ -824,11 +824,11 @@ class _ToastStackState extends State<ToastStack> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
                   decoration: BoxDecoration(
-                    color: SpringColors.subFontColor,
+                    color: context.springSubInk,
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: SpringColors.subFontColor.withValues(alpha: 0.35),
+                        color: context.springSubInk.withValues(alpha: 0.35),
                         blurRadius: 22,
                         offset: const Offset(0, 10),
                       ),
@@ -919,11 +919,11 @@ class _UndoCountdownState extends State<UndoCountdown> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
           decoration: BoxDecoration(
-            color: SpringColors.subFontColor,
+            color: context.springSubInk,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: SpringColors.subFontColor.withValues(alpha: 0.35),
+                color: context.springSubInk.withValues(alpha: 0.35),
                 blurRadius: 24,
                 offset: const Offset(0, 12),
               ),
@@ -980,9 +980,9 @@ class _UndoCountdownState extends State<UndoCountdown> {
                     color: SpringColors.accentYellow,
                   ),
                   child: Text(_undone ? 'View again' : 'Undo',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: SpringColors.subFontColor)),
+                          color: context.springSubInk)),
                 ),
               ),
             ],
@@ -990,10 +990,10 @@ class _UndoCountdownState extends State<UndoCountdown> {
         ),
         const SizedBox(height: 10),
         Text('UNDO WINDOW · ${(_seconds / 5 * 100).round()}% REMAINING',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11,
                 letterSpacing: 1.1,
-                color: SpringColors.subFontColor,
+                color: context.springSubInk,
                 fontWeight: FontWeight.w800)),
       ],
     );
@@ -1164,10 +1164,10 @@ class _DynamicCallState extends State<DynamicCall>
               padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                color: SpringColors.subFontColor,
+                color: context.springSubInk,
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.subFontColor.withValues(alpha: 0.35),
+                    color: context.springSubInk.withValues(alpha: 0.35),
                     blurRadius: 24,
                     offset: const Offset(0, 12),
                   ),
@@ -1333,7 +1333,7 @@ class _EmptyErrorStateState extends State<EmptyErrorState>
                 ? 'Check your connection and try again'
                 : 'It is a day off — your ride returns tomorrow at 7:40 AM',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: SpringColors.subFontColor, height: 1.45),
+            style: TextStyle(color: context.springSubInk, height: 1.45),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -1376,7 +1376,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: SpringColors.subFontColor,
+                color: context.springSubInk,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Row(
@@ -1503,8 +1503,8 @@ class _SuccessBadgeState extends State<SuccessBadge>
                         const Text('Pass renewed!',
                             style: TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.w900)),
-                        const Text('December · 40 trips',
-                            style: TextStyle(color: SpringColors.subFontColor)),
+                        Text('December · 40 trips',
+                            style: TextStyle(color: context.springSubInk)),
                       ],
                     ),
                   ),
@@ -1583,11 +1583,11 @@ class _BellRingState extends State<BellRing>
               width: 92,
               height: 92,
               decoration: BoxDecoration(
-                color: SpringColors.subFontColor,
+                color: context.springSubInk,
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.subFontColor.withValues(alpha: 0.4),
+                    color: context.springSubInk.withValues(alpha: 0.4),
                     blurRadius: 26,
                     offset: const Offset(0, 14),
                   ),
@@ -1732,8 +1732,8 @@ class _BreathingOrbState extends State<BreathingOrb>
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w900)),
           ),
-          const Text('Tap to change state',
-              style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+          Text('Tap to change state',
+              style: TextStyle(color: context.springSubInk, fontSize: 12)),
         ],
       ),
     );
@@ -1881,9 +1881,9 @@ class _AiThinkingState extends State<AiThinking>
                   begin: Alignment(-1 + _c.value * 2.6, 0),
                   end: Alignment(-0.2 + _c.value * 2.6, 0),
                   colors: [
-                    SpringColors.subFontColor.withValues(alpha: 0.45),
+                    context.springSubInk.withValues(alpha: 0.45),
                     SpringColors.shadeColorTwo,
-                    SpringColors.subFontColor.withValues(alpha: 0.45),
+                    context.springSubInk.withValues(alpha: 0.45),
                   ],
                 ).createShader(bounds),
                 child: const Text('AI is thinking…',
@@ -1955,7 +1955,7 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
       child: Container(
         height: 215,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.springCard,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.15)),
         ),
@@ -1984,26 +1984,202 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
                       gradient: _pull > 58 || _refreshing ? Glass.flood : null,
                       color: _pull > 58 || _refreshing
                           ? null
-                          : SpringColors.listCardBGColor,
+                          : context.springSurface,
                     ),
                     child: Icon(Icons.refresh_rounded,
                         color: _pull > 58 || _refreshing
                             ? Colors.white
-                            : SpringColors.subFontColor),
+                            : context.springSubInk),
                   ),
                 ),
               ),
             ),
             const Divider(height: 1),
-            const Expanded(
+            Expanded(
               child: Center(
                 child: Text('Pull down to refresh',
                     style: TextStyle(
-                        color: SpringColors.subFontColor,
+                        color: context.springSubInk,
                         fontWeight: FontWeight.w800)),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// Pull-cord bulb theme switch
+// ===========================================================================
+
+/// A hanging light bulb with a pull cord that toggles dark/light theme.
+///
+/// Pull the cord down (or tap the bulb): the cord stretches, the bulb
+/// swings, and [onToggle] fires. The bulb glows warm in light mode and
+/// sits dim in dark mode. Place it at the top-right of a screen so the
+/// cord hangs from the top edge.
+///
+/// Real-use API: [isDark] and [onToggle].
+class PullCordThemeSwitch extends StatefulWidget {
+  const PullCordThemeSwitch({
+    super.key,
+    required this.isDark,
+    required this.onToggle,
+  });
+
+  /// Whether dark theme is currently active.
+  final bool isDark;
+
+  /// Called when the cord is pulled or the bulb tapped.
+  final VoidCallback onToggle;
+
+  @override
+  State<PullCordThemeSwitch> createState() => _PullCordThemeSwitchState();
+}
+
+class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _swing = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  double _pull = 0;
+
+  @override
+  void dispose() {
+    _swing.dispose();
+    super.dispose();
+  }
+
+  void _release() {
+    if (_pull > 14) {
+      HapticFeedback.mediumImpact();
+      widget.onToggle();
+      _swing.forward(from: 0);
+    }
+    setState(() => _pull = 0);
+  }
+
+  void _tap() {
+    HapticFeedback.mediumImpact();
+    widget.onToggle();
+    _swing.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = !widget.isDark;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _tap,
+      onVerticalDragUpdate: (details) {
+        setState(() =>
+            _pull = (_pull + details.delta.dy).clamp(0.0, 56.0));
+      },
+      onVerticalDragEnd: (_) => _release(),
+      child: SizedBox(
+        width: 72,
+        height: 168,
+        child: AnimatedBuilder(
+          animation: _swing,
+          builder: (context, _) {
+            final swingAngle = math.sin(_swing.value * math.pi * 3) *
+                0.16 *
+                (1 - _swing.value);
+            return Transform.rotate(
+              angle: swingAngle,
+              alignment: Alignment.topCenter,
+              child: Column(
+                children: [
+                  // Cord.
+                  AnimatedContainer(
+                    duration: _pull == 0
+                        ? const Duration(milliseconds: 420)
+                        : Duration.zero,
+                    curve: Curves.easeOutBack,
+                    width: 2.5,
+                    height: 62 + _pull,
+                    decoration: BoxDecoration(
+                      color: context.springSubInk.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  // Socket.
+                  Container(
+                    width: 18,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3A4152),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  // Bulb with warm glow when lit.
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 520),
+                    curve: Curves.easeOutCubic,
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: lit
+                            ? const [
+                                Color(0xFFFFF3C4),
+                                Color(0xFFFFC94D),
+                              ]
+                            : const [
+                                Color(0xFF2A3247),
+                                Color(0xFF161C2C),
+                              ],
+                      ),
+                      border: Border.all(
+                        color: lit
+                            ? const Color(0xFFFFB020)
+                            : Colors.white.withValues(alpha: 0.25),
+                        width: 1.5,
+                      ),
+                      boxShadow: lit
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFFFFC94D)
+                                    .withValues(alpha: 0.65),
+                                blurRadius: 42,
+                                spreadRadius: 6,
+                              ),
+                            ]
+                          : [
+                              BoxShadow(
+                                color: SpringColors.primary
+                                    .withValues(alpha: 0.25),
+                                blurRadius: 22,
+                              ),
+                            ],
+                    ),
+                    child: Icon(
+                      lit
+                          ? Icons.lightbulb_rounded
+                          : Icons.lightbulb_outline_rounded,
+                      color: lit
+                          ? const Color(0xFF8A5A00)
+                          : Colors.white.withValues(alpha: 0.75),
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    lit ? 'Pull for night' : 'Pull for day',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: context.springSubInk,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

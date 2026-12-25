@@ -109,7 +109,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
                                 fontWeight: FontWeight.w800,
                                 color: i == widget.index
                                     ? Colors.white
-                                    : SpringColors.subFontColor.withValues(alpha: 0.65),
+                                    : context.springSubInk.withValues(alpha: 0.65),
                               ),
                               child: Text(widget.labels[i]),
                             ),
@@ -337,7 +337,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                               size: widget.compact ? 22 : 25,
                                               color: i == widget.index
                                                   ? SpringColors.shadeColorTwo
-                                                  : SpringColors.subFontColor
+                                                  : context.springSubInk
                                                       .withValues(alpha: 0.55),
                                             ),
                                           ),
@@ -359,10 +359,10 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                                 child: Center(
                                                   child: Text(
                                                     '${widget.items[i].badge}',
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.w900,
-                                                      color: SpringColors.subFontColor,
+                                                      color: context.springSubInk,
                                                     ),
                                                   ),
                                                 ),
@@ -434,7 +434,7 @@ class PaginationPill extends StatelessWidget {
                       width: 68,
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       decoration: BoxDecoration(
-                        color: SpringColors.subFontColor,
+                        color: context.springSubInk,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -459,6 +459,7 @@ class PaginationPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _pageButton(
+                context,
                 Icons.chevron_left_rounded,
                 page > 1 ? () => onChanged(page - 1) : null,
               ),
@@ -501,7 +502,7 @@ class PaginationPill extends StatelessWidget {
                                   fontWeight: FontWeight.w900,
                                   color: p == page
                                       ? Colors.white
-                                      : SpringColors.subFontColor.withValues(alpha: 0.7),
+                                      : context.springSubInk.withValues(alpha: 0.7),
                                 ),
                               ),
                             ),
@@ -512,6 +513,7 @@ class PaginationPill extends StatelessWidget {
                 ],
               ),
               _pageButton(
+                context,
                 Icons.chevron_right_rounded,
                 page < totalPages ? () => onChanged(page + 1) : null,
               ),
@@ -522,7 +524,7 @@ class PaginationPill extends StatelessWidget {
     );
   }
 
-  Widget _pageButton(IconData icon, VoidCallback? onTap) {
+  Widget _pageButton(BuildContext context, IconData icon, VoidCallback? onTap) {
     return PressScale(
       onTap: onTap,
       child: Opacity(
@@ -530,7 +532,7 @@ class PaginationPill extends StatelessWidget {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(icon, color: SpringColors.subFontColor),
+          child: Icon(icon, color: context.springSubInk),
         ),
       ),
     );
@@ -568,7 +570,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: SpringColors.listCardBGColor,
+          color: context.springSurface,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
@@ -634,7 +636,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
               transform: Matrix4.translationValues(_offset, 0, 0),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.springCard,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                     color: SpringColors.primaryColor.withValues(alpha: 0.12)),
@@ -660,8 +662,8 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                             style: const TextStyle(
                                 fontWeight: FontWeight.w800, fontSize: 15)),
                         Text(widget.subtitle,
-                            style: const TextStyle(
-                                color: SpringColors.subFontColor, fontSize: 12)),
+                            style: TextStyle(
+                                color: context.springSubInk, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -670,13 +672,13 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                       padding:
                           const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: SpringColors.listCardBGColor,
+                        color: context.springSurface,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(widget.trailing!,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: SpringColors.subFontColor,
+                              color: context.springSubInk,
                               fontSize: 12)),
                     ),
                 ],
@@ -813,7 +815,7 @@ class _ReorderStopsState extends State<ReorderStops> {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.springCard,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.14)),
             boxShadow: [
@@ -846,8 +848,8 @@ class _ReorderStopsState extends State<ReorderStops> {
               ),
               ReorderableDragStartListener(
                 index: i,
-                child: const Icon(Icons.drag_handle_rounded,
-                    color: SpringColors.subFontColor),
+                child: Icon(Icons.drag_handle_rounded,
+                    color: context.springSubInk),
               ),
             ],
           ),
@@ -923,10 +925,10 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
                           Icon(_actions[i].$1, color: SpringColors.shadeColorTwo),
                           const SizedBox(height: 3),
                           Text(_actions[i].$2,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: SpringColors.subFontColor)),
+                                  color: context.springSubInk)),
                         ],
                       ),
                     ),
@@ -997,7 +999,7 @@ class _TapPillGlideState extends State<TapPillGlide> {
                                   fontWeight: FontWeight.w800,
                                   color: i == _index
                                       ? Colors.white
-                                      : SpringColors.subFontColor
+                                      : context.springSubInk
                                           .withValues(alpha: 0.65),
                                 )),
                           ),
@@ -1053,7 +1055,7 @@ class _OriginMenuState extends State<OriginMenu> {
               width: 230,
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.springCard,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                     color: SpringColors.primaryColor.withValues(alpha: 0.16)),
@@ -1091,10 +1093,10 @@ class _OriginMenuState extends State<OriginMenu> {
         width: 48,
         height: 48,
         decoration: BoxDecoration(
-          color: SpringColors.listCardBGColor,
+          color: context.springSurface,
           borderRadius: BorderRadius.circular(15),
         ),
-        child: const Icon(Icons.more_horiz_rounded, color: SpringColors.subFontColor),
+        child: Icon(Icons.more_horiz_rounded, color: context.springSubInk),
       ),
     );
   }
@@ -1107,16 +1109,16 @@ class _OriginMenuState extends State<OriginMenu> {
         children: [
           Icon(icon,
               size: 18,
-              color: danger ? SpringColors.dangerRed : SpringColors.subFontColor),
+              color: danger ? SpringColors.dangerRed : context.springSubInk),
           const SizedBox(width: 12),
           Expanded(
             child: Text(label,
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: danger ? SpringColors.dangerRed : SpringColors.fontColor)),
+                    color: danger ? SpringColors.dangerRed : context.springInk)),
           ),
           Text(shortcut,
-              style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+              style: TextStyle(color: context.springSubInk, fontSize: 12)),
         ],
       ),
     );
@@ -1168,8 +1170,8 @@ class _AccordionRevealState extends State<AccordionReveal> {
                             turns: _open == i ? 0.5 : 0,
                             duration: const Duration(milliseconds: 380),
                             curve: Curves.easeOutBack,
-                            child: const Icon(Icons.keyboard_arrow_down_rounded,
-                                color: SpringColors.subFontColor),
+                            child: Icon(Icons.keyboard_arrow_down_rounded,
+                                color: context.springSubInk),
                           ),
                         ],
                       ),
@@ -1187,8 +1189,8 @@ class _AccordionRevealState extends State<AccordionReveal> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Text(_items[i].$2,
-                            style: const TextStyle(
-                                color: SpringColors.subFontColor, height: 1.45)),
+                            style: TextStyle(
+                                color: context.springSubInk, height: 1.45)),
                       ),
                     ),
                   ),
@@ -1239,7 +1241,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                               fontWeight: FontWeight.w900,
                               color: i == _index
                                   ? SpringColors.shadeColorTwo
-                                  : SpringColors.subFontColor.withValues(alpha: 0.6),
+                                  : context.springSubInk.withValues(alpha: 0.6),
                             )),
                         const SizedBox(height: 8),
                         AnimatedContainer(
@@ -1276,7 +1278,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
               key: ValueKey<int>(_index),
               width: double.infinity,
               child: switch (_index) {
-                0 => const Column(
+                0 => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('DAILY THROUGHPUT',
@@ -1284,7 +1286,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                               fontSize: 11,
                               letterSpacing: 1.2,
                               fontWeight: FontWeight.w900,
-                              color: SpringColors.subFontColor)),
+                              color: context.springSubInk)),
                       SizedBox(height: 12),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1302,9 +1304,9 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                       _ConfigRow('Debug Telemetry', false),
                     ],
                   ),
-                _ => const Text(
+                _ => Text(
                     'Config: all settings live here. Switch tabs and the content slides in the direction you travelled.',
-                    style: TextStyle(color: SpringColors.subFontColor, height: 1.5),
+                    style: TextStyle(color: context.springSubInk, height: 1.5),
                   ),
               },
             ),
@@ -1357,15 +1359,15 @@ class _ConfigRow extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: on ? Glass.flood : null,
-              color: on ? null : SpringColors.subFontColor.withValues(alpha: 0.16),
+              color: on ? null : context.springSubInk.withValues(alpha: 0.16),
             ),
             child: Align(
               alignment: on ? Alignment.centerRight : Alignment.centerLeft,
               child: Container(
                 width: 21,
                 height: 21,
-                decoration: const BoxDecoration(
-                    color: Colors.white, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+color: context.springCard, shape: BoxShape.circle),
               ),
             ),
           ),
@@ -1410,7 +1412,7 @@ class _MagneticDockState extends State<MagneticDock> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
                     decoration: BoxDecoration(
-                      color: SpringColors.subFontColor,
+                      color: context.springSubInk,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(_names[_selected],
@@ -1472,12 +1474,12 @@ class _MagneticDockState extends State<MagneticDock> {
                                               : null,
                                       color: i == _selected && _hoverX != null
                                           ? null
-                                          : SpringColors.listCardBGColor,
+                                          : context.springSurface,
                                     ),
                                     child: Icon(_icons[i],
                                         color: i == _selected && _hoverX != null
                                             ? Colors.white
-                                            : SpringColors.subFontColor),
+                                            : context.springSubInk),
                                   ),
                                 ),
                               );
@@ -1524,7 +1526,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.springCard,
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
                     color: SpringColors.primaryColor.withValues(alpha: 0.16)),
@@ -1536,7 +1538,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                   ),
                 ],
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.folder_rounded,
                       color: SpringColors.accentYellow, size: 34),
@@ -1549,7 +1551,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                               fontSize: 17, fontWeight: FontWeight.w900)),
                       Text('Pass, receipts and photos',
                           style: TextStyle(
-                              color: SpringColors.subFontColor, fontSize: 12)),
+                              color: context.springSubInk, fontSize: 12)),
                     ],
                   ),
                 ],
@@ -1599,12 +1601,12 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                       borderRadius: BorderRadius.circular(19),
                       color: _pinned
                           ? SpringColors.accentYellow
-                          : SpringColors.listCardBGColor,
+                          : context.springSurface,
                     ),
                     child: Icon(Icons.description_rounded,
                         color: _pinned
                             ? Colors.white
-                            : SpringColors.subFontColor,
+                            : context.springSubInk,
                         size: 30),
                   ),
                   Positioned(
@@ -1639,7 +1641,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
         const SizedBox(height: 10),
         Text(
           _pinned ? 'Shortcut pinned ✓' : 'Tap the folder to launch, tap a file to pin it',
-          style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12),
+          style: TextStyle(color: context.springSubInk, fontSize: 12),
         ),
       ],
     );
@@ -1847,13 +1849,13 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 225,
-        color: SpringColors.listCardBGColor,
+        color: context.springSurface,
         child: Stack(
           children: [
-            const Center(
+            Center(
               child: Text('Main content',
                   style: TextStyle(
-                      color: SpringColors.subFontColor,
+                      color: context.springSubInk,
                       fontWeight: FontWeight.w800)),
             ),
             AnimatedContainer(
@@ -1976,7 +1978,7 @@ class FloatingPillNavBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.springCard,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
               color: SpringColors.primary.withValues(alpha: 0.18)),
@@ -2066,7 +2068,7 @@ class DotIndicatorNavBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(24),
         border:
             Border.all(color: SpringColors.primary.withValues(alpha: 0.14)),
@@ -2198,7 +2200,7 @@ class CenterFabNavBar extends StatelessWidget {
         Container(
           height: 64,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.springCard,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
                 color: SpringColors.primary.withValues(alpha: 0.14)),
@@ -2314,7 +2316,7 @@ class _LabelNavBarState extends State<LabelNavBar> {
                   width: slot,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.springCard,
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
@@ -2517,7 +2519,7 @@ class SideRailNav extends StatelessWidget {
       width: 76,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(28),
         border:
             Border.all(color: SpringColors.primary.withValues(alpha: 0.14)),

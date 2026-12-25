@@ -51,7 +51,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                   ),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -60,7 +60,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                               fontSize: 17, fontWeight: FontWeight.w900)),
                       Text('Member · 2 seats · Route 4',
                           style: TextStyle(
-                              color: SpringColors.subFontColor, fontSize: 12)),
+                              color: context.springSubInk, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -68,8 +68,8 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                   turns: _open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 380),
                   curve: Curves.easeOutBack,
-                  child: const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: SpringColors.subFontColor),
+                  child: Icon(Icons.keyboard_arrow_down_rounded,
+                      color: context.springSubInk),
                 ),
               ],
             ),
@@ -136,7 +136,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: SpringColors.listCardBGColor,
+          color: context.springSurface,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -147,8 +147,8 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                     fontWeight: FontWeight.w900,
                     color: SpringColors.shadeColorTwo)),
             Text(label,
-                style: const TextStyle(
-                    color: SpringColors.subFontColor, fontSize: 11)),
+                style: TextStyle(
+                    color: context.springSubInk, fontSize: 11)),
           ],
         ),
       ),
@@ -253,15 +253,15 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
                         done
                             ? 'December pass saved to your device'
                             : 'December pass · PDF · 240 KB',
-                        style: const TextStyle(
-                            color: SpringColors.subFontColor, fontSize: 12),
+                        style: TextStyle(
+                            color: context.springSubInk, fontSize: 12),
                       ),
                     ],
                   );
                 },
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: SpringColors.subFontColor),
+            Icon(Icons.chevron_right_rounded, color: context.springSubInk),
           ],
         ),
       ),
@@ -319,7 +319,7 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
                     height: 52,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: SpringColors.listCardBGColor,
+                      color: context.springSurface,
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: const Center(
@@ -337,8 +337,8 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
         const SizedBox(height: 12),
         const Text('Route 4 members',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        const Text('7 members · everyone is on board',
-            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+        Text('7 members · everyone is on board',
+            style: TextStyle(color: context.springSubInk, fontSize: 12)),
         AnimatedCrossFade(
           duration: const Duration(milliseconds: 420),
           sizeCurve: Curves.easeOutBack,
@@ -496,7 +496,7 @@ class _BookingStepperState extends State<BookingStepper> {
                                       fontSize: 17,
                                       color: i <= _step
                                           ? Colors.white
-                                          : SpringColors.subFontColor,
+                                          : context.springSubInk,
                                     )),
                           ),
                         ),
@@ -507,7 +507,7 @@ class _BookingStepperState extends State<BookingStepper> {
                             fontWeight: FontWeight.w800,
                             color: i <= _step
                                 ? SpringColors.shadeColorTwo
-                                : SpringColors.subFontColor.withValues(alpha: 0.6),
+                                : context.springSubInk.withValues(alpha: 0.6),
                           )),
                     ],
                   ),
@@ -667,7 +667,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                             ),
                           ),
                           const SizedBox(width: 14),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -677,7 +677,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                                         fontWeight: FontWeight.w900)),
                                 Text('School to home · Seat 3 reserved',
                                     style: TextStyle(
-                                        color: SpringColors.subFontColor,
+                                        color: context.springSubInk,
                                         fontSize: 12)),
                               ],
                             ),
@@ -706,10 +706,10 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                         ],
                       ),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         'Your ride has left the school gate. Alex is driving; your stop is two stops away.',
                         style: TextStyle(
-                            color: SpringColors.subFontColor, height: 1.45),
+                            color: context.springSubInk, height: 1.45),
                       ),
                     ],
                   ),
@@ -719,7 +719,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.springCard,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
                         color: SpringColors.primaryColor.withValues(alpha: 0.10)),
@@ -885,15 +885,15 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: SpringColors.listCardBGColor,
+        color: context.springSurface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: const TextStyle(
-                  color: SpringColors.subFontColor,
+              style: TextStyle(
+                  color: context.springSubInk,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6)),
@@ -903,7 +903,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                   fontSize: 16, fontWeight: FontWeight.w900)),
           Text(sub,
               style:
-                  const TextStyle(color: SpringColors.subFontColor, fontSize: 11)),
+                  TextStyle(color: context.springSubInk, fontSize: 11)),
         ],
       ),
     );
@@ -1015,8 +1015,8 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w900)),
                   Text(sub,
-                      style: const TextStyle(
-                          color: SpringColors.subFontColor, fontSize: 12)),
+                      style: TextStyle(
+                          color: context.springSubInk, fontSize: 12)),
                 ],
               ),
             ),
@@ -1024,7 +1024,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: SpringColors.listCardBGColor,
+              color: context.springSurface,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(tag,
@@ -1087,9 +1087,9 @@ class _SparklineTileState extends State<SparklineTile>
             children: [
               Expanded(
                 child: Text(widget.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: SpringColors.subFontColor,
+                        color: context.springSubInk,
                         fontSize: 12)),
               ),
               Container(
@@ -1204,9 +1204,9 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('December pass',
+          Text('December pass',
               style: TextStyle(
-                  color: SpringColors.subFontColor, fontWeight: FontWeight.w800)),
+                  color: context.springSubInk, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -1215,11 +1215,11 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                 value: _tripsLeft,
                 style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 9, left: 6),
                 child: Text('trips remaining',
                     style: TextStyle(
-                        color: SpringColors.subFontColor,
+                        color: context.springSubInk,
                         fontWeight: FontWeight.w700)),
               ),
               const Spacer(),
@@ -1242,7 +1242,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
             borderRadius: BorderRadius.circular(999),
             child: Stack(
               children: [
-                Container(height: 10, color: SpringColors.listCardBGColor),
+                Container(height: 10, color: context.springSurface),
                 AnimatedFractionallySizedBox(
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
@@ -1292,13 +1292,13 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
           const Divider(height: 22),
           Row(
             children: [
-              const Icon(Icons.receipt_long_rounded,
-                  size: 18, color: SpringColors.subFontColor),
+              Icon(Icons.receipt_long_rounded,
+                  size: 18, color: context.springSubInk),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Named on the receipt · Total \$$_total',
-                    style: const TextStyle(
-                        color: SpringColors.subFontColor, fontSize: 12)),
+                    style: TextStyle(
+                        color: context.springSubInk, fontSize: 12)),
               ),
             ],
           ),
@@ -1391,11 +1391,11 @@ class _CountdownRingState extends State<CountdownRing> {
                   Text(text,
                       style: const TextStyle(
                           fontSize: 23, fontWeight: FontWeight.w900)),
-                  const Text('MIN',
+                  Text('MIN',
                       style: TextStyle(
                           fontSize: 10,
                           letterSpacing: 1.4,
-                          color: SpringColors.subFontColor,
+                          color: context.springSubInk,
                           fontWeight: FontWeight.w800)),
                 ],
               ),
@@ -1403,14 +1403,14 @@ class _CountdownRingState extends State<CountdownRing> {
           ),
         ),
         const SizedBox(width: 18),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Time until pickup',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
               Text('On Route 4 — your stop is two stops away',
-                  style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+                  style: TextStyle(color: context.springSubInk, fontSize: 12)),
             ],
           ),
         ),
@@ -1501,7 +1501,7 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                             gradient: i <= current ? Glass.flood : null,
                             color: i <= current
                                 ? null
-                                : SpringColors.listCardBGColor,
+                                : context.springSurface,
                           ),
                           child: Icon(
                             i < current
@@ -1512,7 +1512,7 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                             size: i == current ? 19 : 14,
                             color: i <= current
                                 ? Colors.white
-                                : SpringColors.subFontColor.withValues(alpha: 0.5),
+                                : context.springSubInk.withValues(alpha: 0.5),
                           ),
                         ),
                         if (i < _stops.length - 1)
@@ -1523,7 +1523,7 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                               borderRadius: BorderRadius.circular(999),
                               color: i < current
                                   ? SpringColors.primaryColor
-                                  : SpringColors.listCardBGColor,
+                                  : context.springSurface,
                             ),
                           ),
                       ],
@@ -1541,12 +1541,12 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                                           ? FontWeight.w900
                                           : FontWeight.w700,
                                       color: i <= current
-                                          ? SpringColors.fontColor
-                                          : SpringColors.subFontColor)),
+                                          ? context.springInk
+                                          : context.springSubInk)),
                             ),
                             Text(_stops[i].$2,
-                                style: const TextStyle(
-                                    color: SpringColors.subFontColor,
+                                style: TextStyle(
+                                    color: context.springSubInk,
                                     fontSize: 12)),
                           ],
                         ),
@@ -1589,13 +1589,13 @@ class _FareBreakdownState extends State<FareBreakdown> {
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Total due',
                           style: TextStyle(
-                              color: SpringColors.subFontColor, fontSize: 12)),
+                              color: context.springSubInk, fontSize: 12)),
                       Text('\$236',
                           style: TextStyle(
                               fontSize: 27, fontWeight: FontWeight.w900)),
@@ -1629,8 +1629,8 @@ class _FareBreakdownState extends State<FareBreakdown> {
                         children: [
                           Expanded(
                               child: Text(row.$1,
-                                  style: const TextStyle(
-                                      color: SpringColors.subFontColor))),
+                                  style: TextStyle(
+                                      color: context.springSubInk))),
                           Text(row.$2,
                               style:
                                   const TextStyle(fontWeight: FontWeight.w800)),
@@ -1691,12 +1691,12 @@ class _SpringGaugeState extends State<SpringGauge> {
                     Text('${(value * 100).round()}',
                         style: const TextStyle(
                             fontSize: 40, fontWeight: FontWeight.w900)),
-                    const Text('ON-TIME %',
+                    Text('ON-TIME %',
                         style: TextStyle(
                             fontSize: 10,
                             letterSpacing: 1.6,
                             fontWeight: FontWeight.w900,
-                            color: SpringColors.subFontColor)),
+                            color: context.springSubInk)),
                   ],
                 ),
               ),
@@ -1837,12 +1837,12 @@ class _FlipClockState extends State<FlipClock> {
           ],
         ),
         const SizedBox(height: 13),
-        const Text('UNTIL YOUR RIDE ARRIVES',
+        Text('UNTIL YOUR RIDE ARRIVES',
             style: TextStyle(
                 fontSize: 10,
                 letterSpacing: 1.8,
                 fontWeight: FontWeight.w900,
-                color: SpringColors.subFontColor)),
+                color: context.springSubInk)),
       ],
     );
   }
@@ -1852,11 +1852,11 @@ class _FlipClockState extends State<FlipClock> {
       width: 58,
       height: 76,
       decoration: BoxDecoration(
-        color: SpringColors.subFontColor,
+        color: context.springSubInk,
         borderRadius: BorderRadius.circular(17),
         boxShadow: [
           BoxShadow(
-            color: SpringColors.subFontColor.withValues(alpha: 0.32),
+            color: context.springSubInk.withValues(alpha: 0.32),
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
@@ -1954,7 +1954,7 @@ class _BatteryChargeState extends State<BatteryCharge>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                        color: SpringColors.subFontColor.withValues(alpha: 0.35),
+                        color: context.springSubInk.withValues(alpha: 0.35),
                         width: 3),
                   ),
                   child: Stack(
@@ -1984,7 +1984,7 @@ class _BatteryChargeState extends State<BatteryCharge>
                   width: 12,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: SpringColors.subFontColor.withValues(alpha: 0.35),
+                    color: context.springSubInk.withValues(alpha: 0.35),
                     borderRadius:
                         const BorderRadius.horizontal(right: Radius.circular(7)),
                   ),
@@ -2104,7 +2104,7 @@ class _DonutChartState extends State<DonutChart>
               child: CustomPaint(
                 painter: _DonutPainter(
                     Curves.easeOutCubic.transform(_c.value), _parts),
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2116,7 +2116,7 @@ class _DonutChartState extends State<DonutChart>
                               fontSize: 10,
                               letterSpacing: 1.6,
                               fontWeight: FontWeight.w900,
-                              color: SpringColors.subFontColor)),
+                              color: context.springSubInk)),
                     ],
                   ),
                 ),
@@ -2244,7 +2244,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 9, vertical: 4),
                               decoration: BoxDecoration(
-                                color: SpringColors.subFontColor,
+                                color: context.springSubInk,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text('${_values[i]}',
@@ -2280,7 +2280,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                                   fontWeight: i == _selected
                                       ? FontWeight.w900
                                       : FontWeight.w600,
-                                  color: SpringColors.subFontColor)),
+                                  color: context.springSubInk)),
                         ],
                       ),
                     ),
@@ -2345,17 +2345,17 @@ class HeatmapCalendar extends StatelessWidget {
             },
           ),
           const SizedBox(height: 14),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text('Less  ',
-                  style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+                  style: TextStyle(fontSize: 11, color: context.springSubInk)),
               _HeatDot(0.15),
               _HeatDot(0.4),
               _HeatDot(0.65),
               _HeatDot(0.95),
               Text('  More',
-                  style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+                  style: TextStyle(fontSize: 11, color: context.springSubInk)),
             ],
           ),
         ],

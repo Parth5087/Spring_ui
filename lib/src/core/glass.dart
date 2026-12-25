@@ -13,21 +13,37 @@ class Glass {
     end: Alignment.bottomRight,
   );
 
-  static BoxDecoration surface({double radius = 28}) {
+  /// Frosted surface that adapts to [brightness]: bright white glass in
+  /// light mode, smoked translucent glass with a light rim in dark mode,
+  /// where the liquid-glass effect reads best.
+  static BoxDecoration surface({
+    double radius = 28,
+    Brightness brightness = Brightness.light,
+  }) {
+    final dark = brightness == Brightness.dark;
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [
-          Colors.white.withValues(alpha: 0.78),
-          Colors.white.withValues(alpha: 0.55),
-        ],
+        colors: dark
+            ? [
+                Colors.white.withValues(alpha: 0.16),
+                Colors.white.withValues(alpha: 0.07),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.78),
+                Colors.white.withValues(alpha: 0.55),
+              ],
       ),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+      border: Border.all(
+        color: Colors.white.withValues(alpha: dark ? 0.28 : 0.9),
+      ),
       boxShadow: [
         BoxShadow(
-          color: SpringColors.shadeColorTwo.withValues(alpha: 0.14),
+          color: dark
+              ? Colors.black.withValues(alpha: 0.35)
+              : SpringColors.shadeColorTwo.withValues(alpha: 0.14),
           blurRadius: 28,
           offset: const Offset(0, 12),
         ),
@@ -57,7 +73,10 @@ class GlassBox extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           padding: padding,
-          decoration: Glass.surface(radius: radius),
+          decoration: Glass.surface(
+            radius: radius,
+            brightness: Theme.of(context).brightness,
+          ),
           child: child,
         ),
       ),
@@ -65,7 +84,7 @@ class GlassBox extends StatelessWidget {
   }
 }
 
-/// Darek button no press feel: 0.965 scale + spring pachhu + haptic tick.
+/// The press feel for every button: 0.965 scale, spring back, haptic tick.
 class PressScale extends StatefulWidget {
   const PressScale({super.key, required this.child, this.onTap, this.haptic = true});
 
@@ -135,4 +154,30 @@ class RollingNumber extends StatelessWidget {
 /// Internal helper: wraps a gradient in a [BoxDecoration].
 extension SpringGradientBox on LinearGradient {
   BoxDecoration createShaderBox() => BoxDecoration(gradient: this);
+}
+
+/// Brightness-aware colours so Spring UI widgets look right in both
+/// light and dark themes. Widgets read these from [BuildContext]
+/// instead of hardcoding light-mode ink.
+extension SpringThemeColors on BuildContext {
+  /// True when the ambient theme is dark.
+  bool get springIsDark => Theme.of(this).brightness == Brightness.dark;
+
+  /// Primary text/icon colour for the current brightness.
+  Color get springInk => springIsDark ? Colors.white : SpringColors.ink;
+
+  /// Secondary text/icon colour for the current brightness.
+  Color get springSubInk => springIsDark
+      ? Colors.white.withValues(alpha: 0.72)
+      : SpringColors.navy;
+
+  /// Card/bar surface: white in light mode, smoked glass in dark mode.
+  Color get springCard => springIsDark
+      ? Colors.white.withValues(alpha: 0.10)
+      : Colors.white;
+
+  /// Soft card/row surface colour for the current brightness.
+  Color get springSurface => springIsDark
+      ? Colors.white.withValues(alpha: 0.08)
+      : SpringColors.surface;
 }

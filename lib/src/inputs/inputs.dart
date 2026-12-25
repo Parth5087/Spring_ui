@@ -113,7 +113,7 @@ class _OtpFusionState extends State<OtpFusion> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
-                    color: _verified ? Colors.white : SpringColors.subFontColor,
+                    color: _verified ? Colors.white : context.springSubInk,
                   ),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -141,10 +141,10 @@ class _OtpFusionState extends State<OtpFusion> {
                             color: SpringColors.successGreen, fontWeight: FontWeight.w800)),
                   ],
                 )
-              : const Text(
+              : Text(
                   'Enter the code sent to your phone',
                   key: ValueKey('hint'),
-                  style: TextStyle(color: SpringColors.subFontColor),
+                  style: TextStyle(color: context.springSubInk),
                 ),
         ),
       ],
@@ -262,7 +262,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w600,
-                      color: SpringColors.subFontColor.withValues(alpha: 0.55))),
+                      color: context.springSubInk.withValues(alpha: 0.55))),
               const Spacer(),
               if (_count > 0)
                 Container(
@@ -304,7 +304,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   child: Center(
                     child: Text(d,
                         style: TextStyle(
-                            color: SpringColors.subFontColor,
+                            color: context.springSubInk,
                             fontWeight: FontWeight.w700,
                             fontSize: 12)),
                   ),
@@ -364,10 +364,10 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             },
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Tap a start date, then an end date — or slide your finger to select a range.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12),
+            style: TextStyle(color: context.springSubInk, fontSize: 12),
           ),
         ],
       ),
@@ -434,7 +434,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
             color: isEndpoint
                 ? Colors.white
-                : (inRange ? SpringColors.shadeColorTwo : SpringColors.fontColor),
+                : (inRange ? SpringColors.shadeColorTwo : context.springInk),
           ),
         ),
       ],
@@ -470,7 +470,7 @@ class ElasticToggle extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
-                  color: SpringColors.subFontColor.withValues(alpha: 0.14),
+                  color: context.springSubInk.withValues(alpha: 0.14),
                 ),
               ),
             ),
@@ -503,8 +503,8 @@ class ElasticToggle extends StatelessWidget {
                 child: Container(
                   width: 28,
                   height: 28,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+color: context.springCard,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
@@ -519,7 +519,7 @@ class ElasticToggle extends StatelessWidget {
                           size: 15,
                           color: value
                               ? SpringColors.shadeColorTwo
-                              : SpringColors.subFontColor),
+                              : context.springSubInk),
                 ),
               ),
             ),
@@ -571,8 +571,8 @@ class SeatStepper extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 24, fontWeight: FontWeight.w900),
                 ),
-                const Text('seats protected',
-                    style: TextStyle(color: SpringColors.subFontColor, fontSize: 11)),
+                Text('seats protected',
+                    style: TextStyle(color: context.springSubInk, fontSize: 11)),
               ],
             ),
           ),
@@ -601,7 +601,7 @@ class SeatStepper extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: filled ? Glass.flood : null,
-            color: filled ? null : SpringColors.listCardBGColor,
+            color: filled ? null : context.springSurface,
             boxShadow: filled
                 ? [
                     BoxShadow(
@@ -612,7 +612,7 @@ class SeatStepper extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Icon(icon, color: filled ? Colors.white : SpringColors.subFontColor),
+          child: Icon(icon, color: filled ? Colors.white : context.springSubInk),
         ),
       ),
     );
@@ -677,13 +677,13 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
               icon: const Icon(Icons.lock_rounded, color: SpringColors.shadeColorTwo),
               hintText: 'Password',
               hintStyle:
-                  TextStyle(color: SpringColors.subFontColor.withValues(alpha: 0.5)),
+                  TextStyle(color: context.springSubInk.withValues(alpha: 0.5)),
               suffixIcon: IconButton(
                 icon: Icon(
                   _visible
                       ? Icons.visibility_off_rounded
                       : Icons.visibility_rounded,
-                  color: SpringColors.subFontColor,
+                  color: context.springSubInk,
                 ),
                 onPressed: () => setState(() => _visible = !_visible),
               ),
@@ -695,7 +695,7 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
           borderRadius: BorderRadius.circular(999),
           child: Stack(
             children: [
-              Container(height: 8, color: SpringColors.listCardBGColor),
+              Container(height: 8, color: context.springSurface),
               AnimatedFractionallySizedBox(
                 duration: const Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
@@ -720,7 +720,7 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
           style: TextStyle(
             color: _strength >= 1
                 ? SpringColors.successGreen
-                : SpringColors.subFontColor,
+                : context.springSubInk,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -784,7 +784,7 @@ class _LiquidRatingState extends State<LiquidRating> {
                             size: 42,
                             color: i <= _rating
                                 ? SpringColors.accentYellow
-                                : SpringColors.subFontColor.withValues(alpha: 0.35),
+                                : context.springSubInk.withValues(alpha: 0.35),
                           ),
                         ),
                       ),
@@ -799,8 +799,8 @@ class _LiquidRatingState extends State<LiquidRating> {
           value: _rating,
           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
         ),
-        const Text('/5',
-            style: TextStyle(color: SpringColors.subFontColor, fontSize: 16)),
+        Text('/5',
+            style: TextStyle(color: context.springSubInk, fontSize: 16)),
       ],
     );
   }
@@ -858,7 +858,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: _on ? Glass.flood : null,
-              color: _on ? null : SpringColors.subFontColor.withValues(alpha: 0.16),
+              color: _on ? null : context.springSubInk.withValues(alpha: 0.16),
               boxShadow: _on
                   ? [
                       BoxShadow(
@@ -878,8 +878,8 @@ class _ToggleSquashState extends State<ToggleSquash> {
                 curve: Curves.easeOutBack,
                 width: _moving ? 82 : 60,
                 height: 60,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+color: context.springCard,
                   borderRadius: BorderRadius.all(Radius.circular(999)),
                   boxShadow: [
                     BoxShadow(
@@ -894,7 +894,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
         ),
         const SizedBox(height: 10),
         Text(_on ? 'Off · Active' : 'Off · Active',
-            style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+            style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
     );
   }
@@ -984,7 +984,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                         Container(
                           height: 8,
                           decoration: BoxDecoration(
-                            color: SpringColors.listCardBGColor,
+                            color: context.springSurface,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -1096,7 +1096,7 @@ class _DetentScrubberState extends State<DetentScrubber> {
                       Container(
                         height: 7,
                         decoration: BoxDecoration(
-                          color: SpringColors.listCardBGColor,
+                          color: context.springSurface,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -1116,7 +1116,7 @@ class _DetentScrubberState extends State<DetentScrubber> {
                           child: Container(
                             width: 3,
                             height: 14,
-                            color: SpringColors.subFontColor.withValues(alpha: 0.4),
+                            color: context.springSubInk.withValues(alpha: 0.4),
                           ),
                         ),
                       Positioned(
@@ -1146,13 +1146,13 @@ class _DetentScrubberState extends State<DetentScrubber> {
               );
             },
           ),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Intro', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
-              Text('Hook', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
-              Text('Demo', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
-              Text('Outro', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Intro', style: TextStyle(fontSize: 11, color: context.springSubInk)),
+              Text('Hook', style: TextStyle(fontSize: 11, color: context.springSubInk)),
+              Text('Demo', style: TextStyle(fontSize: 11, color: context.springSubInk)),
+              Text('Outro', style: TextStyle(fontSize: 11, color: context.springSubInk)),
             ],
           ),
         ],
@@ -1182,7 +1182,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.14)),
         boxShadow: [
@@ -1196,8 +1196,8 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('How heavy can today get?',
-              style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+          Text('How heavy can today get?',
+              style: TextStyle(color: context.springSubInk, fontSize: 12)),
           Text('\$${_amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
               style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
@@ -1230,9 +1230,9 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w900),
                     ),
-                    const Text('The closer to the limit, the harder it pushes back',
+                    Text('The closer to the limit, the harder it pushes back',
                         style: TextStyle(
-                            color: SpringColors.subFontColor, fontSize: 12)),
+                            color: context.springSubInk, fontSize: 12)),
                   ],
                 ),
               ),
@@ -1243,7 +1243,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
             data: SliderTheme.of(context).copyWith(
               trackHeight: 9,
               activeTrackColor: SpringColors.accentYellow,
-              inactiveTrackColor: SpringColors.listCardBGColor,
+              inactiveTrackColor: context.springSurface,
               thumbColor: Colors.white,
               overlayColor: SpringColors.accentYellow.withValues(alpha: 0.2),
             ),
@@ -1292,7 +1292,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 15,
-                  color: _set ? Colors.white : SpringColors.subFontColor,
+                  color: _set ? Colors.white : context.springSubInk,
                 ),
               ),
             ),
@@ -1409,7 +1409,7 @@ class _AppTextFieldState extends State<AppTextField>
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.springCard,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: hasError
@@ -1447,7 +1447,7 @@ class _AppTextFieldState extends State<AppTextField>
                       isDense: true,
                       hintText: floated ? widget.hint : null,
                       hintStyle: TextStyle(
-                          color: SpringColors.subFontColor.withValues(alpha: 0.45)),
+                          color: context.springSubInk.withValues(alpha: 0.45)),
                     ),
                   ),
                 ),
@@ -1466,7 +1466,7 @@ class _AppTextFieldState extends State<AppTextField>
                                 ? SpringColors.dangerRed
                                 : (_focused
                                     ? SpringColors.shadeColorTwo
-                                    : SpringColors.subFontColor
+                                    : context.springSubInk
                                         .withValues(alpha: 0.55))),
                       ),
                     ),
@@ -1486,7 +1486,7 @@ class _AppTextFieldState extends State<AppTextField>
                           ? SpringColors.dangerRed
                           : (_focused
                               ? SpringColors.shadeColorTwo
-                              : SpringColors.subFontColor.withValues(alpha: 0.6)),
+                              : context.springSubInk.withValues(alpha: 0.6)),
                     ),
                     child: Text(widget.label),
                   ),
@@ -1508,7 +1508,7 @@ class _AppTextFieldState extends State<AppTextField>
                                 ? Icons.visibility_off_rounded
                                 : Icons.visibility_rounded,
                             key: ValueKey<bool>(_show),
-                            color: SpringColors.subFontColor.withValues(alpha: 0.6),
+                            color: context.springSubInk.withValues(alpha: 0.6),
                           ),
                         ),
                       ),
@@ -1634,13 +1634,13 @@ class _ChildSelectorState extends State<ChildSelector> {
                               fontWeight: FontWeight.w900,
                               color: i == _index
                                   ? Colors.white
-                                  : SpringColors.fontColor)),
+                                  : context.springInk)),
                       Text(_children[i].$2,
                           style: TextStyle(
                               fontSize: 10,
                               color: i == _index
                                   ? Colors.white70
-                                  : SpringColors.subFontColor)),
+                                  : context.springSubInk)),
                     ],
                   ),
                 ),
@@ -1722,30 +1722,30 @@ class _SeatMapState extends State<SeatMap> {
                     color: selected
                         ? null
                         : (booked
-                            ? SpringColors.subFontColor.withValues(alpha: 0.12)
-                            : SpringColors.listCardBGColor),
+                            ? context.springSubInk.withValues(alpha: 0.12)
+                            : context.springSurface),
                   ),
                   child: Center(
                     child: booked
                         ? Icon(Icons.close_rounded,
-                            color: SpringColors.subFontColor.withValues(alpha: 0.45))
+                            color: context.springSubInk.withValues(alpha: 0.45))
                         : Text('$seat',
                             style: TextStyle(
                                 fontWeight: FontWeight.w900,
                                 color: selected
                                     ? Colors.white
-                                    : SpringColors.subFontColor)),
+                                    : context.springSubInk)),
                   ),
                 ),
               );
             },
           ),
           const SizedBox(height: 14),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _Legend(SpringColors.primaryColor, 'Yours'),
-              _Legend(SpringColors.listCardBGColor, 'Available'),
+              _Legend(context.springSurface, 'Available'),
               _Legend(Color(0xFFD8DEE6), 'Booked'),
             ],
           ),
@@ -1774,8 +1774,8 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Text(label,
-            style: const TextStyle(
-                fontSize: 11, color: SpringColors.subFontColor)),
+            style: TextStyle(
+                fontSize: 11, color: context.springSubInk)),
       ],
     );
   }
@@ -1832,7 +1832,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                                   fontWeight: FontWeight.w800,
                                   color: i == _day
                                       ? Colors.white70
-                                      : SpringColors.subFontColor)),
+                                      : context.springSubInk)),
                           const SizedBox(height: 3),
                           Text(_days[i].$2,
                               style: TextStyle(
@@ -1840,7 +1840,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                                   fontWeight: FontWeight.w900,
                                   color: i == _day
                                       ? Colors.white
-                                      : SpringColors.fontColor)),
+                                      : context.springInk)),
                           const SizedBox(height: 4),
                           Container(
                             width: 5,
@@ -1877,14 +1877,14 @@ class _SchedulePickerState extends State<SchedulePicker> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     gradient: i == _slot ? Glass.flood : null,
-                    color: i == _slot ? null : SpringColors.listCardBGColor,
+                    color: i == _slot ? null : context.springSurface,
                   ),
                   child: Text(_slots[i],
                       style: TextStyle(
                           fontWeight: FontWeight.w900,
                           color: i == _slot
                               ? Colors.white
-                              : SpringColors.subFontColor)),
+                              : context.springSubInk)),
                 ),
               ),
           ],
@@ -1973,7 +1973,7 @@ class _PinPadState extends State<PinPad>
                     border: Border.all(
                       color: i < _pin.length
                           ? Colors.transparent
-                          : SpringColors.subFontColor.withValues(alpha: 0.35),
+                          : context.springSubInk.withValues(alpha: 0.35),
                       width: 1.8,
                     ),
                   ),
@@ -1988,7 +1988,7 @@ class _PinPadState extends State<PinPad>
                 fontWeight: FontWeight.w800,
                 color: correct
                     ? SpringColors.successGreen
-                    : SpringColors.subFontColor)),
+                    : context.springSubInk)),
         const SizedBox(height: 18),
         for (final row in [
           ['1', '2', '3'],
@@ -2104,11 +2104,11 @@ class _ChatComposerState extends State<ChatComposer> {
                     bottomRight: Radius.circular(message.$2 ? 6 : 20),
                   ),
                   gradient: message.$2 ? Glass.flood : null,
-                  color: message.$2 ? null : SpringColors.listCardBGColor,
+                  color: message.$2 ? null : context.springSurface,
                 ),
                 child: Text(message.$1,
                     style: TextStyle(
-                        color: message.$2 ? Colors.white : SpringColors.fontColor,
+                        color: message.$2 ? Colors.white : context.springInk,
                         fontWeight: FontWeight.w600,
                         height: 1.35)),
               ),
@@ -2128,7 +2128,7 @@ class _ChatComposerState extends State<ChatComposer> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 17),
                   decoration: BoxDecoration(
-                    color: SpringColors.listCardBGColor,
+                    color: context.springSurface,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: TextField(
@@ -2155,7 +2155,7 @@ class _ChatComposerState extends State<ChatComposer> {
                     gradient:
                         _controller.text.trim().isEmpty ? null : Glass.flood,
                     color: _controller.text.trim().isEmpty
-                        ? SpringColors.subFontColor.withValues(alpha: 0.16)
+                        ? context.springSubInk.withValues(alpha: 0.16)
                         : null,
                   ),
                   child: const Icon(Icons.send_rounded, color: Colors.white),
@@ -2224,7 +2224,7 @@ class _RadioBloomState extends State<RadioBloom> {
                               border: Border.all(
                                 color: i == _index
                                     ? SpringColors.shadeColorTwo
-                                    : SpringColors.subFontColor
+                                    : context.springSubInk
                                         .withValues(alpha: 0.35),
                                 width: 2.2,
                               ),
@@ -2334,8 +2334,8 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
           const SizedBox(height: 18),
           Row(
             children: [
-              const Icon(Icons.volume_down_rounded,
-                  color: SpringColors.subFontColor),
+              Icon(Icons.volume_down_rounded,
+                  color: context.springSubInk),
               Expanded(
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
@@ -2348,8 +2348,8 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
                   ),
                 ),
               ),
-              const Icon(Icons.volume_up_rounded,
-                  color: SpringColors.subFontColor),
+              Icon(Icons.volume_up_rounded,
+                  color: context.springSubInk),
               const SizedBox(width: 10),
               Text('${(_value * 100).round()}',
                   style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -2399,7 +2399,7 @@ class _StarCascadeState extends State<StarCascade> {
                       size: 52,
                       color: i <= _rating
                           ? SpringColors.accentYellow
-                          : SpringColors.subFontColor.withValues(alpha: 0.35),
+                          : context.springSubInk.withValues(alpha: 0.35),
                     ),
                   ),
                 ),
@@ -2422,6 +2422,475 @@ class _StarCascadeState extends State<StarCascade> {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ===========================================================================
+// Checkbox, quantity and toggle variants (FAROS-style type sets)
+// ===========================================================================
+
+/// Visual style for [SpringCheckbox].
+enum SpringCheckboxStyle {
+  /// Gradient floods up inside the box.
+  liquidFill,
+
+  /// Check pops in with an elastic overshoot.
+  elasticSnap,
+
+  /// A ripple ring expands on check.
+  rippleSelect,
+
+  /// A bright border chases around the box.
+  borderChase,
+
+  /// The whole row tints and the label strikes through.
+  taskComplete,
+}
+
+/// A creative checkbox with five selectable animation styles.
+///
+/// Real-use API: pass [value], [onChanged] and an optional [label].
+class SpringCheckbox extends StatefulWidget {
+  const SpringCheckbox({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label,
+    this.style = SpringCheckboxStyle.liquidFill,
+  });
+
+  /// Whether the box is checked.
+  final bool value;
+
+  /// Called with the new value when tapped.
+  final ValueChanged<bool> onChanged;
+
+  /// Optional label shown beside the box.
+  final String? label;
+
+  /// Animation style.
+  final SpringCheckboxStyle style;
+
+  @override
+  State<SpringCheckbox> createState() => _SpringCheckboxState();
+}
+
+class _SpringCheckboxState extends State<SpringCheckbox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+    value: widget.value ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(SpringCheckbox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value) {
+      widget.value ? _anim.forward() : _anim.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.value;
+    return PressScale(
+      onTap: () => widget.onChanged(!on),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: widget.style == SpringCheckboxStyle.taskComplete && on
+              ? SpringColors.primary.withValues(alpha: 0.12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: _anim,
+              builder: (context, _) {
+                final t = _anim.value;
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (widget.style == SpringCheckboxStyle.rippleSelect &&
+                        t > 0 &&
+                        t < 1)
+                      Container(
+                        width: 28 + 26 * t,
+                        height: 28 + 26 * t,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: SpringColors.primary
+                                .withValues(alpha: 0.55 * (1 - t)),
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: widget.style ==
+                                      SpringCheckboxStyle.borderChase &&
+                                  on
+                              ? SpringColors.accent
+                              : on
+                                  ? SpringColors.primary
+                                  : context.springSubInk
+                                      .withValues(alpha: 0.45),
+                          width: 2,
+                        ),
+                        gradient: on &&
+                                widget.style !=
+                                    SpringCheckboxStyle.liquidFill
+                            ? Glass.flood
+                            : null,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(7),
+                        child: Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            if (widget.style ==
+                                SpringCheckboxStyle.liquidFill)
+                              FractionallySizedBox(
+                                heightFactor: t,
+                                widthFactor: 1,
+                                child: const DecoratedBox(
+                                  decoration:
+                                      BoxDecoration(gradient: Glass.flood),
+                                ),
+                              ),
+                            Center(
+                              child: Transform.scale(
+                                scale: widget.style ==
+                                        SpringCheckboxStyle.elasticSnap
+                                    ? Curves.elasticOut.transform(t)
+                                    : Curves.easeOutBack.transform(t),
+                                child: Icon(
+                                  Icons.check_rounded,
+                                  size: 18,
+                                  color: Colors.white.withValues(alpha: t),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            if (widget.label != null) ...[
+              const SizedBox(width: 12),
+              Text(
+                widget.label!,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: context.springInk,
+                  decoration:
+                      widget.style == SpringCheckboxStyle.taskComplete && on
+                          ? TextDecoration.lineThrough
+                          : null,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Visual style for [QuantityStepper].
+enum QuantityStepperStyle {
+  /// Compact pill with minus / value / plus.
+  pill,
+
+  /// Value rolls like an odometer between round buttons.
+  rolling,
+
+  /// Collapsed button expands into a stepper when tapped.
+  expand,
+}
+
+/// A quantity selector with three selectable styles.
+///
+/// Real-use API: [value], [onChanged], [min], [max].
+class QuantityStepper extends StatefulWidget {
+  const QuantityStepper({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.min = 0,
+    this.max = 99,
+    this.style = QuantityStepperStyle.pill,
+    this.label = 'Add',
+  });
+
+  /// Current quantity.
+  final int value;
+
+  /// Called with the new quantity.
+  final ValueChanged<int> onChanged;
+
+  /// Minimum quantity.
+  final int min;
+
+  /// Maximum quantity.
+  final int max;
+
+  /// Visual style.
+  final QuantityStepperStyle style;
+
+  /// Label for the collapsed [QuantityStepperStyle.expand] button.
+  final String label;
+
+  @override
+  State<QuantityStepper> createState() => _QuantityStepperState();
+}
+
+class _QuantityStepperState extends State<QuantityStepper> {
+  bool _open = false;
+
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+
+  Widget _roundButton(IconData icon, VoidCallback? onTap) {
+    return PressScale(
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.3 : 1,
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: Glass.flood,
+            boxShadow: [
+              BoxShadow(
+                color: SpringColors.deep.withValues(alpha: 0.30),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final valueText = widget.style == QuantityStepperStyle.rolling
+        ? RollingNumber(
+            value: widget.value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: context.springInk,
+            ),
+          )
+        : Text(
+            '${widget.value}',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: context.springInk,
+            ),
+          );
+    final stepper = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _roundButton(Icons.remove_rounded,
+            widget.value > widget.min ? () => _bump(-1) : null),
+        SizedBox(width: 52, child: Center(child: valueText)),
+        _roundButton(Icons.add_rounded,
+            widget.value < widget.max ? () => _bump(1) : null),
+      ],
+    );
+    switch (widget.style) {
+      case QuantityStepperStyle.pill:
+        return Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: context.springCard,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+                color: SpringColors.primary.withValues(alpha: 0.20)),
+          ),
+          child: stepper,
+        );
+      case QuantityStepperStyle.rolling:
+        return stepper;
+      case QuantityStepperStyle.expand:
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 380),
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => ScaleTransition(
+            scale: animation,
+            child: FadeTransition(opacity: animation, child: child),
+          ),
+          child: _open
+              ? Container(
+                  key: const ValueKey<String>('stepper'),
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: context.springCard,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: SpringColors.primary.withValues(alpha: 0.20)),
+                  ),
+                  child: stepper,
+                )
+              : PressScale(
+                  key: const ValueKey<String>('add'),
+                  onTap: () {
+                    setState(() => _open = true);
+                    if (widget.value < widget.min + 1) _bump(1);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 26, vertical: 13),
+                    decoration: BoxDecoration(
+                      gradient: Glass.flood,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      widget.label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+        );
+    }
+  }
+}
+
+/// Visual style for [SpringToggle].
+enum SpringToggleStyle {
+  /// Knob stretches like liquid while travelling.
+  liquidMorph,
+
+  /// Knob carries a power icon and the track glows when on.
+  powerDial,
+
+  /// Sun/moon icons swap inside the knob.
+  dayNight,
+}
+
+/// A toggle switch with three selectable animation styles.
+///
+/// Real-use API: [value] and [onChanged].
+class SpringToggle extends StatelessWidget {
+  const SpringToggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.style = SpringToggleStyle.liquidMorph,
+  });
+
+  /// Whether the toggle is on.
+  final bool value;
+
+  /// Called with the new value when tapped.
+  final ValueChanged<bool> onChanged;
+
+  /// Animation style.
+  final SpringToggleStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = value;
+    return PressScale(
+      onTap: () => onChanged(!on),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+        width: 68,
+        height: 38,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: on ? Glass.flood : null,
+          color: on ? null : context.springSurface,
+          border: Border.all(
+            color: on
+                ? Colors.transparent
+                : context.springSubInk.withValues(alpha: 0.25),
+          ),
+          boxShadow: on && style == SpringToggleStyle.powerDial
+              ? [
+                  BoxShadow(
+                    color: SpringColors.primary.withValues(alpha: 0.55),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutBack,
+          alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            width: style == SpringToggleStyle.liquidMorph ? 34 : 30,
+            height: 30,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+            ),
+            child: style == SpringToggleStyle.liquidMorph
+                ? null
+                : AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    transitionBuilder: (child, animation) =>
+                        RotationTransition(
+                      turns: Tween<double>(begin: 0.6, end: 1)
+                          .animate(animation),
+                      child:
+                          FadeTransition(opacity: animation, child: child),
+                    ),
+                    child: Icon(
+                      style == SpringToggleStyle.powerDial
+                          ? Icons.power_settings_new_rounded
+                          : on
+                              ? Icons.nightlight_round
+                              : Icons.wb_sunny_rounded,
+                      key: ValueKey<bool>(on),
+                      size: 17,
+                      color: on
+                          ? SpringColors.deep
+                          : SpringColors.accent,
+                    ),
+                  ),
+          ),
+        ),
+      ),
     );
   }
 }

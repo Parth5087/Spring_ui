@@ -3,22 +3,45 @@ import 'package:spring_ui/spring_ui.dart';
 
 void main() => runApp(const SpringUiExampleApp());
 
-/// Spring UI example app: browse 100+ animated widgets by category,
-/// or search across every category.
-class SpringUiExampleApp extends StatelessWidget {
+/// Spring UI example app: strict per-type categories, search across
+/// every category, and a pull-cord bulb that toggles dark/light theme.
+/// Dark (night) is the default so the liquid glass pops.
+class SpringUiExampleApp extends StatefulWidget {
   const SpringUiExampleApp({super.key});
+
+  @override
+  State<SpringUiExampleApp> createState() => _SpringUiExampleAppState();
+}
+
+class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
+  bool _dark = true;
+
+  void _toggleTheme() => setState(() => _dark = !_dark);
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Spring UI',
+      themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+      themeAnimationDuration: const Duration(milliseconds: 520),
+      themeAnimationCurve: Curves.easeOutCubic,
       theme: ThemeData(
         useMaterial3: true,
+        brightness: Brightness.light,
         scaffoldBackgroundColor: Colors.white,
         colorScheme: ColorScheme.fromSeed(seedColor: SpringColors.primary),
       ),
-      home: const _HomeScreen(),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF070B16),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: SpringColors.primary,
+          brightness: Brightness.dark,
+        ),
+      ),
+      home: _HomeScreen(isDark: _dark, onToggleTheme: _toggleTheme),
     );
   }
 }
@@ -45,92 +68,199 @@ class _Category {
   final List<_Demo> demos;
 }
 
+/// Strict per-type categories: every screen contains only that type,
+/// and every widget appears exactly once.
 final List<_Category> _categories = [
   _Category(
-    name: 'Navigation',
-    blurb: 'Bars, tabs, docks and drawers',
-    icon: Icons.explore_rounded,
+    name: 'Navigation Bars',
+    blurb: 'Only bottom bars and rails',
+    icon: Icons.space_dashboard_rounded,
+    demos: [
+      _Demo('Liquid Glass Nav Bar', 'Slide your finger',
+          () => const _NavVariantDemo(kind: 'glass')),
+      _Demo('Floating Pill Nav', 'Selected item expands',
+          () => const _NavVariantDemo(kind: 'pill')),
+      _Demo('Dot Indicator Nav', 'Gliding dot',
+          () => const _NavVariantDemo(kind: 'dot')),
+      _Demo('Center FAB Nav', 'Raised action button',
+          () => const _NavVariantDemo(kind: 'fab')),
+      _Demo('Label Nav Bar', 'Slide your finger',
+          () => const _NavVariantDemo(kind: 'label')),
+      _Demo('Side Rail Nav', 'For tablet and desktop',
+          () => const _NavVariantDemo(kind: 'rail')),
+    ],
+  ),
+  _Category(
+    name: 'Tabs',
+    blurb: 'Only tab bars and segments',
+    icon: Icons.tab_rounded,
     demos: [
       _Demo('Liquid Tabs', 'Drag the lens', () => const _TabsDemo()),
-      _Demo('Liquid Glass Bottom Nav', 'Slide your finger', () => const _NavVariantDemo(kind: 'glass')),
-      _Demo('Floating Pill Nav', 'Selected item expands', () => const _NavVariantDemo(kind: 'pill')),
-      _Demo('Dot Indicator Nav', 'Gliding dot', () => const _NavVariantDemo(kind: 'dot')),
-      _Demo('Center FAB Nav', 'Raised action button', () => const _NavVariantDemo(kind: 'fab')),
-      _Demo('Label Nav Bar', 'Slide your finger', () => const _NavVariantDemo(kind: 'label')),
-      _Demo('Top Segment Nav', 'Segmented control', () => const _NavVariantDemo(kind: 'segment')),
-      _Demo('Side Rail Nav', 'For tablet and desktop', () => const _NavVariantDemo(kind: 'rail')),
-      _Demo('Pagination Pill', 'Change page', () => const _PaginationDemo()),
-      _Demo('Swipe Delete Row', 'Slide left', () => const SwipeDeleteRow(
-                    title: 'Saturday extra trip',
-                    subtitle: 'Dec 19 · 8:00 AM · Route 4',
-                    trailing: '2h',
-                  )),
-      _Demo('Quick Search', 'Tap the button', () => const QuickSearchExpand()),
-      _Demo('Reorder Stops', 'Drag to reorder', () => const ReorderStops()),
-      _Demo('Expanding Action Bar', 'Tap +', () => const ExpandingActionBar()),
-      _Demo('Origin Menu + Accordion', 'Open it', () => const Column(children: [
-                      OriginMenu(),
-                      SizedBox(height: 20),
-                      AccordionReveal(),
-                    ])),
-      _Demo('Directional Tabs', 'Switch tabs', () => const DirectionalTabs()),
-      _Demo('Magnetic Dock + Pin', 'Drag to tilt', () => const Column(children: [
-                      MagneticDock(),
-                      SizedBox(height: 20),
-                      SpringLaunchPin(),
-                    ])),
-      _Demo('Gooey FAB Menu', 'Open it', () => const GooeyFabMenu()),
+      _Demo('Directional Tabs', 'Switch tabs',
+          () => const DirectionalTabs()),
+      _Demo('Top Segment', 'Segmented control',
+          () => const _NavVariantDemo(kind: 'segment')),
+      _Demo('Tap Pill Glide', 'Tap a pill', () => const TapPillGlide()),
+    ],
+  ),
+  _Category(
+    name: 'Dock & Toolbar',
+    blurb: 'Docks, menus and drawers',
+    icon: Icons.dock_rounded,
+    demos: [
+      _Demo('Magnetic Dock', 'Drag to tilt', () => const MagneticDock()),
+      _Demo('Expanding Action Bar', 'Tap +',
+          () => const ExpandingActionBar()),
       _Demo('Radial Menu', 'Open it', () => const RadialMenu()),
+      _Demo('Gooey FAB Menu', 'Open it', () => const GooeyFabMenu()),
+      _Demo('Quick Search', 'Tap the button',
+          () => const QuickSearchExpand()),
+      _Demo('Origin Menu', 'Open it', () => const OriginMenu()),
+      _Demo('Spring Launch Pin', 'Pin a shortcut',
+          () => const SpringLaunchPin()),
       _Demo('Elastic Drawer', 'Drag', () => const ElasticDrawer()),
     ],
   ),
   _Category(
-    name: 'Inputs',
-    blurb: 'Fields, pickers, toggles and sliders',
+    name: 'Lists & Rows',
+    blurb: 'Swipe, reorder, paginate',
+    icon: Icons.view_list_rounded,
+    demos: [
+      _Demo('Swipe Delete Row', 'Slide left',
+          () => const SwipeDeleteRow(
+                title: 'Saturday extra trip',
+                subtitle: 'Dec 19 · 8:00 AM · Route 4',
+                trailing: '2h',
+              )),
+      _Demo('Reorder Stops', 'Drag to reorder',
+          () => const ReorderStops()),
+      _Demo('Pagination Pill', 'Change page',
+          () => const _PaginationDemo()),
+      _Demo('Accordion Reveal', 'Open it', () => const AccordionReveal()),
+      _Demo('Overscroll Cascade', 'Pull down',
+          () => const OverscrollCascade()),
+    ],
+  ),
+  _Category(
+    name: 'Toggles',
+    blurb: 'Only switches, every style',
+    icon: Icons.toggle_on_rounded,
+    demos: [
+      _Demo('Elastic Toggles', 'Tap the switches',
+          () => const _TogglesDemo()),
+      _Demo('Toggle Squash', 'Tap it', () => const ToggleSquash()),
+      _Demo('Liquid Morph Toggle', 'Tap it',
+          () => const _SpringToggleDemo(
+              style: SpringToggleStyle.liquidMorph)),
+      _Demo('Power Dial Toggle', 'Tap it',
+          () => const _SpringToggleDemo(
+              style: SpringToggleStyle.powerDial)),
+      _Demo('Day / Night Toggle', 'Tap it',
+          () => const _SpringToggleDemo(
+              style: SpringToggleStyle.dayNight)),
+    ],
+  ),
+  _Category(
+    name: 'Checkbox & Radio',
+    blurb: 'Only checkboxes and radios',
+    icon: Icons.check_box_rounded,
+    demos: [
+      _Demo('Liquid Fill Checkbox', 'Tap it',
+          () => const _CheckboxDemo(
+              style: SpringCheckboxStyle.liquidFill,
+              label: 'Liquid fill')),
+      _Demo('Elastic Snap Checkbox', 'Tap it',
+          () => const _CheckboxDemo(
+              style: SpringCheckboxStyle.elasticSnap,
+              label: 'Elastic snap')),
+      _Demo('Ripple Select Checkbox', 'Tap it',
+          () => const _CheckboxDemo(
+              style: SpringCheckboxStyle.rippleSelect,
+              label: 'Ripple select')),
+      _Demo('Border Chase Checkbox', 'Tap it',
+          () => const _CheckboxDemo(
+              style: SpringCheckboxStyle.borderChase,
+              label: 'Border chase')),
+      _Demo('Task Complete Checkbox', 'Tap it',
+          () => const _CheckboxDemo(
+              style: SpringCheckboxStyle.taskComplete,
+              label: 'Task complete')),
+      _Demo('Radio Bloom', 'Choose one', () => const RadioBloom()),
+    ],
+  ),
+  _Category(
+    name: 'Quantity Selectors',
+    blurb: 'Only steppers and counters',
+    icon: Icons.exposure_rounded,
+    demos: [
+      _Demo('Seat Stepper', 'Tap + / −', () => const _SeatsDemo()),
+      _Demo('Pill Stepper', 'Tap + / −',
+          () => const _QuantityDemo(style: QuantityStepperStyle.pill)),
+      _Demo('Rolling Stepper', 'Watch it roll',
+          () => const _QuantityDemo(style: QuantityStepperStyle.rolling)),
+      _Demo('Expand Stepper', 'Tap Add',
+          () => const _QuantityDemo(style: QuantityStepperStyle.expand)),
+    ],
+  ),
+  _Category(
+    name: 'Sliders',
+    blurb: 'Only sliders and scrubbers',
     icon: Icons.tune_rounded,
     demos: [
-      _Demo('OTP Fusion', 'Enter 4 digits', () => const OtpFusion()),
-      _Demo('Liquid Glass Calendar', 'Tap or slide', () => const LiquidGlassCalendar()),
-      _Demo('Elastic Toggles', 'Tap the switches', () => const _TogglesDemo()),
-      _Demo('Seat Stepper', 'Tap + / −', () => const _SeatsDemo()),
-      _Demo('Password Strength', 'Start typing', () => const PasswordStrengthField()),
-      _Demo('Liquid Rating', 'Slide across the stars', () => const LiquidRating()),
-      _Demo('Toggle Squash + Hold', 'Tap / hold', () => const Column(children: [
-                      ToggleSquash(),
-                      SizedBox(height: 26),
-                      HoldToConfirm(),
-                    ])),
-      _Demo('Velocity Tilt + Scrubber', 'Slide it', () => const Column(children: [
-                      VelocityTiltSlider(),
-                      SizedBox(height: 16),
-                      DetentScrubber(),
-                    ])),
+      _Demo('Velocity Tilt Slider', 'Slide it',
+          () => const VelocityTiltSlider()),
+      _Demo('Detent Scrubber', 'Slide it', () => const DetentScrubber()),
+      _Demo('Equalizer Volume', 'Drag the slider',
+          () => const EqualizerVolume()),
       _Demo('Heavy Limit', 'Set a limit', () => const HeavyLimitCard()),
-      _Demo('App Text Field', 'For login & registration', () => const Column(children: [
-                      AppTextField(
-                          label: 'EMAIL / USER ID',
-                          hint: 'you@example.com',
-                          icon: Icons.person_rounded),
-                      SizedBox(height: 6),
-                      AppTextField(
-                          label: 'PASSWORD',
-                          icon: Icons.lock_rounded,
-                          obscure: true),
-                      SizedBox(height: 6),
-                      AppTextField(
-                          label: 'PHONE',
-                          icon: Icons.phone_rounded,
-                          keyboardType: TextInputType.phone,
-                          errorText: 'Enter a 10-digit number'),
-                    ])),
-      _Demo('Profile Selector', 'Choose a profile', () => const ChildSelector()),
-      _Demo('Seat Map', 'Choose your seats', () => const SeatMap()),
-      _Demo('Schedule Picker', 'Day + time', () => const SchedulePicker()),
-      _Demo('PIN Pad', 'For app lock', () => const PinPad()),
-      _Demo('Chat Composer', 'Send a message', () => const ChatComposer()),
-      _Demo('Radio Bloom', 'Choose one', () => const RadioBloom()),
-      _Demo('Equalizer Volume', 'Drag the slider', () => const EqualizerVolume()),
+    ],
+  ),
+  _Category(
+    name: 'Rating',
+    blurb: 'Only star ratings',
+    icon: Icons.star_rounded,
+    demos: [
+      _Demo('Liquid Rating', 'Slide across the stars',
+          () => const LiquidRating()),
       _Demo('Star Cascade', 'Rate it', () => const StarCascade()),
+    ],
+  ),
+  _Category(
+    name: 'Inputs',
+    blurb: 'Fields, OTP, PIN, calendar',
+    icon: Icons.keyboard_rounded,
+    demos: [
+      _Demo('App Text Field', 'For login & registration',
+          () => const Column(children: [
+                AppTextField(
+                    label: 'EMAIL / USER ID',
+                    hint: 'you@example.com',
+                    icon: Icons.person_rounded),
+                SizedBox(height: 6),
+                AppTextField(
+                    label: 'PASSWORD',
+                    icon: Icons.lock_rounded,
+                    obscure: true),
+                SizedBox(height: 6),
+                AppTextField(
+                    label: 'PHONE',
+                    icon: Icons.phone_rounded,
+                    keyboardType: TextInputType.phone,
+                    errorText: 'Enter a 10-digit number'),
+              ])),
+      _Demo('OTP Fusion', 'Enter 4 digits', () => const OtpFusion()),
+      _Demo('PIN Pad', 'For app lock', () => const PinPad()),
+      _Demo('Password Strength', 'Start typing',
+          () => const PasswordStrengthField()),
+      _Demo('Liquid Glass Calendar', 'Tap or slide',
+          () => const LiquidGlassCalendar()),
+      _Demo('Schedule Picker', 'Day + time',
+          () => const SchedulePicker()),
+      _Demo('Profile Selector', 'Choose a profile',
+          () => const ChildSelector()),
+      _Demo('Seat Map', 'Choose your seats', () => const SeatMap()),
+      _Demo('Chat Composer', 'Send a message',
+          () => const ChatComposer()),
     ],
   ),
   _Category(
@@ -138,37 +268,51 @@ final List<_Category> _categories = [
     blurb: 'Press, slide, hold and morph',
     icon: Icons.smart_button_rounded,
     demos: [
-      _Demo('Split Confirm', 'Confirm pickup', () => const SplitConfirm()),
-      _Demo('Slide to Confirm', 'Drag', () => const SlideToConfirm()),
-      _Demo('Magnetic + Pill Glide', 'Drag / tap', () => const Column(children: [
-                      MagneticButton(),
-                      SizedBox(height: 24),
-                      TapPillGlide(),
-                    ])),
-      _Demo('Button Progress + Copy', 'Tap it', () => const Column(children: [
-                      ButtonToProgress(),
-                      SizedBox(height: 20),
-                      CopyToCheck(),
-                    ])),
-      _Demo('Snow Cap Button', 'Tap it', () => const Padding(
-                      padding: EdgeInsets.only(top: 16),
-                      child: SnowCapButton(),
-                    )),
       _Demo('App Button', 'Loading / Success', () => const ButtonDemo()),
-      _Demo('Bottom Sheet', 'Open it', () => Builder(
-                      builder: (context) => AppButton(
-                        label: 'Open sheet',
-                        icon: Icons.keyboard_arrow_up_rounded,
-                        onTap: () => showAppSheet(
-                          context,
-                          title: 'Choose a trip',
-                          builder: (context) => const SchedulePicker(),
-                        ),
-                      ),
-                    )),
+      _Demo('Split Confirm', 'Confirm pickup',
+          () => const SplitConfirm()),
+      _Demo('Slide to Confirm', 'Drag', () => const SlideToConfirm()),
+      _Demo('Hold to Confirm', 'Hold it', () => const HoldToConfirm()),
+      _Demo('Magnetic Button', 'Drag it', () => const MagneticButton()),
+      _Demo('Button to Progress', 'Tap it',
+          () => const ButtonToProgress()),
+      _Demo('Copy to Check', 'Tap it', () => const CopyToCheck()),
+      _Demo('Bottom Sheet', 'Open it',
+          () => Builder(
+                builder: (context) => AppButton(
+                  label: 'Open sheet',
+                  icon: Icons.keyboard_arrow_up_rounded,
+                  onTap: () => showAppSheet(
+                    context,
+                    title: 'Choose a trip',
+                    builder: (context) => const SchedulePicker(),
+                  ),
+                ),
+              )),
       _Demo('Morph Blob Button', 'Tap it', () => const MorphBlobButton()),
       _Demo('Add to Cart Fly', 'Add it', () => const AddToCartFly()),
-      _Demo('Shine Sweep', 'Shine sweep', () => const ShineSweepButton()),
+      _Demo('Shine Sweep Button', 'Shine sweep',
+          () => const ShineSweepButton()),
+      _Demo('Snow Cap Button', 'Tap it',
+          () => const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: SnowCapButton(),
+              )),
+    ],
+  ),
+  _Category(
+    name: 'Icons',
+    blurb: 'Only icon interactions',
+    icon: Icons.emoji_emotions_rounded,
+    demos: [
+      _Demo('Bell Ring', 'Tap it', () => const BellRing()),
+      _Demo('Bookmark Morph', 'Save it', () => const _BookmarkDemo()),
+      _Demo('Share Morph', 'Share it', () => const ShareMorph()),
+      _Demo('Play / Pause Morph', 'Tap it', () => const _PlayPauseDemo()),
+      _Demo('Double Tap Heart', 'Double-tap to like',
+          () => const DoubleTapHeart()),
+      _Demo('Liquid Heart', 'Tap the heart', () => const LiquidHeart()),
+      _Demo('Magnetic Save', 'Save it', () => const MagneticSave()),
     ],
   ),
   _Category(
@@ -176,68 +320,100 @@ final List<_Category> _categories = [
     blurb: 'Toasts, badges and celebrations',
     icon: Icons.chat_bubble_rounded,
     demos: [
+      _Demo('Pull-Cord Bulb', 'Pull the cord',
+          () => const _BulbDemo()),
       _Demo('Live Island', 'Tap to expand', () => const LiveIsland()),
       _Demo('Reaction Dock', 'Drag to tilt', () => const ReactionDock()),
-      _Demo('Particles + Gift', 'Switch mode', () => const ParticleGiftCard()),
       _Demo('Toast Stack', 'Swipe them', () => const ToastStack()),
       _Demo('Undo Countdown', 'Tap Undo', () => const UndoCountdown()),
-      _Demo('Face ID · Save · Call', 'Try them all', () => const Column(children: [
-                      FaceIdUnlock(),
-                      SizedBox(height: 26),
-                      MagneticSave(),
-                      SizedBox(height: 26),
-                      DynamicCall(),
-                    ])),
-      _Demo('Empty / Error State', 'Toggle it', () => const EmptyErrorState()),
-      _Demo('Offline Banner', 'Online/Offline', () => const OfflineBanner()),
-      _Demo('Success Badge', 'Tap to replay', () => const SuccessBadge()),
-      _Demo('Bell Ring', 'Tap it', () => const BellRing()),
-      _Demo('Confetti Cannon', 'Celebrate', () => const ConfettiCannon()),
+      _Demo('Face ID Unlock', 'Try it', () => const FaceIdUnlock()),
+      _Demo('Dynamic Call', 'Try it', () => const DynamicCall()),
+      _Demo('Empty / Error State', 'Toggle it',
+          () => const EmptyErrorState()),
+      _Demo('Offline Banner', 'Online/Offline',
+          () => const OfflineBanner()),
+      _Demo('Success Badge', 'Tap to replay',
+          () => const SuccessBadge()),
+      _Demo('Confetti Cannon', 'Celebrate',
+          () => const ConfettiCannon()),
     ],
   ),
   _Category(
-    name: 'Charts',
+    name: 'Charts & Numbers',
     blurb: 'Numbers that move beautifully',
     icon: Icons.bar_chart_rounded,
     demos: [
-      _Demo('Profile Card', 'Tap to expand', () => const GuardianProfileCard()),
-      _Demo('Live Download', 'Save your pass', () => const LiveDownloadButton()),
-      _Demo('Avatar Stack', 'Tap the stack', () => const StudentAvatarStack()),
-      _Demo('Booking Stepper', 'Keep tapping Next', () => const BookingStepper()),
-      _Demo('Bento Summary', 'Tap the blue card', () => const BentoTripSummary()),
-      _Demo('Swap Route Card', 'Tap swap', () => const SwapRouteCard()),
-      _Demo('Sparkline Tile', 'Animated chart', () => const Row(
-                    children: [
-                      Expanded(
-                        child: SparklineTile(
-                          title: 'Trips this week',
-                          value: '18',
-                          change: '+12%',
-                          points: [8, 11, 9, 13, 12, 16, 18],
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: SparklineTile(
-                          title: 'On-time pickups',
-                          value: '96%',
-                          change: '+3%',
-                          points: [88, 90, 89, 93, 92, 95, 96],
-                        ),
-                      ),
-                    ],
-                  )),
-      _Demo('Balance + Family Split', 'Top up', () => const PassBalanceSplit()),
-      _Demo('Countdown Ring', 'ETA', () => const CountdownRing()),
-      _Demo('Live Route Timeline', 'Live tracking', () => const LiveRouteTimeline()),
-      _Demo('Price Breakdown', 'See the breakdown', () => const FareBreakdown()),
-      _Demo('Spring Gauge', 'Drag the slider', () => const SpringGauge()),
-      _Demo('Flip Clock', 'ETA clock', () => const FlipClock()),
-      _Demo('Battery Charge', 'Charging', () => const BatteryCharge()),
-      _Demo('Slot Odometer', 'Rolling digits', () => const SlotOdometer()),
       _Demo('Donut Chart', 'Tap to replay', () => const DonutChart()),
       _Demo('Bar Chart Grow', 'Tap a bar', () => const BarChartGrow()),
-      _Demo('Heatmap Calendar', 'Cells pop in', () => const HeatmapCalendar()),
+      _Demo('Heatmap Calendar', 'Cells pop in',
+          () => const HeatmapCalendar()),
+      _Demo('Sparkline Tile', 'Animated chart',
+          () => const Row(
+                children: [
+                  Expanded(
+                    child: SparklineTile(
+                      title: 'Trips this week',
+                      value: '18',
+                      change: '+12%',
+                      points: [8, 11, 9, 13, 12, 16, 18],
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: SparklineTile(
+                      title: 'On-time pickups',
+                      value: '96%',
+                      change: '+3%',
+                      points: [88, 90, 89, 93, 92, 95, 96],
+                    ),
+                  ),
+                ],
+              )),
+      _Demo('Spring Gauge', 'Drag the slider',
+          () => const SpringGauge()),
+      _Demo('Booking Stepper', 'Keep tapping Next',
+          () => const BookingStepper()),
+      _Demo('Live Download', 'Save your pass',
+          () => const LiveDownloadButton()),
+      _Demo('Balance + Family Split', 'Top up',
+          () => const PassBalanceSplit()),
+      _Demo('Price Breakdown', 'See the breakdown',
+          () => const FareBreakdown()),
+      _Demo('Countdown Ring', 'ETA', () => const CountdownRing()),
+      _Demo('Live Route Timeline', 'Live tracking',
+          () => const LiveRouteTimeline()),
+      _Demo('Flip Clock', 'ETA clock', () => const FlipClock()),
+      _Demo('Battery Charge', 'Charging', () => const BatteryCharge()),
+      _Demo('Slot Odometer', 'Rolling digits',
+          () => const SlotOdometer()),
+    ],
+  ),
+  _Category(
+    name: 'Cards',
+    blurb: 'Only cards, every flavour',
+    icon: Icons.style_rounded,
+    demos: [
+      _Demo('Profile Card', 'Tap to expand',
+          () => const GuardianProfileCard()),
+      _Demo('Avatar Stack', 'Tap the stack',
+          () => const StudentAvatarStack()),
+      _Demo('Bento Summary', 'Tap the blue card',
+          () => const BentoTripSummary()),
+      _Demo('Swap Route Card', 'Tap swap', () => const SwapRouteCard()),
+      _Demo('Stacked Card Deck', 'Drag', () => const StackedCardDeck()),
+      _Demo('Holographic Tilt', 'Tilt it', () => const HoloTiltCard()),
+      _Demo('Aurora Mesh Card', 'Drifting colours',
+          () => const AuroraMeshCard()),
+      _Demo('Spotlight Card', 'Drag to tilt',
+          () => const SpotlightCard()),
+      _Demo('Gradient Beam Card', 'Beam in motion',
+          () => const GradientBeamCard()),
+      _Demo('Shared Morph Card', 'Tap the card',
+          () => const SharedMorphCard()),
+      _Demo('Parallax Header', 'Scroll inside',
+          () => const ParallaxHeader()),
+      _Demo('Particle Gift Card', 'Switch mode',
+          () => const ParticleGiftCard()),
     ],
   ),
   _Category(
@@ -245,13 +421,15 @@ final List<_Category> _categories = [
     blurb: 'Waiting, made delightful',
     icon: Icons.hourglass_top_rounded,
     demos: [
-      _Demo('Skeleton → Card', 'Watch it load', () => const SkeletonTripCard()),
+      _Demo('Skeleton → Card', 'Watch it load',
+          () => const SkeletonTripCard()),
       _Demo('Loader Pack', 'All looping', () => const LoaderPack()),
       _Demo('Typing Dots', 'In chat', () => const TypingDots()),
       _Demo('Pulse Rings', 'On arrival', () => const PulseRings()),
       _Demo('Breathing AI Orb', 'Tap it', () => const BreathingOrb()),
       _Demo('AI Thinking', 'Shine sweep', () => const AiThinking()),
-      _Demo('Pull Refresh Orb', 'Pull down', () => const PullRefreshOrb()),
+      _Demo('Pull Refresh Orb', 'Pull down',
+          () => const PullRefreshOrb()),
     ],
   ),
   _Category(
@@ -259,36 +437,37 @@ final List<_Category> _categories = [
     blurb: 'Pure visual magic',
     icon: Icons.auto_awesome_rounded,
     demos: [
-      _Demo('Liquid Heart', 'Tap the heart', () => const LiquidHeart()),
-      _Demo('Shared Morph Card', 'Tap the card', () => const SharedMorphCard()),
-      _Demo('Overscroll + Cascade', 'Pull down', () => const OverscrollCascade()),
-      _Demo('Parallax Header', 'Scroll inside', () => const ParallaxHeader()),
       _Demo('Micro Board 56', 'All looping', () => const MicroBoard56()),
-      _Demo('Aurora Mesh Card', 'Drifting colours', () => const AuroraMeshCard()),
-      _Demo('Holographic Tilt', 'Tilt it', () => const HoloTiltCard()),
-      _Demo('Liquid Wave Ring', 'Drag the slider', () => const LiquidWaveRing()),
-      _Demo('Particle Field', 'Drag to tilt', () => const ParticleField()),
-      _Demo('Stacked Card Deck', 'Drag', () => const StackedCardDeck()),
+      _Demo('Particle Field', 'Drag to tilt',
+          () => const ParticleField()),
+      _Demo('Liquid Wave Ring', 'Drag the slider',
+          () => const LiquidWaveRing()),
       _Demo('Text Scramble', 'Tap it', () => const TextScramble()),
-      _Demo('Gradient Beam', 'Beam in motion', () => const GradientBeamCard()),
       _Demo('Marquee Ticker', 'Scrolling', () => const MarqueeTicker()),
       _Demo('Orbit Avatars', 'Orbiting', () => const OrbitAvatars()),
-      _Demo('Ripple Tap', 'Tap anywhere', () => const RippleTapSurface()),
-      _Demo('Starfield Warp', 'Stars in flight', () => const StarfieldWarp()),
-      _Demo('Spotlight Card', 'Drag to tilt', () => const SpotlightCard()),
-      _Demo('Fractal Spiral', 'Mathematical art', () => const FractalSpiral()),
+      _Demo('Ripple Tap', 'Tap anywhere',
+          () => const RippleTapSurface()),
+      _Demo('Starfield Warp', 'Stars in flight',
+          () => const StarfieldWarp()),
+      _Demo('Fractal Spiral', 'Mathematical art',
+          () => const FractalSpiral()),
       _Demo('Voice Waveform', 'Drag', () => const VoiceWaveform()),
-      _Demo('Circular Text', 'Rotating text', () => const CircularTextBadge()),
-      _Demo('Magnetic Dot Grid', 'Drag to tilt', () => const MagneticDotGrid()),
-      _Demo('Double Tap Heart', 'Double-tap to like', () => const DoubleTapHeart()),
-      _Demo('Gradient Avatar Ring', 'Tap it', () => const GradientAvatarRing()),
+      _Demo('Circular Text', 'Rotating text',
+          () => const CircularTextBadge()),
+      _Demo('Magnetic Dot Grid', 'Drag to tilt',
+          () => const MagneticDotGrid()),
+      _Demo('Gradient Avatar Ring', 'Tap it',
+          () => const GradientAvatarRing()),
       _Demo('Neon Route', 'Glowing route', () => const NeonRoute()),
     ],
   ),
 ];
 
 class _HomeScreen extends StatefulWidget {
-  const _HomeScreen();
+  const _HomeScreen({required this.isDark, required this.onToggleTheme});
+
+  final bool isDark;
+  final VoidCallback onToggleTheme;
 
   @override
   State<_HomeScreen> createState() => _HomeScreenState();
@@ -302,8 +481,12 @@ class _HomeScreenState extends State<_HomeScreen> {
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 420),
         reverseTransitionDuration: const Duration(milliseconds: 320),
-        pageBuilder: (_, __, ___) =>
-            _CategoryScreen(category: category, highlight: highlight),
+        pageBuilder: (_, __, ___) => _CategoryScreen(
+          category: category,
+          highlight: highlight,
+          isDark: widget.isDark,
+          onToggleTheme: widget.onToggleTheme,
+        ),
         transitionsBuilder: (context, animation, _, child) {
           final curved = CurvedAnimation(
             parent: animation,
@@ -332,7 +515,8 @@ class _HomeScreenState extends State<_HomeScreen> {
         for (final category in _categories)
           for (final demo in category.demos)
             if (demo.title.toLowerCase().contains(_query) ||
-                demo.hint.toLowerCase().contains(_query))
+                demo.hint.toLowerCase().contains(_query) ||
+                category.name.toLowerCase().contains(_query))
               (category, demo),
     ];
     return Scaffold(
@@ -347,31 +531,44 @@ class _HomeScreenState extends State<_HomeScreen> {
               40,
             ),
             children: [
-              const Text('Spring UI',
-                  style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                      color: SpringColors.deep)),
-              Text('$total premium animated widgets',
-                  style: const TextStyle(
-                      color: SpringColors.navy,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16)),
-              const SizedBox(height: 6),
-              const Text(
-                'Liquid glass, spring physics and micro-interactions. '
-                'Pick a category, then tap, drag and slide everything.',
-                style: TextStyle(color: SpringColors.navy, height: 1.45),
+              Padding(
+                padding: const EdgeInsets.only(right: 76),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Spring UI',
+                        style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w900,
+                            color: context.springInk)),
+                    Text('$total premium animated widgets',
+                        style: TextStyle(
+                            color: context.springSubInk,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16)),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Strict per-type categories: navigation bars only '
+                      'in Navigation Bars, checkboxes only in Checkbox. '
+                      'Pull the bulb cord for day and night.',
+                      style: TextStyle(
+                          color: context.springSubInk, height: 1.45),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
               TextField(
                 onChanged: (v) =>
                     setState(() => _query = v.trim().toLowerCase()),
+                style: TextStyle(color: context.springInk),
                 decoration: InputDecoration(
                   hintText: 'Search $total widgets…',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  hintStyle: TextStyle(color: context.springSubInk),
+                  prefixIcon: Icon(Icons.search_rounded,
+                      color: context.springSubInk),
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.8),
+                  fillColor: context.springCard,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(
@@ -395,8 +592,9 @@ class _HomeScreenState extends State<_HomeScreen> {
                   results.isEmpty
                       ? 'No widgets match your search'
                       : '${results.length} result${results.length == 1 ? '' : 's'}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800, color: SpringColors.navy),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: context.springSubInk),
                 ),
                 const SizedBox(height: 12),
                 for (final (category, demo) in results)
@@ -407,7 +605,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: context.springCard,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                               color:
@@ -415,24 +613,25 @@ class _HomeScreenState extends State<_HomeScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(category.icon, color: SpringColors.deep),
+                            Icon(category.icon, color: SpringColors.primary),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(demo.title,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w800)),
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: context.springInk)),
                                   Text('${category.name} · ${demo.hint}',
-                                      style: const TextStyle(
-                                          color: SpringColors.navy,
+                                      style: TextStyle(
+                                          color: context.springSubInk,
                                           fontSize: 12)),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded,
-                                color: SpringColors.navy),
+                            Icon(Icons.chevron_right_rounded,
+                                color: context.springSubInk),
                           ],
                         ),
                       ),
@@ -455,15 +654,17 @@ class _HomeScreenState extends State<_HomeScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.85),
+                              color: context.springCard,
                               borderRadius: BorderRadius.circular(26),
                               border: Border.all(
                                   color: SpringColors.primary
                                       .withValues(alpha: 0.16)),
                               boxShadow: [
                                 BoxShadow(
-                                  color:
-                                      SpringColors.deep.withValues(alpha: 0.08),
+                                  color: context.springIsDark
+                                      ? Colors.black.withValues(alpha: 0.35)
+                                      : SpringColors.deep
+                                          .withValues(alpha: 0.08),
                                   blurRadius: 20,
                                   offset: const Offset(0, 9),
                                 ),
@@ -484,19 +685,20 @@ class _HomeScreenState extends State<_HomeScreen> {
                                 ),
                                 const Spacer(),
                                 Text(_categories[i].name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 18,
-                                        fontWeight: FontWeight.w900)),
+                                        fontWeight: FontWeight.w900,
+                                        color: context.springInk)),
                                 const SizedBox(height: 3),
                                 Text(_categories[i].blurb,
-                                    style: const TextStyle(
-                                        color: SpringColors.navy,
+                                    style: TextStyle(
+                                        color: context.springSubInk,
                                         fontSize: 12,
                                         height: 1.35)),
                                 const SizedBox(height: 8),
                                 Text('${_categories[i].demos.length} widgets',
                                     style: const TextStyle(
-                                        color: SpringColors.deep,
+                                        color: SpringColors.primary,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12)),
                               ],
@@ -507,14 +709,24 @@ class _HomeScreenState extends State<_HomeScreen> {
                   ],
                 ),
               const SizedBox(height: 28),
-              const Center(
+              Center(
                 child: Text(
                   'Spring UI · Premium Animated Widgets\nSmooth. Springy. Every Day.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: SpringColors.navy, height: 1.5),
+                  style:
+                      TextStyle(color: context.springSubInk, height: 1.5),
                 ),
               ),
             ],
+          ),
+          // Hanging bulb with pull cord, top-right corner.
+          Positioned(
+            top: 0,
+            right: 10,
+            child: PullCordThemeSwitch(
+              isDark: widget.isDark,
+              onToggle: widget.onToggleTheme,
+            ),
           ),
         ],
       ),
@@ -523,9 +735,16 @@ class _HomeScreenState extends State<_HomeScreen> {
 }
 
 class _CategoryScreen extends StatefulWidget {
-  const _CategoryScreen({required this.category, this.highlight});
+  const _CategoryScreen({
+    required this.category,
+    required this.isDark,
+    required this.onToggleTheme,
+    this.highlight,
+  });
 
   final _Category category;
+  final bool isDark;
+  final VoidCallback onToggleTheme;
   final String? highlight;
 
   @override
@@ -569,44 +788,57 @@ class _CategoryScreenState extends State<_CategoryScreen> {
               48,
             ),
             children: [
-              Row(
-                children: [
-                  PressScale(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color:
-                                SpringColors.primary.withValues(alpha: 0.18)),
+              Padding(
+                padding: const EdgeInsets.only(right: 76),
+                child: Row(
+                  children: [
+                    PressScale(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: context.springCard,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: SpringColors.primary
+                                  .withValues(alpha: 0.18)),
+                        ),
+                        child: Icon(Icons.arrow_back_rounded,
+                            color: context.springInk),
                       ),
-                      child: const Icon(Icons.arrow_back_rounded,
-                          color: SpringColors.deep),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(category.name,
-                            style: const TextStyle(
-                                fontSize: 26, fontWeight: FontWeight.w900)),
-                        Text(
-                            '${category.demos.length} widgets · ${category.blurb}',
-                            style: const TextStyle(
-                                color: SpringColors.navy, fontSize: 12)),
-                      ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(category.name,
+                              style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w900,
+                                  color: context.springInk)),
+                          Text(
+                              '${category.demos.length} widgets · ${category.blurb}',
+                              style: TextStyle(
+                                  color: context.springSubInk, fontSize: 12)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               for (var i = 0; i < category.demos.length; i++)
                 _section(i, category.demos[i]),
             ],
+          ),
+          Positioned(
+            top: 0,
+            right: 10,
+            child: PullCordThemeSwitch(
+              isDark: widget.isDark,
+              onToggle: widget.onToggleTheme,
+            ),
           ),
         ],
       ),
@@ -639,18 +871,20 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                   (index + 1).toString().padLeft(2, '0'),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
-                    color: SpringColors.primary.withValues(alpha: 0.6),
+                    color: SpringColors.primary.withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(demo.title,
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w900)),
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: context.springInk)),
                 ),
                 Text(demo.hint,
-                    style: const TextStyle(
-                        color: SpringColors.navy, fontSize: 12)),
+                    style: TextStyle(
+                        color: context.springSubInk, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 14),
@@ -729,7 +963,8 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
               child: Text(
                 'Selected: ${_navItems[_index].label}\n\n'
                 'A vertical rail for tablets, foldables and desktop layouts.',
-                style: const TextStyle(color: SpringColors.navy, height: 1.45),
+                style:
+                    TextStyle(color: context.springSubInk, height: 1.45),
               ),
             ),
           ],
@@ -781,11 +1016,13 @@ class _TogglesDemoState extends State<_TogglesDemo> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 15)),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: context.springInk)),
                 Text(sub,
-                    style: const TextStyle(
-                        color: SpringColors.navy, fontSize: 12)),
+                    style: TextStyle(
+                        color: context.springSubInk, fontSize: 12)),
               ],
             ),
           ),
@@ -809,6 +1046,161 @@ class _TogglesDemoState extends State<_TogglesDemo> {
             Icons.notifications_rounded),
         _row(2, 'Evening trip mode', 'For the evening return trip',
             Icons.wb_sunny_rounded),
+      ],
+    );
+  }
+}
+
+class _SpringToggleDemo extends StatefulWidget {
+  const _SpringToggleDemo({required this.style});
+
+  final SpringToggleStyle style;
+
+  @override
+  State<_SpringToggleDemo> createState() => _SpringToggleDemoState();
+}
+
+class _SpringToggleDemoState extends State<_SpringToggleDemo> {
+  bool _on = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SpringToggle(
+        value: _on,
+        style: widget.style,
+        onChanged: (v) => setState(() => _on = v),
+      ),
+    );
+  }
+}
+
+class _CheckboxDemo extends StatefulWidget {
+  const _CheckboxDemo({required this.style, required this.label});
+
+  final SpringCheckboxStyle style;
+  final String label;
+
+  @override
+  State<_CheckboxDemo> createState() => _CheckboxDemoState();
+}
+
+class _CheckboxDemoState extends State<_CheckboxDemo> {
+  bool _checked = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SpringCheckbox(
+        value: _checked,
+        style: widget.style,
+        label: widget.label,
+        onChanged: (v) => setState(() => _checked = v),
+      ),
+    );
+  }
+}
+
+class _QuantityDemo extends StatefulWidget {
+  const _QuantityDemo({required this.style});
+
+  final QuantityStepperStyle style;
+
+  @override
+  State<_QuantityDemo> createState() => _QuantityDemoState();
+}
+
+class _QuantityDemoState extends State<_QuantityDemo> {
+  int _value = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: QuantityStepper(
+        value: _value,
+        style: widget.style,
+        min: 0,
+        max: 10,
+        onChanged: (v) => setState(() => _value = v),
+      ),
+    );
+  }
+}
+
+class _BookmarkDemo extends StatefulWidget {
+  const _BookmarkDemo();
+
+  @override
+  State<_BookmarkDemo> createState() => _BookmarkDemoState();
+}
+
+class _BookmarkDemoState extends State<_BookmarkDemo> {
+  bool _saved = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: BookmarkMorph(
+        saved: _saved,
+        onChanged: (v) => setState(() => _saved = v),
+      ),
+    );
+  }
+}
+
+class _PlayPauseDemo extends StatefulWidget {
+  const _PlayPauseDemo();
+
+  @override
+  State<_PlayPauseDemo> createState() => _PlayPauseDemoState();
+}
+
+class _PlayPauseDemoState extends State<_PlayPauseDemo> {
+  bool _playing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: PlayPauseMorph(
+        playing: _playing,
+        onChanged: (v) => setState(() => _playing = v),
+      ),
+    );
+  }
+}
+
+class _BulbDemo extends StatefulWidget {
+  const _BulbDemo();
+
+  @override
+  State<_BulbDemo> createState() => _BulbDemoState();
+}
+
+class _BulbDemoState extends State<_BulbDemo> {
+  bool _dark = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        PullCordThemeSwitch(
+          isDark: _dark,
+          onToggle: () => setState(() => _dark = !_dark),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            'Pull the cord or tap the bulb. '
+            'The same switch sits in the top-right corner of every '
+            'screen and flips the whole app between night and day.',
+            style: TextStyle(color: context.springSubInk, height: 1.45),
+          ),
+        ),
       ],
     );
   }
@@ -857,7 +1249,7 @@ class _PaginationDemoState extends State<_PaginationDemo> {
         const SizedBox(height: 10),
         Text(
           'Showing ${(_page - 1) * 20 + 1}–${_page * 20} of 240 items',
-          style: const TextStyle(color: SpringColors.navy),
+          style: TextStyle(color: context.springSubInk),
         ),
       ],
     );
@@ -904,29 +1296,45 @@ class _StaggerInState extends State<_StaggerIn> {
   }
 }
 
+/// Ambient background: deep navy with blue/violet glow orbs at night
+/// (liquid glass pops), soft white mesh in day mode.
 class _MeshBackground extends StatelessWidget {
   const _MeshBackground();
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: Colors.white),
+    final dark = context.springIsDark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF070B16) : Colors.white,
+      ),
       child: Stack(
         children: [
           Positioned(
             top: -120,
             right: -80,
-            child: _glow(320, SpringColors.primary.withValues(alpha: 0.20)),
+            child: _glow(
+                340,
+                SpringColors.primary
+                    .withValues(alpha: dark ? 0.34 : 0.20)),
           ),
           Positioned(
             top: 420,
             left: -140,
-            child: _glow(320, SpringColors.deep.withValues(alpha: 0.22)),
+            child: _glow(
+                340,
+                (dark ? const Color(0xFF7C3AED) : SpringColors.deep)
+                    .withValues(alpha: dark ? 0.30 : 0.22)),
           ),
           Positioned(
             bottom: -60,
             right: -60,
-            child: _glow(300, SpringColors.accent.withValues(alpha: 0.28)),
+            child: _glow(
+                320,
+                SpringColors.accent
+                    .withValues(alpha: dark ? 0.16 : 0.28)),
           ),
         ],
       ),

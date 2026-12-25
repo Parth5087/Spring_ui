@@ -1,8 +1,8 @@
 # Spring UI
 
 **100+ premium, spring-animated Flutter widgets** — liquid glass navigation,
-buttons, inputs, charts, loaders and effects. Zero dependencies, a light
-theme, and motion that stays smooth on every phone.
+buttons, inputs, charts, loaders and effects. Zero dependencies, dark and
+light themes, and motion that stays smooth on every phone.
 
 ## Features
 
@@ -11,6 +11,12 @@ theme, and motion that stays smooth on every phone.
 - **Spring physics everywhere** — elastic pills, squash toggles, gooey
   menus, rubber-band overscroll
 - **Liquid glass surfaces** — clear frosted navigation with a sliding lens
+- **Dark + light themes** — widgets adapt to `Theme` brightness
+  automatically; smoked glass at night, bright frosted glass by day.
+  Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes
+- **Type sets** — five checkbox styles (`SpringCheckbox`), three quantity
+  steppers (`QuantityStepper`), three toggle styles (`SpringToggle`),
+  seven navigation bars, icon morphs and more
 - **Zero dependencies** — only Flutter itself
 - **Haptics and reduced-motion support** built in
 - **Production widgets included** — text field, button states, bottom
@@ -127,7 +133,9 @@ SpringColors.accent  // #F5B921
 
 ## Example
 
-Run the example app to try every widget, with search:
+Run the example app to try every widget. It opens in dark (night) theme;
+pull the bulb cord in the top-right corner for light theme. Widgets are
+grouped in strict per-type categories with search across all of them:
 
 ```bash
 cd example

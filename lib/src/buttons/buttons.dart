@@ -70,12 +70,12 @@ class _SplitConfirmState extends State<SplitConfirm> {
                         padding: const EdgeInsets.symmetric(vertical: 17),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
-                          color: SpringColors.listCardBGColor,
+                          color: context.springSurface,
                         ),
-                        child: const Text('Cancel',
+                        child: Text('Cancel',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                                color: SpringColors.subFontColor,
+                                color: context.springSubInk,
                                 fontWeight: FontWeight.w900)),
                       ),
                     ),
@@ -126,9 +126,9 @@ class _SplitConfirmState extends State<SplitConfirm> {
           },
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Pick up Emma at the main gate',
-          style: TextStyle(color: SpringColors.subFontColor, fontSize: 12),
+          style: TextStyle(color: context.springSubInk, fontSize: 12),
         ),
       ],
     );
@@ -163,7 +163,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
           height: 64,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: SpringColors.listCardBGColor,
+            color: context.springSurface,
             border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.15)),
           ),
           child: Stack(
@@ -192,7 +192,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                     fontWeight: FontWeight.w900,
                     color: _drag > 0.45 || _done
                         ? Colors.white
-                        : SpringColors.subFontColor,
+                        : context.springSubInk,
                   ),
                 ),
               ),
@@ -461,8 +461,8 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Preparing your pass…',
-                          style: TextStyle(color: SpringColors.subFontColor)),
+                      Text('Preparing your pass…',
+                          style: TextStyle(color: context.springSubInk)),
                       Text('${(_p.value * 100).round()}%',
                           style: const TextStyle(fontWeight: FontWeight.w900)),
                     ],
@@ -477,7 +477,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                   height: _stage == 1 ? 16 : 58,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    color: SpringColors.listCardBGColor,
+                    color: context.springSurface,
                   ),
                   child: Stack(
                     children: [
@@ -540,10 +540,10 @@ class _CopyToCheckState extends State<CopyToCheck> {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text('springui.dev/track/route-4',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: SpringColors.subFontColor)),
+                    fontWeight: FontWeight.w700, color: context.springSubInk)),
           ),
           PressScale(
             onTap: () {
@@ -616,7 +616,7 @@ class _MagneticSaveState extends State<MagneticSave> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: _saved ? Glass.flood : null,
-              color: _saved ? null : SpringColors.listCardBGColor,
+              color: _saved ? null : context.springSurface,
               boxShadow: _saved
                   ? [
                       BoxShadow(
@@ -640,14 +640,14 @@ class _MagneticSaveState extends State<MagneticSave> {
                         : Icons.bookmark_border_rounded,
                     color: _saved
                         ? SpringColors.accentYellow
-                        : SpringColors.subFontColor,
+                        : context.springSubInk,
                   ),
                 ),
                 const SizedBox(width: 9),
                 Text(_saved ? 'Saved' : 'Save',
                     style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: _saved ? Colors.white : SpringColors.subFontColor)),
+                        color: _saved ? Colors.white : context.springSubInk)),
               ],
             ),
           ),
@@ -662,7 +662,7 @@ class _MagneticSaveState extends State<MagneticSave> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                     decoration: BoxDecoration(
-                      color: SpringColors.listCardBGColor,
+                      color: context.springSurface,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: const Row(
@@ -812,7 +812,7 @@ class AppButton extends StatelessWidget {
                   ? SpringColors.dangerRed
                   : (enabled
                       ? null
-                      : SpringColors.subFontColor.withValues(alpha: 0.18))),
+                      : context.springSubInk.withValues(alpha: 0.18))),
           boxShadow: enabled
               ? [
                   BoxShadow(
@@ -888,14 +888,14 @@ Future<T?> showAppSheet<T>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: SpringColors.subFontColor.withValues(alpha: 0.45),
+    barrierColor: context.springSubInk.withValues(alpha: 0.45),
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.springCard,
           borderRadius: BorderRadius.circular(32),
         ),
         child: Column(
@@ -907,7 +907,7 @@ Future<T?> showAppSheet<T>(
                 width: 46,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: SpringColors.subFontColor.withValues(alpha: 0.22),
+                  color: context.springSubInk.withValues(alpha: 0.22),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -1104,7 +1104,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
                     child: Text('🎧', style: TextStyle(fontSize: 32))),
               ),
               const SizedBox(width: 15),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1112,7 +1112,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w900)),
                     Text('\$49 · Free delivery',
-                        style: TextStyle(color: SpringColors.subFontColor)),
+                        style: TextStyle(color: context.springSubInk)),
                   ],
                 ),
               ),
@@ -1123,11 +1123,11 @@ class _AddToCartFlyState extends State<AddToCartFly>
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: SpringColors.listCardBGColor,
+                      color: context.springSurface,
                       borderRadius: BorderRadius.circular(17),
                     ),
-                    child: const Icon(Icons.shopping_cart_rounded,
-                        color: SpringColors.subFontColor),
+                    child: Icon(Icons.shopping_cart_rounded,
+                        color: context.springSubInk),
                   ),
                   Positioned(
                     top: -8,
