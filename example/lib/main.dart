@@ -1092,12 +1092,11 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
             // Inline message line under the bar: fades/slides in on
             // search tap, auto-hides after ~2 seconds. Height animates
             // only while shown, so no empty space is reserved.
-            AnimatedSize(
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: _searchMsg
-                  ? Padding(
+            SizedBox(
+              height: 44,
+              child: Center(
+                child: _searchMsg
+                    ? Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0, end: 1),
@@ -1137,9 +1136,9 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
                         ),
                       ),
                     )
-                  : const SizedBox.shrink(),
+                    : const SizedBox.shrink(),
+              ),
             ),
-            const SizedBox(height: 10),
             TextButton(
               onPressed: () =>
                   setState(() => _minimized = !_minimized),
@@ -1508,7 +1507,7 @@ class _StaggerInState extends State<_StaggerIn> {
   void initState() {
     super.initState();
     Future.delayed(
-        Duration(milliseconds: 25 * (widget.index > 8 ? 8 : widget.index)),
+        Duration(milliseconds: 10 * (widget.index > 4 ? 4 : widget.index)),
         () {
       if (mounted) setState(() => _shown = true);
     });
@@ -1519,11 +1518,11 @@ class _StaggerInState extends State<_StaggerIn> {
     if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return AnimatedOpacity(
       opacity: _shown ? 1 : 0,
-      duration: const Duration(milliseconds: 320),
+      duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
       child: AnimatedSlide(
         offset: _shown ? Offset.zero : const Offset(0, 0.06),
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutBack,
         child: widget.child,
       ),

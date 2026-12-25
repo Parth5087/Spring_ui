@@ -171,7 +171,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    final height = widget.compact ? 64.0 : 78.0;
+    final height = widget.compact ? 60.0 : 68.0;
     final dark = context.springIsDark;
     final active = _pressed || _dragX != null;
     return Padding(
@@ -179,7 +179,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Container(
         height: height,
-        margin: const EdgeInsets.symmetric(horizontal: 16),
+        margin: const EdgeInsets.symmetric(horizontal: 4),
         child: LayoutBuilder(
           builder: (context, c) {
             const inset = 10.0;
@@ -269,10 +269,10 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                           // slot*1.75 x (bar+18), width clearly
                           // greater than height, centred on its icon.
                           // Lens only slightly bigger than rest pill.
-                          final w = (slot * 1.30) * (1 - t) +
-                              (slot * 1.38 * _stretch) * t;
-                          final h = (height - 14) * (1 - t) +
-                              (height + 4) * t;
+                          final w = (slot * 1.45) * (1 - t) +
+                              (slot * 1.55 * _stretch) * t;
+                          final h = (height - 16) * (1 - t) +
+                              (height + 6) * t;
                           // Never outside the bar horizontally.
                           final left = (animCentre - w / 2)
                               .clamp(6.0, c.maxWidth - w - 6);
@@ -307,7 +307,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                 final scale =
                                     active ? 1 + 0.20 * prox : 1.0;
                                 // First/last icon moves to pill centre.
-                                final pillW = slot * 1.30;
+                                final pillW = slot * 1.45;
                                 final pillCentre = (iconCentre - pillW / 2)
                                         .clamp(6.0, c.maxWidth - pillW - 6) +
                                     pillW / 2;
@@ -2917,7 +2917,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
                     top: (height - orb) / 2 - 8,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () {
+                      onTapDown: (_) {
                         HapticFeedback.mediumImpact();
                         setState(() => _orbPulse++);
                         widget.onSearchTap?.call();
