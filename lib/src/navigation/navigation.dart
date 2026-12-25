@@ -454,8 +454,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
 }
 
 /// Selection pill/lens: at rest (t=0) a flat grey pill inside the bar;
-/// while sliding (t=1) a clean clear glass oval — plain thin rim on the
-/// sides, only a faint colour tint at the top/bottom edges.
+/// while sliding (t=1) a clean clear glass oval — plain thin rim only.
 class _GlassLens extends StatelessWidget {
   const _GlassLens({required this.dark, required this.t});
 
@@ -479,7 +478,7 @@ class _GlassLens extends StatelessWidget {
   }
 }
 
-/// Plain thin rim all around; faint chromatic tint only at top/bottom.
+/// Plain thin rim all around, no colour tint.
 class _ChromaticRimPainter extends CustomPainter {
   const _ChromaticRimPainter({required this.dark, required this.t});
 
@@ -499,21 +498,6 @@ class _ChromaticRimPainter extends CustomPainter {
       ..color = (dark ? Colors.white : Colors.black)
           .withValues(alpha: (dark ? 0.30 : 0.16) * t);
     canvas.drawRRect(rrect, rim);
-    // Faint tint arcs at top and bottom edges only.
-    final tint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..shader = LinearGradient(colors: [
-        const Color(0xFF7DD3FC).withValues(alpha: 0.35 * t),
-        const Color(0xFFA78BFA).withValues(alpha: 0.30 * t),
-        const Color(0xFFF9A8D4).withValues(alpha: 0.35 * t),
-      ]).createShader(rect);
-    final arcRect = Rect.fromLTWH(
-        rect.left + size.height / 2, rect.top,
-        rect.width - size.height, rect.height);
-    canvas.drawArc(arcRect, math.pi * 1.15, math.pi * 0.7, false, tint);
-    canvas.drawArc(arcRect, math.pi * 0.15, math.pi * 0.7, false, tint);
   }
 
   @override
