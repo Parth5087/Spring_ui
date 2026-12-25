@@ -1,0 +1,2980 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/glass.dart';
+import '../theme/spring_colors.dart';
+
+// ===========================================================================
+// ===========================================================================
+/// Six looping micro-loaders in one glass row.
+class LoaderPack extends StatelessWidget {
+  const LoaderPack({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _Spin(child: _arcLoader()),
+          _Spin(reverse: true, child: _dashedLoader()),
+          const _OrbitDot(),
+          const _SpokesLoader(),
+          _Spin(child: _segmentLoader()),
+          const _DotsCircle(),
+        ],
+      ),
+    );
+  }
+
+  Widget _arcLoader() => SizedBox(
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _ArcPainter(0.72)),
+      );
+
+  Widget _dashedLoader() => SizedBox(
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _ArcPainter(0.45, dashed: true)),
+      );
+
+  Widget _segmentLoader() => SizedBox(
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _ArcPainter(0.25, width: 7)),
+      );
+}
+
+class _Spin extends StatefulWidget {
+  const _Spin({required this.child, this.reverse = false});
+
+  final Widget child;
+  final bool reverse;
+
+  @override
+  State<_Spin> createState() => _SpinState();
+}
+
+class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: widget.reverse
+          ? Tween<double>(begin: 1, end: 0).animate(_c)
+          : _c,
+      child: widget.child,
+    );
+  }
+}
+
+class _ArcPainter extends CustomPainter {
+  _ArcPainter(this.sweep, {this.dashed = false, this.width = 4.5});
+
+  final double sweep;
+  final bool dashed;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final track = Paint()
+      ..color = SpringColors.primaryColor.withValues(alpha: 0.15)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    canvas.drawCircle(size.center(Offset.zero), size.width / 2 - width / 2, track);
+    final arc = Paint()
+      ..color = SpringColors.shadeColorTwo
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    if (dashed) {
+      for (var i = 0; i < 8; i++) {
+        canvas.drawArc(rect.deflate(width / 2), i * math.pi / 4, 0.42, false, arc);
+      }
+    } else {
+      canvas.drawArc(
+          rect.deflate(width / 2), -math.pi / 2, math.pi * 2 * sweep, false, arc);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) => false;
+}
+
+class _OrbitDot extends StatefulWidget {
+  const _OrbitDot();
+
+  @override
+  State<_OrbitDot> createState() => _OrbitDotState();
+}
+
+class _OrbitDotState extends State<_OrbitDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final angle = _c.value * math.pi * 2;
+        return SizedBox(
+          width: 40,
+          height: 40,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: SpringColors.primaryColor.withValues(alpha: 0.25),
+                      width: 3),
+                ),
+              ),
+              Transform.translate(
+                offset: Offset(math.cos(angle) * 17, math.sin(angle) * 17),
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: SpringColors.shadeColorTwo,
+                  ),
+                ),
+              ),
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: SpringColors.accentYellow,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SpokesLoader extends StatefulWidget {
+  const _SpokesLoader();
+
+  @override
+  State<_SpokesLoader> createState() => _SpokesLoaderState();
+}
+
+class _SpokesLoaderState extends State<_SpokesLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => SizedBox(
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _SpokesPainter(_c.value)),
+      ),
+    );
+  }
+}
+
+class _SpokesPainter extends CustomPainter {
+  _SpokesPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4;
+      final fade = ((i / 8) - t).abs();
+      final alpha = (1 - (fade > 0.5 ? 1 - fade : fade) * 1.6).clamp(0.15, 1.0);
+      canvas.drawLine(
+        centre + Offset(math.cos(angle) * 9, math.sin(angle) * 9),
+        centre + Offset(math.cos(angle) * 17, math.sin(angle) * 17),
+        Paint()
+          ..color = SpringColors.shadeColorTwo.withValues(alpha: alpha)
+          ..strokeWidth = 3.6
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpokesPainter old) => old.t != t;
+}
+
+class _DotsCircle extends StatefulWidget {
+  const _DotsCircle();
+
+  @override
+  State<_DotsCircle> createState() => _DotsCircleState();
+}
+
+class _DotsCircleState extends State<_DotsCircle>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => SizedBox(
+        width: 40,
+        height: 40,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            for (var i = 0; i < 8; i++)
+              Transform.translate(
+                offset: Offset(
+                  math.cos(i * math.pi / 4) * 15,
+                  math.sin(i * math.pi / 4) * 15,
+                ),
+                child: Container(
+                  width: 5 + 3 * math.sin((_c.value + i / 8) * math.pi * 2).abs(),
+                  height: 5 + 3 * math.sin((_c.value + i / 8) * math.pi * 2).abs(),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: SpringColors.primaryColor.withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A chat typing indicator with bouncing dots.
+class TypingDots extends StatefulWidget {
+  const TypingDots({super.key});
+
+  @override
+  State<TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: Glass.flood,
+          ),
+          child: const Center(
+            child: Text('R',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        GlassBox(
+          radius: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Transform.translate(
+                    offset: Offset(
+                        0, -5 * math.sin((_c.value - i * 0.16) * math.pi * 2).clamp(0.0, 1.0)),
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: SpringColors.shadeColorTwo,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Text('Alex is typing...',
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// 27) PULSE RINGS
+// ===========================================================================
+/// Expanding pulse rings around a live-location icon.
+class PulseRings extends StatefulWidget {
+  const PulseRings({super.key});
+
+  @override
+  State<PulseRings> createState() => _PulseRingsState();
+}
+
+class _PulseRingsState extends State<PulseRings>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 110,
+          height: 110,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => Stack(
+              alignment: Alignment.center,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Builder(
+                    builder: (context) {
+                      final t = (_c.value + i / 3) % 1.0;
+                      return Container(
+                        width: 46 + t * 62,
+                        height: 46 + t * 62,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: SpringColors.primaryColor
+                                .withValues(alpha: (1 - t) * 0.55),
+                            width: 2.4,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: Glass.flood,
+                    boxShadow: [
+                      BoxShadow(
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.directions_bus_rounded,
+                      color: Colors.white, size: 27),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Your ride is almost here',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              Text('Please wait at the gate — arriving in 2 minutes',
+                  style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A heart filled with sloshing liquid as likes grow.
+class LiquidHeart extends StatefulWidget {
+  const LiquidHeart({super.key});
+
+  @override
+  State<LiquidHeart> createState() => _LiquidHeartState();
+}
+
+class _LiquidHeartState extends State<LiquidHeart>
+    with SingleTickerProviderStateMixin {
+  bool _liked = false;
+  int _likes = 248;
+  late final AnimationController _fill = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: PressScale(
+        onTap: () {
+          setState(() {
+            _liked = !_liked;
+            _likes += _liked ? 1 : -1;
+          });
+          if (_liked) {
+            HapticFeedback.mediumImpact();
+            _fill.forward(from: 0);
+          } else {
+            _fill.reverse();
+          }
+        },
+        child: GlassBox(
+          radius: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedBuilder(
+                animation: _fill,
+                builder: (context, _) => SizedBox(
+                  width: 104,
+                  height: 96,
+                  child: CustomPaint(
+                    painter: _HeartPainter(_fill.value),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: SpringColors.listCardBGColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('LIKES  $_likes',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                        fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeartPainter extends CustomPainter {
+  _HeartPainter(this.t);
+
+  final double t;
+
+  Path _heart(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..moveTo(w * 0.5, h * 0.92)
+      ..cubicTo(w * 0.05, h * 0.62, w * 0.02, h * 0.28, w * 0.24, h * 0.12)
+      ..cubicTo(w * 0.40, h * 0.0, w * 0.5, h * 0.10, w * 0.5, h * 0.22)
+      ..cubicTo(w * 0.5, h * 0.10, w * 0.60, h * 0.0, w * 0.76, h * 0.12)
+      ..cubicTo(w * 0.98, h * 0.28, w * 0.95, h * 0.62, w * 0.5, h * 0.92)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final heart = _heart(size);
+    canvas.drawPath(
+      heart,
+      Paint()..color = SpringColors.dangerRed.withValues(alpha: 0.14),
+    );
+    canvas.save();
+    canvas.clipPath(heart);
+    final level = size.height * (1 - t);
+    final wave = Path()..moveTo(0, level);
+    for (var x = 0.0; x <= size.width; x += 4) {
+      wave.lineTo(
+          x, level + math.sin(x / 14 + t * 12) * 6 * (1 - t).clamp(0.15, 1.0));
+    }
+    wave
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(wave, Paint()..color = SpringColors.dangerRed);
+    canvas.restore();
+    canvas.drawPath(
+      heart,
+      Paint()
+        ..color = SpringColors.dangerRed
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HeartPainter old) => old.t != t;
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A card that morphs in place into its detail view.
+class SharedMorphCard extends StatefulWidget {
+  const SharedMorphCard({super.key});
+
+  @override
+  State<SharedMorphCard> createState() => _SharedMorphCardState();
+}
+
+class _SharedMorphCardState extends State<SharedMorphCard> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: () => setState(() => _open = !_open),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 560),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: _open ? Glass.flood : null,
+          color: _open ? null : Colors.white,
+          border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.16)),
+          boxShadow: [
+            BoxShadow(
+              color: SpringColors.shadeColorTwo.withValues(alpha: 0.20),
+              blurRadius: 26,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 560),
+                  curve: Curves.easeOutCubic,
+                  width: _open ? 74 : 54,
+                  height: _open ? 74 : 54,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: _open
+                        ? const LinearGradient(colors: [
+                            SpringColors.accentYellow,
+                            Color(0xFFFF8FA3),
+                          ])
+                        : Glass.flood,
+                  ),
+                  child: const Icon(Icons.directions_bus_rounded,
+                      color: Colors.white, size: 30),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ROUTE 4',
+                          style: TextStyle(
+                              fontSize: 11,
+                              letterSpacing: 1.3,
+                              fontWeight: FontWeight.w900,
+                              color: _open
+                                  ? Colors.white70
+                                  : SpringColors.shadeColorTwo)),
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 400),
+                        style: TextStyle(
+                          fontSize: _open ? 25 : 18,
+                          fontWeight: FontWeight.w900,
+                          color: _open ? Colors.white : SpringColors.fontColor,
+                        ),
+                        child: const Text('Morning Trip'),
+                      ),
+                      Text('Alex · 7:40 AM',
+                          style: TextStyle(
+                              color: _open
+                                  ? Colors.white70
+                                  : SpringColors.subFontColor,
+                              fontSize: 12)),
+                    ],
+                  ),
+                ),
+                Icon(_open ? Icons.close_rounded : Icons.chevron_right_rounded,
+                    color: _open ? Colors.white : SpringColors.subFontColor),
+              ],
+            ),
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 500),
+              sizeCurve: Curves.easeOutCubic,
+              crossFadeState:
+                  _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              firstChild: const SizedBox(width: double.infinity, height: 0),
+              secondChild: const Padding(
+                padding: EdgeInsets.only(top: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your ride has left the school gate. Emma is in Seat 3 and home is two stops away. Live tracking is on.',
+                      style: TextStyle(color: Colors.white, height: 1.5),
+                    ),
+                    SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Icon(Icons.play_circle_fill_rounded, color: Colors.white),
+                        SizedBox(width: 8),
+                        Text('View live',
+                            style: TextStyle(
+                                color: Colors.white, fontWeight: FontWeight.w900)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// Rubber-band overscroll with a staggered list cascade.
+class OverscrollCascade extends StatefulWidget {
+  const OverscrollCascade({super.key});
+
+  @override
+  State<OverscrollCascade> createState() => _OverscrollCascadeState();
+}
+
+class _OverscrollCascadeState extends State<OverscrollCascade> {
+  double _pull = 0;
+  int _shown = 0;
+  static const _rows = [
+    ('Design Tokens Updated', 'Typography & color scales', '+0ms'),
+    ('Spring Physics Engine', 'Analytical harmonic solver', '+50ms'),
+    ('Gesture Recognizers', 'Velocity & rubber-band math', '+100ms'),
+    ('Shared Element Bounds', 'Zero-cut FLIP morphing', '+150ms'),
+    ('Haptic Detent Ticks', 'Chapter snap feedback', '+200ms'),
+    ('Reduced Motion Ready', 'Accessible fallback timing', '+250ms'),
+  ];
+
+  void _replay() {
+    setState(() => _shown = 0);
+    for (var i = 1; i <= _rows.length; i++) {
+      Future.delayed(Duration(milliseconds: 50 * i), () {
+        if (mounted) setState(() => _shown = i);
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _replay());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        GestureDetector(
+          onVerticalDragUpdate: (d) => setState(() {
+            _pull = (_pull + d.delta.dy * 0.45).clamp(0.0, 64.0);
+          }),
+          onVerticalDragEnd: (_) => setState(() => _pull = 0),
+          child: AnimatedContainer(
+            duration: _pull == 0
+                ? const Duration(milliseconds: 520)
+                : Duration.zero,
+            curve: Curves.easeOutBack,
+            transform: Matrix4.translationValues(0, _pull, 0),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                  color: SpringColors.primaryColor.withValues(alpha: 0.14)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Activity Feed',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w900)),
+                    ),
+                    PressScale(
+                      onTap: _replay,
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.refresh_rounded,
+                              size: 17, color: SpringColors.shadeColorTwo),
+                          SizedBox(width: 5),
+                          Text('View again',
+                              style: TextStyle(
+                                  color: SpringColors.shadeColorTwo,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < _rows.length; i++)
+                  AnimatedOpacity(
+                    opacity: i < _shown ? 1 : 0,
+                    duration: const Duration(milliseconds: 380),
+                    child: AnimatedSlide(
+                      offset: i < _shown ? Offset.zero : const Offset(0.08, 0),
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutCubic,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 9),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: SpringColors.listCardBGColor,
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: Glass.flood,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(_rows[i].$1,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13)),
+                                  Text(_rows[i].$2,
+                                      style: const TextStyle(
+                                          color: SpringColors.subFontColor,
+                                          fontSize: 11)),
+                                ],
+                              ),
+                            ),
+                            Text(_rows[i].$3,
+                                style: const TextStyle(
+                                    color: SpringColors.shadeColorTwo,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text('Pull the card down and release — it springs back like a rubber band',
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A collapsing parallax hero header over a list.
+class ParallaxHeader extends StatefulWidget {
+  const ParallaxHeader({super.key});
+
+  @override
+  State<ParallaxHeader> createState() => _ParallaxHeaderState();
+}
+
+class _ParallaxHeaderState extends State<ParallaxHeader> {
+  final ScrollController _scroll = ScrollController();
+  double _offset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (mounted) setState(() => _offset = _scroll.offset);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = (_offset / 150).clamp(0.0, 1.0);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        height: 300,
+        color: Colors.white,
+        child: Stack(
+          children: [
+            Transform.translate(
+              offset: Offset(0, -_offset * 0.38),
+              child: Transform.scale(
+                scale: 1 + t * 0.12,
+                child: Container(
+                  height: 190,
+                  width: double.infinity,
+                  decoration: const BoxDecoration(gradient: Glass.flood),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 26,
+                        top: 22,
+                        child: Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.9),
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        left: 20,
+                        bottom: 42,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('EXPEDITION',
+                                style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10,
+                                    letterSpacing: 1.6,
+                                    fontWeight: FontWeight.w900)),
+                            Text('Midnight Alps',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (t > 0.05)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 190 - _offset * 0.38,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: t * 7, sigmaY: t * 7),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ListView(
+              controller: _scroll,
+              padding: const EdgeInsets.only(top: 168),
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(28)),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('High-Altitude Ridge Trail',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 6),
+                      Text(
+                        'Scrolling the body at 1.0× while translating the hero at 0.38× creates natural optical depth.',
+                        style: TextStyle(
+                            color: SpringColors.subFontColor, height: 1.45),
+                      ),
+                      SizedBox(height: 16),
+                      _StatLine('Elevation Gain', '1,420 m'),
+                      _StatLine('Camp Summit', '2,410 m'),
+                      _StatLine('Trail Distance', '18.4 km'),
+                      SizedBox(height: 30),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatLine extends StatelessWidget {
+  const _StatLine(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+              child: Text(label,
+                  style: const TextStyle(color: SpringColors.subFontColor))),
+          Text(value,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w900, color: SpringColors.shadeColorTwo)),
+        ],
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A board of 56 looping micro-animations in seven rows.
+class MicroBoard56 extends StatefulWidget {
+  const MicroBoard56({super.key});
+
+  @override
+  State<MicroBoard56> createState() => _MicroBoard56State();
+}
+
+class _MicroBoard56State extends State<MicroBoard56>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  static const _rows = [
+    'LOADERS', 'DOTS', 'PULSE', 'CONTROLS', 'PROGRESS', 'TIME', 'ICONS',
+  ];
+  static const _icons = [
+    Icons.favorite_rounded, Icons.star_rounded, Icons.bookmark_rounded,
+    Icons.notifications_rounded, Icons.search_rounded, Icons.home_rounded,
+    Icons.settings_rounded, Icons.share_rounded,
+  ];
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+      decoration: BoxDecoration(
+        color: SpringColors.subFontColor,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('56 micro animations',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900)),
+            const Text('LOOPS FOR YOUR NEXT UI',
+                style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 9,
+                    letterSpacing: 2.2,
+                    fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            for (var r = 0; r < _rows.length; r++) ...[
+              Text(_rows[r],
+                  style: const TextStyle(
+                      color: Colors.white38,
+                      fontSize: 8,
+                      letterSpacing: 1.8,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  for (var i = 0; i < 8; i++)
+                    Expanded(child: _cell(r, i)),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(int row, int i) {
+    final t = (_c.value + i * 0.11 + row * 0.05) % 1.0;
+    final pulse = 0.72 + 0.28 * math.sin(t * math.pi * 2).abs();
+    Widget glyph;
+    switch (row) {
+      case 0: // LOADERS
+        glyph = Transform.rotate(
+          angle: t * math.pi * 2,
+          child: SizedBox(
+            width: 21,
+            height: 21,
+            child: CustomPaint(
+                painter: _ArcPainter(0.3 + (i % 4) * 0.16, width: 2.6)),
+          ),
+        );
+      case 1: // DOTS
+        glyph = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var d = 0; d < 3; d++)
+              Container(
+                width: 4.5,
+                height: 4.5,
+                margin: const EdgeInsets.symmetric(horizontal: 1.4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(
+                      alpha: 0.35 +
+                          0.65 *
+                              math
+                                  .sin((t - d * 0.16) * math.pi * 2)
+                                  .abs()),
+                ),
+              ),
+          ],
+        );
+      case 2: // PULSE
+        glyph = Container(
+          width: 9 + t * 15,
+          height: 9 + t * 15,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+                color: Colors.white.withValues(alpha: (1 - t) * 0.9),
+                width: 1.8),
+          ),
+          child: Center(
+            child: Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                  shape: BoxShape.circle, color: Colors.white),
+            ),
+          ),
+        );
+      case 3: // CONTROLS
+        glyph = i.isEven
+            ? Container(
+                width: 27,
+                height: 16,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: Colors.white.withValues(alpha: 0.22),
+                ),
+                child: Align(
+                  alignment:
+                      t < 0.5 ? Alignment.centerLeft : Alignment.centerRight,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                  ),
+                ),
+              )
+            : Icon(
+                i % 4 == 1
+                    ? Icons.check_box_rounded
+                    : Icons.radio_button_checked_rounded,
+                color: Colors.white.withValues(alpha: pulse),
+                size: 19,
+              );
+      case 4: // PROGRESS
+        glyph = i.isEven
+            ? Container(
+                width: 27,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: t,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              )
+            : SizedBox(
+                width: 21,
+                height: 21,
+                child: CircularProgressIndicator(
+                  value: t,
+                  strokeWidth: 2.6,
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              );
+      case 5: // TIME
+        glyph = Transform.rotate(
+          angle: t * math.pi * 2,
+          child: Icon(
+            i.isEven ? Icons.schedule_rounded : Icons.hourglass_top_rounded,
+            color: Colors.white.withValues(alpha: pulse),
+            size: 19,
+          ),
+        );
+      default: // ICONS
+        glyph = Transform.scale(
+          scale: pulse,
+          child: Icon(_icons[i],
+              color: Colors.white.withValues(alpha: 0.55 + pulse * 0.45),
+              size: 19),
+        );
+    }
+    return Container(
+      height: 37,
+      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.055),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Center(child: glyph),
+    );
+  }
+}
+
+/// A card with drifting aurora colour blobs under frost.
+class AuroraMeshCard extends StatefulWidget {
+  const AuroraMeshCard({super.key});
+
+  @override
+  State<AuroraMeshCard> createState() => _AuroraMeshCardState();
+}
+
+class _AuroraMeshCardState extends State<AuroraMeshCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 9),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: SizedBox(
+        height: 210,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = _c.value * math.pi * 2;
+            return Stack(
+              children: [
+                Container(color: SpringColors.shadeColorTwo),
+                _blob(Alignment(math.sin(t) * 0.85, math.cos(t * 0.8) * 0.7),
+                    SpringColors.primaryColor, 230),
+                _blob(
+                    Alignment(math.cos(t * 0.7) * 0.9, math.sin(t * 0.9) * 0.75),
+                    const Color(0xFF7C5CFF),
+                    200),
+                _blob(
+                    Alignment(math.sin(t * 0.6 + 2) * 0.8,
+                        math.cos(t * 0.75 + 1) * 0.8),
+                    SpringColors.accentYellow.withValues(alpha: 0.85),
+                    150),
+                BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 46, sigmaY: 46),
+                  child: Container(color: Colors.white.withValues(alpha: 0.06)),
+                ),
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text('AURORA',
+                          style: TextStyle(
+                              color: Colors.white70,
+                              letterSpacing: 2.4,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900)),
+                      SizedBox(height: 7),
+                      Text('Premium Pass',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 29,
+                              fontWeight: FontWeight.w900)),
+                      Text('A living, colour-shifting card surface',
+                          style: TextStyle(color: Colors.white70)),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _blob(Alignment alignment, Color color, double size) {
+    return Align(
+      alignment: alignment,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      ),
+    );
+  }
+}
+
+/// A holographic card that tilts in 3D with a moving shine.
+class HoloTiltCard extends StatefulWidget {
+  const HoloTiltCard({super.key});
+
+  @override
+  State<HoloTiltCard> createState() => _HoloTiltCardState();
+}
+
+class _HoloTiltCardState extends State<HoloTiltCard> {
+  Offset _tilt = Offset.zero;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onPanUpdate: (d) => setState(() {
+        _tilt = Offset(
+          (_tilt.dx + d.delta.dx / 160).clamp(-0.42, 0.42),
+          (_tilt.dy + d.delta.dy / 160).clamp(-0.42, 0.42),
+        );
+      }),
+      onPanEnd: (_) => setState(() => _tilt = Offset.zero),
+      onPanCancel: () => setState(() => _tilt = Offset.zero),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutBack,
+        transform: Matrix4.identity()
+          ..setEntry(3, 2, 0.0016)
+          ..rotateX(-_tilt.dy)
+          ..rotateY(_tilt.dx),
+        transformAlignment: Alignment.center,
+        height: 205,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: LinearGradient(
+            begin: Alignment(-1 + _tilt.dx * 2.2, -1),
+            end: Alignment(1 + _tilt.dx * 2.2, 1),
+            colors: const [
+              Color(0xFF1B2A6B),
+              SpringColors.shadeColorTwo,
+              SpringColors.primaryColor,
+              Color(0xFF7C5CFF),
+              Color(0xFFFF8FA3),
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
+              blurRadius: 34,
+              offset: Offset(_tilt.dx * 44, 18),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  gradient: LinearGradient(
+                    begin: Alignment(-1 + _tilt.dx * 3, -1),
+                    end: Alignment(0.2 + _tilt.dx * 3, 1),
+                    colors: [
+                      Colors.white.withValues(alpha: 0.38),
+                      Colors.white.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.shield_rounded, color: Colors.white, size: 30),
+                      SizedBox(width: 10),
+                      Text('Spring UI',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900)),
+                      Spacer(),
+                      Icon(Icons.wifi_rounded, color: Colors.white70),
+                    ],
+                  ),
+                  Spacer(),
+                  Text('• • • •  2451',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          letterSpacing: 2,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 7),
+                  Text('EMMA · ROUTE 4 · SEAT 3',
+                      style: TextStyle(color: Colors.white70, fontSize: 11)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A circular liquid wave fill with a percentage label.
+class LiquidWaveRing extends StatefulWidget {
+  const LiquidWaveRing({super.key});
+
+  @override
+  State<LiquidWaveRing> createState() => _LiquidWaveRingState();
+}
+
+class _LiquidWaveRingState extends State<LiquidWaveRing>
+    with TickerProviderStateMixin {
+  double _value = 0.68;
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        AnimatedBuilder(
+          animation: _wave,
+          builder: (context, _) => SizedBox(
+            width: 190,
+            height: 190,
+            child: CustomPaint(
+              painter: _WaveRingPainter(_value, _wave.value),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${(_value * 100).round()}%',
+                        style: const TextStyle(
+                            fontSize: 38, fontWeight: FontWeight.w900)),
+                    const Text('TRIPS LEFT',
+                        style: TextStyle(
+                            fontSize: 10,
+                            letterSpacing: 1.6,
+                            fontWeight: FontWeight.w900,
+                            color: SpringColors.subFontColor)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: SpringColors.primaryColor,
+            thumbColor: SpringColors.shadeColorTwo,
+          ),
+          child: Slider(
+            value: _value,
+            onChanged: (v) => setState(() => _value = v),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WaveRingPainter extends CustomPainter {
+  _WaveRingPainter(this.value, this.phase);
+
+  final double value;
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 4;
+    final circle = Path()
+      ..addOval(Rect.fromCircle(center: centre, radius: radius));
+    canvas.drawPath(circle, Paint()..color = SpringColors.listCardBGColor);
+    canvas.save();
+    canvas.clipPath(circle);
+    for (final (alpha, shift, amp) in [(0.35, 0.0, 7.0), (0.9, 2.2, 5.0)]) {
+      final level = size.height * (1 - value);
+      final path = Path()..moveTo(0, level);
+      for (var x = 0.0; x <= size.width; x += 4) {
+        path.lineTo(
+            x,
+            level +
+                math.sin(x / 22 + phase * math.pi * 2 + shift) * amp);
+      }
+      path
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              SpringColors.primaryColor.withValues(alpha: alpha),
+              SpringColors.shadeColorTwo.withValues(alpha: alpha),
+            ],
+          ).createShader(Offset.zero & size),
+      );
+    }
+    canvas.restore();
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..color = SpringColors.primaryColor.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WaveRingPainter old) =>
+      old.value != value || old.phase != phase;
+}
+
+/// A particle field that flees from your finger.
+class ParticleField extends StatefulWidget {
+  const ParticleField({super.key});
+
+  @override
+  State<ParticleField> createState() => _ParticleFieldState();
+}
+
+class _ParticleFieldState extends State<ParticleField>
+    with SingleTickerProviderStateMixin {
+  Offset? _touch;
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onPanDown: (d) => setState(() => _touch = d.localPosition),
+      onPanUpdate: (d) => setState(() => _touch = d.localPosition),
+      onPanEnd: (_) => setState(() => _touch = null),
+      onPanCancel: () => setState(() => _touch = null),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          height: 220,
+          color: SpringColors.subFontColor,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => CustomPaint(
+              painter: _ParticlePainter(_c.value, _touch),
+              child: const Center(
+                child: Text('Drag to tilt',
+                    style: TextStyle(
+                        color: Colors.white54, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ParticlePainter extends CustomPainter {
+  _ParticlePainter(this.t, this.touch);
+
+  final double t;
+  final Offset? touch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = <Offset>[];
+    for (var i = 0; i < 90; i++) {
+      final seed = i * 37.7;
+      var x = (seed * 13 % size.width) +
+          math.sin(t * math.pi * 2 + seed) * 9;
+      var y = (seed * 7 % size.height) +
+          math.cos(t * math.pi * 2 + seed * 1.3) * 9;
+      if (touch != null) {
+        final d = Offset(x, y) - touch!;
+        final dist = d.distance;
+        if (dist < 92 && dist > 0.1) {
+          final push = (92 - dist) / 92 * 52;
+          x += d.dx / dist * push;
+          y += d.dy / dist * push;
+        }
+      }
+      points.add(Offset(x, y));
+    }
+    final line = Paint()
+      ..color = SpringColors.primaryColor.withValues(alpha: 0.20)
+      ..strokeWidth = 1;
+    for (var i = 0; i < points.length; i++) {
+      for (var j = i + 1; j < points.length; j++) {
+        if ((points[i] - points[j]).distance < 54) {
+          canvas.drawLine(points[i], points[j], line);
+        }
+      }
+    }
+    for (var i = 0; i < points.length; i++) {
+      canvas.drawCircle(
+        points[i],
+        i % 9 == 0 ? 3.4 : 2,
+        Paint()
+          ..color = i % 9 == 0
+              ? SpringColors.accentYellow
+              : Colors.white.withValues(alpha: 0.85),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ParticlePainter old) =>
+      old.t != t || old.touch != touch;
+}
+
+/// A draggable stacked card deck with fly-off dismissal.
+class StackedCardDeck extends StatefulWidget {
+  const StackedCardDeck({super.key});
+
+  @override
+  State<StackedCardDeck> createState() => _StackedCardDeckState();
+}
+
+class _StackedCardDeckState extends State<StackedCardDeck> {
+  int _top = 0;
+  Offset _drag = Offset.zero;
+  static const _cards = [
+    ('Route 4', 'Emma · Seat 3', Icons.directions_bus_rounded),
+    ('Route 7', 'Noah · Seat 2', Icons.route_rounded),
+    ('Route 2', 'Liam · Seat 5', Icons.location_on_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 235,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          for (var depth = 2; depth >= 0; depth--)
+            Builder(
+              builder: (context) {
+                final card = _cards[(_top + depth) % _cards.length];
+                final isTop = depth == 0;
+                return AnimatedContainer(
+                  duration: isTop && _drag != Offset.zero
+                      ? Duration.zero
+                      : const Duration(milliseconds: 520),
+                  curve: Curves.easeOutBack,
+                  transform: Matrix4.identity()
+                    ..translate(
+                        isTop ? _drag.dx : 0.0, depth * 13.0 + (isTop ? _drag.dy : 0))
+                    ..rotateZ(isTop ? _drag.dx / 900 : (depth - 1) * 0.035),
+                  transformAlignment: Alignment.center,
+                  width: 300 - depth * 18,
+                  height: 190,
+                  child: GestureDetector(
+                    onPanUpdate: isTop
+                        ? (d) => setState(() => _drag += d.delta)
+                        : null,
+                    onPanEnd: isTop
+                        ? (_) {
+                            if (_drag.dx.abs() > 105) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _top =
+                                  (_top + 1) % _cards.length);
+                            }
+                            setState(() => _drag = Offset.zero);
+                          }
+                        : null,
+                    child: Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        gradient: depth == 0
+                            ? Glass.flood
+                            : LinearGradient(colors: [
+                                SpringColors.primaryColor
+                                    .withValues(alpha: 1 - depth * 0.28),
+                                SpringColors.shadeColorTwo
+                                    .withValues(alpha: 1 - depth * 0.28),
+                              ]),
+                        boxShadow: [
+                          BoxShadow(
+                            color: SpringColors.shadeColorTwo
+                                .withValues(alpha: 0.32),
+                            blurRadius: 28,
+                            offset: const Offset(0, 15),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(card.$3, color: Colors.white, size: 38),
+                          const Spacer(),
+                          Text(card.$1,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 27,
+                                  fontWeight: FontWeight.w900)),
+                          Text(card.$2,
+                              style: const TextStyle(color: Colors.white70)),
+                          const SizedBox(height: 8),
+                          const Text('← drag →',
+                              style: TextStyle(
+                                  color: Colors.white54, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Text that scrambles through glyphs into the next word.
+class TextScramble extends StatefulWidget {
+  const TextScramble({super.key});
+
+  @override
+  State<TextScramble> createState() => _TextScrambleState();
+}
+
+class _TextScrambleState extends State<TextScramble> {
+  static const _words = ['SPRING UI', 'SAFE RIDE', 'LIVE TRACK', 'ON TIME'];
+  static const _chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@';
+  int _word = 0;
+  String _shown = _words[0];
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scramble();
+  }
+
+  void _scramble() {
+    final target = _words[_word];
+    var frame = 0;
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 42), (timer) {
+      frame++;
+      final locked = (frame / 3).floor();
+      final buffer = StringBuffer();
+      for (var i = 0; i < target.length; i++) {
+        if (target[i] == ' ' || i < locked) {
+          buffer.write(target[i]);
+        } else {
+          buffer.write(_chars[(frame * 7 + i * 13) % _chars.length]);
+        }
+      }
+      if (mounted) setState(() => _shown = buffer.toString());
+      if (locked >= target.length) timer.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: () {
+        setState(() => _word = (_word + 1) % _words.length);
+        _scramble();
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 34),
+        decoration: BoxDecoration(
+          color: SpringColors.subFontColor,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Column(
+          children: [
+            Text(_shown,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    letterSpacing: 4,
+                    fontWeight: FontWeight.w900)),
+            const SizedBox(height: 9),
+            const Text('Tap to scramble the word',
+                style: TextStyle(color: Colors.white54, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A card with a rotating gradient beam around its border.
+class GradientBeamCard extends StatefulWidget {
+  const GradientBeamCard({super.key});
+
+  @override
+  State<GradientBeamCard> createState() => _GradientBeamCardState();
+}
+
+class _GradientBeamCardState extends State<GradientBeamCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.all(2.4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: SweepGradient(
+            startAngle: _c.value * math.pi * 2,
+            endAngle: _c.value * math.pi * 2 + math.pi * 2,
+            colors: const [
+              SpringColors.primaryColor,
+              SpringColors.accentYellow,
+              Color(0xFF7C5CFF),
+              SpringColors.primaryColor,
+            ],
+          ),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded,
+                  color: SpringColors.accentYellow, size: 34),
+              SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Smart route suggestion',
+                        style: TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w900)),
+                    Text('Traffic is light today — you will arrive 6 minutes early',
+                        style: TextStyle(color: SpringColors.subFontColor)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An infinite scrolling marquee ticker.
+class MarqueeTicker extends StatefulWidget {
+  const MarqueeTicker({super.key});
+
+  @override
+  State<MarqueeTicker> createState() => _MarqueeTickerState();
+}
+
+class _MarqueeTickerState extends State<MarqueeTicker>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  )..repeat();
+
+  static const _items = [
+    '✦ PREMIUM UI',
+    '✦ SMOOTH ANIMATION',
+    '✦ LIQUID GLASS',
+    '✦ SPRING PHYSICS',
+    '✦ HAPTIC FEEDBACK',
+  ];
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        height: 62,
+        color: SpringColors.subFontColor,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => OverflowBox(
+            maxWidth: double.infinity,
+            alignment: Alignment.centerLeft,
+            child: Transform.translate(
+              offset: Offset(-_c.value * 620, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var repeat = 0; repeat < 3; repeat++)
+                    for (final item in _items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 17),
+                        child: Text(item,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                letterSpacing: 1.4,
+                                fontWeight: FontWeight.w900)),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Avatars orbiting a centre on two rings.
+class OrbitAvatars extends StatefulWidget {
+  const OrbitAvatars({super.key});
+
+  @override
+  State<OrbitAvatars> createState() => _OrbitAvatarsState();
+}
+
+class _OrbitAvatarsState extends State<OrbitAvatars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 16),
+  )..repeat();
+
+  static const _people = ['🧒', '👧', '👦', '👩', '👨', '🧕'];
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 255,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final angle = _c.value * math.pi * 2;
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 205,
+                height: 205,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: SpringColors.primaryColor.withValues(alpha: 0.3),
+                    width: 1.6,
+                  ),
+                ),
+              ),
+              Container(
+                width: 128,
+                height: 128,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: SpringColors.accentYellow.withValues(alpha: 0.55),
+                    width: 1.6,
+                  ),
+                ),
+              ),
+              Container(
+                width: 76,
+                height: 76,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: Glass.flood,
+                ),
+                child: const Icon(Icons.groups_rounded,
+                    color: Colors.white, size: 36),
+              ),
+              for (var i = 0; i < _people.length; i++)
+                Transform.translate(
+                  offset: Offset(
+                    math.cos(angle + i * math.pi / 3) *
+                        (i.isEven ? 102 : 64),
+                    math.sin(angle + i * math.pi / 3) *
+                        (i.isEven ? 102 : 64),
+                  ),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(
+                          color: SpringColors.primaryColor.withValues(alpha: 0.25),
+                          width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
+                          blurRadius: 14,
+                          offset: const Offset(0, 7),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                        child: Text(_people[i],
+                            style: const TextStyle(fontSize: 24))),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A surface that ripples from every tap point.
+class RippleTapSurface extends StatefulWidget {
+  const RippleTapSurface({super.key});
+
+  @override
+  State<RippleTapSurface> createState() => _RippleTapSurfaceState();
+}
+
+class _RippleTapSurfaceState extends State<RippleTapSurface>
+    with TickerProviderStateMixin {
+  final List<(Offset, AnimationController)> _ripples = [];
+
+  void _tap(TapDownDetails details) {
+    final controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
+    setState(() => _ripples.add((details.localPosition, controller)));
+    controller.forward().whenComplete(() {
+      controller.dispose();
+      if (mounted) {
+        setState(() => _ripples.removeWhere((r) => r.$2 == controller));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final ripple in _ripples) {
+      ripple.$2.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: _tap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          height: 215,
+          decoration: const BoxDecoration(gradient: Glass.flood),
+          child: Stack(
+            children: [
+              for (final ripple in _ripples)
+                AnimatedBuilder(
+                  animation: ripple.$2,
+                  builder: (context, _) {
+                    final t = ripple.$2.value;
+                    return Positioned(
+                      left: ripple.$1.dx - 150 * t,
+                      top: ripple.$1.dy - 150 * t,
+                      child: Container(
+                        width: 300 * t,
+                        height: 300 * t,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: (1 - t) * 0.75),
+                            width: 2.4,
+                          ),
+                          color: Colors.white.withValues(alpha: (1 - t) * 0.13),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.waves_rounded, color: Colors.white, size: 42),
+                    SizedBox(height: 10),
+                    Text('Tap anywhere',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A warp-speed starfield painted with streaking stars.
+class StarfieldWarp extends StatefulWidget {
+  const StarfieldWarp({super.key});
+
+  @override
+  State<StarfieldWarp> createState() => _StarfieldWarpState();
+}
+
+class _StarfieldWarpState extends State<StarfieldWarp>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 7),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        height: 225,
+        color: const Color(0xFF050B1E),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => CustomPaint(
+            painter: _StarfieldPainter(_c.value),
+            child: const Center(
+              child: Text('WARP',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      letterSpacing: 9,
+                      fontWeight: FontWeight.w900)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StarfieldPainter extends CustomPainter {
+  _StarfieldPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    for (var i = 0; i < 130; i++) {
+      final seed = i * 47.3;
+      final angle = seed % (math.pi * 2);
+      final depth = (seed % 1 + t) % 1;
+      final radius = depth * depth * size.width * 0.62;
+      final point =
+          centre + Offset(math.cos(angle) * radius, math.sin(angle) * radius * 0.62);
+      final tail = centre +
+          Offset(math.cos(angle) * radius * 0.82,
+              math.sin(angle) * radius * 0.62 * 0.82);
+      canvas.drawLine(
+        tail,
+        point,
+        Paint()
+          ..color = Colors.white.withValues(alpha: depth * 0.9)
+          ..strokeWidth = 0.8 + depth * 2.2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StarfieldPainter old) => old.t != t;
+}
+
+/// A card lit by a spotlight that follows your finger.
+class SpotlightCard extends StatefulWidget {
+  const SpotlightCard({super.key});
+
+  @override
+  State<SpotlightCard> createState() => _SpotlightCardState();
+}
+
+class _SpotlightCardState extends State<SpotlightCard> {
+  Offset _spot = const Offset(0.5, 0.5);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => GestureDetector(
+        onPanUpdate: (d) => setState(() {
+          _spot = Offset(
+            (d.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0),
+            (d.localPosition.dy / 215).clamp(0.0, 1.0),
+          );
+        }),
+        child: Container(
+          height: 215,
+          padding: const EdgeInsets.all(25),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            color: SpringColors.subFontColor,
+            gradient: RadialGradient(
+              center: Alignment(_spot.dx * 2 - 1, _spot.dy * 2 - 1),
+              radius: 0.95,
+              colors: [
+                SpringColors.primaryColor.withValues(alpha: 0.85),
+                SpringColors.subFontColor,
+              ],
+            ),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Icon(Icons.flashlight_on_rounded,
+                  color: SpringColors.accentYellow, size: 36),
+              SizedBox(height: 13),
+              Text('Spotlight',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w900)),
+              Text('The light follows your finger',
+                  style: TextStyle(color: Colors.white70)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A rotating multi-arm fractal spiral.
+class FractalSpiral extends StatefulWidget {
+  const FractalSpiral({super.key});
+
+  @override
+  State<FractalSpiral> createState() => _FractalSpiralState();
+}
+
+class _FractalSpiralState extends State<FractalSpiral>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => SizedBox(
+          width: 235,
+          height: 235,
+          child: CustomPaint(painter: _SpiralPainter(_c.value)),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpiralPainter extends CustomPainter {
+  _SpiralPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    for (var arm = 0; arm < 6; arm++) {
+      final path = Path();
+      for (var i = 0; i <= 90; i++) {
+        final p = i / 90;
+        final angle = arm * math.pi / 3 + p * math.pi * 3.4 + t * math.pi * 2;
+        final radius = p * size.width * 0.46;
+        final point = centre +
+            Offset(math.cos(angle) * radius, math.sin(angle) * radius);
+        i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = [
+            SpringColors.primaryColor,
+            SpringColors.accentYellow,
+            const Color(0xFF7C5CFF),
+          ][arm % 3]
+              .withValues(alpha: 0.82)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.drawCircle(centre, 9, Paint()..color = SpringColors.shadeColorTwo);
+  }
+
+  @override
+  bool shouldRepaint(_SpiralPainter old) => old.t != t;
+}
+
+/// A scrubbable voice waveform with play and pause.
+class VoiceWaveform extends StatefulWidget {
+  const VoiceWaveform({super.key});
+
+  @override
+  State<VoiceWaveform> createState() => _VoiceWaveformState();
+}
+
+class _VoiceWaveformState extends State<VoiceWaveform> {
+  double _progress = 0.38;
+  bool _playing = true;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      if (_playing && mounted) {
+        setState(() => _progress = (_progress + 0.008) % 1);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 28,
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          PressScale(
+            onTap: () => setState(() => _playing = !_playing),
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: Glass.flood,
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Icon(
+                  _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  key: ValueKey<bool>(_playing),
+                  color: Colors.white,
+                  size: 30,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) => setState(() =>
+                    _progress = (d.localPosition.dx / constraints.maxWidth)
+                        .clamp(0.0, 1.0)),
+                onHorizontalDragUpdate: (d) => setState(() =>
+                    _progress = (d.localPosition.dx / constraints.maxWidth)
+                        .clamp(0.0, 1.0)),
+                child: SizedBox(
+                  height: 62,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < 34; i++)
+                        Expanded(
+                          child: Container(
+                            height: 10 +
+                                42 *
+                                    (0.3 +
+                                        0.7 *
+                                            math
+                                                .sin(i * 1.7)
+                                                .abs()),
+                            margin: const EdgeInsets.symmetric(horizontal: 1.6),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              color: i / 34 <= _progress
+                                  ? SpringColors.shadeColorTwo
+                                  : SpringColors.primaryColor
+                                      .withValues(alpha: 0.25),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 13),
+          Text('0:${(42 * _progress).round().toString().padLeft(2, '0')}',
+              style: const TextStyle(fontWeight: FontWeight.w900)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rotating circular text around a centre badge.
+class CircularTextBadge extends StatefulWidget {
+  const CircularTextBadge({super.key});
+
+  @override
+  State<CircularTextBadge> createState() => _CircularTextBadgeState();
+}
+
+class _CircularTextBadgeState extends State<CircularTextBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: 205,
+        height: 205,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => Transform.rotate(
+                angle: _c.value * math.pi * 2,
+                child: CustomPaint(
+                  size: const Size(205, 205),
+                  painter: _CircularTextPainter('PREMIUM • ANIMATION • WIDGETS • '),
+                ),
+              ),
+            ),
+            Container(
+              width: 82,
+              height: 82,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: Glass.flood,
+              ),
+              child: const Icon(Icons.auto_awesome_rounded,
+                  color: Colors.white, size: 38),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CircularTextPainter extends CustomPainter {
+  _CircularTextPainter(this.text);
+
+  final String text;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 17;
+    for (var i = 0; i < text.length; i++) {
+      final angle = i / text.length * math.pi * 2 - math.pi / 2;
+      canvas.save();
+      canvas.translate(
+        centre.dx + math.cos(angle) * radius,
+        centre.dy + math.sin(angle) * radius,
+      );
+      canvas.rotate(angle + math.pi / 2);
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text[i],
+          style: const TextStyle(
+            color: SpringColors.shadeColorTwo,
+            fontSize: 15,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(canvas, Offset(-painter.width / 2, -painter.height / 2));
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CircularTextPainter old) => old.text != text;
+}
+
+/// A dot grid that pulls and grows near your finger.
+class MagneticDotGrid extends StatefulWidget {
+  const MagneticDotGrid({super.key});
+
+  @override
+  State<MagneticDotGrid> createState() => _MagneticDotGridState();
+}
+
+class _MagneticDotGridState extends State<MagneticDotGrid> {
+  Offset? _touch;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onPanDown: (d) => setState(() => _touch = d.localPosition),
+      onPanUpdate: (d) => setState(() => _touch = d.localPosition),
+      onPanEnd: (_) => setState(() => _touch = null),
+      onPanCancel: () => setState(() => _touch = null),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          height: 220,
+          color: Colors.white,
+          child: CustomPaint(
+            painter: _DotGridPainter(_touch),
+            child: const Center(
+              child: Text('Drag to tilt',
+                  style: TextStyle(
+                      color: SpringColors.subFontColor,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DotGridPainter extends CustomPainter {
+  _DotGridPainter(this.touch);
+
+  final Offset? touch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const gap = 27.0;
+    for (var x = gap; x < size.width; x += gap) {
+      for (var y = gap; y < size.height; y += gap) {
+        var point = Offset(x, y);
+        var radius = 2.6;
+        var color = SpringColors.primaryColor.withValues(alpha: 0.38);
+        if (touch != null) {
+          final d = touch! - point;
+          final dist = d.distance;
+          if (dist < 105 && dist > 0.1) {
+            final pull = (105 - dist) / 105;
+            point += d / dist * pull * 17;
+            radius += pull * 4.6;
+            color = Color.lerp(SpringColors.primaryColor,
+                SpringColors.accentYellow, pull)!;
+          }
+        }
+        canvas.drawCircle(point, radius, Paint()..color = color);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotGridPainter old) => old.touch != touch;
+}
+
+/// Double-tap to like, with a big heart pop.
+class DoubleTapHeart extends StatefulWidget {
+  const DoubleTapHeart({super.key});
+
+  @override
+  State<DoubleTapHeart> createState() => _DoubleTapHeartState();
+}
+
+class _DoubleTapHeartState extends State<DoubleTapHeart>
+    with SingleTickerProviderStateMixin {
+  bool _liked = false;
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 820),
+  );
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onDoubleTap: () {
+        HapticFeedback.mediumImpact();
+        setState(() => _liked = true);
+        _pop.forward(from: 0);
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          height: 240,
+          decoration: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFB56B), Color(0xFFFF6B9D), Color(0xFF7C5CFF)],
+          ).createShaderBox(),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('🌅', style: TextStyle(fontSize: 76)),
+                  SizedBox(height: 10),
+                  Text('Double-tap to like',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 17)),
+                ],
+              ),
+              AnimatedBuilder(
+                animation: _pop,
+                builder: (context, _) {
+                  if (!_pop.isAnimating && _pop.value == 0) {
+                    return const SizedBox.shrink();
+                  }
+                  final t = _pop.value;
+                  final scale = t < 0.35
+                      ? Curves.easeOutBack.transform(t / 0.35)
+                      : 1 - (t - 0.7).clamp(0.0, 0.3) / 0.3 * 0.25;
+                  return Opacity(
+                    opacity: t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3,
+                    child: Transform.scale(
+                      scale: scale * 1.15,
+                      child: const Icon(Icons.favorite_rounded,
+                          color: Colors.white, size: 112),
+                    ),
+                  );
+                },
+              ),
+              Positioned(
+                left: 18,
+                bottom: 16,
+                child: Row(
+                  children: [
+                    Icon(
+                      _liked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: _liked ? SpringColors.dangerRed : Colors.white,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(_liked ? '1,249' : '1,248',
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w900)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Story rings with rotating gradient; tap to mark seen.
+class GradientAvatarRing extends StatefulWidget {
+  const GradientAvatarRing({super.key});
+
+  @override
+  State<GradientAvatarRing> createState() => _GradientAvatarRingState();
+}
+
+class _GradientAvatarRingState extends State<GradientAvatarRing>
+    with SingleTickerProviderStateMixin {
+  bool _seen = false;
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 5),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final (emoji, name) in [('🧒', 'Emma'), ('👧', 'Liam'), ('👦', 'Noah')])
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            child: PressScale(
+              onTap: () => setState(() => _seen = true),
+              child: Column(
+                children: [
+                  AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) => Container(
+                      width: 82,
+                      height: 82,
+                      padding: const EdgeInsets.all(3.4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: _seen
+                            ? null
+                            : SweepGradient(
+                                startAngle: _c.value * math.pi * 2,
+                                endAngle: _c.value * math.pi * 2 + math.pi * 2,
+                                colors: const [
+                                  SpringColors.accentYellow,
+                                  Color(0xFFFF6B9D),
+                                  Color(0xFF7C5CFF),
+                                  SpringColors.accentYellow,
+                                ],
+                              ),
+                        color: _seen
+                            ? SpringColors.subFontColor.withValues(alpha: 0.22)
+                            : null,
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: Center(
+                            child: Text(emoji,
+                                style: const TextStyle(fontSize: 36))),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Text(name,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A glowing neon route with travelling dots on a dark panel.
+class NeonRoute extends StatefulWidget {
+  const NeonRoute({super.key});
+
+  @override
+  State<NeonRoute> createState() => _NeonRouteState();
+}
+
+class _NeonRouteState extends State<NeonRoute>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 5),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        height: 235,
+        color: const Color(0xFF07142E),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => CustomPaint(
+            painter: _NeonRoutePainter(_c.value),
+            child: const Padding(
+              padding: EdgeInsets.all(22),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Text('NEON ROUTE',
+                    style: TextStyle(
+                        color: Colors.white70,
+                        letterSpacing: 2.4,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NeonRoutePainter extends CustomPainter {
+  _NeonRoutePainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * 0.1, size.height * 0.82)
+      ..cubicTo(size.width * 0.3, size.height * 0.35,
+          size.width * 0.42, size.height * 0.88, size.width * 0.58,
+          size.height * 0.55)
+      ..cubicTo(size.width * 0.72, size.height * 0.28,
+          size.width * 0.8, size.height * 0.62, size.width * 0.9,
+          size.height * 0.3);
+    for (final (width, alpha) in [(15.0, 0.16), (8.0, 0.3), (3.6, 1.0)]) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = const Color(0xFF38E1FF).withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    final metric = path.computeMetrics().first;
+    for (var i = 0; i < 4; i++) {
+      final pos = (t + i * 0.25) % 1;
+      final tangent = metric.getTangentForOffset(metric.length * pos);
+      if (tangent != null) {
+        canvas.drawCircle(
+          tangent.position,
+          13,
+          Paint()..color = SpringColors.accentYellow.withValues(alpha: 0.24),
+        );
+        canvas.drawCircle(
+            tangent.position, 5.5, Paint()..color = SpringColors.accentYellow);
+      }
+    }
+    for (final pos in [0.0, 1.0]) {
+      final tangent = metric.getTangentForOffset(metric.length * pos);
+      if (tangent != null) {
+        canvas.drawCircle(
+            tangent.position, 10, Paint()..color = Colors.white);
+        canvas.drawCircle(tangent.position, 5,
+            Paint()..color = SpringColors.shadeColorTwo);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NeonRoutePainter old) => old.t != t;
+}
+
+// ===========================================================================
+// ===========================================================================

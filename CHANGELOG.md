@@ -5,6 +5,7 @@
 - Dartdoc comments on every public widget.
 - Example app: search across all 100 widgets, polished header.
 - Generic sample content and pricing for any app.
+- Split the single widget file into category folders (theme, core, navigation, inputs, buttons, feedback, charts, effects); public API unchanged.
 
 ## 0.1.0
 

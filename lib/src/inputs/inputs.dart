@@ -1,0 +1,2427 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/glass.dart';
+import '../effects/effects.dart';
+import '../theme/spring_colors.dart';
+
+// ===========================================================================
+// 2) OTP FUSION
+// ===========================================================================
+/// OTP entry boxes that flood blue and verify when complete.
+class OtpFusion extends StatefulWidget {
+  const OtpFusion({super.key, this.length = 4, this.onCompleted});
+
+  final int length;
+  final ValueChanged<String>? onCompleted;
+
+  @override
+  State<OtpFusion> createState() => _OtpFusionState();
+}
+
+class _OtpFusionState extends State<OtpFusion> {
+  late final List<TextEditingController> _controllers =
+      List.generate(widget.length, (_) => TextEditingController());
+  late final List<FocusNode> _nodes =
+      List.generate(widget.length, (_) => FocusNode());
+  bool _verified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final node in _nodes) {
+      node.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final n in _nodes) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  String get _code => _controllers.map((c) => c.text).join();
+
+  void _onChanged(int i, String value) {
+    if (value.length > 1) {
+      final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+      for (var j = 0; j < widget.length; j++) {
+        _controllers[j].text = j < digits.length ? digits[j] : '';
+      }
+      _nodes[math.min(digits.length, widget.length - 1)].requestFocus();
+    } else if (value.isNotEmpty && i < widget.length - 1) {
+      _nodes[i + 1].requestFocus();
+    }
+    final done = _code.length == widget.length;
+    setState(() => _verified = done);
+    if (done) {
+      HapticFeedback.mediumImpact();
+      widget.onCompleted?.call(_code);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < widget.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutBack,
+                width: 62,
+                height: 72,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: _verified ? Glass.flood : null,
+                  color: _verified ? null : Colors.white.withValues(alpha: 0.75),
+                  border: Border.all(
+                    color: _verified
+                        ? Colors.white
+                        : (_nodes[i].hasFocus
+                            ? SpringColors.primaryColor
+                            : SpringColors.primaryColor.withValues(alpha: 0.25)),
+                    width: _nodes[i].hasFocus || _verified ? 2 : 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: SpringColors.shadeColorTwo
+                          .withValues(alpha: _verified ? 0.35 : 0.10),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: TextField(
+                  controller: _controllers[i],
+                  focusNode: _nodes[i],
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: _verified ? Colors.white : SpringColors.subFontColor,
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    counterText: '',
+                  ),
+                  onChanged: (v) => _onChanged(i, v),
+                  onTap: () => setState(() {}),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 14),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: _verified
+              ? const Row(
+                  key: ValueKey('ok'),
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.verified_rounded, color: SpringColors.successGreen, size: 20),
+                    SizedBox(width: 6),
+                    Text('OTP verified',
+                        style: TextStyle(
+                            color: SpringColors.successGreen, fontWeight: FontWeight.w800)),
+                  ],
+                )
+              : const Text(
+                  'Enter the code sent to your phone',
+                  key: ValueKey('hint'),
+                  style: TextStyle(color: SpringColors.subFontColor),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// 3) LIQUID GLASS CALENDAR
+// ===========================================================================
+/// A date-range calendar supporting tap-tap and slide selection.
+class LiquidGlassCalendar extends StatefulWidget {
+  const LiquidGlassCalendar({super.key, this.onRangeChanged});
+
+  final void Function(DateTime start, DateTime end)? onRangeChanged;
+
+  @override
+  State<LiquidGlassCalendar> createState() => _LiquidGlassCalendarState();
+}
+
+class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
+  final DateTime _month = DateTime(2026, 12);
+  int? _start = 12;
+  int? _end = 17;
+  int? _dragAnchor;
+  bool _collapsed = false;
+
+  int get _daysInMonth => DateTime(_month.year, _month.month + 1, 0).day;
+  int get _firstWeekday => DateTime(_month.year, _month.month, 1).weekday % 7;
+
+  int? get _lo =>
+      (_start == null || _end == null) ? _start : math.min(_start!, _end!);
+  int? get _hi =>
+      (_start == null || _end == null) ? _end : math.max(_start!, _end!);
+  int get _count => (_lo == null || _hi == null) ? 0 : _hi! - _lo! + 1;
+
+  void _emit() {
+    if (_lo != null && _hi != null) {
+      widget.onRangeChanged?.call(
+        DateTime(_month.year, _month.month, _lo!),
+        DateTime(_month.year, _month.month, _hi!),
+      );
+    }
+  }
+
+  void _tapDay(int day) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_start == null || (_start != null && _end != null)) {
+        _start = day;
+        _end = null;
+      } else {
+        _end = day;
+      }
+    });
+    _emit();
+  }
+
+  int? _dayAt(Offset pos, double width) {
+    final cellW = width / 7;
+    const cellH = 46.0;
+    final col = (pos.dx / cellW).floor();
+    final row = (pos.dy / cellH).floor();
+    if (col < 0 || col > 6 || row < 0) return null;
+    final day = row * 7 + col - _firstWeekday + 1;
+    if (day < 1 || day > _daysInMonth) return null;
+    return day;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_collapsed && _lo != null && _hi != null) {
+      return PressScale(
+        onTap: () => setState(() => _collapsed = false),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: Glass.flood,
+            boxShadow: [
+              BoxShadow(
+                color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text('Dec $_lo–$_hi · $_count days',
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(width: 8),
+              const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return GlassBox(
+      radius: 30,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Text('December',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+              const SizedBox(width: 6),
+              Text('2026',
+                  style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      color: SpringColors.subFontColor.withValues(alpha: 0.55))),
+              const Spacer(),
+              if (_count > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: SpringColors.primaryColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text('$_count days',
+                      style: const TextStyle(
+                          color: SpringColors.shadeColorTwo,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12)),
+                ),
+              const SizedBox(width: 8),
+              PressScale(
+                onTap: () {
+                  if (_lo != null && _hi != null) {
+                    setState(() => _collapsed = true);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: Glass.flood,
+                  ),
+                  child: const Text('Done',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final d in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+                Expanded(
+                  child: Center(
+                    child: Text(d,
+                        style: TextStyle(
+                            color: SpringColors.subFontColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          LayoutBuilder(
+            builder: (context, c) {
+              final rows = ((_firstWeekday + _daysInMonth) / 7).ceil();
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) {
+                  final day = _dayAt(d.localPosition, c.maxWidth);
+                  if (day != null) _tapDay(day);
+                },
+                onHorizontalDragStart: (d) {
+                  final day = _dayAt(d.localPosition, c.maxWidth);
+                  if (day == null) return;
+                  _dragAnchor = day;
+                  setState(() {
+                    _start = day;
+                    _end = day;
+                  });
+                },
+                onHorizontalDragUpdate: (d) {
+                  final day = _dayAt(d.localPosition, c.maxWidth);
+                  if (day == null || _dragAnchor == null) return;
+                  if (day != _end) HapticFeedback.selectionClick();
+                  setState(() {
+                    _start = _dragAnchor;
+                    _end = day;
+                  });
+                },
+                onHorizontalDragEnd: (_) {
+                  _dragAnchor = null;
+                  _emit();
+                },
+                child: SizedBox(
+                  height: rows * 46.0,
+                  child: Column(
+                    children: [
+                      for (var r = 0; r < rows; r++)
+                        SizedBox(
+                          height: 46,
+                          child: Row(
+                            children: [
+                              for (var col = 0; col < 7; col++)
+                                Expanded(child: _dayCell(r * 7 + col - _firstWeekday + 1, col)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Tap a start date, then an end date — or slide your finger to select a range.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayCell(int day, int col) {
+    if (day < 1 || day > _daysInMonth) return const SizedBox.shrink();
+    final inRange = _lo != null && _hi != null && day >= _lo! && day <= _hi!;
+    final isStart = day == _lo;
+    final isEnd = day == _hi;
+    final isEndpoint = isStart || isEnd;
+    final bandLeftRound = isStart || col == 0;
+    final bandRightRound = isEnd || col == 6;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        if (inRange)
+          Positioned(
+            left: isStart ? 4 : 0,
+            right: isEnd ? 4 : 0,
+            top: 4,
+            bottom: 4,
+            child: Container(
+              decoration: BoxDecoration(
+                color: SpringColors.primaryColor.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.horizontal(
+                  left: Radius.circular(bandLeftRound ? 999 : 0),
+                  right: Radius.circular(bandRightRound ? 999 : 0),
+                ),
+              ),
+            ),
+          ),
+        AnimatedScale(
+          scale: isEndpoint ? 1 : 0.85,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutBack,
+          child: AnimatedOpacity(
+            opacity: isEndpoint ? 1 : 0,
+            duration: const Duration(milliseconds: 220),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: Glass.flood,
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Text(
+          '$day',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight:
+                isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
+            color: isEndpoint
+                ? Colors.white
+                : (inRange ? SpringColors.shadeColorTwo : SpringColors.fontColor),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A toggle switch with an elastic knob and gradient track.
+class ElasticToggle extends StatelessWidget {
+  const ElasticToggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.icon,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: () => onChanged(!value),
+      child: SizedBox(
+        width: 64,
+        height: 36,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: SpringColors.subFontColor.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: AnimatedOpacity(
+                opacity: value ? 1 : 0,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: Glass.flood,
+                    boxShadow: [
+                      BoxShadow(
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeOutCubic,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 6,
+                          offset: Offset(0, 2)),
+                    ],
+                  ),
+                  child: icon == null
+                      ? null
+                      : Icon(icon,
+                          size: 15,
+                          color: value
+                              ? SpringColors.shadeColorTwo
+                              : SpringColors.subFontColor),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// 6) SEAT STEPPER
+// ===========================================================================
+/// A quantity stepper with a rolling number, for seats or counts.
+class SeatStepper extends StatelessWidget {
+  const SeatStepper({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.min = 1,
+    this.max = 4,
+  });
+
+  final int value;
+  final ValueChanged<int> onChanged;
+  final int min;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 999,
+      padding: const EdgeInsets.all(6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _stepButton(
+            icon: Icons.remove_rounded,
+            filled: false,
+            onTap: value > min ? () => onChanged(value - 1) : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RollingNumber(
+                  value: value,
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.w900),
+                ),
+                const Text('seats protected',
+                    style: TextStyle(color: SpringColors.subFontColor, fontSize: 11)),
+              ],
+            ),
+          ),
+          _stepButton(
+            icon: Icons.add_rounded,
+            filled: true,
+            onTap: value < max ? () => onChanged(value + 1) : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepButton({
+    required IconData icon,
+    required bool filled,
+    required VoidCallback? onTap,
+  }) {
+    return PressScale(
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.35 : 1,
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: filled ? Glass.flood : null,
+            color: filled ? null : SpringColors.listCardBGColor,
+            boxShadow: filled
+                ? [
+                    BoxShadow(
+                      color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Icon(icon, color: filled ? Colors.white : SpringColors.subFontColor),
+        ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// 10) PASSWORD STRENGTH
+// ===========================================================================
+/// A password field with a live strength meter.
+class PasswordStrengthField extends StatefulWidget {
+  const PasswordStrengthField({super.key, this.onChanged});
+
+  final ValueChanged<String>? onChanged;
+
+  @override
+  State<PasswordStrengthField> createState() => _PasswordStrengthFieldState();
+}
+
+class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
+  final TextEditingController _controller = TextEditingController();
+  bool _visible = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double get _strength {
+    final v = _controller.text;
+    var score = 0.0;
+    if (v.length >= 8) score += 0.4;
+    if (RegExp(r'[0-9]').hasMatch(v)) score += 0.3;
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(v)) score += 0.3;
+    return score;
+  }
+
+  Color get _barColor {
+    if (_strength < 0.4) return SpringColors.dangerRed;
+    if (_strength < 1) return SpringColors.accentYellow;
+    return SpringColors.primaryColor;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GlassBox(
+          radius: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            controller: _controller,
+            obscureText: !_visible,
+            onChanged: (v) {
+              setState(() {});
+              widget.onChanged?.call(v);
+            },
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              icon: const Icon(Icons.lock_rounded, color: SpringColors.shadeColorTwo),
+              hintText: 'Password',
+              hintStyle:
+                  TextStyle(color: SpringColors.subFontColor.withValues(alpha: 0.5)),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _visible
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                  color: SpringColors.subFontColor,
+                ),
+                onPressed: () => setState(() => _visible = !_visible),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: Stack(
+            children: [
+              Container(height: 8, color: SpringColors.listCardBGColor),
+              AnimatedFractionallySizedBox(
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                widthFactor: _strength.clamp(0.04, 1.0),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: _barColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _strength >= 1
+              ? 'Strong password ✓'
+              : 'Use at least 8 characters, one number and one symbol',
+          style: TextStyle(
+            color: _strength >= 1
+                ? SpringColors.successGreen
+                : SpringColors.subFontColor,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A star rating you slide across, filling with accent colour.
+class LiquidRating extends StatefulWidget {
+  const LiquidRating({super.key, this.onChanged});
+
+  final ValueChanged<int>? onChanged;
+
+  @override
+  State<LiquidRating> createState() => _LiquidRatingState();
+}
+
+class _LiquidRatingState extends State<LiquidRating> {
+  int _rating = 0;
+
+  void _pickAt(double dx, double width) {
+    final slot = width / 5;
+    final value = (dx / slot).ceil().clamp(1, 5);
+    if (value != _rating) {
+      HapticFeedback.selectionClick();
+      setState(() => _rating = value);
+      widget.onChanged?.call(value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        LayoutBuilder(
+          builder: (context, c) {
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => _pickAt(d.localPosition.dx, 260),
+              onHorizontalDragUpdate: (d) => _pickAt(d.localPosition.dx, 260),
+              child: SizedBox(
+                width: 260,
+                height: 56,
+                child: Row(
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      Expanded(
+                        child: AnimatedScale(
+                          scale: i <= _rating ? 1.18 : 1,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutBack,
+                          child: Icon(
+                            i <= _rating
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            size: 42,
+                            color: i <= _rating
+                                ? SpringColors.accentYellow
+                                : SpringColors.subFontColor.withValues(alpha: 0.35),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 12),
+        RollingNumber(
+          value: _rating,
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+        ),
+        const Text('/5',
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 16)),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A toggle whose knob squashes and stretches in flight.
+class ToggleSquash extends StatefulWidget {
+  const ToggleSquash({super.key});
+
+  @override
+  State<ToggleSquash> createState() => _ToggleSquashState();
+}
+
+class _ToggleSquashState extends State<ToggleSquash> {
+  bool _on = true;
+  bool _moving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: (_on ? SpringColors.successGreen : SpringColors.dangerRed)
+                .withValues(alpha: 0.13),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(_on ? '● ENABLED' : '● DISABLED',
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  color: _on ? SpringColors.successGreen : SpringColors.dangerRed)),
+        ),
+        const SizedBox(height: 16),
+        PressScale(
+          onTap: () {
+            setState(() {
+              _on = !_on;
+              _moving = true;
+            });
+            Future.delayed(const Duration(milliseconds: 380), () {
+              if (mounted) setState(() => _moving = false);
+            });
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            width: 150,
+            height: 72,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: _on ? Glass.flood : null,
+              color: _on ? null : SpringColors.subFontColor.withValues(alpha: 0.16),
+              boxShadow: _on
+                  ? [
+                      BoxShadow(
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 460),
+              curve: Curves.easeOutBack,
+              alignment: _on ? Alignment.centerRight : Alignment.centerLeft,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutBack,
+                width: _moving ? 82 : 60,
+                height: 60,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(999)),
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 12,
+                        offset: Offset(0, 5)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(_on ? 'Off · Active' : 'Off · Active',
+            style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+// ===========================================================================
+// 35) VELOCITY TILT + DETENT SCRUBBER
+// ===========================================================================
+/// A slider whose value bubble tilts with drag velocity.
+class VelocityTiltSlider extends StatefulWidget {
+  const VelocityTiltSlider({super.key});
+
+  @override
+  State<VelocityTiltSlider> createState() => _VelocityTiltSliderState();
+}
+
+class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
+  double _value = 0.55;
+  double _tilt = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final x = 24 + (c.maxWidth - 48) * _value;
+        return SizedBox(
+          height: 104,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: x - 38,
+                top: 0,
+                child: AnimatedRotation(
+                  turns: _tilt / 360,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutBack,
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    width: 76,
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    decoration: BoxDecoration(
+                      color: SpringColors.accentYellow,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: SpringColors.accentYellow.withValues(alpha: 0.45),
+                          blurRadius: 16,
+                          offset: const Offset(0, 7),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Text('${(_value * 100).round()}%',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w900, fontSize: 17)),
+                        const Text('VOLUME',
+                            style: TextStyle(
+                                fontSize: 9,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 72,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragUpdate: (d) {
+                    setState(() {
+                      _value = (_value + d.delta.dx / (c.maxWidth - 48))
+                          .clamp(0.0, 1.0);
+                      _tilt = (d.delta.dx * 1.6).clamp(-16.0, 16.0);
+                    });
+                  },
+                  onHorizontalDragEnd: (_) => setState(() => _tilt = 0),
+                  child: SizedBox(
+                    height: 32,
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: SpringColors.listCardBGColor,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        FractionallySizedBox(
+                          widthFactor: _value,
+                          child: Container(
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: SpringColors.accentYellow,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: x - 24 - 14,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              border: Border.all(
+                                  color: SpringColors.accentYellow, width: 3),
+                              boxShadow: const [
+                                BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 10,
+                                    offset: Offset(0, 4)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A scrubber that snaps to chapters with haptic detents.
+class DetentScrubber extends StatefulWidget {
+  const DetentScrubber({super.key});
+
+  @override
+  State<DetentScrubber> createState() => _DetentScrubberState();
+}
+
+class _DetentScrubberState extends State<DetentScrubber> {
+  double _value = 0.33;
+  int _chapter = 1;
+  static const _chapters = ['Intro', 'Hook', 'Demo', 'Outro'];
+  static const _stops = [0.0, 0.33, 0.66, 1.0];
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: SpringColors.primaryColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('Ch. ${_chapter + 1} · ${_chapters[_chapter]}',
+                    style: const TextStyle(
+                        color: SpringColors.shadeColorTwo,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12)),
+              ),
+              const Spacer(),
+              Text('2:${(58 - (_value * 40).round()).toString().padLeft(2, '0')}',
+                  style: const TextStyle(fontWeight: FontWeight.w900)),
+            ],
+          ),
+          const SizedBox(height: 18),
+          LayoutBuilder(
+            builder: (context, c) {
+              final x = (c.maxWidth - 28) * _value;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragUpdate: (d) {
+                  var v = (_value + d.delta.dx / (c.maxWidth - 28))
+                      .clamp(0.0, 1.0);
+                  for (var i = 0; i < _stops.length; i++) {
+                    if ((v - _stops[i]).abs() < 0.045) {
+                      if (_chapter != i) HapticFeedback.selectionClick();
+                      v = _stops[i];
+                      _chapter = i;
+                    }
+                  }
+                  setState(() => _value = v);
+                },
+                child: SizedBox(
+                  height: 34,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      Container(
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: SpringColors.listCardBGColor,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      FractionallySizedBox(
+                        widthFactor: _value,
+                        child: Container(
+                          height: 7,
+                          decoration: BoxDecoration(
+                            gradient: Glass.flood,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      for (final stop in _stops)
+                        Positioned(
+                          left: (c.maxWidth - 28) * stop + 12,
+                          child: Container(
+                            width: 3,
+                            height: 14,
+                            color: SpringColors.subFontColor.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      Positioned(
+                        left: x,
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(
+                                color: SpringColors.shadeColorTwo, width: 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: SpringColors.shadeColorTwo
+                                    .withValues(alpha: 0.35),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Intro', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Hook', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Demo', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Outro', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// ===========================================================================
+/// A spending-limit slider that gets heavier near the limit.
+class HeavyLimitCard extends StatefulWidget {
+  const HeavyLimitCard({super.key});
+
+  @override
+  State<HeavyLimitCard> createState() => _HeavyLimitCardState();
+}
+
+class _HeavyLimitCardState extends State<HeavyLimitCard> {
+  double _limit = 0.5; // \$10,000 .. \$50,000
+  bool _set = false;
+
+  int get _amount => 10000 + (_limit * 40000).round();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.14)),
+        boxShadow: [
+          BoxShadow(
+            color: SpringColors.shadeColorTwo.withValues(alpha: 0.10),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('How heavy can today get?',
+              style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+          Text('\$${_amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
+              style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                width: 54 + _limit * 34,
+                height: 54 + _limit * 34,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: Glass.flood,
+                ),
+                child: const Icon(Icons.directions_bus_rounded,
+                    color: Colors.white, size: 34),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _limit < 0.4
+                          ? 'Light and easy — no worries'
+                          : (_limit < 0.75
+                              ? 'Shop till it gets heavy.'
+                              : 'Very heavy! Close to your limit'),
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                    const Text('The closer to the limit, the harder it pushes back',
+                        style: TextStyle(
+                            color: SpringColors.subFontColor, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 9,
+              activeTrackColor: SpringColors.accentYellow,
+              inactiveTrackColor: SpringColors.listCardBGColor,
+              thumbColor: Colors.white,
+              overlayColor: SpringColors.accentYellow.withValues(alpha: 0.2),
+            ),
+            child: Slider(
+              value: _limit,
+              onChanged: (v) => setState(() {
+                _limit = v;
+                _set = false;
+              }),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3E7D7),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _shelfItem('🧺', '60 days'),
+                _shelfItem('🍚', '8 days'),
+                _shelfItem('🫙', '35 days'),
+                _shelfItem('🍾', '3 nearly gone'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          PressScale(
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _set = true);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 420),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: _set ? SpringColors.successGreen : SpringColors.accentYellow,
+              ),
+              child: Text(
+                _set ? '✓ Limit set' : 'Slide to set my limit →',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                  color: _set ? Colors.white : SpringColors.subFontColor,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _shelfItem(String emoji, String label) {
+    return Column(
+      children: [
+        Text(emoji, style: const TextStyle(fontSize: 27)),
+        const SizedBox(height: 5),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.75),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(label,
+              style: const TextStyle(
+                  fontSize: 10, fontWeight: FontWeight.w800)),
+        ),
+      ],
+    );
+  }
+}
+
+
+// ===========================================================================
+// ===========================================================================
+
+// 48) APP TEXT FIELD
+/// A production text field: floating label, focus glow, error shake.
+class AppTextField extends StatefulWidget {
+  const AppTextField({
+    super.key,
+    required this.label,
+    this.hint,
+    this.icon,
+    this.obscure = false,
+    this.keyboardType,
+    this.errorText,
+    this.onChanged,
+    this.controller,
+  });
+
+  final String label;
+  final String? hint;
+  final IconData? icon;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final TextEditingController? controller;
+
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField>
+    with SingleTickerProviderStateMixin {
+  late final TextEditingController _controller =
+      widget.controller ?? TextEditingController();
+  final FocusNode _focus = FocusNode();
+  bool _focused = false;
+  bool _show = false;
+  late final AnimationController _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
+    _controller.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(AppTextField old) {
+    super.didUpdateWidget(old);
+    if (widget.errorText != null && old.errorText != widget.errorText) {
+      _shake.forward(from: 0);
+      HapticFeedback.heavyImpact();
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _shake.dispose();
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasError = widget.errorText != null;
+    final floated = _focused || _controller.text.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedBuilder(
+          animation: _shake,
+          builder: (context, child) {
+            final dx = math.sin(_shake.value * math.pi * 5) *
+                9 *
+                (1 - _shake.value);
+            return Transform.translate(offset: Offset(dx, 0), child: child);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: hasError
+                    ? SpringColors.dangerRed
+                    : (_focused
+                        ? SpringColors.shadeColorTwo
+                        : SpringColors.primaryColor.withValues(alpha: 0.18)),
+                width: _focused || hasError ? 1.8 : 1.2,
+              ),
+              boxShadow: _focused
+                  ? [
+                      BoxShadow(
+                        color: SpringColors.primaryColor.withValues(alpha: 0.22),
+                        blurRadius: 18,
+                        offset: const Offset(0, 7),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      widget.icon == null ? 18 : 52, 24, 52, 10),
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    obscureText: widget.obscure && !_show,
+                    keyboardType: widget.keyboardType,
+                    onChanged: widget.onChanged,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      isDense: true,
+                      hintText: floated ? widget.hint : null,
+                      hintStyle: TextStyle(
+                          color: SpringColors.subFontColor.withValues(alpha: 0.45)),
+                    ),
+                  ),
+                ),
+                if (widget.icon != null)
+                  Positioned(
+                    left: 16,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: AnimatedScale(
+                        scale: _focused ? 1.18 : 1,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOutBack,
+                        child: Icon(widget.icon,
+                            color: hasError
+                                ? SpringColors.dangerRed
+                                : (_focused
+                                    ? SpringColors.shadeColorTwo
+                                    : SpringColors.subFontColor
+                                        .withValues(alpha: 0.55))),
+                      ),
+                    ),
+                  ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  left: widget.icon == null ? 18 : 52,
+                  top: floated ? 8 : 22,
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 280),
+                    style: TextStyle(
+                      fontSize: floated ? 11 : 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: floated ? 0.8 : 0,
+                      color: hasError
+                          ? SpringColors.dangerRed
+                          : (_focused
+                              ? SpringColors.shadeColorTwo
+                              : SpringColors.subFontColor.withValues(alpha: 0.6)),
+                    ),
+                    child: Text(widget.label),
+                  ),
+                ),
+                if (widget.obscure)
+                  Positioned(
+                    right: 8,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: PressScale(
+                        onTap: () => setState(() => _show = !_show),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 280),
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(scale: animation, child: child),
+                          child: Icon(
+                            _show
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                            key: ValueKey<bool>(_show),
+                            color: SpringColors.subFontColor.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedCrossFade(
+          duration: const Duration(milliseconds: 300),
+          crossFadeState:
+              hasError ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+          firstChild: const SizedBox(height: 6),
+          secondChild: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 7, 0, 2),
+            child: Row(
+              children: [
+                const Icon(Icons.error_rounded,
+                    size: 15, color: SpringColors.dangerRed),
+                const SizedBox(width: 6),
+                Text(widget.errorText ?? '',
+                    style: const TextStyle(
+                        color: SpringColors.dangerRed,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// 51) CHILD SELECTOR
+/// Selectable profile cards with gradient and check badge.
+class ChildSelector extends StatefulWidget {
+  const ChildSelector({super.key, this.onChanged});
+
+  final ValueChanged<int>? onChanged;
+
+  @override
+  State<ChildSelector> createState() => _ChildSelectorState();
+}
+
+class _ChildSelectorState extends State<ChildSelector> {
+  int _index = 0;
+  static const _children = [
+    ('Emma', 'Seat 3 · Route 4', '🧒'),
+    ('Liam', 'Seat 5 · Route 4', '👧'),
+    ('Noah', 'Seat 2 · Route 7', '👦'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < _children.length; i++)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: i == 2 ? 0 : 10),
+              child: PressScale(
+                onTap: () {
+                  setState(() => _index = i);
+                  widget.onChanged?.call(i);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: i == _index ? Glass.flood : null,
+                    color: i == _index ? null : Colors.white,
+                    border: Border.all(
+                        color: SpringColors.primaryColor.withValues(alpha: 0.16)),
+                    boxShadow: i == _index
+                        ? [
+                            BoxShadow(
+                              color: SpringColors.shadeColorTwo
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Column(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          AnimatedScale(
+                            scale: i == _index ? 1.16 : 1,
+                            duration: const Duration(milliseconds: 380),
+                            curve: Curves.easeOutBack,
+                            child: Text(_children[i].$3,
+                                style: const TextStyle(fontSize: 34)),
+                          ),
+                          if (i == _index)
+                            Positioned(
+                              top: -7,
+                              right: -12,
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: SpringColors.successGreen,
+                                  border:
+                                      Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: const Icon(Icons.check_rounded,
+                                    color: Colors.white, size: 14),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      Text(_children[i].$1,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: i == _index
+                                  ? Colors.white
+                                  : SpringColors.fontColor)),
+                      Text(_children[i].$2,
+                          style: TextStyle(
+                              fontSize: 10,
+                              color: i == _index
+                                  ? Colors.white70
+                                  : SpringColors.subFontColor)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// An interactive seat map with booked, available and selected seats.
+class SeatMap extends StatefulWidget {
+  const SeatMap({super.key, this.onChanged});
+
+  final ValueChanged<Set<int>>? onChanged;
+
+  @override
+  State<SeatMap> createState() => _SeatMapState();
+}
+
+class _SeatMapState extends State<SeatMap> {
+  final Set<int> _selected = {3};
+  static const _booked = {1, 6, 9};
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 28,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.directions_bus_rounded,
+                  color: SpringColors.shadeColorTwo),
+              const SizedBox(width: 9),
+              const Text('Choose your seats',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              const Spacer(),
+              Text('${_selected.length} seat',
+                  style: const TextStyle(
+                      color: SpringColors.shadeColorTwo,
+                      fontWeight: FontWeight.w900)),
+            ],
+          ),
+          const SizedBox(height: 18),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 12,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.15,
+            ),
+            itemBuilder: (context, i) {
+              final seat = i + 1;
+              final booked = _booked.contains(seat);
+              final selected = _selected.contains(seat);
+              return PressScale(
+                onTap: booked
+                    ? null
+                    : () {
+                        setState(() {
+                          selected
+                              ? _selected.remove(seat)
+                              : _selected.add(seat);
+                        });
+                        widget.onChanged?.call(_selected);
+                      },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 360),
+                  curve: Curves.easeOutBack,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: selected ? Glass.flood : null,
+                    color: selected
+                        ? null
+                        : (booked
+                            ? SpringColors.subFontColor.withValues(alpha: 0.12)
+                            : SpringColors.listCardBGColor),
+                  ),
+                  child: Center(
+                    child: booked
+                        ? Icon(Icons.close_rounded,
+                            color: SpringColors.subFontColor.withValues(alpha: 0.45))
+                        : Text('$seat',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: selected
+                                    ? Colors.white
+                                    : SpringColors.subFontColor)),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _Legend(SpringColors.primaryColor, 'Yours'),
+              _Legend(SpringColors.listCardBGColor, 'Available'),
+              _Legend(Color(0xFFD8DEE6), 'Booked'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend(this.color, this.label);
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+              color: color, borderRadius: BorderRadius.circular(5)),
+        ),
+        const SizedBox(width: 6),
+        Text(label,
+            style: const TextStyle(
+                fontSize: 11, color: SpringColors.subFontColor)),
+      ],
+    );
+  }
+}
+
+// 53) WEEK DAY PICKER + TIME SLOTS
+/// A day strip plus time-slot chips for scheduling.
+class SchedulePicker extends StatefulWidget {
+  const SchedulePicker({super.key});
+
+  @override
+  State<SchedulePicker> createState() => _SchedulePickerState();
+}
+
+class _SchedulePickerState extends State<SchedulePicker> {
+  int _day = 2;
+  int _slot = 1;
+  static const _days = [
+    ('Mon', '22'), ('Tue', '23'), ('Wed', '24'), ('Thu', '25'),
+    ('Fri', '26'), ('Sat', '27'), ('Sun', '28'),
+  ];
+  static const _slots = ['7:00 AM', '7:40 AM', '8:15 AM', '3:15 PM', '4:00 PM'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < _days.length; i++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: i == 6 ? 0 : 7),
+                  child: PressScale(
+                    onTap: () => setState(() => _day = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 380),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        gradient: i == _day ? Glass.flood : null,
+                        color: i == _day ? null : Colors.white,
+                        border: Border.all(
+                            color:
+                                SpringColors.primaryColor.withValues(alpha: 0.16)),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(_days[i].$1,
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: i == _day
+                                      ? Colors.white70
+                                      : SpringColors.subFontColor)),
+                          const SizedBox(height: 3),
+                          Text(_days[i].$2,
+                              style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: i == _day
+                                      ? Colors.white
+                                      : SpringColors.fontColor)),
+                          const SizedBox(height: 4),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i == _day
+                                  ? SpringColors.accentYellow
+                                  : SpringColors.primaryColor
+                                      .withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 9,
+          runSpacing: 9,
+          children: [
+            for (var i = 0; i < _slots.length; i++)
+              PressScale(
+                onTap: () => setState(() => _slot = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 360),
+                  curve: Curves.easeOutCubic,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: i == _slot ? Glass.flood : null,
+                    color: i == _slot ? null : SpringColors.listCardBGColor,
+                  ),
+                  child: Text(_slots[i],
+                      style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: i == _slot
+                              ? Colors.white
+                              : SpringColors.subFontColor)),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// 55) PIN PAD
+/// An app-lock PIN pad with dots and wrong-PIN shake.
+class PinPad extends StatefulWidget {
+  const PinPad({super.key, this.onCompleted});
+
+  final ValueChanged<String>? onCompleted;
+
+  @override
+  State<PinPad> createState() => _PinPadState();
+}
+
+class _PinPadState extends State<PinPad>
+    with SingleTickerProviderStateMixin {
+  String _pin = '';
+  late final AnimationController _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 440),
+  );
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  void _tap(String key) {
+    if (key == '⌫') {
+      if (_pin.isNotEmpty) setState(() => _pin = _pin.substring(0, _pin.length - 1));
+      return;
+    }
+    if (_pin.length >= 4) return;
+    setState(() => _pin += key);
+    if (_pin.length == 4) {
+      if (_pin == '1234') {
+        HapticFeedback.mediumImpact();
+        widget.onCompleted?.call(_pin);
+      } else {
+        _shake.forward(from: 0);
+        HapticFeedback.heavyImpact();
+        Future.delayed(const Duration(milliseconds: 480), () {
+          if (mounted) setState(() => _pin = '');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final correct = _pin == '1234';
+    return Column(
+      children: [
+        AnimatedBuilder(
+          animation: _shake,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(
+                math.sin(_shake.value * math.pi * 5) * 10 * (1 - _shake.value),
+                0),
+            child: child,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < 4; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutBack,
+                  width: i < _pin.length ? 19 : 15,
+                  height: i < _pin.length ? 19 : 15,
+                  margin: const EdgeInsets.symmetric(horizontal: 9),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < _pin.length
+                        ? (correct
+                            ? SpringColors.successGreen
+                            : SpringColors.shadeColorTwo)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: i < _pin.length
+                          ? Colors.transparent
+                          : SpringColors.subFontColor.withValues(alpha: 0.35),
+                      width: 1.8,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(correct ? '✓ Unlocked' : 'Demo PIN: 1234',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: correct
+                    ? SpringColors.successGreen
+                    : SpringColors.subFontColor)),
+        const SizedBox(height: 18),
+        for (final row in [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+          ['👆', '0', '⌫'],
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final key in row)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: PressScale(
+                      onTap: () => _tap(key == '👆' ? '1234' : key),
+                      child: Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                              color: SpringColors.primaryColor
+                                  .withValues(alpha: 0.16)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: SpringColors.shadeColorTwo
+                                  .withValues(alpha: 0.08),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Text(key,
+                              style: const TextStyle(
+                                  fontSize: 24, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// 59) CHAT COMPOSER
+/// A chat composer with bubbles, typing dots and auto-reply demo.
+class ChatComposer extends StatefulWidget {
+  const ChatComposer({super.key});
+
+  @override
+  State<ChatComposer> createState() => _ChatComposerState();
+}
+
+class _ChatComposerState extends State<ChatComposer> {
+  final TextEditingController _controller = TextEditingController();
+  final List<(String, bool)> _messages = [
+    ('Your ride has arrived at the gate', false),
+    ('Thank you! Emma is on her way down', true),
+  ];
+  bool _typing = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _messages.add((text, true));
+      _controller.clear();
+      _typing = true;
+    });
+    Future.delayed(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      setState(() {
+        _typing = false;
+        _messages.add(('Perfect, I will wait here 👍', false));
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 28,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          for (final message in _messages)
+            Align(
+              alignment:
+                  message.$2 ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 9),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                constraints: const BoxConstraints(maxWidth: 260),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(20),
+                    topRight: const Radius.circular(20),
+                    bottomLeft: Radius.circular(message.$2 ? 20 : 6),
+                    bottomRight: Radius.circular(message.$2 ? 6 : 20),
+                  ),
+                  gradient: message.$2 ? Glass.flood : null,
+                  color: message.$2 ? null : SpringColors.listCardBGColor,
+                ),
+                child: Text(message.$1,
+                    style: TextStyle(
+                        color: message.$2 ? Colors.white : SpringColors.fontColor,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35)),
+              ),
+            ),
+          if (_typing)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 9),
+                child: TypingDots(),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 17),
+                  decoration: BoxDecoration(
+                    color: SpringColors.listCardBGColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: TextField(
+                    controller: _controller,
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _send(),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      hintText: 'Message your driver…',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              PressScale(
+                onTap: _send,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 340),
+                  curve: Curves.easeOutBack,
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient:
+                        _controller.text.trim().isEmpty ? null : Glass.flood,
+                    color: _controller.text.trim().isEmpty
+                        ? SpringColors.subFontColor.withValues(alpha: 0.16)
+                        : null,
+                  ),
+                  child: const Icon(Icons.send_rounded, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Radio options with a blooming dot and ripple.
+class RadioBloom extends StatefulWidget {
+  const RadioBloom({super.key});
+
+  @override
+  State<RadioBloom> createState() => _RadioBloomState();
+}
+
+class _RadioBloomState extends State<RadioBloom> {
+  int _index = 1;
+  static const _options = ['Cash', 'PayPal', 'Card', 'Wallet'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < _options.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: PressScale(
+              onTap: () => setState(() => _index = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 380),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: i == _index
+                      ? SpringColors.primaryColor.withValues(alpha: 0.1)
+                      : Colors.white,
+                  border: Border.all(
+                    color: i == _index
+                        ? SpringColors.shadeColorTwo
+                        : SpringColors.primaryColor.withValues(alpha: 0.16),
+                    width: i == _index ? 1.8 : 1.2,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 30,
+                      height: 30,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeOutBack,
+                            width: i == _index ? 30 : 24,
+                            height: i == _index ? 30 : 24,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: i == _index
+                                    ? SpringColors.shadeColorTwo
+                                    : SpringColors.subFontColor
+                                        .withValues(alpha: 0.35),
+                                width: 2.2,
+                              ),
+                            ),
+                          ),
+                          AnimatedScale(
+                            scale: i == _index ? 1 : 0,
+                            duration: const Duration(milliseconds: 460),
+                            curve: Curves.easeOutBack,
+                            child: Container(
+                              width: 15,
+                              height: 15,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: Glass.flood,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Text(_options[i],
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: i == _index
+                                ? FontWeight.w900
+                                : FontWeight.w600)),
+                    const Spacer(),
+                    if (i == _index)
+                      const Icon(Icons.check_circle_rounded,
+                          color: SpringColors.successGreen),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// An equalizer whose bars scale with volume.
+class EqualizerVolume extends StatefulWidget {
+  const EqualizerVolume({super.key});
+
+  @override
+  State<EqualizerVolume> createState() => _EqualizerVolumeState();
+}
+
+class _EqualizerVolumeState extends State<EqualizerVolume>
+    with SingleTickerProviderStateMixin {
+  double _value = 0.62;
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 28,
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        children: [
+          AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < 13; i++)
+                  Container(
+                    width: 9,
+                    height: 14 +
+                        54 *
+                            _value *
+                            (0.35 +
+                                0.65 *
+                                    math
+                                        .sin(_c.value * math.pi + i * 0.75)
+                                        .abs()),
+                    margin: const EdgeInsets.symmetric(horizontal: 3.4),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          SpringColors.shadeColorTwo,
+                          i.isEven
+                              ? SpringColors.primaryColor
+                              : SpringColors.accentYellow,
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Icon(Icons.volume_down_rounded,
+                  color: SpringColors.subFontColor),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: SpringColors.primaryColor,
+                    thumbColor: SpringColors.shadeColorTwo,
+                  ),
+                  child: Slider(
+                    value: _value,
+                    onChanged: (v) => setState(() => _value = v),
+                  ),
+                ),
+              ),
+              const Icon(Icons.volume_up_rounded,
+                  color: SpringColors.subFontColor),
+              const SizedBox(width: 10),
+              Text('${(_value * 100).round()}',
+                  style: const TextStyle(fontWeight: FontWeight.w900)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Stars that lift and fill in cascade as you rate.
+class StarCascade extends StatefulWidget {
+  const StarCascade({super.key});
+
+  @override
+  State<StarCascade> createState() => _StarCascadeState();
+}
+
+class _StarCascadeState extends State<StarCascade> {
+  int _rating = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              PressScale(
+                onTap: () => setState(() => _rating = i),
+                child: AnimatedContainer(
+                  duration: Duration(milliseconds: 300 + i * 90),
+                  curve: Curves.easeOutBack,
+                  transform: Matrix4.translationValues(
+                      0, i <= _rating ? -7 : 0, 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: AnimatedScale(
+                    scale: i <= _rating ? 1.18 : 1,
+                    duration: Duration(milliseconds: 320 + i * 90),
+                    curve: Curves.easeOutBack,
+                    child: Icon(
+                      i <= _rating
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      size: 52,
+                      color: i <= _rating
+                          ? SpringColors.accentYellow
+                          : SpringColors.subFontColor.withValues(alpha: 0.35),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 320),
+          child: Text(
+            switch (_rating) {
+              1 => '😞 Very poor',
+              2 => '😐 Fair',
+              3 => '🙂 Good',
+              4 => '😊 Great',
+              _ => '🤩 Excellent!',
+            },
+            key: ValueKey<int>(_rating),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+          ),
+        ),
+      ],
+    );
+  }
+}

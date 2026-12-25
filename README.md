@@ -135,6 +135,16 @@ flutter pub get
 flutter run
 ```
 
+## Project structure
+
+Widgets live in category folders under `lib/src/` — `theme`, `core`,
+`navigation`, `inputs`, `buttons`, `feedback`, `charts` and `effects`.
+One import still gives you everything:
+
+```dart
+import 'package:spring_ui/spring_ui.dart';
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

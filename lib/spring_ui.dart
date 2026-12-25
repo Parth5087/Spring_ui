@@ -7,4 +7,11 @@
 /// ```
 library spring_ui;
 
-export 'src/widgets.dart';
+export 'src/theme/spring_colors.dart';
+export 'src/core/glass.dart';
+export 'src/navigation/navigation.dart';
+export 'src/inputs/inputs.dart';
+export 'src/buttons/buttons.dart';
+export 'src/feedback/feedback.dart';
+export 'src/charts/charts.dart';
+export 'src/effects/effects.dart';
