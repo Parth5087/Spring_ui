@@ -267,16 +267,14 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                           // pill slot*1.30 x (bar-14), sliding lens
                           // slot*1.75 x (bar+18), width clearly
                           // greater than height, centred on its icon.
+                          // Lens only slightly bigger than rest pill.
                           final w = (slot * 1.30) * (1 - t) +
-                              (slot * 1.75 * _stretch) * t;
+                              (slot * 1.45 * _stretch) * t;
                           final h = (height - 14) * (1 - t) +
-                              (height + 18) * t;
-                          // Keep the oval centred on the first/last
-                          // icon too, even if it overflows the bar
-                          // ends slightly like the reference.
-                          final left = (animCentre - w / 2).clamp(
-                              slot / 2 - w / 2,
-                              c.maxWidth - slot / 2 - w / 2);
+                              (height + 10) * t;
+                          // Never outside the bar horizontally.
+                          final left = (animCentre - w / 2)
+                              .clamp(6.0, c.maxWidth - w - 6);
                           return Positioned(
                             left: left,
                             top: (height - h) / 2,
