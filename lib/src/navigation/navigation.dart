@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -161,6 +162,26 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
   double? _dragX;
   double _stretch = 1;
   bool _pressed = false;
+  bool _travelling = false;
+  Timer? _travelTimer;
+
+  @override
+  void didUpdateWidget(LiquidGlassNavBar old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index && _dragX == null) {
+      _travelling = true;
+      _travelTimer?.cancel();
+      _travelTimer = Timer(const Duration(milliseconds: 560), () {
+        if (mounted) setState(() => _travelling = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _travelTimer?.cancel();
+    super.dispose();
+  }
 
   void _select(int i) {
     if (i != widget.index) {
@@ -173,7 +194,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
   Widget build(BuildContext context) {
     final height = widget.compact ? 60.0 : 68.0;
     final dark = context.springIsDark;
-    final active = _pressed || _dragX != null;
+    final active = _pressed || _dragX != null || _travelling;
     return Padding(
       // Room for the sliding lens overflowing top/bottom.
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -254,10 +275,12 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                   // rendered above it, so they always stay sharp/visible.
                   TweenAnimationBuilder<double>(
                     tween: Tween(end: centre),
-                    duration: _dragX == null
-                        ? const Duration(milliseconds: 380)
-                        : Duration.zero,
-                    curve: Curves.easeOutCubic,
+                    duration: _dragX != null
+                        ? Duration.zero
+                        : Duration(milliseconds: _travelling ? 480 : 380),
+                    curve: _travelling
+                        ? Curves.easeInOutCubic
+                        : Curves.easeOutCubic,
                     builder: (context, animCentre, _) {
                       return TweenAnimationBuilder<double>(
                         tween: Tween(end: active ? 1.0 : 0.0),
@@ -270,7 +293,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                           // greater than height, centred on its icon.
                           // Lens only slightly bigger than rest pill.
                           final w = (slot * 1.25) * (1 - t) +
-                              (slot * 1.42 * _stretch) * t;
+                              (slot * 1.62 * _stretch) * t;
                           final h = (height - 16) * (1 - t) +
                               (height + 8) * t;
                           // Never outside the bar horizontally.
