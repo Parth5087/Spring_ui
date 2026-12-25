@@ -5491,14 +5491,16 @@ class _GooeyTabPainter extends CustomPainter {
     // Two blobs split apart with a thinning metaball bridge between.
     final sep = (slot * 0.55) * t;
     final r = radius * (1 - 0.18 * t);
-    final left = Offset(centre - sep / 2, cy);
-    final right = Offset(centre + sep / 2, cy);
+    // Clamp so blobs never overflow the bar ends.
+    final cx = centre.clamp(r + sep / 2 + 4, size.width - r - sep / 2 - 4);
+    final left = Offset(cx - sep / 2, cy);
+    final right = Offset(cx + sep / 2, cy);
     final bridgeH = r * 2 * (1 - 0.72 * t);
     final bridge = Path()
       ..moveTo(left.dx, cy - bridgeH / 2)
-      ..quadraticBezierTo(centre, cy - bridgeH * 0.18, right.dx, cy - bridgeH / 2)
+      ..quadraticBezierTo(cx, cy - bridgeH * 0.18, right.dx, cy - bridgeH / 2)
       ..lineTo(right.dx, cy + bridgeH / 2)
-      ..quadraticBezierTo(centre, cy + bridgeH * 0.18, left.dx, cy + bridgeH / 2)
+      ..quadraticBezierTo(cx, cy + bridgeH * 0.18, left.dx, cy + bridgeH / 2)
       ..close();
     canvas.drawPath(bridge, paint);
     canvas.drawCircle(left, r, paint);
