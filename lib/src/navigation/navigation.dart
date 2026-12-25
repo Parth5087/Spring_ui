@@ -269,10 +269,10 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                           // slot*1.75 x (bar+18), width clearly
                           // greater than height, centred on its icon.
                           // Lens only slightly bigger than rest pill.
-                          final w = (slot * 1.45) * (1 - t) +
-                              (slot * 1.55 * _stretch) * t;
+                          final w = (slot * 1.25) * (1 - t) +
+                              (slot * 1.42 * _stretch) * t;
                           final h = (height - 16) * (1 - t) +
-                              (height + 6) * t;
+                              (height + 8) * t;
                           // Never outside the bar horizontally.
                           final left = (animCentre - w / 2)
                               .clamp(6.0, c.maxWidth - w - 6);
@@ -305,9 +305,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                     (iconCentre - centre).abs() / slot;
                                 final prox = (1 - dist).clamp(0.0, 1.0);
                                 final scale =
-                                    active ? 1 + 0.20 * prox : 1.0;
+                                    active ? 1 + 0.25 * prox : 1.0;
                                 // First/last icon moves to pill centre.
-                                final pillW = slot * 1.45;
+                                final pillW = slot * 1.25;
                                 final pillCentre = (iconCentre - pillW / 2)
                                         .clamp(6.0, c.maxWidth - pillW - 6) +
                                     pillW / 2;
@@ -324,11 +324,36 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                       ? const Duration(milliseconds: 300)
                                       : Duration.zero,
                                   curve: Curves.easeOutCubic,
-                                  child: Icon(
-                                    widget.items[i].icon,
-                                    size: widget.compact ? 24 : 27,
-                                    color:
-                                        dark ? Colors.white : Colors.black,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        widget.items[i].icon,
+                                        size: 24,
+                                        color: dark
+                                            ? Colors.white
+                                            : Colors.black,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      AnimatedOpacity(
+                                        duration: const Duration(
+                                            milliseconds: 220),
+                                        opacity: i == widget.index
+                                            ? 1
+                                            : (active ? 0.15 + 0.85 * prox : 0.15),
+                                        child: Text(
+                                          widget.items[i].label,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: dark
+                                                ? Colors.white
+                                                : Colors.black,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   ),
                                 );
@@ -438,6 +463,45 @@ class _GlassLens extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Specular streaks, left/right inside edges.
+                  Positioned(
+                    left: 4,
+                    top: 18,
+                    bottom: 18,
+                    child: Container(
+                      width: 7,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.white.withValues(
+                                alpha: (dark ? 0.45 : 0.70) * t),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 4,
+                    top: 18,
+                    bottom: 18,
+                    child: Container(
+                      width: 7,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          begin: Alignment.centerRight,
+                          end: Alignment.centerLeft,
+                          colors: [
+                            Colors.white.withValues(
+                                alpha: (dark ? 0.45 : 0.70) * t),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   // Specular streak, bottom inside edge.
                   Positioned(
                     bottom: 4,
@@ -485,15 +549,15 @@ class _ChromaticRimPainter extends CustomPainter {
     // Sweep with bright spectrum stops at top/bottom, faint at sides.
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
+      ..strokeWidth = 2.2
       ..shader = SweepGradient(
         startAngle: -math.pi / 2,
         colors: [
-          const Color(0xFF7DD3FC).withValues(alpha: 0.85 * t),
-          Colors.white.withValues(alpha: 0.25 * t),
-          const Color(0xFFF9A8D4).withValues(alpha: 0.85 * t),
-          Colors.white.withValues(alpha: 0.25 * t),
-          const Color(0xFF7DD3FC).withValues(alpha: 0.85 * t),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.95 * t),
+          const Color(0xFFA78BFA).withValues(alpha: 0.90 * t),
+          const Color(0xFFF9A8D4).withValues(alpha: 0.95 * t),
+          const Color(0xFFFDE68A).withValues(alpha: 0.90 * t),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.95 * t),
         ],
         stops: const [0, 0.25, 0.5, 0.75, 1],
       ).createShader(rect);
