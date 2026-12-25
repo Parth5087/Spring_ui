@@ -3,7 +3,8 @@
 - Fully professional English UI text and documentation throughout.
 - Added `SpringColors` palette (`AppColor` kept as a compatible alias).
 - Dartdoc comments on every public widget.
-- Example app: search across all 100 widgets, polished header.
+- Example app rebuilt category-wise: home with search across all widgets, seven category screens (Navigation, Inputs, Buttons, Feedback, Charts, Loaders, Effects).
+- Added six navigation bar variants: `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`.
 - Generic sample content and pricing for any app.
 - Split the single widget file into category folders (theme, core, navigation, inputs, buttons, feedback, charts, effects); public API unchanged.
 

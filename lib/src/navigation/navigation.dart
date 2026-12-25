@@ -1927,3 +1927,657 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
     );
   }
 }
+
+// ===========================================================================
+// Navigation bar variants
+// ===========================================================================
+
+Widget _navBadge(int badge) {
+  if (badge <= 0) return const SizedBox.shrink();
+  return Positioned(
+    top: -4,
+    right: -8,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: SpringColors.danger,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text('$badge',
+          style: const TextStyle(
+              color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+    ),
+  );
+}
+
+/// A floating pill navigation bar where the selected item expands to
+/// reveal its label with a springy width animation.
+class FloatingPillNavBar extends StatelessWidget {
+  /// Creates a floating pill navigation bar.
+  const FloatingPillNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// The destinations shown in the bar.
+  final List<NavItem> items;
+
+  /// Index of the selected destination.
+  final int index;
+
+  /// Called with the new index when a destination is tapped.
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+              color: SpringColors.primary.withValues(alpha: 0.18)),
+          boxShadow: [
+            BoxShadow(
+              color: SpringColors.deep.withValues(alpha: 0.16),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < items.length; i++)
+              PressScale(
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.symmetric(
+                      horizontal: i == index ? 16 : 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: i == index ? Glass.flood : null,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(items[i].icon,
+                              size: 22,
+                              color: i == index
+                                  ? Colors.white
+                                  : SpringColors.navy),
+                          _navBadge(items[i].badge),
+                        ],
+                      ),
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 380),
+                        curve: Curves.easeOutCubic,
+                        child: i == index
+                            ? Padding(
+                                padding: const EdgeInsets.only(left: 7),
+                                child: Text(items[i].label,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800)),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A clean navigation bar with an animated dot that glides under the
+/// selected icon.
+class DotIndicatorNavBar extends StatelessWidget {
+  /// Creates a dot-indicator navigation bar.
+  const DotIndicatorNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// The destinations shown in the bar.
+  final List<NavItem> items;
+
+  /// Index of the selected destination.
+  final int index;
+
+  /// Called with the new index when a destination is tapped.
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border:
+            Border.all(color: SpringColors.primary.withValues(alpha: 0.14)),
+        boxShadow: [
+          BoxShadow(
+            color: SpringColors.deep.withValues(alpha: 0.10),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slot = constraints.maxWidth / items.length;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
+                left: slot * index + slot / 2 - 3,
+                bottom: 0,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: SpringColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: PressScale(
+                        onTap: () => onChanged(i),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Center(
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                AnimatedScale(
+                                  scale: i == index ? 1.15 : 1,
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOutBack,
+                                  child: Icon(items[i].icon,
+                                      size: 24,
+                                      color: i == index
+                                          ? SpringColors.deep
+                                          : SpringColors.navy
+                                              .withValues(alpha: 0.55)),
+                                ),
+                                _navBadge(items[i].badge),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A navigation bar with a raised gradient action button in the centre
+/// and two destinations on each side.
+class CenterFabNavBar extends StatelessWidget {
+  /// Creates a centre-FAB navigation bar. [items] should hold four
+  /// destinations; the centre button is separate.
+  const CenterFabNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+    required this.onCenterTap,
+    this.centerIcon = Icons.add_rounded,
+  });
+
+  /// The four destinations shown around the centre button.
+  final List<NavItem> items;
+
+  /// Index of the selected destination.
+  final int index;
+
+  /// Called with the new index when a destination is tapped.
+  final ValueChanged<int> onChanged;
+
+  /// Called when the centre action button is tapped.
+  final VoidCallback onCenterTap;
+
+  /// Icon shown in the centre button.
+  final IconData centerIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget slot(int i) => Expanded(
+          child: PressScale(
+            onTap: () => onChanged(i),
+            child: Center(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedScale(
+                    scale: i == index ? 1.15 : 1,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutBack,
+                    child: Icon(items[i].icon,
+                        size: 25,
+                        color: i == index
+                            ? SpringColors.deep
+                            : SpringColors.navy.withValues(alpha: 0.55)),
+                  ),
+                  _navBadge(items[i].badge),
+                ],
+              ),
+            ),
+          ),
+        );
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        Container(
+          height: 64,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+                color: SpringColors.primary.withValues(alpha: 0.14)),
+            boxShadow: [
+              BoxShadow(
+                color: SpringColors.deep.withValues(alpha: 0.12),
+                blurRadius: 22,
+                offset: const Offset(0, 9),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              slot(0),
+              slot(1),
+              const SizedBox(width: 76),
+              slot(2),
+              slot(3),
+            ],
+          ),
+        ),
+        Positioned(
+          top: -20,
+          child: PressScale(
+            onTap: onCenterTap,
+            child: Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                gradient: Glass.flood,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 4),
+                boxShadow: [
+                  BoxShadow(
+                    color: SpringColors.primary.withValues(alpha: 0.45),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Icon(centerIcon, color: Colors.white, size: 28),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A navigation bar that always shows icon and label, with a soft pill
+/// background sliding behind the selected item. Drag across it too.
+class LabelNavBar extends StatefulWidget {
+  /// Creates a labelled navigation bar with a sliding pill.
+  const LabelNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// The destinations shown in the bar.
+  final List<NavItem> items;
+
+  /// Index of the selected destination.
+  final int index;
+
+  /// Called with the new index when a destination is chosen.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<LabelNavBar> createState() => _LabelNavBarState();
+}
+
+class _LabelNavBarState extends State<LabelNavBar> {
+  int? _dragIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _dragIndex ?? widget.index;
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: SpringColors.surface,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slot = constraints.maxWidth / widget.items.length;
+          void pick(double dx) {
+            final i = (dx / slot).floor().clamp(0, widget.items.length - 1);
+            if (i != _dragIndex) {
+              HapticFeedback.selectionClick();
+              setState(() => _dragIndex = i);
+            }
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) => pick(d.localPosition.dx),
+            onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
+            onHorizontalDragEnd: (_) {
+              if (_dragIndex != null) widget.onChanged(_dragIndex!);
+              setState(() => _dragIndex = null);
+            },
+            child: Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                  left: slot * active,
+                  top: 0,
+                  bottom: 0,
+                  width: slot,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: SpringColors.deep.withValues(alpha: 0.14),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < widget.items.length; i++)
+                      Expanded(
+                        child: PressScale(
+                          onTap: () => widget.onChanged(i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(widget.items[i].icon,
+                                        size: 22,
+                                        color: i == active
+                                            ? SpringColors.deep
+                                            : SpringColors.navy
+                                                .withValues(alpha: 0.55)),
+                                    _navBadge(widget.items[i].badge),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(widget.items[i].label,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: i == active
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: i == active
+                                            ? SpringColors.deep
+                                            : SpringColors.navy
+                                                .withValues(alpha: 0.55))),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A segmented top navigation control with a sliding gradient thumb.
+/// Drag across it or tap a segment.
+class TopSegmentNav extends StatefulWidget {
+  /// Creates a segmented top navigation control.
+  const TopSegmentNav({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Segment labels.
+  final List<String> labels;
+
+  /// Index of the selected segment.
+  final int index;
+
+  /// Called with the new index when a segment is chosen.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<TopSegmentNav> createState() => _TopSegmentNavState();
+}
+
+class _TopSegmentNavState extends State<TopSegmentNav> {
+  int? _dragIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _dragIndex ?? widget.index;
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: SpringColors.surface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slot = constraints.maxWidth / widget.labels.length;
+          void pick(double dx) {
+            final i = (dx / slot).floor().clamp(0, widget.labels.length - 1);
+            if (i != _dragIndex) {
+              HapticFeedback.selectionClick();
+              setState(() => _dragIndex = i);
+            }
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) => pick(d.localPosition.dx),
+            onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
+            onHorizontalDragEnd: (_) {
+              if (_dragIndex != null) widget.onChanged(_dragIndex!);
+              setState(() => _dragIndex = null);
+            },
+            child: Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                  left: slot * active,
+                  top: 0,
+                  bottom: 0,
+                  width: slot,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: Glass.flood,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              SpringColors.primary.withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < widget.labels.length; i++)
+                      Expanded(
+                        child: PressScale(
+                          onTap: () => widget.onChanged(i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Center(
+                              child: AnimatedDefaultTextStyle(
+                                duration: const Duration(milliseconds: 300),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                  color: i == active
+                                      ? Colors.white
+                                      : SpringColors.navy,
+                                ),
+                                child: Text(widget.labels[i]),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A vertical icon rail for tablets and desktop layouts, with a sliding
+/// indicator pill behind the selected icon.
+class SideRailNav extends StatelessWidget {
+  /// Creates a vertical side-rail navigation.
+  const SideRailNav({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// The destinations shown in the rail.
+  final List<NavItem> items;
+
+  /// Index of the selected destination.
+  final int index;
+
+  /// Called with the new index when a destination is tapped.
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const slotHeight = 64.0;
+    return Container(
+      width: 76,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border:
+            Border.all(color: SpringColors.primary.withValues(alpha: 0.14)),
+        boxShadow: [
+          BoxShadow(
+            color: SpringColors.deep.withValues(alpha: 0.12),
+            blurRadius: 22,
+            offset: const Offset(0, 9),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            top: slotHeight * index + 6,
+            left: 10,
+            right: 10,
+            height: slotHeight - 12,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: Glass.flood,
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < items.length; i++)
+                SizedBox(
+                  height: slotHeight,
+                  child: PressScale(
+                    onTap: () => onChanged(i),
+                    child: Center(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          AnimatedScale(
+                            scale: i == index ? 1.12 : 1,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutBack,
+                            child: Icon(items[i].icon,
+                                size: 24,
+                                color: i == index
+                                    ? Colors.white
+                                    : SpringColors.navy
+                                        .withValues(alpha: 0.55)),
+                          ),
+                          _navBadge(items[i].badge),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

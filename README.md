@@ -1,12 +1,12 @@
 # Spring UI
 
-**100 premium, spring-animated Flutter widgets** — liquid glass navigation,
+**100+ premium, spring-animated Flutter widgets** — liquid glass navigation,
 buttons, inputs, charts, loaders and effects. Zero dependencies, a light
 theme, and motion that stays smooth on every phone.
 
 ## Features
 
-- **100 widgets** in one import — navigation, inputs, feedback, charts,
+- **100+ widgets** in one import — navigation, inputs, feedback, charts,
   loaders and custom-painted effects
 - **Spring physics everywhere** — elastic pills, squash toggles, gooey
   menus, rubber-band overscroll
@@ -84,7 +84,7 @@ SpringColors.accent  // #F5B921
 
 ## Widget catalogue
 
-**Navigation** — `LiquidGlassNavBar`, `LiquidTabs`, `MagneticDock`,
+**Navigation** — `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `LiquidTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
 `QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
 `OriginMenu`, `AccordionReveal`
