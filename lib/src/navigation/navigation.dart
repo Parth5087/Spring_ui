@@ -172,280 +172,254 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    final height = widget.compact ? 56.0 : 64.0;
+    final height = widget.compact ? 60.0 : 72.0;
     final dark = context.springIsDark;
-    // Lens overflows the bar top/bottom, more while pressed/sliding.
-    final overflow = _pressed ? 11.0 : 6.0;
+    final active = _pressed || _dragX != null;
     return Padding(
-      // Room for the overflowing lens so parents do not clip it.
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: AnimatedScale(
-        scale: _pressed ? 0.99 : 1,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
-        child: Container(
-          height: height,
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final slot = c.maxWidth / widget.items.length;
-              final lensW = slot * 1.14 * _stretch;
-              final centre = _dragX ?? (widget.index * slot + slot / 2);
-              final left =
-                  (centre - lensW / 2).clamp(-6.0, c.maxWidth - lensW + 6);
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (d) {
-                  setState(() => _pressed = true);
-                  _select((d.localPosition.dx / slot)
-                      .floor()
-                      .clamp(0, widget.items.length - 1));
-                },
-                onTapUp: (_) => setState(() => _pressed = false),
-                onTapCancel: () => setState(() => _pressed = false),
-                onHorizontalDragStart: (d) => setState(() {
-                  _pressed = true;
-                  _dragX =
-                      d.localPosition.dx.clamp(slot / 2, c.maxWidth - slot / 2);
-                }),
-                onHorizontalDragUpdate: (d) {
-                  setState(() {
-                    _dragX = d.localPosition.dx
-                        .clamp(slot / 2, c.maxWidth - slot / 2);
-                    final target =
-                        1 + math.min(d.delta.dx.abs() * 0.03, 0.32);
-                    _stretch = _stretch * 0.6 + target * 0.4;
-                  });
-                  _select((d.localPosition.dx / slot)
-                      .floor()
-                      .clamp(0, widget.items.length - 1));
-                },
-                onHorizontalDragEnd: (_) => setState(() {
-                  _dragX = null;
-                  _stretch = 1;
-                  _pressed = false;
-                }),
-                onHorizontalDragCancel: () => setState(() {
-                  _dragX = null;
-                  _stretch = 1;
-                  _pressed = false;
-                }),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // Smoked translucent bar (white in light theme).
-                    Positioned.fill(
-                      child: ClipRRect(
+      // Room for the sliding lens overflowing top/bottom.
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Container(
+        height: height,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final slot = c.maxWidth / widget.items.length;
+            final centre = _dragX ?? (widget.index * slot + slot / 2);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) {
+                setState(() => _pressed = true);
+                _select((d.localPosition.dx / slot)
+                    .floor()
+                    .clamp(0, widget.items.length - 1));
+              },
+              onTapUp: (_) => setState(() => _pressed = false),
+              onTapCancel: () => setState(() => _pressed = false),
+              onHorizontalDragStart: (d) => setState(() {
+                _pressed = true;
+                _dragX =
+                    d.localPosition.dx.clamp(slot / 2, c.maxWidth - slot / 2);
+              }),
+              onHorizontalDragUpdate: (d) {
+                setState(() {
+                  _dragX = d.localPosition.dx
+                      .clamp(slot / 2, c.maxWidth - slot / 2);
+                  final target =
+                      1 + math.min(d.delta.dx.abs() * 0.012, 0.10);
+                  _stretch = _stretch * 0.6 + target * 0.4;
+                });
+                _select((d.localPosition.dx / slot)
+                    .floor()
+                    .clamp(0, widget.items.length - 1));
+              },
+              onHorizontalDragEnd: (_) => setState(() {
+                _dragX = null;
+                _stretch = 1;
+                _pressed = false;
+              }),
+              onHorizontalDragCancel: () => setState(() {
+                _dragX = null;
+                _stretch = 1;
+                _pressed = false;
+              }),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Bar: white in light, smoked #2C2C2E in dark.
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(height / 2),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius:
-                                  BorderRadius.circular(height / 2),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: dark
-                                    ? [
-                                        Colors.black.withValues(alpha: 0.42),
-                                        Colors.black.withValues(alpha: 0.30),
-                                      ]
-                                    : [
-                                        Colors.white.withValues(alpha: 0.94),
-                                        Colors.white.withValues(alpha: 0.84),
-                                      ],
+                        color: dark
+                            ? const Color(0xFF2C2C2E)
+                            : Colors.white,
+                        border: Border.all(
+                          color: dark
+                              ? Colors.white.withValues(alpha: 0.14)
+                              : Colors.black.withValues(alpha: 0.08),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black
+                                .withValues(alpha: dark ? 0.45 : 0.10),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Icons: full-opacity black/white, magnified near lens.
+                  Row(
+                    children: [
+                      for (var i = 0; i < widget.items.length; i++)
+                        Expanded(
+                          child: Semantics(
+                            label: widget.items[i].label,
+                            selected: i == widget.index,
+                            child: Center(
+                              child: Builder(builder: (context) {
+                                final iconCentre = i * slot + slot / 2;
+                                final dist =
+                                    (iconCentre - centre).abs() / slot;
+                                final prox = (1 - dist).clamp(0.0, 1.0);
+                                final scale =
+                                    active ? 1 + 0.15 * prox : 1.0;
+                                return AnimatedScale(
+                                  scale: scale,
+                                  duration: _dragX == null
+                                      ? const Duration(milliseconds: 300)
+                                      : Duration.zero,
+                                  curve: Curves.easeOutCubic,
+                                  child: Icon(
+                                    widget.items[i].icon,
+                                    size: widget.compact ? 24 : 27,
+                                    color:
+                                        dark ? Colors.white : Colors.black,
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  // Selection: grey pill at rest morphs into the big
+                  // clear oval lens while pressed/sliding, above icons.
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: centre),
+                    duration: _dragX == null
+                        ? const Duration(milliseconds: 380)
+                        : Duration.zero,
+                    curve: Curves.easeOutCubic,
+                    builder: (context, animCentre, _) {
+                      return TweenAnimationBuilder<double>(
+                        tween: Tween(end: active ? 1.0 : 0.0),
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, t, _) {
+                          final w = (slot * 1.25) * (1 - t) +
+                              (slot * 1.55 * _stretch) * t;
+                          final h = (height - 12) * (1 - t) +
+                              (height + 30) * t;
+                          final minLeft = 6 * (1 - t) + (-4) * t;
+                          final left = (animCentre - w / 2)
+                              .clamp(minLeft, c.maxWidth - w - minLeft);
+                          return Positioned(
+                            left: left,
+                            top: (height - h) / 2,
+                            width: w,
+                            height: h,
+                            child: _GlassLens(dark: dark, t: t),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                  // Badges above the lens.
+                  for (var i = 0; i < widget.items.length; i++)
+                    if (widget.items[i].badge > 0)
+                      Positioned(
+                        left: i * slot + slot / 2 + 8,
+                        top: 8,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                              minWidth: 17, minHeight: 17),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: SpringColors.accentYellow,
+                            borderRadius: BorderRadius.circular(99),
+                            border:
+                                Border.all(color: Colors.white, width: 1.5),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '${widget.items[i].badge}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                color: SpringColors.navy,
                               ),
-                              border: Border.all(
-                                color: dark
-                                    ? Colors.white.withValues(alpha: 0.22)
-                                    : Colors.black.withValues(alpha: 0.06),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black
-                                      .withValues(alpha: dark ? 0.35 : 0.10),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    // Clear oval lens, taller than the bar.
-                    AnimatedPositioned(
-                      duration: _dragX == null
-                          ? const Duration(milliseconds: 460)
-                          : Duration.zero,
-                      curve: Curves.easeOutCubic,
-                      left: left,
-                      top: -overflow,
-                      bottom: -overflow,
-                      width: lensW,
-                      child: _GlassLens(dark: dark, pressed: _pressed),
-                    ),
-                    // Icons, magnified near the lens centre.
-                    Row(
-                      children: [
-                        for (var i = 0; i < widget.items.length; i++)
-                          Expanded(
-                            child: Semantics(
-                              label: widget.items[i].label,
-                              selected: i == widget.index,
-                              child: Center(
-                                child: Builder(builder: (context) {
-                                  final iconCentre = i * slot + slot / 2;
-                                  final dist =
-                                      (iconCentre - centre).abs() / slot;
-                                  final prox =
-                                      (1 - dist).clamp(0.0, 1.0);
-                                  final scale = _pressed
-                                      ? 1 + 0.30 * prox
-                                      : (i == widget.index ? 1.18 : 1.0);
-                                  return AnimatedScale(
-                                    scale: scale,
-                                    duration: _dragX == null
-                                        ? const Duration(milliseconds: 320)
-                                        : Duration.zero,
-                                    curve: Curves.easeOutBack,
-                                    child: Icon(
-                                      widget.items[i].icon,
-                                      size: widget.compact ? 23 : 26,
-                                      color: i == widget.index
-                                          ? (dark
-                                              ? Colors.white
-                                              : Colors.black)
-                                          : (dark
-                                              ? Colors.white
-                                                  .withValues(alpha: 0.72)
-                                              : Colors.black
-                                                  .withValues(alpha: 0.55)),
-                                    ),
-                                  );
-                                }),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    // Badges above the lens.
-                    for (var i = 0; i < widget.items.length; i++)
-                      if (widget.items[i].badge > 0)
-                        Positioned(
-                          left: i * slot + slot / 2 + 8,
-                          top: 6,
-                          child: Container(
-                            constraints: const BoxConstraints(
-                                minWidth: 17, minHeight: 17),
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 4),
-                            decoration: BoxDecoration(
-                              color: SpringColors.accentYellow,
-                              borderRadius: BorderRadius.circular(99),
-                              border:
-                                  Border.all(color: Colors.white, width: 1.5),
-                            ),
-                            child: Center(
-                              child: Text(
-                                '${widget.items[i].badge}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  color: SpringColors.navy,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                  ],
-                ),
-              );
-            },
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// Clear glass oval lens with a subtle chromatic (rainbow) rim and
-/// specular highlights, like the iOS liquid-glass selection lens.
+/// Selection pill/lens: at rest (t=0) a flat grey pill inside the bar;
+/// while sliding (t=1) a big clear glass oval with chromatic fringe and
+/// specular streaks, like the iOS liquid-glass selection lens.
 class _GlassLens extends StatelessWidget {
-  const _GlassLens({required this.dark, required this.pressed});
+  const _GlassLens({required this.dark, required this.t});
 
   final bool dark;
-  final bool pressed;
+  final double t;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
+    final restFill =
+        dark ? const Color(0xFF111113) : const Color(0xFFE9E9EB);
+    final lensFill = Colors.white.withValues(alpha: dark ? 0.06 : 0.10);
+    return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.30 : 0.12),
-            blurRadius: pressed ? 22 : 14,
-            offset: const Offset(0, 6),
+            color: Colors.black
+                .withValues(alpha: (dark ? 0.35 : 0.12) * t),
+            blurRadius: 20 * t,
+            offset: Offset(0, 6 * t),
           ),
         ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+          filter: ImageFilter.blur(sigmaX: 6 * t, sigmaY: 6 * t),
           child: CustomPaint(
-            painter: _ChromaticRimPainter(dark: dark, pressed: pressed),
+            painter: _ChromaticRimPainter(dark: dark, t: t),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: dark
-                      ? [
-                          Colors.white.withValues(alpha: 0.16),
-                          Colors.white.withValues(alpha: 0.05),
-                          Colors.white.withValues(alpha: 0.12),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.45),
-                          Colors.white.withValues(alpha: 0.14),
-                          Colors.white.withValues(alpha: 0.34),
-                        ],
-                ),
+                color: Color.lerp(restFill, lensFill, t),
               ),
               child: Stack(
                 children: [
-                  // Specular highlight, top.
+                  // Specular streak, top inside edge.
                   Positioned(
-                    top: 3,
-                    left: 18,
-                    right: 18,
+                    top: 4,
+                    left: 26,
+                    right: 26,
                     child: Container(
-                      height: 10,
+                      height: 9,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.white
-                                .withValues(alpha: dark ? 0.55 : 0.85),
+                            Colors.white.withValues(
+                                alpha: (dark ? 0.50 : 0.80) * t),
                             Colors.white.withValues(alpha: 0),
                           ],
                         ),
                       ),
                     ),
                   ),
-                  // Specular highlight, bottom.
+                  // Specular streak, bottom inside edge.
                   Positioned(
-                    bottom: 3,
-                    left: 22,
-                    right: 22,
+                    bottom: 4,
+                    left: 30,
+                    right: 30,
                     child: Container(
                       height: 8,
                       decoration: BoxDecoration(
@@ -454,8 +428,8 @@ class _GlassLens extends StatelessWidget {
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.white
-                                .withValues(alpha: dark ? 0.40 : 0.65),
+                            Colors.white.withValues(
+                                alpha: (dark ? 0.38 : 0.60) * t),
                             Colors.white.withValues(alpha: 0),
                           ],
                         ),
@@ -472,45 +446,46 @@ class _GlassLens extends StatelessWidget {
   }
 }
 
-/// Paints a thin spectrum-gradient rim around the lens edge.
+/// Paints the chromatic fringe rim, strongest at top/bottom edges,
+/// fading in with the lens morph (t).
 class _ChromaticRimPainter extends CustomPainter {
-  const _ChromaticRimPainter({required this.dark, required this.pressed});
+  const _ChromaticRimPainter({required this.dark, required this.t});
 
   final bool dark;
-  final bool pressed;
+  final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (t <= 0.01) return;
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(
         rect.deflate(1), Radius.circular(size.height / 2));
-    final alpha = pressed ? 0.75 : 0.45;
+    // Sweep with bright spectrum stops at top/bottom, faint at sides.
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
       ..shader = SweepGradient(
+        startAngle: -math.pi / 2,
         colors: [
-          Colors.white.withValues(alpha: alpha),
-          const Color(0xFF7DD3FC).withValues(alpha: alpha),
-          const Color(0xFFC084FC).withValues(alpha: alpha),
-          const Color(0xFFF9A8D4).withValues(alpha: alpha),
-          const Color(0xFFFDE68A).withValues(alpha: alpha),
-          const Color(0xFF6EE7B7).withValues(alpha: alpha),
-          Colors.white.withValues(alpha: alpha),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.85 * t),
+          Colors.white.withValues(alpha: 0.25 * t),
+          const Color(0xFFF9A8D4).withValues(alpha: 0.85 * t),
+          Colors.white.withValues(alpha: 0.25 * t),
+          const Color(0xFF7DD3FC).withValues(alpha: 0.85 * t),
         ],
+        stops: const [0, 0.25, 0.5, 0.75, 1],
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
-    // Inner soft rim for glass depth.
     final inner = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..color = Colors.white.withValues(alpha: dark ? 0.06 : 0.18);
+      ..strokeWidth = 4
+      ..color = Colors.white.withValues(alpha: (dark ? 0.05 : 0.16) * t);
     canvas.drawRRect(rrect.deflate(3), inner);
   }
 
   @override
   bool shouldRepaint(_ChromaticRimPainter old) =>
-      old.dark != dark || old.pressed != pressed;
+      old.dark != dark || old.t != t;
 }
 
 // ===========================================================================
@@ -2296,7 +2271,7 @@ class DotIndicatorNavBar extends StatelessWidget {
 
 /// A navigation bar with a raised gradient action button in the centre
 /// and two destinations on each side.
-class CenterFabNavBar extends StatelessWidget {
+class CenterFabNavBar extends StatefulWidget {
   /// Creates a centre-FAB navigation bar. [items] should hold four
   /// destinations; the centre button is separate.
   const CenterFabNavBar({
@@ -2324,7 +2299,18 @@ class CenterFabNavBar extends StatelessWidget {
   final IconData centerIcon;
 
   @override
+  State<CenterFabNavBar> createState() => _CenterFabNavBarState();
+}
+
+class _CenterFabNavBarState extends State<CenterFabNavBar> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
+    final index = widget.index;
+    final onChanged = widget.onChanged;
+    final centerIcon = widget.centerIcon;
     Widget slot(int i) => Expanded(
           child: PressScale(
             onTap: () => onChanged(i),
@@ -2380,27 +2366,37 @@ class CenterFabNavBar extends StatelessWidget {
         Positioned(
           top: -20,
           child: PressScale(
-            onTap: onCenterTap,
-            child: Container(
-              width: 58,
-              height: 58,
+            onTap: () {
+              setState(() => _open = !_open);
+              widget.onCenterTap();
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeOutBack,
+              width: _open ? 64 : 58,
+              height: _open ? 64 : 58,
               decoration: BoxDecoration(
                 gradient: context.springFlood,
                 shape: BoxShape.circle,
+                // Transparent glass rim instead of a solid border.
                 border: Border.all(
-                    color: context.springIsDark
-                        ? const Color(0xFF0B1526)
-                        : Colors.white,
-                    width: 2.5),
+                    color: Colors.white.withValues(alpha: 0.35), width: 1),
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.primary.withValues(alpha: 0.45),
-                    blurRadius: 18,
+                    color: context.springPrimary
+                        .withValues(alpha: _open ? 0.55 : 0.35),
+                    blurRadius: _open ? 26 : 18,
+                    spreadRadius: _open ? 6 : 2,
                     offset: const Offset(0, 8),
                   ),
                 ],
               ),
-              child: Icon(centerIcon, color: Colors.white, size: 28),
+              child: AnimatedRotation(
+                turns: _open ? 0.125 : 0,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                child: Icon(centerIcon, color: Colors.white, size: 28),
+              ),
             ),
           ),
         ),
@@ -2748,6 +2744,36 @@ class SideRailNav extends StatelessWidget {
 // TRENDING NAVIGATION BARS (2026)
 // ===========================================================================
 
+BoxDecoration _navBarDecoration(BuildContext context, {double radius = 999}) {
+  return BoxDecoration(
+    color: context.springOpaqueCard,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(
+        color: context.springPrimary.withValues(alpha: 0.16)),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black
+            .withValues(alpha: context.springIsDark ? 0.35 : 0.10),
+        blurRadius: 22,
+        offset: const Offset(0, 9),
+      ),
+    ],
+  );
+}
+
+Widget _navIcon(BuildContext context, NavItem item, bool selected,
+    {double size = 23}) {
+  return Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Icon(item.icon,
+          size: size,
+          color: selected ? context.springPrimary : context.springMutedIcon),
+      _navBadge(item.badge),
+    ],
+  );
+}
+
 /// An iOS 26 style navigation bar that minimises on scroll: the bar
 /// shrinks to icons only on the left while a search orb splits off to
 /// the right through a stretching liquid bridge. Tapping the orb calls
@@ -2772,10 +2798,10 @@ class ScrollShrinkNavBar extends StatelessWidget {
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
 
-  /// When true the bar shrinks and the search orb splits off.
+  /// When true the bar shrinks to icons only and the orb splits off.
   final bool minimized;
 
-  /// Called when the split-off search orb is tapped.
+  /// Called when the search orb is tapped.
   final VoidCallback? onSearchTap;
 
   @override
@@ -2783,53 +2809,37 @@ class ScrollShrinkNavBar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final width = c.maxWidth;
-        const orb = 56.0;
-        final barWidth = minimized ? width - orb - 34 : width - orb - 12;
-        return SizedBox(
-          height: 68,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: minimized ? 1 : 0),
-            duration: const Duration(milliseconds: 560),
-            curve: Curves.easeOutCubic,
-            builder: (context, t, _) {
-              final currentBar = width - orb - 12 - 22 * t;
-              return Stack(
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: minimized ? 1.0 : 0.0),
+          duration: const Duration(milliseconds: 620),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, _) {
+            final height = 68 - 8 * t;
+            final orb = 64 - 8 * t;
+            final expandedBar = width - orb - 12;
+            final minimizedBar = math.min(expandedBar, width * 0.64);
+            final barWidth = expandedBar + (minimizedBar - expandedBar) * t;
+            final orbLeft = width - orb;
+            return SizedBox(
+              height: height,
+              child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // Liquid bridge between bar and orb, strongest
-                  // mid-split, pinching off as the orb separates.
                   Positioned.fill(
                     child: CustomPaint(
                       painter: _BridgePainter(
-                        fromX: currentBar - 6,
-                        toX: width - orb + 6,
-                        centreY: 34,
+                        fromX: barWidth - 8,
+                        toX: orbLeft + 8,
+                        centreY: height / 2,
                         strength: math.sin(math.pi * t.clamp(0.0, 1.0)),
                         color: context.springOpaqueCard,
                       ),
                     ),
                   ),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 560),
-                    curve: Curves.easeOutCubic,
+                  Container(
                     width: barWidth,
-                    height: minimized ? 56 : 64,
-                    margin: EdgeInsets.only(top: minimized ? 6 : 2),
-                    decoration: BoxDecoration(
-                      color: context.springOpaqueCard,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                          color: context.springPrimary
-                              .withValues(alpha: 0.16)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                              alpha: context.springIsDark ? 0.35 : 0.10),
-                          blurRadius: 22,
-                          offset: const Offset(0, 9),
-                        ),
-                      ],
-                    ),
+                    height: height,
+                    decoration: _navBarDecoration(context),
                     child: Row(
                       children: [
                         for (var i = 0; i < items.length; i++)
@@ -2842,36 +2852,29 @@ class ScrollShrinkNavBar extends StatelessWidget {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      Icon(items[i].icon,
-                                          size: 23,
-                                          color: i == index
-                                              ? context.springPrimary
-                                              : context.springMutedIcon),
-                                      _navBadge(items[i].badge),
-                                    ],
-                                  ),
-                                  AnimatedSize(
-                                    duration:
-                                        const Duration(milliseconds: 380),
-                                    curve: Curves.easeOutCubic,
-                                    child: minimized
-                                        ? const SizedBox.shrink()
-                                        : Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 2),
-                                            child: Text(items[i].label,
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: i == index
-                                                        ? context.springPrimary
-                                                        : context
-                                                            .springMutedIcon)),
-                                          ),
+                                  _navIcon(context, items[i], i == index,
+                                      size: 23 - 2 * t),
+                                  ClipRect(
+                                    child: SizedBox(
+                                      height: 15 * (1 - t),
+                                      child: Opacity(
+                                        opacity: (1 - t).clamp(0.0, 1.0),
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 2),
+                                          child: Text(items[i].label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.clip,
+                                              style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: i == index
+                                                      ? context.springPrimary
+                                                      : context
+                                                          .springMutedIcon)),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -2881,8 +2884,8 @@ class ScrollShrinkNavBar extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    right: 0,
-                    top: 6,
+                    left: orbLeft,
+                    top: (height - orb) / 2,
                     child: PressScale(
                       onTap: () {
                         HapticFeedback.selectionClick();
@@ -2894,6 +2897,8 @@ class ScrollShrinkNavBar extends StatelessWidget {
                         decoration: BoxDecoration(
                           gradient: context.springFlood,
                           shape: BoxShape.circle,
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35)),
                           boxShadow: [
                             BoxShadow(
                               color: context.springPrimary
@@ -2903,15 +2908,15 @@ class ScrollShrinkNavBar extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.search_rounded,
-                            color: Colors.white, size: 26),
+                        child: Icon(Icons.search_rounded,
+                            color: Colors.white, size: 26 - 2 * t),
                       ),
                     ),
                   ),
                 ],
-              );
-            },
-          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -2938,12 +2943,12 @@ class _BridgePainter extends CustomPainter {
     if (strength <= 0.02 || toX <= fromX) return;
     final paint = Paint()..color = color;
     final midX = (fromX + toX) / 2;
-    final neck = 26 * strength;
+    final neck = 24 * strength;
     final path = Path()
       ..moveTo(fromX, centreY - neck)
-      ..quadraticBezierTo(midX, centreY - neck * 0.35, toX, centreY - neck)
+      ..quadraticBezierTo(midX, centreY - neck * 0.32, toX, centreY - neck)
       ..lineTo(toX, centreY + neck)
-      ..quadraticBezierTo(midX, centreY + neck * 0.35, fromX, centreY + neck)
+      ..quadraticBezierTo(midX, centreY + neck * 0.32, fromX, centreY + neck)
       ..close();
     canvas.drawPath(path, paint);
   }
@@ -2952,6 +2957,7 @@ class _BridgePainter extends CustomPainter {
   bool shouldRepaint(_BridgePainter old) =>
       old.fromX != fromX ||
       old.toX != toX ||
+      old.centreY != centreY ||
       old.strength != strength ||
       old.color != color;
 }
@@ -2973,9 +2979,10 @@ class NavAction {
 
 /// A navigation bar whose centre button splits into liquid action
 /// bubbles, metaball-style, while destinations sit on both halves.
+/// The widget only takes the bar's height when closed; opening grows
+/// the height smoothly as the bubbles rise.
 class GooeyCenterNavBar extends StatefulWidget {
-  /// Creates a gooey centre navigation bar. [items] should hold an
-  /// even number of destinations, split around the centre button.
+  /// Creates a gooey centre navigation bar.
   const GooeyCenterNavBar({
     super.key,
     required this.items,
@@ -2985,7 +2992,7 @@ class GooeyCenterNavBar extends StatefulWidget {
     this.centerIcon = Icons.add_rounded,
   });
 
-  /// The destinations, split into two halves around the centre.
+  /// Destinations, split into two halves around the centre button.
   final List<NavItem> items;
 
   /// Index of the selected destination.
@@ -2994,202 +3001,186 @@ class GooeyCenterNavBar extends StatefulWidget {
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
 
-  /// Action bubbles revealed by the centre button (1 to 5).
+  /// Action bubbles revealed by the centre button.
   final List<NavAction> actions;
 
-  /// Icon on the centre button when closed.
+  /// Icon of the centre button when closed.
   final IconData centerIcon;
 
   @override
   State<GooeyCenterNavBar> createState() => _GooeyCenterNavBarState();
 }
 
-class _GooeyCenterNavBarState extends State<GooeyCenterNavBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 620),
-  );
+class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
   bool _open = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _toggle() {
-    HapticFeedback.selectionClick();
-    setState(() => _open = !_open);
-    if (_open) {
-      _controller.forward();
-    } else {
-      _controller.reverse();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final half = (widget.items.length / 2).ceil();
     return LayoutBuilder(
       builder: (context, c) {
-        final centreX = c.maxWidth / 2;
-        const barTop = 96.0;
-        const centreY = barTop + 32;
-        return SizedBox(
-          height: 164,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              final t = Curves.easeOutBack.transform(_controller.value);
-              final offsets = <Offset>[
-                for (var i = 0; i < widget.actions.length; i++)
-                  Offset(
-                    (i - (widget.actions.length - 1) / 2) * 74,
-                    -78 + (i - (widget.actions.length - 1) / 2).abs() * 16,
-                  ),
-              ];
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Metaball connectors from centre button to bubbles.
+        final width = c.maxWidth;
+        final centreX = width / 2;
+        // Bubble target positions: an arc above the centre button.
+        final targets = <Offset>[
+          for (var i = 0; i < widget.actions.length; i++)
+            Offset(
+              centreX +
+                  (widget.actions.length == 1
+                      ? 0
+                      : (i / (widget.actions.length - 1) - 0.5) * 190),
+              34 + (i.isOdd ? 0 : 14),
+            ),
+        ];
+        return AnimatedSize(
+          duration: const Duration(milliseconds: 560),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: width,
+            height: _open ? 176 : 68,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (_open)
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _GooeyPainter(
-                        centre: const Offset(0, 0),
-                        centreX: centreX,
-                        centreY: centreY,
-                        targets: [
-                          for (final o in offsets)
-                            Offset(centreX + o.dx * t, centreY + o.dy * t),
-                        ],
-                        progress: _controller.value,
-                        color: context.springPrimary,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 520),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, t, _) => CustomPaint(
+                        painter: _GooeyPainter(
+                          from: Offset(centreX, 176 - 34),
+                          targets: targets,
+                          progress: t,
+                          color: context.springPrimary,
+                        ),
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: barTop,
-                    child: Container(
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: context.springOpaqueCard,
-                        borderRadius: BorderRadius.circular(26),
-                        border: Border.all(
-                            color: context.springPrimary
-                                .withValues(alpha: 0.16)),
-                      ),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < widget.items.length; i++) ...[
-                            if (i == half) const SizedBox(width: 76),
-                            Expanded(child: _destination(i)),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  for (var i = 0; i < widget.actions.length; i++)
-                    Positioned(
-                      left: centreX + offsets[i].dx * t - 27,
-                      top: centreY + offsets[i].dy * t - 27,
-                      child: Opacity(
-                        opacity: _controller.value.clamp(0.0, 1.0),
-                        child: PressScale(
-                          onTap: _open
-                              ? () {
-                                  HapticFeedback.selectionClick();
-                                  widget.actions[i].onTap?.call();
-                                  _toggle();
-                                }
-                              : null,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 54,
-                                height: 54,
-                                decoration: BoxDecoration(
-                                  gradient: context.springFlood,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(widget.actions[i].icon,
-                                    color: Colors.white, size: 24),
+                for (var i = 0; i < widget.actions.length; i++)
+                  _bubble(context, i, targets[i], centreX),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    height: 68,
+                    decoration: _navBarDecoration(context),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < widget.items.length; i++) ...[
+                          if (i == half) const SizedBox(width: 76),
+                          Expanded(
+                            child: PressScale(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                widget.onChanged(i);
+                              },
+                              child: Center(
+                                child: _navIcon(
+                                    context, widget.items[i], i == widget.index),
                               ),
-                              const SizedBox(height: 3),
-                              Text(widget.actions[i].label,
-                                  style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: context.springSubInk)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    left: centreX - 30,
-                    top: centreY - 30,
-                    child: PressScale(
-                      onTap: _toggle,
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(
-                          gradient: context.springFlood,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: context.springOpaqueCard, width: 4),
-                          boxShadow: [
-                            BoxShadow(
-                              color: context.springPrimary
-                                  .withValues(alpha: 0.45),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
                             ),
-                          ],
-                        ),
-                        child: AnimatedRotation(
-                          turns: _open ? 0.125 : 0,
-                          duration: const Duration(milliseconds: 420),
-                          curve: Curves.easeOutBack,
-                          child: Icon(
-                              _open ? Icons.close_rounded : widget.centerIcon,
-                              color: Colors.white,
-                              size: 28),
-                        ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: centreX - 30,
+                  bottom: 4,
+                  child: PressScale(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      setState(() => _open = !_open);
+                    },
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        gradient: context.springFlood,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: context.springOpaqueCard, width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                context.springPrimary.withValues(alpha: 0.45),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: AnimatedRotation(
+                        turns: _open ? 0.125 : 0,
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        child: Icon(widget.centerIcon,
+                            color: Colors.white, size: 30),
                       ),
                     ),
                   ),
-                ],
-              );
-            },
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _destination(int i) {
-    final selected = i == widget.index;
-    return PressScale(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.onChanged(i);
-      },
-      child: Center(
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Icon(widget.items[i].icon,
-                size: 24,
-                color: selected
-                    ? context.springPrimary
-                    : context.springMutedIcon),
-            _navBadge(widget.items[i].badge),
-          ],
+  Widget _bubble(BuildContext context, int i, Offset target, double centreX) {
+    final action = widget.actions[i];
+    return AnimatedPositioned(
+      duration: Duration(milliseconds: 520 + i * 70),
+      curve: Curves.easeOutBack,
+      left: (_open ? target.dx : centreX) - 34,
+      top: _open ? target.dy - 30 : 176 - 64,
+      width: 68,
+      child: AnimatedOpacity(
+        duration: Duration(milliseconds: 300 + i * 70),
+        opacity: _open ? 1 : 0,
+        child: IgnorePointer(
+          ignoring: !_open,
+          child: PressScale(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              action.onTap?.call();
+              setState(() => _open = false);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    gradient: context.springFlood,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.35)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.springPrimary.withValues(alpha: 0.40),
+                        blurRadius: 16,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
+                  ),
+                  child: Icon(action.icon, color: Colors.white, size: 25),
+                ),
+                const SizedBox(height: 4),
+                Text(action.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: context.springInk)),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -3198,44 +3189,38 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar>
 
 class _GooeyPainter extends CustomPainter {
   const _GooeyPainter({
-    required this.centre,
-    required this.centreX,
-    required this.centreY,
+    required this.from,
     required this.targets,
     required this.progress,
     required this.color,
   });
 
-  final Offset centre;
-  final double centreX;
-  final double centreY;
+  final Offset from;
   final List<Offset> targets;
   final double progress;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (progress <= 0.02) return;
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.9)
-      ..strokeCap = StrokeCap.round;
     for (final target in targets) {
-      final distance = (target - Offset(centreX, centreY)).distance;
-      paint.strokeWidth = (30 * (1 - progress) + 6).clamp(0.0, 30.0);
-      if (distance > 4 && progress < 0.92) {
-        canvas.drawLine(Offset(centreX, centreY), target, paint);
-      }
+      final end = Offset.lerp(from, target, progress)!;
+      final width = 26 * (1 - progress * 0.72);
+      final paint = Paint()
+        ..color = color.withValues(alpha: 0.85)
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(from, end, paint);
     }
   }
 
   @override
   bool shouldRepaint(_GooeyPainter old) =>
-      old.progress != progress || old.targets != targets;
+      old.progress != progress || old.color != color;
 }
 
-/// A navigation bar whose surface sags like a mattress under a heavy
-/// ball. Drag the ball along the bar; it dents the surface and settles
-/// onto the tab you release over.
+/// A navigation bar whose surface sags under a finger-following ball,
+/// like a mattress under a bowling ball. The ball settles on the tab
+/// it is released over.
 class SaggingBallNavBar extends StatefulWidget {
   /// Creates a sagging-ball navigation bar.
   const SaggingBallNavBar({
@@ -3251,7 +3236,7 @@ class SaggingBallNavBar extends StatefulWidget {
   /// Index of the selected destination.
   final int index;
 
-  /// Called with the new index when a destination is chosen.
+  /// Called with the new index when a destination is tapped or released.
   final ValueChanged<int> onChanged;
 
   @override
@@ -3261,154 +3246,167 @@ class SaggingBallNavBar extends StatefulWidget {
 class _SaggingBallNavBarState extends State<SaggingBallNavBar> {
   double? _dragX;
 
-  void _choose(double x, double slot) {
-    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
-    if (i != widget.index) {
-      HapticFeedback.selectionClick();
-      widget.onChanged(i);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final slot = c.maxWidth / widget.items.length;
-        final targetX = _dragX ?? widget.index * slot + slot / 2;
+        final width = c.maxWidth;
+        final slot = width / widget.items.length;
+        final centre = (_dragX ?? (widget.index * slot + slot / 2))
+            .clamp(slot / 2, width - slot / 2);
         final nearest =
-            (targetX / slot).floor().clamp(0, widget.items.length - 1);
+            (centre / slot).floor().clamp(0, widget.items.length - 1);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _choose(d.localPosition.dx, slot),
-          onHorizontalDragStart: (d) =>
-              setState(() => _dragX = d.localPosition.dx),
+          onTapDown: (d) => _select(d.localPosition.dx, slot),
           onHorizontalDragUpdate: (d) =>
               setState(() => _dragX = d.localPosition.dx),
           onHorizontalDragEnd: (_) {
-            if (_dragX != null) _choose(_dragX!, slot);
+            _select(centre, slot);
             setState(() => _dragX = null);
           },
           onHorizontalDragCancel: () => setState(() => _dragX = null),
           child: SizedBox(
-            height: 88,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: targetX),
-              duration: Duration(milliseconds: _dragX == null ? 520 : 90),
-              curve: Curves.easeOutCubic,
-              builder: (context, ballX, _) {
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      child: CustomPaint(
-                        painter: _SagPainter(
-                          ballX: ballX,
-                          fill: context.springOpaqueCard,
-                          rim: context.springPrimary.withValues(alpha: 0.25),
-                        ),
-                      ),
+            height: 86,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 68,
+                  child: CustomPaint(
+                    painter: _SagPainter(
+                      centreX: centre,
+                      fill: context.springOpaqueCard,
+                      rim: context.springPrimary.withValues(alpha: 0.16),
                     ),
-                    for (var i = 0; i < widget.items.length; i++)
-                      Positioned(
-                        left: i * slot,
-                        width: slot,
-                        bottom: 12,
-                        child: Center(
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Icon(widget.items[i].icon,
-                                  size: 23,
-                                  color: i == nearest
-                                      ? Colors.transparent
-                                      : context.springMutedIcon),
-                              if (i != nearest)
-                                _navBadge(widget.items[i].badge),
-                            ],
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 68,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < widget.items.length; i++)
+                        Expanded(
+                          child: Center(
+                            child: Opacity(
+                              opacity: i == nearest ? 0 : 1,
+                              child: _navIcon(context, widget.items[i], false),
+                            ),
                           ),
                         ),
-                      ),
-                    Positioned(
-                      left: ballX - 25,
-                      top: 8,
-                      child: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          gradient: context.springFlood,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: context.springPrimary
-                                  .withValues(alpha: 0.45),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                    ],
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: _dragX == null
+                      ? const Duration(milliseconds: 460)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  left: centre - 26,
+                  top: 8,
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: context.springFlood,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: context.springPrimary.withValues(alpha: 0.45),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
                         ),
-                        child: Icon(widget.items[nearest].icon,
-                            color: Colors.white, size: 25),
-                      ),
+                      ],
                     ),
-                  ],
-                );
-              },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(widget.items[nearest].icon,
+                            color: Colors.white, size: 25),
+                        _navBadge(widget.items[nearest].badge),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
       },
     );
   }
+
+  void _select(double x, double slot) {
+    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
+    if (i != widget.index) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(i);
+    }
+  }
 }
 
 class _SagPainter extends CustomPainter {
-  const _SagPainter(
-      {required this.ballX, required this.fill, required this.rim});
+  const _SagPainter({
+    required this.centreX,
+    required this.fill,
+    required this.rim,
+  });
 
-  final double ballX;
+  final double centreX;
   final Color fill;
   final Color rim;
 
-  double _topY(double x) {
-    const base = 30.0;
-    const dip = 22.0;
-    const sigma = 46.0;
-    final d = (x - ballX) / sigma;
-    return base + dip * math.exp(-d * d / 2);
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()..moveTo(0, _topY(0) + 14);
-    for (var x = 0.0; x <= size.width; x += 4) {
-      path.lineTo(x, _topY(x));
+    const radius = 24.0;
+    const dip = 13.0;
+    final path = Path()..moveTo(radius, 0);
+    // Top edge with a smooth Gaussian-style dip under the ball.
+    for (var x = radius; x <= size.width - radius; x += 4) {
+      final d = (x - centreX) / 52;
+      final y = dip * math.exp(-d * d);
+      path.lineTo(x, y);
     }
     path
-      ..lineTo(size.width, size.height - 18)
-      ..quadraticBezierTo(
-          size.width, size.height, size.width - 18, size.height)
-      ..lineTo(18, size.height)
-      ..quadraticBezierTo(0, size.height, 0, size.height - 18)
+      ..arcToPoint(Offset(size.width, radius),
+          radius: const Radius.circular(radius))
+      ..lineTo(size.width, size.height - radius)
+      ..arcToPoint(Offset(size.width - radius, size.height),
+          radius: const Radius.circular(radius))
+      ..lineTo(radius, size.height)
+      ..arcToPoint(Offset(0, size.height - radius),
+          radius: const Radius.circular(radius))
+      ..lineTo(0, radius)
+      ..arcToPoint(const Offset(radius, 0),
+          radius: const Radius.circular(radius))
       ..close();
     canvas.drawPath(path, Paint()..color = fill);
     canvas.drawPath(
-      path,
-      Paint()
-        ..color = rim
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
+        path,
+        Paint()
+          ..color = rim
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2);
   }
 
   @override
   bool shouldRepaint(_SagPainter old) =>
-      old.ballX != ballX || old.fill != fill;
+      old.centreX != centreX || old.fill != fill || old.rim != rim;
 }
 
-/// A dark navigation bar with a travelling wave notch: the selected
-/// icon sits lifted inside the wave dip. Drag along the bar to move it.
+/// A dark navigation bar with a travelling wave notch; the selected
+/// icon lifts into the dip inside a gradient circle. Drag to move.
 class WavyNavBar extends StatefulWidget {
-  /// Creates a wavy-notch navigation bar.
+  /// Creates a wavy navigation bar.
   const WavyNavBar({
     super.key,
     required this.items,
@@ -3422,7 +3420,7 @@ class WavyNavBar extends StatefulWidget {
   /// Index of the selected destination.
   final int index;
 
-  /// Called with the new index when a destination is chosen.
+  /// Called with the new index when a destination is tapped or dragged to.
   final ValueChanged<int> onChanged;
 
   @override
@@ -3432,149 +3430,186 @@ class WavyNavBar extends StatefulWidget {
 class _WavyNavBarState extends State<WavyNavBar> {
   double? _dragX;
 
-  void _choose(double x, double slot) {
-    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
-    if (i != widget.index) {
-      HapticFeedback.selectionClick();
-      widget.onChanged(i);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final dark = context.springIsDark;
-    final barColor =
-        dark ? const Color(0xFF101A30) : context.springDeep;
     return LayoutBuilder(
       builder: (context, c) {
-        final slot = c.maxWidth / widget.items.length;
-        final targetX = _dragX ?? widget.index * slot + slot / 2;
+        final width = c.maxWidth;
+        final slot = width / widget.items.length;
+        final centre = (_dragX ?? (widget.index * slot + slot / 2))
+            .clamp(slot / 2, width - slot / 2);
         final nearest =
-            (targetX / slot).floor().clamp(0, widget.items.length - 1);
+            (centre / slot).floor().clamp(0, widget.items.length - 1);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _choose(d.localPosition.dx, slot),
+          onTapDown: (d) => _select(d.localPosition.dx, slot),
           onHorizontalDragUpdate: (d) {
             setState(() => _dragX = d.localPosition.dx);
-            _choose(d.localPosition.dx, slot);
+            _select(d.localPosition.dx, slot);
           },
           onHorizontalDragEnd: (_) => setState(() => _dragX = null),
           onHorizontalDragCancel: () => setState(() => _dragX = null),
           child: SizedBox(
-            height: 84,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: targetX),
-              duration: Duration(milliseconds: _dragX == null ? 480 : 80),
-              curve: Curves.easeOutCubic,
-              builder: (context, waveX, _) {
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      child: CustomPaint(
-                        painter: _WavePainter(
-                            waveX: waveX, fill: barColor),
-                      ),
+            height: 88,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 68,
+                  child: CustomPaint(
+                    painter: _WavePainter(
+                      centreX: centre,
+                      fill: context.springIsDark
+                          ? const Color(0xFF141C2E)
+                          : context.springOpaqueCard,
+                      rim: context.springPrimary.withValues(alpha: 0.14),
                     ),
-                    for (var i = 0; i < widget.items.length; i++)
-                      Positioned(
-                        left: i * slot,
-                        width: slot,
-                        bottom: 10,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 380),
-                              curve: Curves.easeOutBack,
-                              transform: Matrix4.translationValues(
-                                  0, i == nearest ? -26 : 0, 0),
-                              width: i == nearest ? 46 : 34,
-                              height: i == nearest ? 46 : 34,
-                              decoration: BoxDecoration(
-                                gradient:
-                                    i == nearest ? context.springFlood : null,
-                                shape: BoxShape.circle,
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 68,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < widget.items.length; i++)
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              SizedBox(
+                                height: 30,
+                                child: Center(
+                                  child: Opacity(
+                                    opacity: i == nearest ? 0 : 1,
+                                    child: _navIcon(
+                                        context, widget.items[i], false),
+                                  ),
+                                ),
                               ),
-                              child: Icon(widget.items[i].icon,
-                                  size: 22,
-                                  color: i == nearest
-                                      ? Colors.white
-                                      : Colors.white
-                                          .withValues(alpha: 0.55)),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(widget.items[i].label,
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white.withValues(
-                                        alpha: i == nearest ? 1 : 0.5))),
-                          ],
+                              const SizedBox(height: 3),
+                              Text(widget.items[i].label,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: i == nearest
+                                          ? context.springPrimary
+                                          : context.springMutedIcon)),
+                              const SizedBox(height: 9),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                );
-              },
+                    ],
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: _dragX == null
+                      ? const Duration(milliseconds: 460)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  left: centre - 23,
+                  top: 2,
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      gradient: context.springFlood,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: context.springPrimary.withValues(alpha: 0.45),
+                          blurRadius: 16,
+                          offset: const Offset(0, 7),
+                        ),
+                      ],
+                    ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(widget.items[nearest].icon,
+                            color: Colors.white, size: 23),
+                        _navBadge(widget.items[nearest].badge),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
       },
     );
   }
+
+  void _select(double x, double slot) {
+    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
+    if (i != widget.index) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(i);
+    }
+  }
 }
 
 class _WavePainter extends CustomPainter {
-  const _WavePainter({required this.waveX, required this.fill});
+  const _WavePainter({
+    required this.centreX,
+    required this.fill,
+    required this.rim,
+  });
 
-  final double waveX;
+  final double centreX;
   final Color fill;
+  final Color rim;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const top = 22.0;
-    const depth = 30.0;
-    const halfWave = 52.0;
-    final path = Path()
-      ..moveTo(0, top + 16)
-      ..quadraticBezierTo(0, top, 16, top)
-      ..lineTo(waveX - halfWave, top)
-      ..cubicTo(
-        waveX - halfWave * 0.45,
-        top,
-        waveX - halfWave * 0.55,
-        top + depth,
-        waveX,
-        top + depth,
-      )
-      ..cubicTo(
-        waveX + halfWave * 0.55,
-        top + depth,
-        waveX + halfWave * 0.45,
-        top,
-        waveX + halfWave,
-        top,
-      )
-      ..lineTo(size.width - 16, top)
-      ..quadraticBezierTo(size.width, top, size.width, top + 16)
-      ..lineTo(size.width, size.height - 18)
-      ..quadraticBezierTo(
-          size.width, size.height, size.width - 18, size.height)
-      ..lineTo(18, size.height)
-      ..quadraticBezierTo(0, size.height, 0, size.height - 18)
+    const radius = 24.0;
+    const dip = 16.0;
+    final path = Path()..moveTo(radius, 0);
+    for (var x = radius; x <= size.width - radius; x += 4) {
+      final d = (x - centreX) / 46;
+      final y = dip * math.exp(-d * d);
+      path.lineTo(x, y);
+    }
+    path
+      ..arcToPoint(Offset(size.width, radius),
+          radius: const Radius.circular(radius))
+      ..lineTo(size.width, size.height - radius)
+      ..arcToPoint(Offset(size.width - radius, size.height),
+          radius: const Radius.circular(radius))
+      ..lineTo(radius, size.height)
+      ..arcToPoint(Offset(0, size.height - radius),
+          radius: const Radius.circular(radius))
+      ..lineTo(0, radius)
+      ..arcToPoint(const Offset(radius, 0),
+          radius: const Radius.circular(radius))
       ..close();
     canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = rim
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2);
   }
 
   @override
   bool shouldRepaint(_WavePainter old) =>
-      old.waveX != waveX || old.fill != fill;
+      old.centreX != centreX || old.fill != fill || old.rim != rim;
 }
 
-/// A playful navigation bar where the selected icon pogo-bounces with
-/// squash and stretch over a breathing shadow.
-class PogoNavBar extends StatefulWidget {
-  /// Creates a pogo-bounce navigation bar.
+/// A navigation bar where the selected icon hops like a pogo stick,
+/// with squash and stretch and a breathing shadow pill.
+class PogoNavBar extends StatelessWidget {
+  /// Creates a pogo navigation bar.
   const PogoNavBar({
     super.key,
     required this.items,
@@ -3592,112 +3627,77 @@ class PogoNavBar extends StatefulWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  State<PogoNavBar> createState() => _PogoNavBarState();
-}
-
-class _PogoNavBarState extends State<PogoNavBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 680),
-  )..forward();
-
-  @override
-  void didUpdateWidget(PogoNavBar old) {
-    super.didUpdateWidget(old);
-    if (old.index != widget.index) _controller.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Container(
-      height: 78,
-      decoration: BoxDecoration(
-        color: context.springOpaqueCard,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.16)),
-      ),
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = _controller.value;
-          // Two hops, decaying: height follows |sin|, squash near land.
-          final hop = math.sin(math.pi * t * 2).abs() * (1 - t * 0.55);
-          final lift = -20 * hop;
-          final squash = 1 - 0.22 * math.exp(-math.pow((t - 0.5) * 6, 2));
-          return Row(
-            children: [
-              for (var i = 0; i < widget.items.length; i++)
-                Expanded(
-                  child: PressScale(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      widget.onChanged(i);
-                    },
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Transform.translate(
-                          offset: Offset(0, i == widget.index ? lift : 0),
+      height: 70,
+      decoration: _navBarDecoration(context, radius: 28),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Expanded(
+              child: PressScale(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(i);
+                },
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey('pogo-$i-${i == index}'),
+                      tween: Tween(begin: 0, end: i == index ? 1 : 0),
+                      duration: const Duration(milliseconds: 640),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, t, child) {
+                        final hop = i == index
+                            ? math.sin(math.pi * t) * 11 * (1 - t * 0.35)
+                            : 0.0;
+                        return Transform.translate(
+                          offset: Offset(0, -hop),
                           child: Transform.scale(
-                            scaleX: i == widget.index ? 2 - squash : 1,
-                            scaleY: i == widget.index ? squash : 1,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Icon(widget.items[i].icon,
-                                    size: 25,
-                                    color: i == widget.index
-                                        ? context.springPrimary
-                                        : context.springMutedIcon),
-                                _navBadge(widget.items[i].badge),
-                              ],
-                            ),
+                            scaleY: 1 + hop * 0.012,
+                            child: child,
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Container(
-                          width: i == widget.index ? 22 - 10 * hop : 14,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: context.springPrimary.withValues(
-                                alpha: i == widget.index
-                                    ? 0.55 - 0.3 * hop
-                                    : 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(widget.items[i].label,
-                            style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: i == widget.index
-                                    ? context.springPrimary
-                                    : context.springMutedIcon)),
-                      ],
+                        );
+                      },
+                      child: _navIcon(context, items[i], i == index),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 380),
+                      curve: Curves.easeOutCubic,
+                      width: i == index ? 22 : 12,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: i == index
+                            ? context.springPrimary
+                            : context.springMutedIcon.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(items[i].label,
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: i == index
+                                ? context.springPrimary
+                                : context.springMutedIcon)),
+                  ],
                 ),
-            ],
-          );
-        },
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-/// A dock-style navigation bar: icons magnify by finger proximity as
-/// you drag along the bar, like the macOS dock. Tap or release to pick.
+/// A dock-style navigation bar: icons magnify by finger proximity
+/// while dragging along the bar, with live selection.
 class MagneticNavBar extends StatefulWidget {
-  /// Creates a magnetic magnification navigation bar.
+  /// Creates a magnetic navigation bar.
   const MagneticNavBar({
     super.key,
     required this.items,
@@ -3711,7 +3711,7 @@ class MagneticNavBar extends StatefulWidget {
   /// Index of the selected destination.
   final int index;
 
-  /// Called with the new index when a destination is chosen.
+  /// Called with the new index when selection changes.
   final ValueChanged<int> onChanged;
 
   @override
@@ -3719,15 +3719,7 @@ class MagneticNavBar extends StatefulWidget {
 }
 
 class _MagneticNavBarState extends State<MagneticNavBar> {
-  double? _fingerX;
-
-  void _choose(double x, double slot) {
-    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
-    if (i != widget.index) {
-      HapticFeedback.selectionClick();
-      widget.onChanged(i);
-    }
-  }
+  double? _dragX;
 
   @override
   Widget build(BuildContext context) {
@@ -3736,61 +3728,22 @@ class _MagneticNavBarState extends State<MagneticNavBar> {
         final slot = c.maxWidth / widget.items.length;
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _choose(d.localPosition.dx, slot),
+          onTapDown: (d) => _select(d.localPosition.dx, slot),
           onHorizontalDragStart: (d) =>
-              setState(() => _fingerX = d.localPosition.dx),
+              setState(() => _dragX = d.localPosition.dx),
           onHorizontalDragUpdate: (d) {
-            setState(() => _fingerX = d.localPosition.dx);
-            _choose(d.localPosition.dx, slot);
+            setState(() => _dragX = d.localPosition.dx);
+            _select(d.localPosition.dx, slot);
           },
-          onHorizontalDragEnd: (_) => setState(() => _fingerX = null),
-          onHorizontalDragCancel: () => setState(() => _fingerX = null),
+          onHorizontalDragEnd: (_) => setState(() => _dragX = null),
+          onHorizontalDragCancel: () => setState(() => _dragX = null),
           child: Container(
-            height: 76,
-            decoration: BoxDecoration(
-              color: context.springCard,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                  color: context.springPrimary.withValues(alpha: 0.18)),
-            ),
+            height: 68,
+            decoration: _navBarDecoration(context),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 for (var i = 0; i < widget.items.length; i++)
-                  Expanded(
-                    child: Builder(
-                      builder: (context) {
-                        final centre = i * slot + slot / 2;
-                        var scale = i == widget.index ? 1.14 : 1.0;
-                        if (_fingerX != null) {
-                          final d = (centre - _fingerX!) / 58;
-                          scale = 1 + 0.62 * math.exp(-d * d / 2);
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: Transform.translate(
-                            offset: Offset(0, -(scale - 1) * 16),
-                            child: Transform.scale(
-                              scale: scale,
-                              child: Center(
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    Icon(widget.items[i].icon,
-                                        size: 25,
-                                        color: i == widget.index
-                                            ? context.springPrimary
-                                            : context.springMutedIcon),
-                                    _navBadge(widget.items[i].badge),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  Expanded(child: _item(context, i, slot)),
               ],
             ),
           ),
@@ -3798,11 +3751,55 @@ class _MagneticNavBarState extends State<MagneticNavBar> {
       },
     );
   }
+
+  Widget _item(BuildContext context, int i, double slot) {
+    final centre = i * slot + slot / 2;
+    var scale = i == widget.index ? 1.12 : 1.0;
+    var lift = 0.0;
+    if (_dragX != null) {
+      final d = (_dragX! - centre) / slot;
+      final falloff = math.exp(-d * d * 1.6);
+      scale = 1 + 0.42 * falloff;
+      lift = 9 * falloff;
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Transform.translate(
+          offset: Offset(0, -lift),
+          child: AnimatedScale(
+            scale: scale,
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            child: _navIcon(context, widget.items[i], i == widget.index,
+                size: 24),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(widget.items[i].label,
+            maxLines: 1,
+            style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: i == widget.index
+                    ? context.springPrimary
+                    : context.springMutedIcon)),
+      ],
+    );
+  }
+
+  void _select(double x, double slot) {
+    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
+    if (i != widget.index) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(i);
+    }
+  }
 }
 
-/// A navigation bar where the selected region fills with a palette
-/// gradient ink wipe that flows from the previous tab to the new one,
-/// inverting the icon colour inside the wipe.
+/// A navigation bar where the selected region fills with a gradient
+/// ink wipe that stretches from the previous slot to the new one;
+/// icons and labels invert to white inside the wipe.
 class InkWipeNavBar extends StatefulWidget {
   /// Creates an ink-wipe navigation bar.
   const InkWipeNavBar({
@@ -3818,52 +3815,83 @@ class InkWipeNavBar extends StatefulWidget {
   /// Index of the selected destination.
   final int index;
 
-  /// Called with the new index when a destination is chosen.
+  /// Called with the new index when a destination is tapped or dragged to.
   final ValueChanged<int> onChanged;
 
   @override
   State<InkWipeNavBar> createState() => _InkWipeNavBarState();
 }
 
-class _InkWipeNavBarState extends State<InkWipeNavBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-    value: 1,
-  );
+class _InkWipeNavBarState extends State<InkWipeNavBar> {
   int _from = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _from = widget.index;
-  }
 
   @override
   void didUpdateWidget(InkWipeNavBar old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index) {
-      _from = old.index;
-      _controller.forward(from: 0);
-    }
+    if (old.index != widget.index) _from = old.index;
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final slot = c.maxWidth / widget.items.length;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => _select(d.localPosition.dx, slot),
+          onHorizontalDragUpdate: (d) => _select(d.localPosition.dx, slot),
+          child: Container(
+            height: 68,
+            decoration: _navBarDecoration(context, radius: 28),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey('wipe-${widget.index}'),
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 560),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) {
+                      final fromLeft = _from * slot;
+                      final toLeft = widget.index * slot;
+                      final left = fromLeft + (toLeft - fromLeft) * t;
+                      final stretch = math.sin(math.pi * t) * slot * 0.35;
+                      final wipeLeft =
+                          toLeft > fromLeft ? left - stretch : left;
+                      final wipeWidth = slot + stretch;
+                      return Stack(
+                        children: [
+                          Positioned(
+                            left: wipeLeft,
+                            top: 0,
+                            bottom: 0,
+                            width: wipeWidth,
+                            child: DecoratedBox(
+                              decoration:
+                                  BoxDecoration(gradient: context.springFlood),
+                            ),
+                          ),
+                          ClipRect(
+                            clipper: _WipeClipper(
+                                left: wipeLeft, width: wipeWidth),
+                            child: _row(context, inverted: true),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  _row(context, inverted: false),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
-  void _choose(double x, double slot) {
-    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
-    if (i != widget.index) {
-      HapticFeedback.selectionClick();
-      widget.onChanged(i);
-    }
-  }
-
-  Widget _row(Color Function(int i) colour, {required bool labels}) {
+  Widget _row(BuildContext context, {required bool inverted}) {
     return Row(
       children: [
         for (var i = 0; i < widget.items.length; i++)
@@ -3874,16 +3902,27 @@ class _InkWipeNavBarState extends State<InkWipeNavBar>
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(widget.items[i].icon, size: 24, color: colour(i)),
-                    if (labels) _navBadge(widget.items[i].badge),
+                    Icon(widget.items[i].icon,
+                        size: 23,
+                        color: inverted
+                            ? Colors.white
+                            : (i == widget.index
+                                ? Colors.transparent
+                                : context.springMutedIcon)),
+                    if (!inverted) _navBadge(widget.items[i].badge),
                   ],
                 ),
                 const SizedBox(height: 3),
                 Text(widget.items[i].label,
+                    maxLines: 1,
                     style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: colour(i))),
+                        color: inverted
+                            ? Colors.white
+                            : (i == widget.index
+                                ? Colors.transparent
+                                : context.springMutedIcon))),
               ],
             ),
           ),
@@ -3891,67 +3930,25 @@ class _InkWipeNavBarState extends State<InkWipeNavBar>
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final slot = c.maxWidth / widget.items.length;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _choose(d.localPosition.dx, slot),
-          onHorizontalDragUpdate: (d) => _choose(d.localPosition.dx, slot),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: Container(
-              height: 68,
-              color: context.springOpaqueCard,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  final t = Curves.easeOutCubic.transform(_controller.value);
-                  final fromLeft = _from * slot;
-                  final toLeft = widget.index * slot;
-                  // The wipe stretches between the two slots, then
-                  // settles: edges move at different rates.
-                  final left = fromLeft +
-                      (toLeft - fromLeft) * math.min(1, t * 1.25);
-                  final right = fromLeft +
-                      slot +
-                      (toLeft - fromLeft) * math.max(0, t * 1.25 - 0.25);
-                  return Stack(
-                    children: [
-                      _row((_) => context.springMutedIcon, labels: true),
-                      ClipRect(
-                        clipper: _WipeClipper(left: left, right: right),
-                        child: Container(
-                          decoration:
-                              BoxDecoration(gradient: context.springFlood),
-                          child: _row((_) => Colors.white, labels: false),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
-    );
+  void _select(double x, double slot) {
+    final i = (x / slot).floor().clamp(0, widget.items.length - 1);
+    if (i != widget.index) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(i);
+    }
   }
 }
 
 class _WipeClipper extends CustomClipper<Rect> {
-  const _WipeClipper({required this.left, required this.right});
+  const _WipeClipper({required this.left, required this.width});
 
   final double left;
-  final double right;
+  final double width;
 
   @override
-  Rect getClip(Size size) => Rect.fromLTRB(
-      math.min(left, right), 0, math.max(left, right), size.height);
+  Rect getClip(Size size) => Rect.fromLTWH(left, 0, width, size.height);
 
   @override
   bool shouldReclip(_WipeClipper old) =>
-      old.left != left || old.right != right;
+      old.left != left || old.width != width;
 }

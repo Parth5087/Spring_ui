@@ -2049,7 +2049,6 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
   Offset _drag = Offset.zero;
   Offset _releaseFrom = Offset.zero;
   Offset _releaseVelocity = Offset.zero;
-  bool _toggledThisDrag = false;
   bool _dragging = false;
 
   static const double _threshold = 36;
@@ -2060,15 +2059,12 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
     super.dispose();
   }
 
-  void _maybeToggle() {
-    if (!_toggledThisDrag && _drag.distance > _threshold) {
-      _toggledThisDrag = true;
+  void _release(Offset velocity) {
+    // Theme toggles ONLY on release, never while dragging.
+    if (_drag.distance > _threshold) {
       HapticFeedback.mediumImpact();
       widget.onToggle();
     }
-  }
-
-  void _release(Offset velocity) {
     _releaseFrom = _drag;
     // Cap velocity so a flick swings lively but not wild.
     _releaseVelocity = Offset(
@@ -2112,22 +2108,13 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
         _spring.stop();
         setState(() {
           _dragging = true;
-          _toggledThisDrag = false;
           _drag = Offset.zero;
         });
       },
       onPanUpdate: (details) {
-        setState(() {
-          // Follow the finger freely in any direction, with soft
-          // resistance past a generous range.
-          var next = _drag + details.delta;
-          next = Offset(
-            next.dx.clamp(-90.0, 90.0),
-            next.dy.clamp(-30.0, 110.0),
-          );
-          _drag = next;
-        });
-        _maybeToggle();
+        // Follow the finger anywhere on screen: accumulate global
+        // deltas with no range limit; the cord stretches to match.
+        setState(() => _drag = _drag + details.delta);
       },
       onPanEnd: (details) => _release(details.velocity.pixelsPerSecond),
       onPanCancel: () => _release(Offset.zero),
@@ -2139,7 +2126,7 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
           builder: (context, _) {
             final offset = _offset;
             // Pendulum tilt from sideways displacement.
-            final angle = (offset.dx / 140).clamp(-0.55, 0.55);
+            final angle = (offset.dx / 220).clamp(-0.9, 0.9);
             const anchor = Offset(42, 0);
             final bulbCentre = Offset(42, 96) + offset;
             return Stack(

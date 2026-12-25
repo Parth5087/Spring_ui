@@ -700,6 +700,9 @@ class _HomeScreenState extends State<_HomeScreen> {
                   ),
               ] else
                 GridView.count(
+                  // Zero padding: the default inherits the status-bar
+                  // inset, leaving a large gap above the grid.
+                  padding: EdgeInsets.zero,
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -843,17 +846,18 @@ class _CategoryScreenState extends State<_CategoryScreen> {
         children: [
           const Positioned.fill(child: _MeshBackground()),
           ListView(
-            padding: EdgeInsets.fromLTRB(20, top + 12, 20, 48),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
             children: [
               // Header scrolls away with the demos (not sticky).
               SizedBox(
-                height: 132,
+                height: 164,
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
                     Positioned(
                       left: 0,
                       right: 72,
-                      bottom: 10,
+                      top: top + 16,
                       child: Row(
                         children: [
                           PressScale(
@@ -894,8 +898,11 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                         ],
                       ),
                     ),
+                    // Same hanging bulb as home: cord starts at the
+                    // very top of the screen, fully visible, and it
+                    // scrolls away with the header.
                     Positioned(
-                      top: -12,
+                      top: 0,
                       right: -10,
                       child: PullCordThemeSwitch(
                         isDark: widget.isDark,
@@ -1054,8 +1061,8 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
               onPressed: () =>
                   setState(() => _minimized = !_minimized),
               child: Text(_minimized
-                  ? 'Simulate scroll up (expand)'
-                  : 'Simulate scroll down (minimise)'),
+                  ? 'Expand bar (scroll up)'
+                  : 'Minimise bar (scroll down)'),
             ),
           ],
         );
@@ -1092,7 +1099,16 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
             items: _navItems, index: _index, onChanged: _set);
       default:
         return LiquidGlassNavBar(
-            items: _navItems, index: _index, onChanged: _set);
+          items: const [
+            NavItem(Icons.home_outlined, 'Home'),
+            NavItem(Icons.alt_route_rounded, 'Route'),
+            NavItem(Icons.place_outlined, 'Track'),
+            NavItem(Icons.notifications_none_rounded, 'Alerts', badge: 3),
+            NavItem(Icons.person_outline_rounded, 'Profile'),
+          ],
+          index: _index,
+          onChanged: _set,
+        );
     }
   }
 }
