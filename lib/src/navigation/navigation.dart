@@ -5330,7 +5330,7 @@ class _LiquidLensTabsState extends State<LiquidLensTabs>
       child: LayoutBuilder(
         builder: (context, c) {
           final slot = c.maxWidth / widget.labels.length;
-          final lensW = slot * 1.18;
+          final lensW = slot - 8;
           final centre = dragX ?? (widget.index * slot + slot / 2);
           return tabGesture(
             slot: slot,
@@ -5345,9 +5345,9 @@ class _LiquidLensTabsState extends State<LiquidLensTabs>
                   curve: Curves.easeOutCubic,
                   left: (centre - lensW / 2)
                       .clamp(4.0, c.maxWidth - lensW - 4),
-                  top: -5,
+                  top: 4,
                   width: lensW,
-                  height: 68,
+                  height: 50,
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
@@ -5435,7 +5435,8 @@ class _GooeyTabsState extends State<GooeyTabs> with _TabDrag<GooeyTabs> {
                       child: CustomPaint(
                         painter: _GooeyTabPainter(
                           centre: centre,
-                          radius: 21,
+                          radius: 22,
+                          slot: slot,
                           stretch: stretch,
                           gradient: context.springFlood,
                         ),
@@ -5462,9 +5463,11 @@ class _GooeyTabPainter extends CustomPainter {
     required this.radius,
     required this.stretch,
     required this.gradient,
+    required this.slot,
   });
 
   final double centre;
+  final double slot;
   final double radius;
   final double stretch;
   final LinearGradient gradient;
@@ -5473,23 +5476,18 @@ class _GooeyTabPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromCenter(
       center: Offset(centre, size.height / 2),
-      width: radius * 2 * stretch + 26,
+      width: (slot - 10) * stretch,
       height: radius * 2,
     );
     final paint = Paint()..shader = gradient.createShader(rect);
     canvas.drawRRect(
         RRect.fromRectAndRadius(rect, Radius.circular(radius)), paint);
-    canvas.drawCircle(
-        Offset(centre - radius * stretch, size.height / 2), radius * 0.72,
-        paint);
-    canvas.drawCircle(
-        Offset(centre + radius * stretch, size.height / 2), radius * 0.72,
-        paint);
+    
   }
 
   @override
   bool shouldRepaint(_GooeyTabPainter old) =>
-      old.centre != centre || old.stretch != stretch;
+      old.centre != centre || old.stretch != stretch || old.slot != slot;
 }
 
 /// Minimal text tabs with a gradient underline that morphs in width
@@ -5807,7 +5805,7 @@ class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
         builder: (context, c) {
           final slot = c.maxWidth / widget.labels.length;
           final centre = dragX ?? (widget.index * slot + slot / 2);
-          final thumbW = slot - 4;
+          final thumbW = slot - 8;
           return tabGesture(
             slot: slot,
             width: c.maxWidth,
@@ -5821,9 +5819,15 @@ class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
                       top: 9,
                       width: 1,
                       height: 24,
-                      child: Container(
-                        color:
-                            context.springMutedIcon.withValues(alpha: 0.35),
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 200),
+                        opacity: ((i * slot) - centre).abs() < slot * 0.75
+                            ? 0
+                            : 1,
+                        child: Container(
+                          color: context.springMutedIcon
+                              .withValues(alpha: 0.35),
+                        ),
                       ),
                     ),
                   AnimatedPositioned(
