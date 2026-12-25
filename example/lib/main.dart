@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:spring_ui/spring_ui.dart';
 
@@ -1008,6 +1010,25 @@ class _NavVariantDemo extends StatefulWidget {
 class _NavVariantDemoState extends State<_NavVariantDemo> {
   int _index = 0;
   bool _minimized = false;
+  bool _searchMsg = false;
+  Timer? _searchTimer;
+
+  @override
+  void dispose() {
+    _searchTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showSearchMsg() {
+    _searchTimer?.cancel();
+    setState(() {
+      _minimized = false;
+      _searchMsg = true;
+    });
+    _searchTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _searchMsg = false);
+    });
+  }
 
   void _set(int i) => setState(() => _index = i);
 
@@ -1066,20 +1087,57 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
               index: _index,
               onChanged: _set,
               minimized: _minimized,
-              onSearchTap: () {
-                setState(() => _minimized = false);
-                ScaffoldMessenger.of(context)
-                  ..clearSnackBars()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: const Text('Search tapped'),
-                      behavior: SnackBarBehavior.floating,
-                      duration: const Duration(milliseconds: 1600),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999)),
-                    ),
-                  );
-              },
+              onSearchTap: _showSearchMsg,
+            ),
+            // Inline message line under the bar: fades/slides in on
+            // search tap, auto-hides after ~2 seconds. Height animates
+            // only while shown, so no empty space is reserved.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _searchMsg
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, t, child) => Opacity(
+                          opacity: t,
+                          child: Transform.translate(
+                            offset: Offset(0, 8 * (1 - t)),
+                            child: child,
+                          ),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: context.springPrimary
+                                .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                                color: context.springPrimary
+                                    .withValues(alpha: 0.35)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.search_rounded,
+                                  size: 15, color: context.springPrimary),
+                              const SizedBox(width: 6),
+                              Text('Search tapped',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.springInk)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
             const SizedBox(height: 10),
             TextButton(
@@ -1450,7 +1508,7 @@ class _StaggerInState extends State<_StaggerIn> {
   void initState() {
     super.initState();
     Future.delayed(
-        Duration(milliseconds: 55 * (widget.index > 12 ? 12 : widget.index)),
+        Duration(milliseconds: 25 * (widget.index > 8 ? 8 : widget.index)),
         () {
       if (mounted) setState(() => _shown = true);
     });
@@ -1461,11 +1519,11 @@ class _StaggerInState extends State<_StaggerIn> {
     if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return AnimatedOpacity(
       opacity: _shown ? 1 : 0,
-      duration: const Duration(milliseconds: 460),
+      duration: const Duration(milliseconds: 320),
       curve: Curves.easeOut,
       child: AnimatedSlide(
         offset: _shown ? Offset.zero : const Offset(0, 0.06),
-        duration: const Duration(milliseconds: 460),
+        duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutBack,
         child: widget.child,
       ),

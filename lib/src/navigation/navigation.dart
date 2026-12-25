@@ -171,7 +171,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    final height = widget.compact ? 60.0 : 72.0;
+    final height = widget.compact ? 64.0 : 78.0;
     final dark = context.springIsDark;
     final active = _pressed || _dragX != null;
     return Padding(
@@ -182,13 +182,14 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
         margin: const EdgeInsets.symmetric(horizontal: 16),
         child: LayoutBuilder(
           builder: (context, c) {
-            final slot = c.maxWidth / widget.items.length;
-            final centre = _dragX ?? (widget.index * slot + slot / 2);
+            const inset = 10.0;
+            final slot = (c.maxWidth - inset * 2) / widget.items.length;
+            final centre = _dragX ?? (inset + widget.index * slot + slot / 2);
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) {
                 setState(() => _pressed = true);
-                _select((d.localPosition.dx / slot)
+                _select(((d.localPosition.dx - inset) / slot)
                     .floor()
                     .clamp(0, widget.items.length - 1));
               },
@@ -197,17 +198,17 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
               onHorizontalDragStart: (d) => setState(() {
                 _pressed = true;
                 _dragX =
-                    d.localPosition.dx.clamp(slot / 2, c.maxWidth - slot / 2);
+                    d.localPosition.dx.clamp(inset + slot / 2, c.maxWidth - inset - slot / 2);
               }),
               onHorizontalDragUpdate: (d) {
                 setState(() {
                   _dragX = d.localPosition.dx
-                      .clamp(slot / 2, c.maxWidth - slot / 2);
+                      .clamp(inset + slot / 2, c.maxWidth - inset - slot / 2);
                   final target =
                       1 + math.min(d.delta.dx.abs() * 0.012, 0.10);
                   _stretch = _stretch * 0.6 + target * 0.4;
                 });
-                _select((d.localPosition.dx / slot)
+                _select(((d.localPosition.dx - inset) / slot)
                     .floor()
                     .clamp(0, widget.items.length - 1));
               },
@@ -269,9 +270,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                           // greater than height, centred on its icon.
                           // Lens only slightly bigger than rest pill.
                           final w = (slot * 1.30) * (1 - t) +
-                              (slot * 1.45 * _stretch) * t;
+                              (slot * 1.38 * _stretch) * t;
                           final h = (height - 14) * (1 - t) +
-                              (height + 10) * t;
+                              (height + 4) * t;
                           // Never outside the bar horizontally.
                           final left = (animCentre - w / 2)
                               .clamp(6.0, c.maxWidth - w - 6);
@@ -288,7 +289,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                   ),
                   // Icons ABOVE pill/lens: full-opacity black/white,
                   // magnified near the lens centre.
-                  Row(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: inset),
+                    child: Row(
                     children: [
                       for (var i = 0; i < widget.items.length; i++)
                         Expanded(
@@ -297,13 +300,25 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                             selected: i == widget.index,
                             child: Center(
                               child: Builder(builder: (context) {
-                                final iconCentre = i * slot + slot / 2;
+                                final iconCentre = inset + i * slot + slot / 2;
                                 final dist =
                                     (iconCentre - centre).abs() / slot;
                                 final prox = (1 - dist).clamp(0.0, 1.0);
                                 final scale =
                                     active ? 1 + 0.20 * prox : 1.0;
-                                return AnimatedScale(
+                                // First/last icon moves to pill centre.
+                                final pillW = slot * 1.30;
+                                final pillCentre = (iconCentre - pillW / 2)
+                                        .clamp(6.0, c.maxWidth - pillW - 6) +
+                                    pillW / 2;
+                                final shift = i == widget.index
+                                    ? pillCentre - iconCentre
+                                    : 0.0;
+                                return AnimatedSlide(
+                                  offset: Offset(shift / slot, 0),
+                                  duration: const Duration(milliseconds: 380),
+                                  curve: Curves.easeOutCubic,
+                                  child: AnimatedScale(
                                   scale: scale,
                                   duration: _dragX == null
                                       ? const Duration(milliseconds: 300)
@@ -315,18 +330,20 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                     color:
                                         dark ? Colors.white : Colors.black,
                                   ),
+                                  ),
                                 );
                               }),
                             ),
                           ),
                         ),
                     ],
+                    ),
                   ),
                   // Badges above the lens.
                   for (var i = 0; i < widget.items.length; i++)
                     if (widget.items[i].badge > 0)
                       Positioned(
-                        left: i * slot + slot / 2 + 8,
+                        left: inset + i * slot + slot / 2 + 8,
                         top: 8,
                         child: Container(
                           constraints: const BoxConstraints(
@@ -2749,20 +2766,23 @@ class SideRailNav extends StatelessWidget {
 // TRENDING NAVIGATION BARS (2026)
 // ===========================================================================
 
-BoxDecoration _navBarDecoration(BuildContext context, {double radius = 999}) {
+BoxDecoration _navBarDecoration(BuildContext context,
+    {double radius = 999, bool shadow = true}) {
   return BoxDecoration(
     color: context.springOpaqueCard,
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
         color: context.springPrimary.withValues(alpha: 0.16)),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black
-            .withValues(alpha: context.springIsDark ? 0.35 : 0.10),
-        blurRadius: 22,
-        offset: const Offset(0, 9),
-      ),
-    ],
+    boxShadow: shadow
+        ? [
+            BoxShadow(
+              color: Colors.black
+                  .withValues(alpha: context.springIsDark ? 0.35 : 0.10),
+              blurRadius: 22,
+              offset: const Offset(0, 9),
+            ),
+          ]
+        : null,
   );
 }
 
@@ -3042,15 +3062,30 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                       ),
                     ),
                   ),
-                for (var i = 0; i < widget.actions.length; i++)
-                  _bubble(context, i, targets[i], centreX),
+                // Bubbles live only above the bar: clipped so they can
+                // never show below/through it while hiding.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 60,
+                  child: ClipRect(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (var i = 0; i < widget.actions.length; i++)
+                          _bubble(context, i, targets[i], centreX),
+                      ],
+                    ),
+                  ),
+                ),
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
                   child: Container(
                     height: 68,
-                    decoration: _navBarDecoration(context),
+                    decoration: _navBarDecoration(context, shadow: false),
                     child: Row(
                       children: [
                         for (var i = 0; i < widget.items.length; i++) ...[
@@ -3120,10 +3155,14 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeInOutCubic,
       left: (_open ? target.dx : centreX) - 38,
-      top: _open ? target.dy - 27 : 208 - 64,
+      top: _open ? target.dy - 27 : 147,
       width: 76,
-      child: AnimatedOpacity(
-        duration: Duration(milliseconds: 300 + i * 70),
+      child: AnimatedScale(
+        scale: _open ? 1 : 0,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeInOutCubic,
+        child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 260),
         opacity: _open ? 1 : 0,
         child: IgnorePointer(
           ignoring: !_open,
@@ -3168,6 +3207,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
