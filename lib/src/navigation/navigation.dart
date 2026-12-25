@@ -171,7 +171,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
     if (old.index != widget.index && _dragX == null) {
       _travelling = true;
       _travelTimer?.cancel();
-      _travelTimer = Timer(const Duration(milliseconds: 560), () {
+      _travelTimer = Timer(const Duration(milliseconds: 360), () {
         if (mounted) setState(() => _travelling = false);
       });
     }
@@ -277,7 +277,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                     tween: Tween(end: centre),
                     duration: _dragX != null
                         ? Duration.zero
-                        : Duration(milliseconds: _travelling ? 480 : 380),
+                        : Duration(milliseconds: _travelling ? 300 : 300),
                     curve: _travelling
                         ? Curves.easeInOutCubic
                         : Curves.easeOutCubic,
