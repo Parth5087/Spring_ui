@@ -454,8 +454,8 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
 }
 
 /// Selection pill/lens: at rest (t=0) a flat grey pill inside the bar;
-/// while sliding (t=1) a big clear glass oval with chromatic fringe and
-/// specular streaks, like the iOS liquid-glass selection lens.
+/// while sliding (t=1) a clean clear glass oval — plain thin rim on the
+/// sides, only a faint colour tint at the top/bottom edges.
 class _GlassLens extends StatelessWidget {
   const _GlassLens({required this.dark, required this.t});
 
@@ -467,123 +467,19 @@ class _GlassLens extends StatelessWidget {
     final restFill =
         dark ? const Color(0xFF111113) : const Color(0xFFE9E9EB);
     final lensFill = Colors.white.withValues(alpha: dark ? 0.04 : 0.05);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black
-                .withValues(alpha: (dark ? 0.35 : 0.12) * t),
-            blurRadius: 20 * t,
-            offset: Offset(0, 6 * t),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        // No backdrop blur: the lens is near-transparent so icons
-        // beneath/above it never get blurred or hidden.
-        child: CustomPaint(
-            painter: _ChromaticRimPainter(dark: dark, t: t),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: Color.lerp(restFill, lensFill, t),
-              ),
-              child: Stack(
-                children: [
-                  // Specular streak, top inside edge.
-                  Positioned(
-                    top: 4,
-                    left: 26,
-                    right: 26,
-                    child: Container(
-                      height: 9,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withValues(
-                                alpha: (dark ? 0.50 : 0.80) * t),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Specular streaks, left/right inside edges.
-                  Positioned(
-                    left: 4,
-                    top: 18,
-                    bottom: 18,
-                    child: Container(
-                      width: 7,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.white.withValues(
-                                alpha: (dark ? 0.45 : 0.70) * t),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 4,
-                    top: 18,
-                    bottom: 18,
-                    child: Container(
-                      width: 7,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          begin: Alignment.centerRight,
-                          end: Alignment.centerLeft,
-                          colors: [
-                            Colors.white.withValues(
-                                alpha: (dark ? 0.45 : 0.70) * t),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Specular streak, bottom inside edge.
-                  Positioned(
-                    bottom: 4,
-                    left: 30,
-                    right: 30,
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.white.withValues(
-                                alpha: (dark ? 0.38 : 0.60) * t),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return CustomPaint(
+      painter: _ChromaticRimPainter(dark: dark, t: t),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: Color.lerp(restFill, lensFill, t),
         ),
       ),
     );
   }
 }
 
-/// Paints the chromatic fringe rim, strongest at top/bottom edges,
-/// fading in with the lens morph (t).
+/// Plain thin rim all around; faint chromatic tint only at top/bottom.
 class _ChromaticRimPainter extends CustomPainter {
   const _ChromaticRimPainter({required this.dark, required this.t});
 
@@ -593,30 +489,31 @@ class _ChromaticRimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (t <= 0.01) return;
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(
-        rect.deflate(1), Radius.circular(size.height / 2));
-    // Sweep with bright spectrum stops at top/bottom, faint at sides.
-    final paint = Paint()
+    final rect = (Offset.zero & size).deflate(0.75);
+    final rrect =
+        RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2));
+    // Sides: plain thin rim, no colour, no shadow.
+    final rim = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..shader = SweepGradient(
-        startAngle: -math.pi / 2,
-        colors: [
-          const Color(0xFF7DD3FC).withValues(alpha: 0.95 * t),
-          const Color(0xFFA78BFA).withValues(alpha: 0.90 * t),
-          const Color(0xFFF9A8D4).withValues(alpha: 0.95 * t),
-          const Color(0xFFFDE68A).withValues(alpha: 0.90 * t),
-          const Color(0xFF7DD3FC).withValues(alpha: 0.95 * t),
-        ],
-        stops: const [0, 0.25, 0.5, 0.75, 1],
-      ).createShader(rect);
-    canvas.drawRRect(rrect, paint);
-    final inner = Paint()
+      ..strokeWidth = 1.2
+      ..color = (dark ? Colors.white : Colors.black)
+          .withValues(alpha: (dark ? 0.30 : 0.16) * t);
+    canvas.drawRRect(rrect, rim);
+    // Faint tint arcs at top and bottom edges only.
+    final tint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..color = Colors.white.withValues(alpha: (dark ? 0.05 : 0.16) * t);
-    canvas.drawRRect(rrect.deflate(3), inner);
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..shader = LinearGradient(colors: [
+        const Color(0xFF7DD3FC).withValues(alpha: 0.35 * t),
+        const Color(0xFFA78BFA).withValues(alpha: 0.30 * t),
+        const Color(0xFFF9A8D4).withValues(alpha: 0.35 * t),
+      ]).createShader(rect);
+    final arcRect = Rect.fromLTWH(
+        rect.left + size.height / 2, rect.top,
+        rect.width - size.height, rect.height);
+    canvas.drawArc(arcRect, math.pi * 1.15, math.pi * 0.7, false, tint);
+    canvas.drawArc(arcRect, math.pi * 0.15, math.pi * 0.7, false, tint);
   }
 
   @override
