@@ -5474,15 +5474,35 @@ class _GooeyTabPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final t = (stretch - 1).clamp(0.0, 0.9) / 0.9; // 0 rest, 1 travelling
+    final cy = size.height / 2;
     final rect = Rect.fromCenter(
-      center: Offset(centre, size.height / 2),
-      width: (slot - 10) * stretch,
+      center: Offset(centre, cy),
+      width: slot - 10,
       height: radius * 2,
     );
-    final paint = Paint()..shader = gradient.createShader(rect);
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(radius)), paint);
-    
+    final paint = Paint()..shader = gradient.createShader(
+        Rect.fromLTWH(0, 0, size.width, size.height));
+    if (t < 0.03) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, Radius.circular(radius)), paint);
+      return;
+    }
+    // Two blobs split apart with a thinning metaball bridge between.
+    final sep = (slot * 0.55) * t;
+    final r = radius * (1 - 0.18 * t);
+    final left = Offset(centre - sep / 2, cy);
+    final right = Offset(centre + sep / 2, cy);
+    final bridgeH = r * 2 * (1 - 0.72 * t);
+    final bridge = Path()
+      ..moveTo(left.dx, cy - bridgeH / 2)
+      ..quadraticBezierTo(centre, cy - bridgeH * 0.18, right.dx, cy - bridgeH / 2)
+      ..lineTo(right.dx, cy + bridgeH / 2)
+      ..quadraticBezierTo(centre, cy + bridgeH * 0.18, left.dx, cy + bridgeH / 2)
+      ..close();
+    canvas.drawPath(bridge, paint);
+    canvas.drawCircle(left, r, paint);
+    canvas.drawCircle(right, r * 0.92, paint);
   }
 
   @override
@@ -5900,14 +5920,8 @@ class _MagneticSnapTabsState extends State<MagneticSnapTabs>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.springSurface,
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.18)),
-      ),
+    return SizedBox(
+      height: 60,
       child: LayoutBuilder(
         builder: (context, c) {
           final slot = c.maxWidth / widget.labels.length;
@@ -5922,18 +5936,17 @@ class _MagneticSnapTabsState extends State<MagneticSnapTabs>
                   : Duration.zero,
               curve: Curves.elasticOut,
               builder: (context, centre, _) {
-                final pillW = slot - 10;
                 return Stack(
                   children: [
+                    // No pill: only a small dot under the selected label.
                     Positioned(
-                      left: (centre - pillW / 2)
-                          .clamp(5.0, c.maxWidth - pillW - 5),
-                      top: 5,
-                      width: pillW,
-                      height: 46,
+                      left: centre - 4,
+                      bottom: 4,
                       child: Container(
+                        width: 8,
+                        height: 8,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
+                          shape: BoxShape.circle,
                           gradient: context.springFlood,
                         ),
                       ),
@@ -5950,9 +5963,9 @@ class _MagneticSnapTabsState extends State<MagneticSnapTabs>
                                 final near = 1 - pull.abs();
                                 return Center(
                                   child: Transform.translate(
-                                    offset: Offset(pull * 7 * near, 0),
+                                    offset: Offset(pull * 16 * near, 0),
                                     child: Transform.scale(
-                                      scale: 1 + 0.08 * near,
+                                      scale: 1 + 0.28 * near,
                                       child: Text(
                                         widget.labels[i],
                                         maxLines: 1,
@@ -5961,7 +5974,7 @@ class _MagneticSnapTabsState extends State<MagneticSnapTabs>
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
                                           color: i == widget.index
-                                              ? Colors.white
+                                              ? context.springPrimary
                                               : context.springMutedIcon,
                                         ),
                                       ),
@@ -6030,51 +6043,71 @@ class _WaveFillTabsState extends State<WaveFillTabs>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       height: 56,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.springSurface,
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.18)),
-      ),
       child: LayoutBuilder(
         builder: (context, c) {
           final slot = c.maxWidth / widget.labels.length;
-          final centre = dragX ?? (widget.index * slot + slot / 2);
-          final pillW = slot - 10;
           return tabGesture(
             slot: slot,
             width: c.maxWidth,
-            child: Stack(
+            child: Row(
               children: [
-                AnimatedPositioned(
-                  duration: dragX == null
-                      ? const Duration(milliseconds: 460)
-                      : Duration.zero,
-                  curve: Curves.easeOutCubic,
-                  left: (centre - pillW / 2)
-                      .clamp(5.0, c.maxWidth - pillW - 5),
-                  top: 5,
-                  width: pillW,
-                  height: 46,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: AnimatedBuilder(
-                      animation: _wave,
-                      builder: (context, _) => CustomPaint(
-                        painter: _WaveFillPainter(
-                          phase: _wave.value * math.pi * 2,
-                          gradient: context.springFlood,
+                for (var i = 0; i < widget.labels.length; i++)
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: context.springPrimary
+                              .withValues(alpha: i == widget.index ? 0.9 : 0.35),
+                          width: 1.6,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(
+                                    end: i == widget.index ? 0.92 : 0.0),
+                                duration:
+                                    const Duration(milliseconds: 650),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, level, _) =>
+                                    AnimatedBuilder(
+                                  animation: _wave,
+                                  builder: (context, _) => CustomPaint(
+                                    painter: _WaveFillPainter(
+                                      phase: _wave.value * math.pi * 2,
+                                      level: level,
+                                      gradient: context.springFlood,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Center(
+                              child: Text(
+                                widget.labels[i],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: i == widget.index
+                                      ? Colors.white
+                                      : context.springMutedIcon,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned.fill(
-                  child: tabLabels(widget.labels,
-                      selectedColor: Colors.white),
-                ),
               ],
             ),
           );
@@ -6085,9 +6118,10 @@ class _WaveFillTabsState extends State<WaveFillTabs>
 }
 
 class _WaveFillPainter extends CustomPainter {
-  const _WaveFillPainter({required this.phase, required this.gradient});
+  const _WaveFillPainter({required this.phase, required this.level, required this.gradient});
 
   final double phase;
+  final double level;
   final LinearGradient gradient;
 
   @override
@@ -6095,7 +6129,7 @@ class _WaveFillPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final path = Path()..moveTo(0, size.height);
     for (var x = 0.0; x <= size.width; x += 4) {
-      final y = size.height * 0.30 +
+      final y = size.height * (1 - level) +
           math.sin(phase + x / size.width * math.pi * 2) * 4;
       path.lineTo(x, y);
     }
@@ -6107,7 +6141,7 @@ class _WaveFillPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WaveFillPainter old) => old.phase != phase;
+  bool shouldRepaint(_WaveFillPainter old) => old.phase != phase || old.level != level;
 }
 
 /// Minimal text tabs with a gradient dot that orbits under the labels,
@@ -6135,7 +6169,12 @@ class OrbitDotTabs extends StatefulWidget {
 }
 
 class _OrbitDotTabsState extends State<OrbitDotTabs>
-    with _TabDrag<OrbitDotTabs> {
+    with _TabDrag<OrbitDotTabs>, SingleTickerProviderStateMixin {
+  late final AnimationController _orbit = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+
   @override
   int get tabCount => widget.labels.length;
   @override
@@ -6144,9 +6183,15 @@ class _OrbitDotTabsState extends State<OrbitDotTabs>
   ValueChanged<int> get tabChanged => widget.onChanged;
 
   @override
+  void dispose() {
+    _orbit.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 58,
+      height: 64,
       child: LayoutBuilder(
         builder: (context, c) {
           final slot = c.maxWidth / widget.labels.length;
@@ -6157,46 +6202,54 @@ class _OrbitDotTabsState extends State<OrbitDotTabs>
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: dragX ?? target),
               duration: dragX == null
-                  ? const Duration(milliseconds: 520)
+                  ? const Duration(milliseconds: 460)
                   : Duration.zero,
-              curve: Curves.easeInOutCubic,
+              curve: Curves.easeOutCubic,
               builder: (context, centre, _) {
-                final travel =
-                    ((centre - target).abs() / slot).clamp(0.0, 1.0);
-                final lift = math.sin(travel * math.pi) * 10;
                 return Stack(
+                  clipBehavior: Clip.none,
                   children: [
+                    // Faint elliptical orbit ring around selected label.
                     Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: 10,
-                      child: CustomPaint(
-                        size: const Size(double.infinity, 14),
-                        painter: _OrbitTrackPainter(
-                          color: context.springMutedIcon
-                              .withValues(alpha: 0.30),
+                      left: centre - slot * 0.44,
+                      top: 6,
+                      width: slot * 0.88,
+                      height: 52,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: context.springPrimary
+                                .withValues(alpha: 0.35),
+                            width: 1.2,
+                          ),
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: centre - 6,
-                      bottom: 8 + lift,
-                      child: Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: context.springFlood,
-                        ),
-                      ),
+                    AnimatedBuilder(
+                      animation: _orbit,
+                      builder: (context, _) {
+                        final a = _orbit.value * math.pi * 2;
+                        final dx = centre + math.cos(a) * slot * 0.44;
+                        final dy = 32 + math.sin(a) * 26;
+                        return Positioned(
+                          left: dx - 6,
+                          top: dy - 6,
+                          child: Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: context.springFlood,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        child: tabLabels(widget.labels,
-                            selectedColor: context.springPrimary,
-                            fontSize: 15),
-                      ),
+                      child: tabLabels(widget.labels,
+                          selectedColor: context.springPrimary,
+                          fontSize: 15),
                     ),
                   ],
                 );
@@ -6207,26 +6260,4 @@ class _OrbitDotTabsState extends State<OrbitDotTabs>
       ),
     );
   }
-}
-
-class _OrbitTrackPainter extends CustomPainter {
-  const _OrbitTrackPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.4
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(0, size.height)
-      ..quadraticBezierTo(
-          size.width / 2, -size.height, size.width, size.height);
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_OrbitTrackPainter old) => old.color != color;
 }
