@@ -588,7 +588,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                             color: context.springSubInk,
                             fontWeight: FontWeight.w700,
                             fontSize: 16)),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Text(
                       'Strict per-type categories: navigation bars only '
                       'in Navigation Bars, checkboxes only in Checkbox. '
@@ -599,7 +599,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
               TextField(
                 onChanged: (v) =>
                     setState(() => _query = v.trim().toLowerCase()),
@@ -730,19 +730,19 @@ class _HomeScreenState extends State<_HomeScreen> {
                                   child: Icon(_categories[i].icon,
                                       color: Colors.white, size: 24),
                                 ),
-                                const Spacer(),
+                                Spacer(),
                                 Text(_categories[i].name,
                                     style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w900,
                                         color: context.springInk)),
-                                const SizedBox(height: 3),
+                                SizedBox(height: 3),
                                 Text(_categories[i].blurb,
                                     style: TextStyle(
                                         color: context.springSubInk,
                                         fontSize: 12,
                                         height: 1.35)),
-                                const SizedBox(height: 8),
+                                SizedBox(height: 8),
                                 Text('${_categories[i].demos.length} widgets',
                                     style: TextStyle(
                                         color: context.springPrimary,
@@ -755,7 +755,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                       ),
                   ],
                 ),
-              const SizedBox(height: 28),
+              SizedBox(height: 28),
               Center(
                 child: Text(
                   'Spring UI · Premium Animated Widgets\nSmooth. Springy. Every Day.',
@@ -921,7 +921,7 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                     color: context.springPrimary.withValues(alpha: 0.7),
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Text(demo.title,
                       style: TextStyle(
@@ -1005,7 +1005,7 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
         return Row(
           children: [
             SideRailNav(items: _navItems, index: _index, onChanged: _set),
-            const SizedBox(width: 18),
+            SizedBox(width: 18),
             Expanded(
               child: Text(
                 'Selected: ${_navItems[_index].label}\n\n'
@@ -1239,7 +1239,7 @@ class _BulbDemoState extends State<_BulbDemo> {
           isDark: _dark,
           onToggle: () => setState(() => _dark = !_dark),
         ),
-        const SizedBox(width: 16),
+        SizedBox(width: 16),
         Expanded(
           child: Text(
             'Pull the cord or tap the bulb. '
@@ -1293,7 +1293,7 @@ class _PaginationDemoState extends State<_PaginationDemo> {
           totalPages: 12,
           onChanged: (p) => setState(() => _page = p),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text(
           'Showing ${(_page - 1) * 20 + 1}–${_page * 20} of 240 items',
           style: TextStyle(color: context.springSubInk),
@@ -1361,13 +1361,13 @@ class _PalettePicker extends StatelessWidget {
           children: [
             Icon(Icons.palette_rounded,
                 size: 18, color: context.springPrimary),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Text('Colour palette',
                 style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 15,
                     color: context.springInk)),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Expanded(
               child: Text(selected.name,
                   style: TextStyle(
@@ -1440,7 +1440,7 @@ class _MeshBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 520),
+      duration: Duration(milliseconds: 520),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: dark

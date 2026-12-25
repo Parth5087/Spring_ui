@@ -28,7 +28,7 @@ class SpringPalette {
     required this.primary,
     required this.deep,
     required this.accent,
-  }) : assert(shades.length == 6, 'A palette needs exactly six shades');
+  });
 
   /// Display name, for example "Midnight Emerald".
   final String name;

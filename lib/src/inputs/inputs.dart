@@ -80,7 +80,7 @@ class _OtpFusionState extends State<OtpFusion> {
             for (var i = 0; i < widget.length; i++) ...[
               if (i > 0) const SizedBox(width: 12),
               AnimatedContainer(
-                duration: const Duration(milliseconds: 380),
+                duration: Duration(milliseconds: 380),
                 curve: Curves.easeOutBack,
                 width: 62,
                 height: 72,
@@ -256,9 +256,9 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
         children: [
           Row(
             children: [
-              const Text('December',
+              Text('December',
                   style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text('2026',
                   style: TextStyle(
                       fontSize: 19,
@@ -364,7 +364,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
               );
             },
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             'Tap a start date, then an end date — or slide your finger to select a range.',
             textAlign: TextAlign.center,
@@ -408,7 +408,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           curve: Curves.easeOutBack,
           child: AnimatedOpacity(
             opacity: isEndpoint ? 1 : 0,
-            duration: const Duration(milliseconds: 220),
+            duration: Duration(milliseconds: 220),
             child: Container(
               width: 42,
               height: 42,
@@ -478,7 +478,7 @@ class ElasticToggle extends StatelessWidget {
             Positioned.fill(
               child: AnimatedOpacity(
                 opacity: value ? 1 : 0,
-                duration: const Duration(milliseconds: 300),
+                duration: Duration(milliseconds: 300),
                 curve: Curves.easeOut,
                 child: Container(
                   decoration: BoxDecoration(
@@ -570,7 +570,7 @@ class SeatStepper extends StatelessWidget {
               children: [
                 RollingNumber(
                   value: value,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 24, fontWeight: FontWeight.w900),
                 ),
                 Text('seats protected',
@@ -611,7 +611,7 @@ class SeatStepper extends StatelessWidget {
                     BoxShadow(
                       color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                       blurRadius: 14,
-                      offset: const Offset(0, 6),
+                      offset: Offset(0, 6),
                     ),
                   ]
                 : null,
@@ -678,7 +678,7 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
             },
             decoration: InputDecoration(
               border: InputBorder.none,
-              icon: const Icon(Icons.lock_rounded, color: SpringColors.shadeColorTwo),
+              icon: Icon(Icons.lock_rounded, color: SpringColors.shadeColorTwo),
               hintText: 'Password',
               hintStyle:
                   TextStyle(color: context.springSubInk.withValues(alpha: 0.5)),
@@ -694,7 +694,7 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: Stack(
@@ -798,10 +798,10 @@ class _LiquidRatingState extends State<LiquidRating> {
             );
           },
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
         RollingNumber(
           value: _rating,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
         ),
         Text('/5',
             style: TextStyle(color: context.springSubInk, fontSize: 16)),
@@ -854,7 +854,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
             });
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 380),
+            duration: Duration(milliseconds: 380),
             curve: Curves.easeOutCubic,
             width: 150,
             height: 72,
@@ -878,7 +878,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
               curve: Curves.easeOutBack,
               alignment: _on ? Alignment.centerRight : Alignment.centerLeft,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
+                duration: Duration(milliseconds: 300),
                 curve: Curves.easeOutBack,
                 width: _moving ? 82 : 60,
                 height: 60,
@@ -896,7 +896,7 @@ color: context.springCard,
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text(_on ? 'Off · Active' : 'Off · Active',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
@@ -1209,7 +1209,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               AnimatedContainer(
-                duration: const Duration(milliseconds: 420),
+                duration: Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
                 width: 54 + _limit * 34,
                 height: 54 + _limit * 34,
@@ -1231,7 +1231,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
                           : (_limit < 0.75
                               ? 'Shop till it gets heavy.'
                               : 'Very heavy! Close to your limit'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w900),
                     ),
                     Text('The closer to the limit, the harder it pushes back',
@@ -1242,7 +1242,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               trackHeight: 9,
@@ -1410,7 +1410,7 @@ class _AppTextFieldState extends State<AppTextField>
             return Transform.translate(offset: Offset(dx, 0), child: child);
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
               color: context.springCard,
@@ -1444,7 +1444,7 @@ class _AppTextFieldState extends State<AppTextField>
                     obscureText: widget.obscure && !_show,
                     keyboardType: widget.keyboardType,
                     onChanged: widget.onChanged,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       border: InputBorder.none,
@@ -1463,7 +1463,7 @@ class _AppTextFieldState extends State<AppTextField>
                     child: Center(
                       child: AnimatedScale(
                         scale: _focused ? 1.18 : 1,
-                        duration: const Duration(milliseconds: 300),
+                        duration: Duration(milliseconds: 300),
                         curve: Curves.easeOutBack,
                         child: Icon(widget.icon,
                             color: hasError
@@ -1581,7 +1581,7 @@ class _ChildSelectorState extends State<ChildSelector> {
                   widget.onChanged?.call(i);
                 },
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 420),
+                  duration: Duration(milliseconds: 420),
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
@@ -1632,7 +1632,7 @@ class _ChildSelectorState extends State<ChildSelector> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 9),
+                      SizedBox(height: 9),
                       Text(_children[i].$1,
                           style: TextStyle(
                               fontWeight: FontWeight.w900,
@@ -1718,7 +1718,7 @@ class _SeatMapState extends State<SeatMap> {
                         widget.onChanged?.call(_selected);
                       },
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 360),
+                  duration: Duration(milliseconds: 360),
                   curve: Curves.easeOutBack,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
@@ -1744,7 +1744,7 @@ class _SeatMapState extends State<SeatMap> {
               );
             },
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -1776,7 +1776,7 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(
               color: color, borderRadius: BorderRadius.circular(5)),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         Text(label,
             style: TextStyle(
                 fontSize: 11, color: context.springSubInk)),
@@ -1817,7 +1817,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                   child: PressScale(
                     onTap: () => setState(() => _day = i),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 380),
+                      duration: Duration(milliseconds: 380),
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       decoration: BoxDecoration(
@@ -1837,7 +1837,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                                   color: i == _day
                                       ? Colors.white70
                                       : context.springSubInk)),
-                          const SizedBox(height: 3),
+                          SizedBox(height: 3),
                           Text(_days[i].$2,
                               style: TextStyle(
                                   fontSize: 17,
@@ -1874,7 +1874,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
               PressScale(
                 onTap: () => setState(() => _slot = i),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 360),
+                  duration: Duration(milliseconds: 360),
                   curve: Curves.easeOutCubic,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
@@ -1985,7 +1985,7 @@ class _PinPadState extends State<PinPad>
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Text(correct ? '✓ Unlocked' : 'Demo PIN: 1234',
             style: TextStyle(
                 fontSize: 12,
@@ -2125,7 +2125,7 @@ class _ChatComposerState extends State<ChatComposer> {
                 child: TypingDots(),
               ),
             ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Row(
             children: [
               Expanded(
@@ -2150,7 +2150,7 @@ class _ChatComposerState extends State<ChatComposer> {
               PressScale(
                 onTap: _send,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 340),
+                  duration: Duration(milliseconds: 340),
                   curve: Curves.easeOutBack,
                   width: 50,
                   height: 50,
@@ -2236,12 +2236,12 @@ class _RadioBloomState extends State<RadioBloom> {
                           ),
                           AnimatedScale(
                             scale: i == _index ? 1 : 0,
-                            duration: const Duration(milliseconds: 460),
+                            duration: Duration(milliseconds: 460),
                             curve: Curves.easeOutBack,
                             child: Container(
                               width: 15,
                               height: 15,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: context.springFlood,
                               ),
@@ -2335,7 +2335,7 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           Row(
             children: [
               Icon(Icons.volume_down_rounded,
@@ -2574,7 +2574,7 @@ class _SpringCheckboxState extends State<SpringCheckbox>
                               FractionallySizedBox(
                                 heightFactor: t,
                                 widthFactor: 1,
-                                child: const DecoratedBox(
+                                child: DecoratedBox(
                                   decoration:
                                       BoxDecoration(gradient: context.springFlood),
                                 ),
@@ -2601,7 +2601,7 @@ class _SpringCheckboxState extends State<SpringCheckbox>
               },
             ),
             if (widget.label != null) ...[
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Text(
                 widget.label!,
                 style: TextStyle(
@@ -2849,7 +2849,7 @@ class SpringToggle extends StatelessWidget {
     return PressScale(
       onTap: () => onChanged(!on),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 380),
+        duration: Duration(milliseconds: 380),
         curve: Curves.easeOutCubic,
         width: 68,
         height: 38,
@@ -3013,7 +3013,7 @@ class _ReelToggle extends StatelessWidget {
                   Icons.water_drop_rounded,
                   size: 17,
                   color: on
-                      ? const Color(0xFF0891C7)
+                      ? Color(0xFF0891C7)
                       : context.springSubInk.withValues(alpha: 0.6),
                 ),
               ),
@@ -3066,7 +3066,7 @@ class _ReelToggle extends StatelessWidget {
         );
       case SpringToggleStyle.bouncyHop:
         trackGradient = on
-            ? const LinearGradient(
+            ? LinearGradient(
                 colors: [Color(0xFFFFB020), Color(0xFFFF7A45)])
             : null;
         trackColor = on ? null : context.springSurface;
@@ -3110,7 +3110,7 @@ class _ReelToggle extends StatelessWidget {
                             : Icons.notifications_off_rounded,
                         size: 17,
                         color: on
-                            ? const Color(0xFFFF7A45)
+                            ? Color(0xFFFF7A45)
                             : context.springSubInk,
                       ),
                     ),
@@ -3123,7 +3123,7 @@ class _ReelToggle extends StatelessWidget {
       case SpringToggleStyle.dotMatrix:
         trackColor = dark
             ? Colors.white.withValues(alpha: 0.08)
-            : const Color(0xFFEFF3FA);
+            : Color(0xFFEFF3FA);
         trackBorder = Border.all(
             color: context.springSubInk.withValues(alpha: 0.20));
         trackChild = Stack(
@@ -3154,7 +3154,7 @@ class _ReelToggle extends StatelessWidget {
                       color: Colors.black
                           .withValues(alpha: dark ? 0.4 : 0.15),
                       blurRadius: 8,
-                      offset: const Offset(0, 3),
+                      offset: Offset(0, 3),
                     ),
                   ],
                 ),
@@ -3169,7 +3169,7 @@ class _ReelToggle extends StatelessWidget {
         );
       case SpringToggleStyle.coinRoll:
         trackGradient = on
-            ? const LinearGradient(
+            ? LinearGradient(
                 colors: [Color(0xFF8A6D1F), Color(0xFFB8912A)])
             : null;
         trackColor = on ? null : context.springSurface;

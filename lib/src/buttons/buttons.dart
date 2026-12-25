@@ -38,7 +38,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
           ),
           child: switch (_stage) {
             0 => PressScale(
-                key: const ValueKey(0),
+                key: ValueKey(0),
                 onTap: () => setState(() => _stage = 1),
                 child: Container(
                   width: double.infinity,
@@ -127,7 +127,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
               ),
           },
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text(
           'Pick up Emma at the main gate',
           style: TextStyle(color: context.springSubInk, fontSize: 12),
@@ -177,7 +177,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                 width: x + thumb,
                 child: AnimatedContainer(
                   duration: _drag == 0 || _done
-                      ? const Duration(milliseconds: 420)
+                      ? Duration(milliseconds: 420)
                       : Duration.zero,
                   curve: Curves.easeOutCubic,
                   decoration: BoxDecoration(
@@ -379,7 +379,7 @@ class _MagneticButtonState extends State<MagneticButton> {
         onPanEnd: (_) => setState(() => _lean = Offset.zero),
         onPanCancel: () => setState(() => _lean = Offset.zero),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 320),
+          duration: Duration(milliseconds: 320),
           curve: Curves.easeOutBack,
           transform: Matrix4.translationValues(_lean.dx, _lean.dy, 0),
           padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 17),
@@ -473,7 +473,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
               PressScale(
                 onTap: _start,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 480),
+                  duration: Duration(milliseconds: 480),
                   curve: Curves.easeOutCubic,
                   width: double.infinity,
                   height: _stage == 1 ? 16 : 58,
@@ -558,7 +558,7 @@ class _CopyToCheckState extends State<CopyToCheck> {
               });
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 360),
+              duration: Duration(milliseconds: 360),
               curve: Curves.easeOutBack,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
@@ -612,7 +612,7 @@ class _MagneticSaveState extends State<MagneticSave> {
         PressScale(
           onTap: () => setState(() => _saved = !_saved),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 460),
+            duration: Duration(milliseconds: 460),
             curve: Curves.easeOutBack,
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
             decoration: BoxDecoration(
@@ -645,7 +645,7 @@ class _MagneticSaveState extends State<MagneticSave> {
                         : context.springSubInk,
                   ),
                 ),
-                const SizedBox(width: 9),
+                SizedBox(width: 9),
                 Text(_saved ? 'Saved' : 'Save',
                     style: TextStyle(
                         fontWeight: FontWeight.w900,
@@ -1017,7 +1017,7 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
               height: 205,
               decoration: BoxDecoration(
                 gradient: _alt
-                    ? const LinearGradient(colors: [
+                    ? LinearGradient(colors: [
                         Color(0xFF7C5CFF),
                         Color(0xFFFF8FA3),
                       ])
@@ -1706,7 +1706,7 @@ class _SpringButtonState extends State<SpringButton>
           padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
             gradient: _morphed
-                ? const LinearGradient(
+                ? LinearGradient(
                     colors: [Color(0xFF34C759), SpringColors.success])
                 : context.springFlood,
             borderRadius: BorderRadius.circular(999),

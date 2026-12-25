@@ -104,7 +104,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
                         Expanded(
                           child: Center(
                             child: AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 220),
+                              duration: Duration(milliseconds: 220),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
@@ -331,7 +331,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                         children: [
                                           AnimatedScale(
                                             scale: i == widget.index ? 1.14 : 1,
-                                            duration: const Duration(milliseconds: 300),
+                                            duration: Duration(milliseconds: 300),
                                             curve: Curves.easeOutBack,
                                             child: Icon(
                                               widget.items[i].icon,
@@ -631,7 +631,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
             },
             child: AnimatedContainer(
               duration: _offset == 0
-                  ? const Duration(milliseconds: 380)
+                  ? Duration(milliseconds: 380)
                   : Duration.zero,
               curve: Curves.easeOutBack,
               transform: Matrix4.translationValues(_offset, 0, 0),
@@ -660,7 +660,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(widget.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontWeight: FontWeight.w800, fontSize: 15)),
                         Text(widget.subtitle,
                             style: TextStyle(
@@ -743,7 +743,7 @@ class _QuickSearchExpandState extends State<QuickSearchExpand> {
                 child: Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: context.springFlood,
                   ),
@@ -832,7 +832,7 @@ class _ReorderStopsState extends State<ReorderStops> {
               Container(
                 width: 34,
                 height: 34,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: context.springFlood,
                 ),
@@ -845,7 +845,7 @@ class _ReorderStopsState extends State<ReorderStops> {
               const SizedBox(width: 14),
               Expanded(
                 child: Text(_stops[i],
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                    style: TextStyle(fontWeight: FontWeight.w800)),
               ),
               ReorderableDragStartListener(
                 index: i,
@@ -895,12 +895,12 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
               onTap: () => setState(() => _open = !_open),
               child: AnimatedRotation(
                 turns: _open ? 0.125 : 0,
-                duration: const Duration(milliseconds: 420),
+                duration: Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
                 child: Container(
                   width: 50,
                   height: 50,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: context.springFlood,
                   ),
@@ -924,7 +924,7 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(_actions[i].$1, color: SpringColors.shadeColorTwo),
-                          const SizedBox(height: 3),
+                          SizedBox(height: 3),
                           Text(_actions[i].$2,
                               style: TextStyle(
                                   fontSize: 10,
@@ -1051,7 +1051,7 @@ class _OriginMenuState extends State<OriginMenu> {
           curve: Curves.easeOutBack,
           child: AnimatedOpacity(
             opacity: _open ? 1 : 0,
-            duration: const Duration(milliseconds: 260),
+            duration: Duration(milliseconds: 260),
             child: Container(
               width: 230,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1111,7 +1111,7 @@ class _OriginMenuState extends State<OriginMenu> {
           Icon(icon,
               size: 18,
               color: danger ? SpringColors.dangerRed : context.springSubInk),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Text(label,
                 style: TextStyle(
@@ -1169,7 +1169,7 @@ class _AccordionRevealState extends State<AccordionReveal> {
                           ),
                           AnimatedRotation(
                             turns: _open == i ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 380),
+                            duration: Duration(milliseconds: 380),
                             curve: Curves.easeOutBack,
                             child: Icon(Icons.keyboard_arrow_down_rounded,
                                 color: context.springSubInk),
@@ -1184,7 +1184,7 @@ class _AccordionRevealState extends State<AccordionReveal> {
                     crossFadeState: _open == i
                         ? CrossFadeState.showSecond
                         : CrossFadeState.showFirst,
-                    firstChild: const SizedBox(width: double.infinity, height: 0),
+                    firstChild: SizedBox(width: double.infinity, height: 0),
                     secondChild: Padding(
                       padding: const EdgeInsets.only(bottom: 16),
                       child: Align(
@@ -1244,9 +1244,9 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                                   ? SpringColors.shadeColorTwo
                                   : context.springSubInk.withValues(alpha: 0.6),
                             )),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 380),
+                          duration: Duration(milliseconds: 380),
                           curve: Curves.easeOutCubic,
                           height: 3.5,
                           width: i == _index ? 54 : 0,
@@ -1352,7 +1352,7 @@ class _ConfigRow extends StatelessWidget {
         children: [
           Expanded(
               child: Text(label,
-                  style: const TextStyle(fontWeight: FontWeight.w700))),
+                  style: TextStyle(fontWeight: FontWeight.w700))),
           Container(
             width: 46,
             height: 27,
@@ -1522,7 +1522,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
           curve: Curves.easeOutBack,
           child: AnimatedOpacity(
             opacity: _launched ? 1 : 0,
-            duration: const Duration(milliseconds: 300),
+            duration: Duration(milliseconds: 300),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -1639,7 +1639,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text(
           _pinned ? 'Shortcut pinned ✓' : 'Tap the folder to launch, tap a file to pin it',
           style: TextStyle(color: context.springSubInk, fontSize: 12),
@@ -1710,7 +1710,7 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
             child: PressScale(
               onTap: () => setState(() => _open = !_open),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 460),
+                duration: Duration(milliseconds: 460),
                 curve: Curves.easeOutBack,
                 width: _open ? 58 : 68,
                 height: _open ? 58 : 68,
@@ -1861,12 +1861,12 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
             ),
             AnimatedContainer(
               duration: _pull == 0
-                  ? const Duration(milliseconds: 560)
+                  ? Duration(milliseconds: 560)
                   : Duration.zero,
               curve: Curves.easeOutBack,
               width: width.clamp(74.0, 248.0),
               height: double.infinity,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: context.springFlood,
                 borderRadius:
                     BorderRadius.horizontal(right: Radius.circular(30)),
@@ -1998,7 +1998,7 @@ class FloatingPillNavBar extends StatelessWidget {
               PressScale(
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 380),
+                  duration: Duration(milliseconds: 380),
                   curve: Curves.easeOutCubic,
                   padding: EdgeInsets.symmetric(
                       horizontal: i == index ? 16 : 12, vertical: 10),

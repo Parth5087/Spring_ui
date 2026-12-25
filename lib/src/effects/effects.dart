@@ -331,7 +331,7 @@ class _TypingDotsState extends State<TypingDots>
         Container(
           width: 42,
           height: 42,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: context.springFlood,
           ),
@@ -371,7 +371,7 @@ class _TypingDotsState extends State<TypingDots>
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
         Text('Alex is typing...',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
@@ -528,7 +528,7 @@ class _LiquidHeartState extends State<LiquidHeart>
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(
@@ -618,7 +618,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
     return PressScale(
       onTap: () => setState(() => _open = !_open),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 560),
+        duration: Duration(milliseconds: 560),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
@@ -647,7 +647,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     gradient: _open
-                        ? const LinearGradient(colors: [
+                        ? LinearGradient(colors: [
                             SpringColors.accentYellow,
                             Color(0xFFFF8FA3),
                           ])
@@ -670,13 +670,13 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                                   ? Colors.white70
                                   : SpringColors.shadeColorTwo)),
                       AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 400),
+                        duration: Duration(milliseconds: 400),
                         style: TextStyle(
                           fontSize: _open ? 25 : 18,
                           fontWeight: FontWeight.w900,
                           color: _open ? Colors.white : context.springInk,
                         ),
-                        child: const Text('Morning Trip'),
+                        child: Text('Morning Trip'),
                       ),
                       Text('Alex · 7:40 AM',
                           style: TextStyle(
@@ -775,7 +775,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
           onVerticalDragEnd: (_) => setState(() => _pull = 0),
           child: AnimatedContainer(
             duration: _pull == 0
-                ? const Duration(milliseconds: 520)
+                ? Duration(milliseconds: 520)
                 : Duration.zero,
             curve: Curves.easeOutBack,
             transform: Matrix4.translationValues(0, _pull, 0),
@@ -820,7 +820,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                     duration: const Duration(milliseconds: 380),
                     child: AnimatedSlide(
                       offset: i < _shown ? Offset.zero : const Offset(0.08, 0),
-                      duration: const Duration(milliseconds: 420),
+                      duration: Duration(milliseconds: 420),
                       curve: Curves.easeOutCubic,
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 9),
@@ -835,7 +835,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                             Container(
                               width: 10,
                               height: 10,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: context.springFlood,
                               ),
@@ -846,7 +846,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(_rows[i].$1,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 13)),
                                   Text(_rows[i].$2,
@@ -870,7 +870,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text('Pull the card down and release — it springs back like a rubber band',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
@@ -1497,7 +1497,7 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('${(_value * 100).round()}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 38, fontWeight: FontWeight.w900)),
                     Text('TRIPS LEFT',
                         style: TextStyle(
@@ -2069,7 +2069,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
               Container(
                 width: 76,
                 height: 76,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: context.springFlood,
                 ),
@@ -2458,7 +2458,7 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
             child: Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: context.springFlood,
               ),
@@ -2567,7 +2567,7 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
             Container(
               width: 82,
               height: 82,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: context.springFlood,
               ),
@@ -3110,7 +3110,7 @@ class _ShareMorphState extends State<ShareMorph> {
     return PressScale(
       onTap: _tap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 360),
+        duration: Duration(milliseconds: 360),
         curve: Curves.easeOutCubic,
         width: 52,
         height: 52,

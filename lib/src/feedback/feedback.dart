@@ -62,7 +62,7 @@ class _LiveIslandState extends State<LiveIsland>
         widget.onTap?.call();
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 520),
+        duration: Duration(milliseconds: 520),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(
@@ -173,7 +173,7 @@ class _LiveIslandState extends State<LiveIsland>
                                     child: Container(
                                       width: 18,
                                       height: 18,
-                                      decoration: const BoxDecoration(
+                                      decoration: BoxDecoration(
                                         color: SpringColors.accentYellow,
                                         shape: BoxShape.circle,
                                       ),
@@ -472,7 +472,7 @@ class _ReactionDockState extends State<ReactionDock>
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Text(
                   'Send a reaction · ${_emojis[_selected]}',
                   style: TextStyle(
@@ -679,7 +679,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                     ),
                   )
                 : Container(
-                    key: const ValueKey('closed'),
+                    key: ValueKey('closed'),
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 26),
                     decoration: BoxDecoration(
@@ -989,7 +989,7 @@ class _UndoCountdownState extends State<UndoCountdown> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text('UNDO WINDOW · ${(_seconds / 5 * 100).round()}% REMAINING',
             style: TextStyle(
                 fontSize: 11,
@@ -1046,7 +1046,7 @@ class _FaceIdUnlockState extends State<FaceIdUnlock>
       child: PressScale(
         onTap: _start,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 480),
+          duration: Duration(milliseconds: 480),
           curve: Curves.easeOutCubic,
           width: _stage == 2 ? 230 : 132,
           height: _stage == 2 ? 64 : 132,
@@ -1158,7 +1158,7 @@ class _DynamicCallState extends State<DynamicCall>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 520),
+              duration: Duration(milliseconds: 520),
               curve: Curves.easeOutCubic,
               width: _connected ? 250 : 120,
               height: 62,
@@ -1327,8 +1327,8 @@ class _EmptyErrorStateState extends State<EmptyErrorState>
           ),
           const SizedBox(height: 18),
           Text(_error ? 'No connection' : 'No trips today',
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 7),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          SizedBox(height: 7),
           Text(
             _error
                 ? 'Check your connection and try again'
@@ -1372,7 +1372,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
           curve: Curves.easeOutCubic,
           child: AnimatedOpacity(
             opacity: _online ? 0 : 1,
-            duration: const Duration(milliseconds: 350),
+            duration: Duration(milliseconds: 350),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -1500,8 +1500,8 @@ class _SuccessBadgeState extends State<SuccessBadge>
                             ),
                           ),
                         ),
-                        const SizedBox(height: 13),
-                        const Text('Pass renewed!',
+                        SizedBox(height: 13),
+                        Text('Pass renewed!',
                             style: TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.w900)),
                         Text('December · 40 trips',
@@ -1727,10 +1727,10 @@ class _BreathingOrbState extends State<BreathingOrb>
           ),
           const SizedBox(height: 12),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
+            duration: Duration(milliseconds: 320),
             child: Text(_labels[_state],
                 key: ValueKey<int>(_state),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w900)),
           ),
           Text('Tap to change state',
@@ -1995,7 +1995,7 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
                 ),
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1),
             Expanded(
               child: Center(
                 child: Text('Pull down to refresh',
@@ -2097,7 +2097,7 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
                   // Cord.
                   AnimatedContainer(
                     duration: _pull == 0
-                        ? const Duration(milliseconds: 420)
+                        ? Duration(milliseconds: 420)
                         : Duration.zero,
                     curve: Curves.easeOutBack,
                     width: 2.5,
@@ -2168,7 +2168,7 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
                       size: 24,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
                     lit ? 'Pull for night' : 'Pull for day',
                     style: TextStyle(

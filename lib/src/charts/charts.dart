@@ -39,7 +39,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                 Container(
                   width: 54,
                   height: 54,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: context.springFlood,
                   ),
@@ -67,7 +67,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                 ),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 380),
+                  duration: Duration(milliseconds: 380),
                   curve: Curves.easeOutBack,
                   child: Icon(Icons.keyboard_arrow_down_rounded,
                       color: context.springSubInk),
@@ -143,7 +143,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
         child: Column(
           children: [
             Text(value,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                     color: SpringColors.shadeColorTwo)),
@@ -335,8 +335,8 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        const Text('Route 4 members',
+        SizedBox(height: 12),
+        Text('Route 4 members',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
         Text('7 members · everyone is on board',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
@@ -440,7 +440,7 @@ class _BookingStepperState extends State<BookingStepper> {
               left: 34,
               top: 24,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 560),
+                duration: Duration(milliseconds: 560),
                 curve: Curves.easeOutBack,
                 height: 5,
                 width: _step == 0
@@ -463,7 +463,7 @@ class _BookingStepperState extends State<BookingStepper> {
                         duration: const Duration(milliseconds: 380),
                         curve: Curves.easeOutBack,
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 380),
+                          duration: Duration(milliseconds: 380),
                           width: 52,
                           height: 52,
                           decoration: BoxDecoration(
@@ -502,7 +502,7 @@ class _BookingStepperState extends State<BookingStepper> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       Text(_labels[i],
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
@@ -655,7 +655,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                           Container(
                             width: 50,
                             height: 50,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: context.springFlood,
                             ),
@@ -706,7 +706,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      SizedBox(height: 14),
                       Text(
                         'Your ride has left the school gate. Alex is driving; your stop is two stops away.',
                         style: TextStyle(
@@ -716,7 +716,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                   ),
                 )
               : Container(
-                  key: const ValueKey('skeleton'),
+                  key: ValueKey('skeleton'),
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -796,7 +796,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
               child: PressScale(
                 onTap: () => setState(() => _open = !_open),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 460),
+                  duration: Duration(milliseconds: 460),
                   curve: Curves.easeOutBack,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -898,9 +898,9 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6)),
-          const SizedBox(height: 5),
+          SizedBox(height: 5),
           Text(value,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w900)),
           Text(sub,
               style:
@@ -953,7 +953,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
             },
             child: AnimatedRotation(
               turns: _swapped ? 0.5 : 0,
-              duration: const Duration(milliseconds: 480),
+              duration: Duration(milliseconds: 480),
               curve: Curves.easeOutBack,
               child: Container(
                 width: 52,
@@ -1013,7 +1013,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w900)),
                   Text(sub,
                       style: TextStyle(
@@ -1214,7 +1214,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
             children: [
               RollingNumber(
                 value: _tripsLeft,
-                style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900),
+                style: TextStyle(fontSize: 46, fontWeight: FontWeight.w900),
               ),
               Padding(
                 padding: EdgeInsets.only(bottom: 9, left: 6),
@@ -1238,14 +1238,14 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: Stack(
               children: [
                 Container(height: 10, color: context.springSurface),
                 AnimatedFractionallySizedBox(
-                  duration: const Duration(milliseconds: 600),
+                  duration: Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
                   widthFactor: (_tripsLeft / 40).clamp(0.0, 1.0),
                   child: Container(
@@ -1268,7 +1268,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                   Container(
                     width: 38,
                     height: 38,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: context.springFlood,
                     ),
@@ -1290,12 +1290,12 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                 ],
               ),
             ),
-          const Divider(height: 22),
+          Divider(height: 22),
           Row(
             children: [
               Icon(Icons.receipt_long_rounded,
                   size: 18, color: context.springSubInk),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(
                 child: Text('Named on the receipt · Total \$$_total',
                     style: TextStyle(
@@ -1390,7 +1390,7 @@ class _CountdownRingState extends State<CountdownRing> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(text,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 23, fontWeight: FontWeight.w900)),
                   Text('MIN',
                       style: TextStyle(
@@ -1494,7 +1494,7 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                     Column(
                       children: [
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 400),
+                          duration: Duration(milliseconds: 400),
                           width: i == current ? 34 : 24,
                           height: i == current ? 34 : 24,
                           decoration: BoxDecoration(
@@ -1677,7 +1677,7 @@ class _SpringGaugeState extends State<SpringGauge> {
       children: [
         TweenAnimationBuilder<double>(
           tween: Tween<double>(end: _value),
-          duration: const Duration(milliseconds: 900),
+          duration: Duration(milliseconds: 900),
           curve: Curves.easeOutBack,
           builder: (context, value, _) => SizedBox(
             width: 250,
@@ -1690,7 +1690,7 @@ class _SpringGaugeState extends State<SpringGauge> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('${(value * 100).round()}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 40, fontWeight: FontWeight.w900)),
                     Text('ON-TIME %',
                         style: TextStyle(
@@ -1839,7 +1839,7 @@ class _FlipClockState extends State<FlipClock> {
             _digit(seconds[1]),
           ],
         ),
-        const SizedBox(height: 13),
+        SizedBox(height: 13),
         Text('UNTIL YOUR RIDE ARRIVES',
             style: TextStyle(
                 fontSize: 10,
@@ -2242,7 +2242,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                         children: [
                           AnimatedOpacity(
                             opacity: i == _selected ? 1 : 0,
-                            duration: const Duration(milliseconds: 300),
+                            duration: Duration(milliseconds: 300),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 9, vertical: 4),
@@ -2276,7 +2276,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                                     ]),
                             ),
                           ),
-                          const SizedBox(height: 9),
+                          SizedBox(height: 9),
                           Text(_days[i],
                               style: TextStyle(
                                   fontSize: 11,
@@ -2347,7 +2347,7 @@ class HeatmapCalendar extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
