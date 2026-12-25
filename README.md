@@ -125,7 +125,9 @@ swatch picker on its home screen.
 
 ## Widget catalogue
 
-**Navigation** — `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `LiquidTabs`, `MagneticDock`,
+**Navigation** — `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
+`GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
+`MagneticNavBar`, `InkWipeNavBar`, `LiquidTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
 `QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
 `OriginMenu`, `AccordionReveal`

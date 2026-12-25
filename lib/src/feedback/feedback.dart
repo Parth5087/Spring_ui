@@ -2042,31 +2042,64 @@ class PullCordThemeSwitch extends StatefulWidget {
 
 class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _swing = AnimationController(
+  late final AnimationController _spring = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
   );
-  double _pull = 0;
+  Offset _drag = Offset.zero;
+  Offset _releaseFrom = Offset.zero;
+  Offset _releaseVelocity = Offset.zero;
+  bool _toggledThisDrag = false;
+  bool _dragging = false;
+
+  static const double _threshold = 36;
 
   @override
   void dispose() {
-    _swing.dispose();
+    _spring.dispose();
     super.dispose();
   }
 
-  void _release() {
-    if (_pull > 14) {
+  void _maybeToggle() {
+    if (!_toggledThisDrag && _drag.distance > _threshold) {
+      _toggledThisDrag = true;
       HapticFeedback.mediumImpact();
       widget.onToggle();
-      _swing.forward(from: 0);
     }
-    setState(() => _pull = 0);
+  }
+
+  void _release(Offset velocity) {
+    _releaseFrom = _drag;
+    // Cap velocity so a flick swings lively but not wild.
+    _releaseVelocity = Offset(
+      velocity.dx.clamp(-900.0, 900.0),
+      velocity.dy.clamp(-900.0, 900.0),
+    );
+    setState(() {
+      _drag = Offset.zero;
+      _dragging = false;
+    });
+    _spring.forward(from: 0);
   }
 
   void _tap() {
     HapticFeedback.mediumImpact();
     widget.onToggle();
-    _swing.forward(from: 0);
+    _releaseFrom = const Offset(0, 18);
+    _releaseVelocity = Offset.zero;
+    _spring.forward(from: 0);
+  }
+
+  /// Bulb offset right now: finger position while dragging, otherwise a
+  /// damped pendulum swing back to rest.
+  Offset get _offset {
+    if (_dragging) return _drag;
+    final t = _spring.value;
+    if (t == 0 || t >= 1) return Offset.zero;
+    final decay = math.exp(-3.2 * t);
+    final swing = math.cos(t * math.pi * 3.2);
+    final from = _releaseFrom + _releaseVelocity * 0.045;
+    return from * (decay * swing);
   }
 
   @override
@@ -2075,114 +2108,180 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _tap,
-      onVerticalDragUpdate: (details) {
-        setState(() =>
-            _pull = (_pull + details.delta.dy).clamp(0.0, 56.0));
+      onPanStart: (_) {
+        _spring.stop();
+        setState(() {
+          _dragging = true;
+          _toggledThisDrag = false;
+          _drag = Offset.zero;
+        });
       },
-      onVerticalDragEnd: (_) => _release(),
+      onPanUpdate: (details) {
+        setState(() {
+          // Follow the finger freely in any direction, with soft
+          // resistance past a generous range.
+          var next = _drag + details.delta;
+          next = Offset(
+            next.dx.clamp(-90.0, 90.0),
+            next.dy.clamp(-30.0, 110.0),
+          );
+          _drag = next;
+        });
+        _maybeToggle();
+      },
+      onPanEnd: (details) => _release(details.velocity.pixelsPerSecond),
+      onPanCancel: () => _release(Offset.zero),
       child: SizedBox(
-        width: 72,
-        height: 168,
+        width: 84,
+        height: 178,
         child: AnimatedBuilder(
-          animation: _swing,
+          animation: _spring,
           builder: (context, _) {
-            final swingAngle = math.sin(_swing.value * math.pi * 3) *
-                0.16 *
-                (1 - _swing.value);
-            return Transform.rotate(
-              angle: swingAngle,
-              alignment: Alignment.topCenter,
-              child: Column(
-                children: [
-                  // Cord.
-                  AnimatedContainer(
-                    duration: _pull == 0
-                        ? Duration(milliseconds: 420)
-                        : Duration.zero,
-                    curve: Curves.easeOutBack,
-                    width: 2.5,
-                    height: 62 + _pull,
-                    decoration: BoxDecoration(
-                      color: context.springSubInk.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(2),
+            final offset = _offset;
+            // Pendulum tilt from sideways displacement.
+            final angle = (offset.dx / 140).clamp(-0.55, 0.55);
+            const anchor = Offset(42, 0);
+            final bulbCentre = Offset(42, 96) + offset;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Cord: a line from the top anchor to the bulb, so it
+                // stretches and angles wherever the bulb is pulled.
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _CordPainter(
+                      anchor: anchor,
+                      end: bulbCentre - const Offset(0, 30),
+                      color: context.springSubInk.withValues(alpha: 0.6),
                     ),
                   ),
-                  // Socket.
-                  Container(
-                    width: 18,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF3A4152),
-                      borderRadius: BorderRadius.circular(4),
+                ),
+                // Socket + bulb, following the finger / swinging.
+                Positioned(
+                  left: bulbCentre.dx - 23,
+                  top: bulbCentre.dy - 37,
+                  child: Transform.rotate(
+                    angle: angle,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 18,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF3A4152),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeOutCubic,
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: lit
+                                  ? const [
+                                      Color(0xFFFFF3C4),
+                                      Color(0xFFFFC94D),
+                                    ]
+                                  : const [
+                                      Color(0xFF2A3247),
+                                      Color(0xFF161C2C),
+                                    ],
+                            ),
+                            border: Border.all(
+                              color: lit
+                                  ? const Color(0xFFFFB020)
+                                  : Colors.white.withValues(alpha: 0.25),
+                              width: 1.5,
+                            ),
+                            boxShadow: lit
+                                ? [
+                                    BoxShadow(
+                                      color: const Color(0xFFFFC94D)
+                                          .withValues(alpha: 0.65),
+                                      blurRadius: 42,
+                                      spreadRadius: 6,
+                                    ),
+                                  ]
+                                : [
+                                    BoxShadow(
+                                      color: SpringColors.primary
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 22,
+                                    ),
+                                  ],
+                          ),
+                          child: Icon(
+                            lit
+                                ? Icons.lightbulb_rounded
+                                : Icons.lightbulb_outline_rounded,
+                            color: lit
+                                ? const Color(0xFF8A5A00)
+                                : Colors.white.withValues(alpha: 0.75),
+                            size: 24,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  // Bulb with warm glow when lit.
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 520),
-                    curve: Curves.easeOutCubic,
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: lit
-                            ? const [
-                                Color(0xFFFFF3C4),
-                                Color(0xFFFFC94D),
-                              ]
-                            : const [
-                                Color(0xFF2A3247),
-                                Color(0xFF161C2C),
-                              ],
-                      ),
-                      border: Border.all(
-                        color: lit
-                            ? const Color(0xFFFFB020)
-                            : Colors.white.withValues(alpha: 0.25),
-                        width: 1.5,
-                      ),
-                      boxShadow: lit
-                          ? [
-                              BoxShadow(
-                                color: const Color(0xFFFFC94D)
-                                    .withValues(alpha: 0.65),
-                                blurRadius: 42,
-                                spreadRadius: 6,
-                              ),
-                            ]
-                          : [
-                              BoxShadow(
-                                color: SpringColors.primary
-                                    .withValues(alpha: 0.25),
-                                blurRadius: 22,
-                              ),
-                            ],
-                    ),
-                    child: Icon(
-                      lit
-                          ? Icons.lightbulb_rounded
-                          : Icons.lightbulb_outline_rounded,
-                      color: lit
-                          ? const Color(0xFF8A5A00)
-                          : Colors.white.withValues(alpha: 0.75),
-                      size: 24,
-                    ),
-                  ),
-                  SizedBox(height: 6),
-                  Text(
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 8,
+                  child: Text(
                     lit ? 'Pull for night' : 'Pull for day',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: context.springSubInk,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           },
         ),
       ),
     );
   }
+}
+
+/// Paints the pull cord as a slightly sagging line from anchor to bulb.
+class _CordPainter extends CustomPainter {
+  const _CordPainter({
+    required this.anchor,
+    required this.end,
+    required this.color,
+  });
+
+  final Offset anchor;
+  final Offset end;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final mid = Offset(
+      (anchor.dx + end.dx) / 2,
+      (anchor.dy + end.dy) / 2 + 2,
+    );
+    final path = Path()
+      ..moveTo(anchor.dx, anchor.dy)
+      ..quadraticBezierTo(mid.dx, mid.dy, end.dx, end.dy);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_CordPainter old) =>
+      old.anchor != anchor || old.end != end || old.color != color;
 }

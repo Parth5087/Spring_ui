@@ -100,6 +100,20 @@ final List<_Category> _categories = [
           () => const _NavVariantDemo(kind: 'label')),
       _Demo('Side Rail Nav', 'For tablet and desktop',
           () => const _NavVariantDemo(kind: 'rail')),
+      _Demo('Scroll Shrink Nav', 'Tap the search orb',
+          () => const _NavVariantDemo(kind: 'shrink')),
+      _Demo('Gooey Center Nav', 'Tap the centre button',
+          () => const _NavVariantDemo(kind: 'gooey')),
+      _Demo('Sagging Ball Nav', 'Drag the ball',
+          () => const _NavVariantDemo(kind: 'sag')),
+      _Demo('Wavy Nav Bar', 'Drag along the wave',
+          () => const _NavVariantDemo(kind: 'wavy')),
+      _Demo('Pogo Nav Bar', 'Tap a tab, watch it hop',
+          () => const _NavVariantDemo(kind: 'pogo')),
+      _Demo('Magnetic Nav Bar', 'Drag to magnify',
+          () => const _NavVariantDemo(kind: 'magnetic')),
+      _Demo('Ink Wipe Nav Bar', 'Tap or drag',
+          () => const _NavVariantDemo(kind: 'ink')),
     ],
   ),
   _Category(
@@ -633,7 +647,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                 selected: widget.palette,
                 onChanged: widget.onPaletteChanged,
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
               if (_query.isNotEmpty) ...[
                 Text(
                   results.isEmpty
@@ -828,17 +842,17 @@ class _CategoryScreenState extends State<_CategoryScreen> {
       body: Stack(
         children: [
           const Positioned.fill(child: _MeshBackground()),
-          Column(
+          ListView(
+            padding: EdgeInsets.fromLTRB(20, top + 12, 20, 48),
             children: [
-              // Fixed header: the bulb hangs here, never over the
-              // scrolling demos or their hints.
+              // Header scrolls away with the demos (not sticky).
               SizedBox(
-                height: top + 132,
+                height: 132,
                 child: Stack(
                   children: [
                     Positioned(
-                      left: 20,
-                      right: 92,
+                      left: 0,
+                      right: 72,
                       bottom: 10,
                       child: Row(
                         children: [
@@ -881,8 +895,8 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                       ),
                     ),
                     Positioned(
-                      top: 0,
-                      right: 10,
+                      top: -12,
+                      right: -10,
                       child: PullCordThemeSwitch(
                         isDark: widget.isDark,
                         onToggle: widget.onToggleTheme,
@@ -891,15 +905,8 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                   ],
                 ),
               ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 48),
-                  children: [
-                    for (var i = 0; i < category.demos.length; i++)
-                      _section(i, category.demos[i]),
-                  ],
-                ),
-              ),
+              for (var i = 0; i < category.demos.length; i++)
+                _section(i, category.demos[i]),
             ],
           ),
         ],
@@ -981,6 +988,7 @@ class _NavVariantDemo extends StatefulWidget {
 
 class _NavVariantDemoState extends State<_NavVariantDemo> {
   int _index = 0;
+  bool _minimized = false;
 
   void _set(int i) => setState(() => _index = i);
 
@@ -1031,6 +1039,57 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
             ),
           ],
         );
+      case 'shrink':
+        return Column(
+          children: [
+            ScrollShrinkNavBar(
+              items: _navItems,
+              index: _index,
+              onChanged: _set,
+              minimized: _minimized,
+              onSearchTap: () => setState(() => _minimized = false),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: () =>
+                  setState(() => _minimized = !_minimized),
+              child: Text(_minimized
+                  ? 'Simulate scroll up (expand)'
+                  : 'Simulate scroll down (minimise)'),
+            ),
+          ],
+        );
+      case 'gooey':
+        return GooeyCenterNavBar(
+          items: const [
+            NavItem(Icons.home_rounded, 'Home'),
+            NavItem(Icons.route_rounded, 'Route'),
+            NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+            NavItem(Icons.person_rounded, 'Profile'),
+          ],
+          index: _index > 3 ? 0 : _index,
+          onChanged: _set,
+          actions: const [
+            NavAction(Icons.camera_alt_rounded, 'Photo'),
+            NavAction(Icons.edit_rounded, 'Post'),
+            NavAction(Icons.mic_rounded, 'Voice'),
+          ],
+        );
+      case 'sag':
+        return SaggingBallNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'wavy':
+        return WavyNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'pogo':
+        return PogoNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'magnetic':
+        return MagneticNavBar(
+            items: _navItems, index: _index, onChanged: _set);
+      case 'ink':
+        return InkWipeNavBar(
+            items: _navItems, index: _index, onChanged: _set);
       default:
         return LiquidGlassNavBar(
             items: _navItems, index: _index, onChanged: _set);
@@ -1394,9 +1453,14 @@ class _PalettePicker extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 62,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
+          height: 54,
+          child: OverflowBox(
+            maxWidth: MediaQuery.sizeOf(context).width,
+            child: SizedBox(
+              width: MediaQuery.sizeOf(context).width,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
             itemCount: SpringPalettes.all.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
@@ -1420,14 +1484,6 @@ class _PalettePicker extends StatelessWidget {
                             : Colors.white.withValues(alpha: 0.35),
                         width: active ? 2.6 : 1.2,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: palette.primary
-                              .withValues(alpha: active ? 0.55 : 0.28),
-                          blurRadius: active ? 16 : 8,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
                     ),
                     child: active
                         ? const Icon(Icons.check_rounded,
@@ -1436,9 +1492,12 @@ class _PalettePicker extends StatelessWidget {
                   ),
                 ),
               );
-            },
+                },
+              ),
+            ),
           ),
         ),
+        const SizedBox(height: 8),
         Text(selected.description,
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
