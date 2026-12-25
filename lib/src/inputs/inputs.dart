@@ -557,6 +557,7 @@ class SeatStepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _stepButton(
+            context,
             icon: Icons.remove_rounded,
             filled: false,
             onTap: value > min ? () => onChanged(value - 1) : null,
@@ -577,6 +578,7 @@ class SeatStepper extends StatelessWidget {
             ),
           ),
           _stepButton(
+            context,
             icon: Icons.add_rounded,
             filled: true,
             onTap: value < max ? () => onChanged(value + 1) : null,
@@ -586,7 +588,8 @@ class SeatStepper extends StatelessWidget {
     );
   }
 
-  Widget _stepButton({
+  Widget _stepButton(
+    BuildContext context, {
     required IconData icon,
     required bool filled,
     required VoidCallback? onTap,
