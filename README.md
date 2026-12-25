@@ -14,10 +14,11 @@ light themes, and motion that stays smooth on every phone.
 - **Dark + light themes** — widgets adapt to `Theme` brightness
   automatically; smoked glass at night, bright frosted glass by day.
   Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes
-- **15 colour palette presets** — `SpringPalettes` (Spring Blue,
+- **21 colour palette presets** — `SpringPalettes` (Spring Blue,
   Midnight Blue, Rosewood, Sage & Sand, Mocha Earth, Midnight Emerald,
   Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose,
-  Cyber Lime, Teal Ocean, Amethyst, Burnt Copper). Wrap your app in
+  Cyber Lime, Teal Ocean, Amethyst, Burnt Copper, Mono Noir,
+  Emerald Night, Slate Steel, Teal Abyss, Violet Void, Crimson Velvet). Wrap your app in
   `SpringPaletteScope` and widget gradients recolor to match
 - **Type sets** — five checkbox styles (`SpringCheckbox`), three quantity
   steppers (`QuantityStepper`), eight toggle styles (`SpringToggle`),
@@ -120,7 +121,7 @@ Read the active palette anywhere with `context.springPalette`,
 `context.springPrimary`, `context.springDeep`, `context.springAccent`
 or `context.springFlood` (the signature gradient). Without a scope,
 widgets use the default `SpringPalettes.springBlue` brand blue.
-Browse all fifteen in `SpringPalettes.all` — the example app has a
+Browse all twenty-one in `SpringPalettes.all` — the example app has a
 swatch picker on its home screen.
 
 ## Widget catalogue

@@ -69,7 +69,7 @@ class SpringPalette {
   int get hashCode => name.hashCode;
 }
 
-/// The fifteen built-in [SpringPalette] presets.
+/// The twenty-one built-in [SpringPalette] presets.
 ///
 /// [springBlue] is the default brand palette. The rest are tasteful
 /// six-shade sets in the spirit of modern UI palette boards — deep
@@ -101,14 +101,14 @@ class SpringPalettes {
     description: 'Cool blues from near-black to pale ice',
     shades: [
       Color(0xFF111522),
-      Color(0xFF1B2440),
-      Color(0xFF2E4A7A),
-      Color(0xFF4A7FC1),
-      Color(0xFF8FB0DC),
+      Color(0xFF1E263B),
+      Color(0xFF303D59),
+      Color(0xFF536684),
+      Color(0xFF98A9C4),
       Color(0xFFDCE3EF),
     ],
-    primary: Color(0xFF4A7FC1),
-    deep: Color(0xFF2E4A7A),
+    primary: Color(0xFF536684),
+    deep: Color(0xFF303D59),
     accent: Color(0xFFE8B44A),
   );
 
@@ -118,14 +118,14 @@ class SpringPalettes {
     description: 'Burgundy wine softening into blush',
     shades: [
       Color(0xFF1D1015),
-      Color(0xFF3A1E2A),
-      Color(0xFF6E3448),
-      Color(0xFFA65A72),
-      Color(0xFFD29AAB),
+      Color(0xFF421B29),
+      Color(0xFF702B40),
+      Color(0xFFA64C61),
+      Color(0xFFD28B96),
       Color(0xFFF1DDE0),
     ],
-    primary: Color(0xFFA65A72),
-    deep: Color(0xFF6E3448),
+    primary: Color(0xFFA64C61),
+    deep: Color(0xFF702B40),
     accent: Color(0xFFE8B44A),
   );
 
@@ -135,14 +135,14 @@ class SpringPalettes {
     description: 'Forest green easing into warm sand',
     shades: [
       Color(0xFF17251F),
-      Color(0xFF2C4238),
-      Color(0xFF5A7A66),
-      Color(0xFF93B09A),
-      Color(0xFFC9C3A6),
+      Color(0xFF344B3A),
+      Color(0xFF65745A),
+      Color(0xFFA6A078),
+      Color(0xFFD6C99A),
       Color(0xFFF1EBDD),
     ],
-    primary: Color(0xFF5A7A66),
-    deep: Color(0xFF2C4238),
+    primary: Color(0xFF65745A),
+    deep: Color(0xFF344B3A),
     accent: Color(0xFFD9A441),
   );
 
@@ -152,14 +152,14 @@ class SpringPalettes {
     description: 'Coffee browns lightening to taupe',
     shades: [
       Color(0xFF211B1A),
-      Color(0xFF3E2F2B),
-      Color(0xFF6B4F43),
-      Color(0xFF9A7765),
-      Color(0xFFC4A892),
+      Color(0xFF382A28),
+      Color(0xFF60433D),
+      Color(0xFF916B60),
+      Color(0xFFC1A094),
       Color(0xFFE8D8CE),
     ],
-    primary: Color(0xFF9A7765),
-    deep: Color(0xFF6B4F43),
+    primary: Color(0xFF916B60),
+    deep: Color(0xFF60433D),
     accent: Color(0xFFD98E4A),
   );
 
@@ -333,6 +333,108 @@ class SpringPalettes {
     accent: Color(0xFFE8B44A),
   );
 
+  /// Pure monochrome, black to white.
+  static const SpringPalette monoNoir = SpringPalette(
+    name: 'Mono Noir',
+    description: 'Pure monochrome, black to white',
+    shades: [
+      Color(0xFF0B0B0B),
+      Color(0xFF1A1A1A),
+      Color(0xFF333333),
+      Color(0xFF6B6B6B),
+      Color(0xFFD9D9D9),
+      Color(0xFFFFFFFF),
+    ],
+    primary: Color(0xFF333333),
+    deep: Color(0xFF0B0B0B),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Deep forest emerald to pale mint.
+  static const SpringPalette emeraldNight = SpringPalette(
+    name: 'Emerald Night',
+    description: 'Deep forest emerald to pale mint',
+    shades: [
+      Color(0xFF051F20),
+      Color(0xFF0B2B26),
+      Color(0xFF163832),
+      Color(0xFF235347),
+      Color(0xFF8EB69B),
+      Color(0xFFDAF1DE),
+    ],
+    primary: Color(0xFF235347),
+    deep: Color(0xFF163832),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Cold slate steel to pale silver.
+  static const SpringPalette slateSteel = SpringPalette(
+    name: 'Slate Steel',
+    description: 'Cold slate steel to pale silver',
+    shades: [
+      Color(0xFF06141B),
+      Color(0xFF11212D),
+      Color(0xFF253745),
+      Color(0xFF4A5C6A),
+      Color(0xFF9BA8AB),
+      Color(0xFFCCD0CF),
+    ],
+    primary: Color(0xFF4A5C6A),
+    deep: Color(0xFF253745),
+    accent: Color(0xFFF59E0B),
+  );
+
+  /// Abyssal teal with a bright cyan pulse.
+  static const SpringPalette tealAbyss = SpringPalette(
+    name: 'Teal Abyss',
+    description: 'Abyssal teal with a bright cyan pulse',
+    shades: [
+      Color(0xFF05161A),
+      Color(0xFF072E33),
+      Color(0xFF0C7075),
+      Color(0xFF0F969C),
+      Color(0xFF6DA5C0),
+      Color(0xFF294D61),
+    ],
+    primary: Color(0xFF0F969C),
+    deep: Color(0xFF0C7075),
+    accent: Color(0xFFF5B921),
+  );
+
+  /// Electric violet over a dark void.
+  static const SpringPalette violetVoid = SpringPalette(
+    name: 'Violet Void',
+    description: 'Electric violet over a dark void',
+    shades: [
+      Color(0xFF0B0720),
+      Color(0xFF25134D),
+      Color(0xFF6A2FC8),
+      Color(0xFF9D71E8),
+      Color(0xFFD1B8FF),
+      Color(0xFFF2E9FF),
+    ],
+    primary: Color(0xFF6A2FC8),
+    deep: Color(0xFF25134D),
+    accent: Color(0xFFF472B6),
+  );
+
+  /// Crimson velvet softening into blush.
+  static const SpringPalette crimsonVelvet = SpringPalette(
+    name: 'Crimson Velvet',
+    description: 'Crimson velvet softening into blush',
+    shades: [
+      Color(0xFF800021),
+      Color(0xFF881144),
+      Color(0xFF243A66),
+      Color(0xFFC24366),
+      Color(0xFFFF69B4),
+      Color(0xFFFFE4D8),
+    ],
+    primary: Color(0xFFC24366),
+    deep: Color(0xFF881144),
+    accent: Color(0xFFF5B921),
+  );
+
   /// Every preset, brand blue first.
   static const List<SpringPalette> all = [
     springBlue,
@@ -350,6 +452,12 @@ class SpringPalettes {
     tealOcean,
     amethyst,
     burntCopper,
+    monoNoir,
+    emeraldNight,
+    slateSteel,
+    tealAbyss,
+    violetVoid,
+    crimsonVelvet,
   ];
 }
 
