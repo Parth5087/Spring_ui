@@ -1,5 +1,7 @@
 ## 0.2.0
 
+- Added six tab variants: `LiquidLensTabs` (clear glass lens), `GooeyTabs` (metaball blob), `UnderlineMorphTabs`, `IconExpandTabs` (selected expands its label), `PillSlideTabs`, `SegmentedGlassTabs` — Tabs category now has 10 demos, 154 total.
+
 - Fully professional English UI text and documentation throughout.
 - Added `SpringColors` palette (`AppColor` kept as a compatible alias).
 - Dartdoc comments on every public widget.

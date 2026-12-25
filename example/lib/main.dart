@@ -141,6 +141,18 @@ final List<_Category> _categories = [
       _Demo('Top Segment', 'Segmented control',
           () => const _NavVariantDemo(kind: 'segment')),
       _Demo('Tap Pill Glide', 'Tap a pill', () => const TapPillGlide()),
+      _Demo('Liquid Lens Tabs', 'Drag the glass lens',
+          () => const _NewTabsDemo(kind: 'lens')),
+      _Demo('Gooey Tabs', 'Drag the blob',
+          () => const _NewTabsDemo(kind: 'gooey')),
+      _Demo('Underline Morph Tabs', 'Drag the line',
+          () => const _NewTabsDemo(kind: 'underline')),
+      _Demo('Icon Expand Tabs', 'Tap an icon',
+          () => const _NewTabsDemo(kind: 'expand')),
+      _Demo('Pill Slide Tabs', 'Drag the pill',
+          () => const _NewTabsDemo(kind: 'pill')),
+      _Demo('Segmented Glass Tabs', 'Drag the thumb',
+          () => const _NewTabsDemo(kind: 'segmented')),
     ],
   ),
   _Category(
@@ -1228,6 +1240,49 @@ class _TabsDemoState extends State<_TabsDemo> {
       index: _index,
       onChanged: (i) => setState(() => _index = i),
     );
+  }
+}
+
+class _NewTabsDemo extends StatefulWidget {
+  const _NewTabsDemo({required this.kind});
+  final String kind;
+  @override
+  State<_NewTabsDemo> createState() => _NewTabsDemoState();
+}
+
+class _NewTabsDemoState extends State<_NewTabsDemo> {
+  int _index = 0;
+  static const _labels = ['Overview', 'Activity', 'Profile'];
+  void _set(int i) => setState(() => _index = i);
+
+  @override
+  Widget build(BuildContext context) {
+    switch (widget.kind) {
+      case 'gooey':
+        return GooeyTabs(labels: _labels, index: _index, onChanged: _set);
+      case 'underline':
+        return UnderlineMorphTabs(
+            labels: _labels, index: _index, onChanged: _set);
+      case 'expand':
+        return IconExpandTabs(
+          items: const [
+            NavItem(Icons.home_rounded, 'Home'),
+            NavItem(Icons.route_rounded, 'Route'),
+            NavItem(Icons.location_on_rounded, 'Track'),
+            NavItem(Icons.person_rounded, 'Profile'),
+          ],
+          index: _index,
+          onChanged: _set,
+        );
+      case 'pill':
+        return PillSlideTabs(labels: _labels, index: _index, onChanged: _set);
+      case 'segmented':
+        return SegmentedGlassTabs(
+            labels: _labels, index: _index, onChanged: _set);
+      default:
+        return LiquidLensTabs(
+            labels: _labels, index: _index, onChanged: _set);
+    }
   }
 }
 

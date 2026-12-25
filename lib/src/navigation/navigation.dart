@@ -5213,3 +5213,650 @@ class _ParticlePainter extends CustomPainter {
   @override
   bool shouldRepaint(_ParticlePainter old) => true;
 }
+
+// ===========================================================================
+// TAB VARIANTS
+// ===========================================================================
+
+/// Shared drag/tap handling for the tab variants below.
+mixin _TabDrag<T extends StatefulWidget> on State<T> {
+  double? dragX;
+  int get tabCount;
+  int get tabIndex;
+  ValueChanged<int> get tabChanged;
+
+  void selectTab(int i) {
+    if (i != tabIndex) {
+      HapticFeedback.selectionClick();
+      tabChanged(i);
+    }
+  }
+
+  int tabAt(double dx, double slot) =>
+      (dx / slot).floor().clamp(0, tabCount - 1);
+
+  Widget tabGesture({
+    required double slot,
+    required double width,
+    required Widget child,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (d) => selectTab(tabAt(d.localPosition.dx, slot)),
+      onHorizontalDragUpdate: (d) {
+        setState(() =>
+            dragX = d.localPosition.dx.clamp(slot / 2, width - slot / 2));
+        selectTab(tabAt(d.localPosition.dx, slot));
+      },
+      onHorizontalDragEnd: (_) => setState(() => dragX = null),
+      onHorizontalDragCancel: () => setState(() => dragX = null),
+      child: child,
+    );
+  }
+
+  Widget tabLabels(List<String> labels,
+      {Color? selectedColor, double fontSize = 14}) {
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          Expanded(
+            child: Center(
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w800,
+                  color: i == tabIndex
+                      ? (selectedColor ?? context.springInk)
+                      : context.springMutedIcon,
+                ),
+                child: Text(labels[i],
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Tabs with a clear liquid-glass lens that slides and stretches over
+/// the labels, like the iOS 26 tab bar. Drag the lens or tap a tab.
+class LiquidLensTabs extends StatefulWidget {
+  /// Creates liquid lens tabs.
+  const LiquidLensTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<LiquidLensTabs> createState() => _LiquidLensTabsState();
+}
+
+class _LiquidLensTabsState extends State<LiquidLensTabs>
+    with _TabDrag<LiquidLensTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.springIsDark;
+    return Container(
+      height: 58,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: dark ? const Color(0xFF2C2C2E) : Colors.white,
+        border: Border.all(
+          color: dark
+              ? Colors.white.withValues(alpha: 0.14)
+              : Colors.black.withValues(alpha: 0.08),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final lensW = slot * 1.18;
+          final centre = dragX ?? (widget.index * slot + slot / 2);
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedPositioned(
+                  duration: dragX == null
+                      ? const Duration(milliseconds: 380)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  left: (centre - lensW / 2)
+                      .clamp(4.0, c.maxWidth - lensW - 4),
+                  top: -5,
+                  width: lensW,
+                  height: 68,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color: (dark ? Colors.white : Colors.black)
+                          .withValues(alpha: 0.06),
+                      border: Border.all(
+                        color: (dark ? Colors.white : Colors.black)
+                            .withValues(alpha: dark ? 0.35 : 0.16),
+                        width: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(child: tabLabels(widget.labels)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Tabs where the selection is a gooey metaball blob that stretches
+/// between tabs as it travels. Drag or tap.
+class GooeyTabs extends StatefulWidget {
+  /// Creates gooey tabs.
+  const GooeyTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<GooeyTabs> createState() => _GooeyTabsState();
+}
+
+class _GooeyTabsState extends State<GooeyTabs> with _TabDrag<GooeyTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 54,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springSurface,
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.18)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 460)
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              builder: (context, centre, _) {
+                final stretch =
+                    1 + ((centre - target).abs() / slot).clamp(0.0, 0.9);
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _GooeyTabPainter(
+                          centre: centre,
+                          radius: 21,
+                          stretch: stretch,
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: tabLabels(widget.labels,
+                          selectedColor: Colors.white),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GooeyTabPainter extends CustomPainter {
+  const _GooeyTabPainter({
+    required this.centre,
+    required this.radius,
+    required this.stretch,
+    required this.gradient,
+  });
+
+  final double centre;
+  final double radius;
+  final double stretch;
+  final LinearGradient gradient;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCenter(
+      center: Offset(centre, size.height / 2),
+      width: radius * 2 * stretch + 26,
+      height: radius * 2,
+    );
+    final paint = Paint()..shader = gradient.createShader(rect);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(radius)), paint);
+    canvas.drawCircle(
+        Offset(centre - radius * stretch, size.height / 2), radius * 0.72,
+        paint);
+    canvas.drawCircle(
+        Offset(centre + radius * stretch, size.height / 2), radius * 0.72,
+        paint);
+  }
+
+  @override
+  bool shouldRepaint(_GooeyTabPainter old) =>
+      old.centre != centre || old.stretch != stretch;
+}
+
+/// Minimal text tabs with a gradient underline that morphs in width
+/// and glides between tabs. Drag or tap.
+class UnderlineMorphTabs extends StatefulWidget {
+  /// Creates underline morph tabs.
+  const UnderlineMorphTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<UnderlineMorphTabs> createState() => _UnderlineMorphTabsState();
+}
+
+class _UnderlineMorphTabsState extends State<UnderlineMorphTabs>
+    with _TabDrag<UnderlineMorphTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final centre = dragX ?? (widget.index * slot + slot / 2);
+          final lineW = dragX == null ? slot * 0.52 : slot * 0.78;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 6,
+                  child: Container(
+                    height: 2,
+                    color: context.springMutedIcon.withValues(alpha: 0.25),
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: dragX == null
+                      ? const Duration(milliseconds: 420)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  left: (centre - lineW / 2)
+                      .clamp(0.0, c.maxWidth - lineW),
+                  bottom: 4,
+                  width: lineW,
+                  height: 5,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: context.springFlood,
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: tabLabels(widget.labels,
+                        selectedColor: context.springPrimary, fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Icon tabs where the selected tab expands to reveal its label inside
+/// a gradient pill; the others stay icon-only.
+class IconExpandTabs extends StatefulWidget {
+  /// Creates icon expand tabs.
+  const IconExpandTabs({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab items (icon and label), left to right.
+  final List<NavItem> items;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<IconExpandTabs> createState() => _IconExpandTabsState();
+}
+
+class _IconExpandTabsState extends State<IconExpandTabs> {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 58,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springSurface,
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < widget.items.length; i++)
+            Expanded(
+              flex: i == widget.index ? 22 : 10,
+              child: PressScale(
+                onTap: () {
+                  if (i != widget.index) widget.onChanged(i);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient:
+                        i == widget.index ? context.springFlood : null,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        widget.items[i].icon,
+                        size: 22,
+                        color: i == widget.index
+                            ? Colors.white
+                            : context.springMutedIcon,
+                      ),
+                      if (i == widget.index) ...[
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            widget.items[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Separate pill tabs with a gradient pill that slides underneath the
+/// labels. Drag or tap.
+class PillSlideTabs extends StatefulWidget {
+  /// Creates pill slide tabs.
+  const PillSlideTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<PillSlideTabs> createState() => _PillSlideTabsState();
+}
+
+class _PillSlideTabsState extends State<PillSlideTabs>
+    with _TabDrag<PillSlideTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 50,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final centre = dragX ?? (widget.index * slot + slot / 2);
+          final pillW = slot - 10;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: Stack(
+              children: [
+                for (var i = 0; i < widget.labels.length; i++)
+                  Positioned(
+                    left: i * slot + 5,
+                    top: 3,
+                    width: pillW,
+                    height: 44,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: context.springSurface,
+                        border: Border.all(
+                          color: context.springPrimary
+                              .withValues(alpha: 0.22),
+                        ),
+                      ),
+                    ),
+                  ),
+                AnimatedPositioned(
+                  duration: dragX == null
+                      ? const Duration(milliseconds: 420)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  left: (centre - pillW / 2)
+                      .clamp(5.0, c.maxWidth - pillW - 5),
+                  top: 3,
+                  width: pillW,
+                  height: 44,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: context.springFlood,
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: tabLabels(widget.labels,
+                      selectedColor: Colors.white),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// iOS-style segmented control on frosted glass: an opaque card thumb
+/// slides between segments with hairline dividers. Drag or tap.
+class SegmentedGlassTabs extends StatefulWidget {
+  /// Creates segmented glass tabs.
+  const SegmentedGlassTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Segment labels, left to right.
+  final List<String> labels;
+
+  /// Selected segment index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<SegmentedGlassTabs> createState() => _SegmentedGlassTabsState();
+}
+
+class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
+    with _TabDrag<SegmentedGlassTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassBox(
+      radius: 16,
+      padding: const EdgeInsets.all(4),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final centre = dragX ?? (widget.index * slot + slot / 2);
+          final thumbW = slot - 4;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: SizedBox(
+              height: 42,
+              child: Stack(
+                children: [
+                  for (var i = 1; i < widget.labels.length; i++)
+                    Positioned(
+                      left: i * slot - 0.5,
+                      top: 9,
+                      width: 1,
+                      height: 24,
+                      child: Container(
+                        color:
+                            context.springMutedIcon.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  AnimatedPositioned(
+                    duration: dragX == null
+                        ? const Duration(milliseconds: 380)
+                        : Duration.zero,
+                    curve: Curves.easeOutCubic,
+                    left: (centre - thumbW / 2)
+                        .clamp(2.0, c.maxWidth - thumbW - 2),
+                    top: 0,
+                    width: thumbW,
+                    height: 42,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        color: context.springOpaqueCard,
+                        border: Border.all(
+                          color: context.springPrimary
+                              .withValues(alpha: 0.30),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: tabLabels(widget.labels,
+                        selectedColor: context.springPrimary),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
