@@ -15,7 +15,7 @@ class SpringUiExampleApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.white,
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColor.primaryColor),
+        colorScheme: ColorScheme.fromSeed(seedColor: SpringColors.primaryColor),
       ),
       home: const _DemoGallery(),
     );
@@ -36,6 +36,7 @@ class _DemoGalleryState extends State<_DemoGallery> {
   final List<bool> _toggles = [true, true, false];
   int _seats = 2;
   int _page = 1;
+  String _query = '';
 
   static const _navItems = [
     NavItem(Icons.home_rounded, 'Home'),
@@ -50,11 +51,9 @@ class _DemoGalleryState extends State<_DemoGallery> {
     return Scaffold(
       body: Stack(
         children: [
-          // Halvo mesh background — blue/pilo glow, glass blur samjaay etle.
           const Positioned.fill(child: _MeshBackground()),
           NotificationListener<UserScrollNotification>(
             onNotification: (n) {
-              // Niche scroll = bar nano, upar scroll = bar moto.
               if (n.direction == ScrollDirection.reverse && !_navCompact) {
                 setState(() => _navCompact = true);
               } else if (n.direction == ScrollDirection.forward && _navCompact) {
@@ -74,55 +73,80 @@ class _DemoGalleryState extends State<_DemoGallery> {
                     style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w900,
-                        color: AppColor.shadeColorTwo)),
+                        color: SpringColors.shadeColorTwo)),
                 const Text('100 premium animated widgets',
                     style: TextStyle(
-                        color: AppColor.subFontColor,
+                        color: SpringColors.subFontColor,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 const Text(
-                  'Liquid Glass, have tamari light theme ma — badhu tap / drag / slide kari ne juo.',
-                  style: TextStyle(color: AppColor.subFontColor, height: 1.4),
+                  'Liquid glass, spring physics and micro-interactions — tap, drag and slide everything.',
+                  style: TextStyle(color: SpringColors.subFontColor, height: 1.4),
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: 'Search 100 widgets…',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.75),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(
+                          color: SpringColors.primaryColor.withValues(alpha: 0.25)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(
+                          color: SpringColors.primaryColor.withValues(alpha: 0.25)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide:
+                          const BorderSide(color: SpringColors.primaryColor, width: 1.6),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 20),
-                const LiveIsland(),
-                _section(1, 'Liquid Tabs', 'Lens drag karo',
+                if (_query.isEmpty) const LiveIsland(),
+                _section(1, 'Liquid Tabs', 'Drag the lens',
                     LiquidTabs(
-                      labels: const ['Guardian', 'Student', 'Driver'],
+                      labels: const ['Overview', 'Activity', 'Profile'],
                       index: _tabIndex,
                       onChanged: (i) => setState(() => _tabIndex = i),
                     )),
-                _section(2, 'OTP Fusion', '4 ank lakho', const OtpFusion()),
-                _section(3, 'Liquid Glass Calendar', 'Tap / slide karo',
+                _section(2, 'OTP Fusion', 'Enter 4 digits', const OtpFusion()),
+                _section(3, 'Liquid Glass Calendar', 'Tap or slide',
                     const LiquidGlassCalendar()),
                 _section(
                   4,
                   'Liquid Glass Bottom Nav',
-                  'Aangli slide karo',
+                  'Slide your finger',
                   const Text(
-                    'Navigation bar screen na niche floating che ↓\nBar par aangli slide karo — glass lens aangli sathe farse, niche scroll karo etle bar nano thai jase.',
-                    style: TextStyle(color: AppColor.subFontColor, height: 1.45),
+                    'The navigation bar floats at the bottom of the screen ↓\nSlide your finger across it — the glass lens follows, and scrolling down shrinks the bar.',
+                    style: TextStyle(color: SpringColors.subFontColor, height: 1.45),
                   ),
                 ),
                 _section(
                   5,
                   'Elastic Toggles',
-                  'Switch dabavo',
+                  'Tap the switches',
                   Column(
                     children: [
                       _toggleRow(0, 'Live tracking',
-                          'Van nu location real-time juo', Icons.location_on_rounded),
+                          'See live location in real time', Icons.location_on_rounded),
                       _toggleRow(1, 'Pickup alerts',
-                          'Van aave tyare notification', Icons.notifications_rounded),
+                          'Get notified on arrival', Icons.notifications_rounded),
                       _toggleRow(2, 'Evening trip mode',
-                          'Sanj ni return trip mate', Icons.wb_sunny_rounded),
+                          'For the evening return trip', Icons.wb_sunny_rounded),
                     ],
                   ),
                 ),
                 _section(
                   6,
                   'Seat Stepper',
-                  '+ / − dabavo',
+                  'Tap + / −',
                   Center(
                     child: SeatStepper(
                       value: _seats,
@@ -133,7 +157,7 @@ class _DemoGalleryState extends State<_DemoGallery> {
                 _section(
                   7,
                   'Pagination Pill',
-                  'Page badlo',
+                  'Change page',
                   Column(
                     children: [
                       PaginationPill(
@@ -143,8 +167,8 @@ class _DemoGalleryState extends State<_DemoGallery> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Showing ${(_page - 1) * 20 + 1}–${_page * 20} of 240 trips',
-                        style: const TextStyle(color: AppColor.subFontColor),
+                        'Showing ${(_page - 1) * 20 + 1}–${_page * 20} of 240 items',
+                        style: const TextStyle(color: SpringColors.subFontColor),
                       ),
                     ],
                   ),
@@ -152,50 +176,50 @@ class _DemoGalleryState extends State<_DemoGallery> {
                 _section(
                   8,
                   'Swipe Delete Row',
-                  'Left slide karo',
+                  'Slide left',
                   const SwipeDeleteRow(
                     title: 'Saturday extra trip',
                     subtitle: 'Dec 19 · 8:00 AM · Route 4',
                     trailing: '2h',
                   ),
                 ),
-                _section(9, 'Guardian Profile Card', 'Card kholo',
+                _section(9, 'Profile Card', 'Tap to expand',
                     const GuardianProfileCard()),
-                _section(10, 'Password Strength', 'Type kari juo',
+                _section(10, 'Password Strength', 'Start typing',
                     const PasswordStrengthField()),
-                _section(11, 'Split Confirm', 'Pickup confirm karo',
+                _section(11, 'Split Confirm', 'Confirm pickup',
                     const SplitConfirm()),
-                _section(12, 'Live Download', 'Trip pass save karo',
+                _section(12, 'Live Download', 'Save your pass',
                     const LiveDownloadButton()),
-                _section(13, 'Reaction Dock', 'Aangli fervo',
+                _section(13, 'Reaction Dock', 'Drag to tilt',
                     const ReactionDock()),
-                _section(14, 'Liquid Rating', 'Star par slide karo',
+                _section(14, 'Liquid Rating', 'Slide across the stars',
                     const LiquidRating()),
-                _section(15, 'Student Avatar Stack', 'Stack tap karo',
+                _section(15, 'Avatar Stack', 'Tap the stack',
                     const StudentAvatarStack()),
-                _section(16, 'Booking Stepper', 'Next dabavta jao',
+                _section(16, 'Booking Stepper', 'Keep tapping Next',
                     const BookingStepper()),
-                _section(17, 'Skeleton → Trip Card', 'Loading juo',
+                _section(17, 'Skeleton → Card', 'Watch it load',
                     const SkeletonTripCard()),
-                _section(18, 'Bento Trip Summary', 'Blue card tap karo',
+                _section(18, 'Bento Summary', 'Tap the blue card',
                     const BentoTripSummary()),
-                _section(19, 'Slide to Confirm', 'Khencho',
+                _section(19, 'Slide to Confirm', 'Drag',
                     const SlideToConfirm()),
-                _section(20, 'Quick Search', 'Button dabavo',
+                _section(20, 'Quick Search', 'Tap the button',
                     const QuickSearchExpand()),
-                _section(21, 'Reorder Stops', 'Khenchi ne kram badlo',
+                _section(21, 'Reorder Stops', 'Drag to reorder',
                     const ReorderStops()),
-                _section(22, 'Swap Route Card', 'Swap dabavo',
+                _section(22, 'Swap Route Card', 'Tap swap',
                     const SwapRouteCard()),
                 _section(
                   23,
                   'Sparkline Tile',
-                  'Graph juo',
+                  'Animated chart',
                   const Row(
                     children: [
                       Expanded(
                         child: SparklineTile(
-                          title: 'Aa athvadiye trips',
+                          title: 'Trips this week',
                           value: '18',
                           change: '+12%',
                           points: [8, 11, 9, 13, 12, 16, 18],
@@ -204,7 +228,7 @@ class _DemoGalleryState extends State<_DemoGallery> {
                       SizedBox(width: 12),
                       Expanded(
                         child: SparklineTile(
-                          title: 'Samay par pickup',
+                          title: 'On-time pickups',
                           value: '96%',
                           change: '+3%',
                           points: [88, 90, 89, 93, 92, 95, 96],
@@ -213,65 +237,65 @@ class _DemoGalleryState extends State<_DemoGallery> {
                     ],
                   ),
                 ),
-                _section(24, 'Pass Balance + Family Split', 'Push karo',
+                _section(24, 'Balance + Family Split', 'Top up',
                     const PassBalanceSplit()),
-                _section(25, 'Loader Pack', 'Badha fare che',
+                _section(25, 'Loader Pack', 'All looping',
                     const LoaderPack()),
-                _section(26, 'Typing Dots', 'Chat ma',
+                _section(26, 'Typing Dots', 'In chat',
                     const TypingDots()),
-                _section(27, 'Pulse Rings', 'Van aave tyare',
+                _section(27, 'Pulse Rings', 'On arrival',
                     const PulseRings()),
                 _section(28, 'Countdown Ring', 'ETA',
                     const CountdownRing()),
-                _section(29, 'Expanding Action Bar', '+ dabavo',
+                _section(29, 'Expanding Action Bar', 'Tap +',
                     const ExpandingActionBar()),
-                _section(30, 'Particle Mode + Gift', 'Mode badlo',
+                _section(30, 'Particles + Gift', 'Switch mode',
                     const ParticleGiftCard()),
-                _section(31, 'Toggle Squash + Hold', 'Dabavo / hold karo',
+                _section(31, 'Toggle Squash + Hold', 'Tap / hold',
                     const Column(children: [
                       ToggleSquash(),
                       SizedBox(height: 26),
                       HoldToConfirm(),
                     ])),
-                _section(32, 'Magnetic + Pill Glide', 'Khencho / tap karo',
+                _section(32, 'Magnetic + Pill Glide', 'Drag / tap',
                     const Column(children: [
                       MagneticButton(),
                       SizedBox(height: 24),
                       TapPillGlide(),
                     ])),
-                _section(33, 'Button Progress + Copy', 'Dabavo',
+                _section(33, 'Button Progress + Copy', 'Tap it',
                     const Column(children: [
                       ButtonToProgress(),
                       SizedBox(height: 20),
                       CopyToCheck(),
                     ])),
-                _section(34, 'Origin Menu + Accordion', 'Kholo',
+                _section(34, 'Origin Menu + Accordion', 'Open it',
                     const Column(children: [
                       OriginMenu(),
                       SizedBox(height: 20),
                       AccordionReveal(),
                     ])),
-                _section(35, 'Velocity Tilt + Scrubber', 'Slide karo',
+                _section(35, 'Velocity Tilt + Scrubber', 'Slide it',
                     const Column(children: [
                       VelocityTiltSlider(),
                       SizedBox(height: 16),
                       DetentScrubber(),
                     ])),
-                _section(36, 'Liquid Heart', 'Dil dabavo',
+                _section(36, 'Liquid Heart', 'Tap the heart',
                     const LiquidHeart()),
-                _section(37, 'Shared Morph Card', 'Card dabavo',
+                _section(37, 'Shared Morph Card', 'Tap the card',
                     const SharedMorphCard()),
-                _section(38, 'Overscroll + Cascade', 'Niche khencho',
+                _section(38, 'Overscroll + Cascade', 'Pull down',
                     const OverscrollCascade()),
-                _section(39, 'Directional Tabs', 'Tab badlo',
+                _section(39, 'Directional Tabs', 'Switch tabs',
                     const DirectionalTabs()),
-                _section(40, 'Toast Stack', 'Swipe karo',
+                _section(40, 'Toast Stack', 'Swipe them',
                     const ToastStack()),
-                _section(41, 'Parallax Header', 'Andar scroll karo',
+                _section(41, 'Parallax Header', 'Scroll inside',
                     const ParallaxHeader()),
-                _section(42, 'Undo Countdown', 'Undo dabavo',
+                _section(42, 'Undo Countdown', 'Tap Undo',
                     const UndoCountdown()),
-                _section(43, 'Face ID · Save · Call', 'Badhu dabavo',
+                _section(43, 'Face ID · Save · Call', 'Try them all',
                     const Column(children: [
                       FaceIdUnlock(),
                       SizedBox(height: 26),
@@ -279,26 +303,26 @@ class _DemoGalleryState extends State<_DemoGallery> {
                       SizedBox(height: 26),
                       DynamicCall(),
                     ])),
-                _section(44, 'Magnetic Dock + Pin', 'Aangli fervo',
+                _section(44, 'Magnetic Dock + Pin', 'Drag to tilt',
                     const Column(children: [
                       MagneticDock(),
                       SizedBox(height: 20),
                       SpringLaunchPin(),
                     ])),
-                _section(45, 'Snow Cap Button', 'Dabavo',
+                _section(45, 'Snow Cap Button', 'Tap it',
                     const Padding(
                       padding: EdgeInsets.only(top: 16),
                       child: SnowCapButton(),
                     )),
-                _section(46, 'Micro Board 56', 'Badha fare che',
+                _section(46, 'Micro Board 56', 'All looping',
                     const MicroBoard56()),
-                _section(47, 'Heavy Limit', 'Limit set karo',
+                _section(47, 'Heavy Limit', 'Set a limit',
                     const HeavyLimitCard()),
-                _section(48, 'App Text Field', 'Login/Register mate',
+                _section(48, 'App Text Field', 'For login & registration',
                     const Column(children: [
                       AppTextField(
                           label: 'EMAIL / USER ID',
-                          hint: 'parth@taximom.com',
+                          hint: 'you@example.com',
                           icon: Icons.person_rounded),
                       SizedBox(height: 6),
                       AppTextField(
@@ -310,128 +334,128 @@ class _DemoGalleryState extends State<_DemoGallery> {
                           label: 'PHONE',
                           icon: Icons.phone_rounded,
                           keyboardType: TextInputType.phone,
-                          errorText: '10 ank no number nakho'),
+                          errorText: 'Enter a 10-digit number'),
                     ])),
                 _section(49, 'App Button', 'Loading / Success',
                     const ButtonDemo()),
-                _section(50, 'Bottom Sheet', 'Kholo',
+                _section(50, 'Bottom Sheet', 'Open it',
                     Builder(
                       builder: (context) => AppButton(
-                        label: 'Sheet kholo',
+                        label: 'Open sheet',
                         icon: Icons.keyboard_arrow_up_rounded,
                         onTap: () => showAppSheet(
                           context,
-                          title: 'Trip pasand karo',
+                          title: 'Choose a trip',
                           builder: (context) => const SchedulePicker(),
                         ),
                       ),
                     )),
-                _section(51, 'Child Selector', 'Balak pasand karo',
+                _section(51, 'Profile Selector', 'Choose a profile',
                     const ChildSelector()),
-                _section(52, 'Seat Map', 'Seat pasand karo',
+                _section(52, 'Seat Map', 'Choose your seats',
                     const SeatMap()),
-                _section(53, 'Schedule Picker', 'Divas + samay',
+                _section(53, 'Schedule Picker', 'Day + time',
                     const SchedulePicker()),
-                _section(54, 'Live Route Timeline', 'Live trip',
+                _section(54, 'Live Route Timeline', 'Live tracking',
                     const LiveRouteTimeline()),
-                _section(55, 'PIN Pad', 'App Lock mate',
+                _section(55, 'PIN Pad', 'For app lock',
                     const PinPad()),
-                _section(56, 'Fare Breakdown', 'Bhaadu juo',
+                _section(56, 'Price Breakdown', 'See the breakdown',
                     const FareBreakdown()),
-                _section(57, 'Empty / Error State', 'Badlo',
+                _section(57, 'Empty / Error State', 'Toggle it',
                     const EmptyErrorState()),
                 _section(58, 'Offline Banner', 'Online/Offline',
                     const OfflineBanner()),
-                _section(59, 'Chat Composer', 'Message moklo',
+                _section(59, 'Chat Composer', 'Send a message',
                     const ChatComposer()),
-                _section(60, 'Success Badge', 'Dabavo fari',
+                _section(60, 'Success Badge', 'Tap to replay',
                     const SuccessBadge()),
-                _section(61, 'Aurora Mesh Card', 'Rang tare che',
+                _section(61, 'Aurora Mesh Card', 'Drifting colours',
                     const AuroraMeshCard()),
-                _section(62, 'Holographic Tilt', 'Namavo',
+                _section(62, 'Holographic Tilt', 'Tilt it',
                     const HoloTiltCard()),
-                _section(63, 'Gooey FAB Menu', 'Kholo',
+                _section(63, 'Gooey FAB Menu', 'Open it',
                     const GooeyFabMenu()),
-                _section(64, 'Liquid Wave Ring', 'Slider fervo',
+                _section(64, 'Liquid Wave Ring', 'Drag the slider',
                     const LiquidWaveRing()),
-                _section(65, 'Particle Field', 'Aangli fervo',
+                _section(65, 'Particle Field', 'Drag to tilt',
                     const ParticleField()),
-                _section(66, 'Stacked Card Deck', 'Khencho',
+                _section(66, 'Stacked Card Deck', 'Drag',
                     const StackedCardDeck()),
-                _section(67, 'Text Scramble', 'Dabavo',
+                _section(67, 'Text Scramble', 'Tap it',
                     const TextScramble()),
-                _section(68, 'Spring Gauge', 'Slider fervo',
+                _section(68, 'Spring Gauge', 'Drag the slider',
                     const SpringGauge()),
-                _section(69, 'Radial Menu', 'Kholo',
+                _section(69, 'Radial Menu', 'Open it',
                     const RadialMenu()),
-                _section(70, 'Gradient Beam', 'Beam fare che',
+                _section(70, 'Gradient Beam', 'Beam in motion',
                     const GradientBeamCard()),
-                _section(71, 'Flip Clock', 'ETA ghadi',
+                _section(71, 'Flip Clock', 'ETA clock',
                     const FlipClock()),
-                _section(72, 'Morph Blob Button', 'Dabavo',
+                _section(72, 'Morph Blob Button', 'Tap it',
                     const MorphBlobButton()),
-                _section(73, 'Add to Cart Fly', 'Add karo',
+                _section(73, 'Add to Cart Fly', 'Add it',
                     const AddToCartFly()),
-                _section(74, 'Bell Ring', 'Dabavo',
+                _section(74, 'Bell Ring', 'Tap it',
                     const BellRing()),
-                _section(75, 'Radio Bloom', 'Pasand karo',
+                _section(75, 'Radio Bloom', 'Choose one',
                     const RadioBloom()),
-                _section(76, 'Equalizer Volume', 'Slider fervo',
+                _section(76, 'Equalizer Volume', 'Drag the slider',
                     const EqualizerVolume()),
-                _section(77, 'Star Cascade', 'Tara aapo',
+                _section(77, 'Star Cascade', 'Rate it',
                     const StarCascade()),
-                _section(78, 'Battery Charge', 'Charge thay che',
+                _section(78, 'Battery Charge', 'Charging',
                     const BatteryCharge()),
-                _section(79, 'Marquee Ticker', 'Sarke che',
+                _section(79, 'Marquee Ticker', 'Scrolling',
                     const MarqueeTicker()),
-                _section(80, 'Orbit Avatars', 'Fare che',
+                _section(80, 'Orbit Avatars', 'Orbiting',
                     const OrbitAvatars()),
-                _section(81, 'Ripple Tap', 'Game tya dabavo',
+                _section(81, 'Ripple Tap', 'Tap anywhere',
                     const RippleTapSurface()),
-                _section(82, 'Starfield Warp', 'Tara ude che',
+                _section(82, 'Starfield Warp', 'Stars in flight',
                     const StarfieldWarp()),
-                _section(83, 'Spotlight Card', 'Aangli fervo',
+                _section(83, 'Spotlight Card', 'Drag to tilt',
                     const SpotlightCard()),
-                _section(84, 'Fractal Spiral', 'Ganit ni design',
+                _section(84, 'Fractal Spiral', 'Mathematical art',
                     const FractalSpiral()),
-                _section(85, 'Breathing AI Orb', 'Dabavo',
+                _section(85, 'Breathing AI Orb', 'Tap it',
                     const BreathingOrb()),
-                _section(86, 'Voice Waveform', 'Khencho',
+                _section(86, 'Voice Waveform', 'Drag',
                     const VoiceWaveform()),
-                _section(87, 'Circular Text', 'Gol lakhan',
+                _section(87, 'Circular Text', 'Rotating text',
                     const CircularTextBadge()),
-                _section(88, 'Magnetic Dot Grid', 'Aangli fervo',
+                _section(88, 'Magnetic Dot Grid', 'Drag to tilt',
                     const MagneticDotGrid()),
-                _section(89, 'Shine Sweep', 'Chamak fare',
+                _section(89, 'Shine Sweep', 'Shine sweep',
                     const ShineSweepButton()),
-                _section(90, 'Elastic Drawer', 'Khencho',
+                _section(90, 'Elastic Drawer', 'Drag',
                     const ElasticDrawer()),
-                _section(91, 'Slot Odometer', 'Ank fare',
+                _section(91, 'Slot Odometer', 'Rolling digits',
                     const SlotOdometer()),
                 _section(92, 'Confetti Cannon', 'Celebrate',
                     const ConfettiCannon()),
-                _section(93, 'Double Tap Heart', 'Be vaar dabavo',
+                _section(93, 'Double Tap Heart', 'Double-tap to like',
                     const DoubleTapHeart()),
-                _section(94, 'Donut Chart', 'Dabavo fari',
+                _section(94, 'Donut Chart', 'Tap to replay',
                     const DonutChart()),
-                _section(95, 'Bar Chart Grow', 'Stambh dabavo',
+                _section(95, 'Bar Chart Grow', 'Tap a bar',
                     const BarChartGrow()),
-                _section(96, 'Heatmap Calendar', 'Khana pop',
+                _section(96, 'Heatmap Calendar', 'Cells pop in',
                     const HeatmapCalendar()),
-                _section(97, 'Gradient Avatar Ring', 'Dabavo',
+                _section(97, 'Gradient Avatar Ring', 'Tap it',
                     const GradientAvatarRing()),
-                _section(98, 'AI Thinking', 'Chamak fare',
+                _section(98, 'AI Thinking', 'Shine sweep',
                     const AiThinking()),
-                _section(99, 'Pull Refresh Orb', 'Niche khencho',
+                _section(99, 'Pull Refresh Orb', 'Pull down',
                     const PullRefreshOrb()),
-                _section(100, 'Neon Route', 'Chamakto rasto',
+                _section(100, 'Neon Route', 'Glowing route',
                     const NeonRoute()),
                 const SizedBox(height: 24),
                 const Center(
                   child: Text(
                     'Spring UI · Premium Animated Widgets\nSmooth. Springy. Every Day.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColor.subFontColor, height: 1.5),
+                    style: TextStyle(color: SpringColors.subFontColor, height: 1.5),
                   ),
                 ),
               ],
@@ -467,7 +491,7 @@ class _DemoGalleryState extends State<_DemoGallery> {
                         fontWeight: FontWeight.w800, fontSize: 15)),
                 Text(sub,
                     style: const TextStyle(
-                        color: AppColor.subFontColor, fontSize: 12)),
+                        color: SpringColors.subFontColor, fontSize: 12)),
               ],
             ),
           ),
@@ -482,6 +506,11 @@ class _DemoGalleryState extends State<_DemoGallery> {
   }
 
   Widget _section(int number, String title, String hint, Widget child) {
+    if (_query.isNotEmpty &&
+        !title.toLowerCase().contains(_query) &&
+        !hint.toLowerCase().contains(_query)) {
+      return const SizedBox.shrink();
+    }
     return _StaggerIn(
       index: number,
       child: Padding(
@@ -495,7 +524,7 @@ class _DemoGalleryState extends State<_DemoGallery> {
                   number.toString().padLeft(2, '0'),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
-                    color: AppColor.primaryColor.withValues(alpha: 0.55),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.55),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -506,7 +535,7 @@ class _DemoGalleryState extends State<_DemoGallery> {
                 ),
                 Text(hint,
                     style: const TextStyle(
-                        color: AppColor.subFontColor, fontSize: 12)),
+                        color: SpringColors.subFontColor, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 14),
@@ -518,7 +547,6 @@ class _DemoGalleryState extends State<_DemoGallery> {
   }
 }
 
-/// Page khulta section 55ms na antar ma ek pachhi ek upar aave.
 class _StaggerIn extends StatefulWidget {
   const _StaggerIn({required this.index, required this.child});
 
@@ -535,7 +563,7 @@ class _StaggerInState extends State<_StaggerIn> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(Duration(milliseconds: 55 * widget.index), () {
+    Future.delayed(Duration(milliseconds: 55 * (widget.index > 12 ? 12 : widget.index)), () {
       if (mounted) setState(() => _shown = true);
     });
   }
@@ -557,7 +585,6 @@ class _StaggerInState extends State<_StaggerIn> {
   }
 }
 
-/// Pachhal halvo blue map/glow — glass no blur safed par pan dekhaay etle.
 class _MeshBackground extends StatelessWidget {
   const _MeshBackground();
 
@@ -570,17 +597,17 @@ class _MeshBackground extends StatelessWidget {
           Positioned(
             top: -120,
             right: -80,
-            child: _glow(320, AppColor.primaryColor.withValues(alpha: 0.20)),
+            child: _glow(320, SpringColors.primaryColor.withValues(alpha: 0.20)),
           ),
           Positioned(
             top: 420,
             left: -140,
-            child: _glow(320, AppColor.shadeColorTwo.withValues(alpha: 0.22)),
+            child: _glow(320, SpringColors.shadeColorTwo.withValues(alpha: 0.22)),
           ),
           Positioned(
             bottom: -60,
             right: -60,
-            child: _glow(300, AppColor.accentYellow.withValues(alpha: 0.28)),
+            child: _glow(300, SpringColors.accentYellow.withValues(alpha: 0.28)),
           ),
         ],
       ),

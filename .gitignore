@@ -2,3 +2,5 @@
 build/
 .pub-cache/
 *.iml
+.idea/
+pubspec.lock

@@ -1,5 +1,3 @@
-// Spring UI — 100 premium animated widgets for Flutter.
-// Zero dependencies. Light theme, spring physics, liquid glass surfaces.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -9,27 +7,67 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-// ---------------------------------------------------------------------------
-// Tamara j AppColor — ek pan color badalyo nathi.
-// ---------------------------------------------------------------------------
-class AppColor {
-  static const Color primaryColor = Color(0xFF4584F7);
-  static const Color shadeColorTwo = Color(0xFF2862BD);
-  static const Color fontColor = Colors.black;
-  static const Color subFontColor = Color(0xFF0B3A5D);
-  static const Color listCardBGColor = Color(0xFFF5F5F5);
+/// The Spring UI colour palette.
+///
+/// Every widget reads its colours from here, so a consistent brand look
+/// comes for free. [AppColor] is kept as a backwards-compatible alias.
+class SpringColors {
+  /// Primary brand blue.
+  static const Color primary = Color(0xFF4584F7);
 
-  // Fakt arth vala rang (HTML ma pan aaj hata): badge/star pilo, success lilo,
-  // delete lal. Baki badhu upar na 5 color mathi j.
-  static const Color accentYellow = Color(0xFFF5B921);
-  static const Color successGreen = Color(0xFF22A35B);
-  static const Color dangerRed = Color(0xFFE5484D);
+  /// Deep brand blue, used as the gradient partner for [primary].
+  static const Color deep = Color(0xFF2862BD);
+
+  /// Main text colour.
+  static const Color ink = Colors.black;
+
+  /// Secondary text / navy colour.
+  static const Color navy = Color(0xFF0B3A5D);
+
+  /// Soft surface colour for cards and list rows.
+  static const Color surface = Color(0xFFF5F5F5);
+
+  /// Warm accent for badges, stars and highlights.
+  static const Color accent = Color(0xFFF5B921);
+
+  /// Success / confirmed colour.
+  static const Color success = Color(0xFF22A35B);
+
+  /// Danger / destructive colour.
+  static const Color danger = Color(0xFFE5484D);
+
+  /// Alias of [primary].
+  static const Color primaryColor = primary;
+
+  /// Alias of [deep].
+  static const Color shadeColorTwo = deep;
+
+  /// Alias of [ink].
+  static const Color fontColor = ink;
+
+  /// Alias of [navy].
+  static const Color subFontColor = navy;
+
+  /// Alias of [surface].
+  static const Color listCardBGColor = surface;
+
+  /// Alias of [accent].
+  static const Color accentYellow = accent;
+
+  /// Alias of [success].
+  static const Color successGreen = success;
+
+  /// Alias of [danger].
+  static const Color dangerRed = danger;
 }
 
-// Glass tokens — AppColor mathi j banela.
+/// Backwards-compatible alias for [SpringColors].
+typedef AppColor = SpringColors;
+
+/// Shared glass decoration tokens built from [SpringColors].
 class Glass {
   static const LinearGradient flood = LinearGradient(
-    colors: [AppColor.primaryColor, AppColor.shadeColorTwo],
+    colors: [SpringColors.primaryColor, SpringColors.shadeColorTwo],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -48,7 +86,7 @@ class Glass {
       border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
       boxShadow: [
         BoxShadow(
-          color: AppColor.shadeColorTwo.withValues(alpha: 0.14),
+          color: SpringColors.shadeColorTwo.withValues(alpha: 0.14),
           blurRadius: 28,
           offset: const Offset(0, 12),
         ),
@@ -57,7 +95,7 @@ class Glass {
   }
 }
 
-/// Frosted glass layer: pachhal nu blur thai ne dekhaay, upar safed rim.
+/// A frosted glass layer: content behind it is blurred, with a bright rim.
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
@@ -112,9 +150,9 @@ class _PressScaleState extends State<PressScale> {
       onTap: widget.onTap == null
           ? null
           : () {
-        if (widget.haptic) HapticFeedback.selectionClick();
-        widget.onTap!();
-      },
+              if (widget.haptic) HapticFeedback.selectionClick();
+              widget.onTap!();
+            },
       child: AnimatedScale(
         scale: (_down && !reduceMotion) ? 0.965 : 1,
         duration: const Duration(milliseconds: 220),
@@ -125,7 +163,7 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
-/// Ank odometer ni jem roll thay (seat count, page, ETA mate).
+/// A number that rolls like an odometer when its value changes.
 class RollingNumber extends StatelessWidget {
   const RollingNumber({super.key, required this.value, required this.style});
 
@@ -154,9 +192,8 @@ class RollingNumber extends StatelessWidget {
 }
 
 // ===========================================================================
-// 0) LIVE ISLAND — "Van aavi rahi che" pill, tap karo etle khule:
-//    driver, van number, route line par farato dot, ETA countdown.
 // ===========================================================================
+/// An expanding live-status pill with ETA countdown and trip detail.
 class LiveIsland extends StatefulWidget {
   const LiveIsland({super.key, this.etaMinutes = 6, this.onTap});
 
@@ -210,12 +247,11 @@ class _LiveIslandState extends State<LiveIsland>
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(
-          // Radius fixed: animation ma corner square nahi thay.
           borderRadius: BorderRadius.circular(34),
           gradient: Glass.flood,
           boxShadow: [
             BoxShadow(
-              color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+              color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
               blurRadius: 26,
               offset: const Offset(0, 12),
             ),
@@ -242,12 +278,12 @@ class _LiveIslandState extends State<LiveIsland>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Van aavi rahi che',
+                      Text('Your ride is arriving',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w800)),
-                      Text('Route 4 · GJ-05-TM-2026 · tap karo',
+                      Text('Route 4 · SPR-2026 · tap to expand',
                           style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
                   ),
@@ -262,7 +298,7 @@ class _LiveIslandState extends State<LiveIsland>
                             fontWeight: FontWeight.w900)),
                     const Text('MIN · LIVE',
                         style: TextStyle(
-                            color: AppColor.accentYellow,
+                            color: SpringColors.accentYellow,
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.2)),
@@ -274,13 +310,12 @@ class _LiveIslandState extends State<LiveIsland>
               duration: const Duration(milliseconds: 420),
               sizeCurve: Curves.easeOutBack,
               crossFadeState:
-              _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                  _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
               firstChild: const SizedBox(width: double.infinity, height: 0),
               secondChild: Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Column(
                   children: [
-                    // Route line + farato dot
                     AnimatedBuilder(
                       animation: _routeDot,
                       builder: (context, _) {
@@ -320,11 +355,11 @@ class _LiveIslandState extends State<LiveIsland>
                                       width: 18,
                                       height: 18,
                                       decoration: const BoxDecoration(
-                                        color: AppColor.accentYellow,
+                                        color: SpringColors.accentYellow,
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(Icons.directions_bus_rounded,
-                                          size: 11, color: AppColor.subFontColor),
+                                          size: 11, color: SpringColors.subFontColor),
                                     ),
                                   ),
                                 ],
@@ -338,8 +373,8 @@ class _LiveIslandState extends State<LiveIsland>
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Ghar', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                        Text('2 stop baki',
+                        Text('Home', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                        Text('2 stops away',
                             style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -350,9 +385,9 @@ class _LiveIslandState extends State<LiveIsland>
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        _islandChip('Rameshbhai', 'Driver · 4.9 ★'),
+                        _islandChip('Alex', 'Driver · 4.9 ★'),
                         const SizedBox(width: 10),
-                        _islandChip('Seat 3', 'Aarav · protected'),
+                        _islandChip('Seat 3', 'Emma · protected seat'),
                         const SizedBox(width: 10),
                         _islandChip(_etaText, 'ETA countdown'),
                       ],
@@ -372,7 +407,7 @@ class _LiveIslandState extends State<LiveIsland>
       width: 16,
       height: 16,
       decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-      child: Icon(icon, size: 10, color: AppColor.shadeColorTwo),
+      child: Icon(icon, size: 10, color: SpringColors.shadeColorTwo),
     );
   }
 
@@ -403,9 +438,8 @@ class _LiveIslandState extends State<LiveIsland>
 }
 
 // ===========================================================================
-// 1) LIQUID TABS — lens drag karo, selected tab primary gradient flood.
-//    Login screen par Guardian / Student / Driver mate perfect.
 // ===========================================================================
+/// Segmented tabs with a draggable liquid lens and gradient flood.
 class LiquidTabs extends StatefulWidget {
   const LiquidTabs({
     super.key,
@@ -485,7 +519,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
                         gradient: Glass.flood,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                            color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                             blurRadius: 16,
                             offset: const Offset(0, 6),
                           ),
@@ -505,7 +539,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
                                 fontWeight: FontWeight.w800,
                                 color: i == widget.index
                                     ? Colors.white
-                                    : AppColor.subFontColor.withValues(alpha: 0.65),
+                                    : SpringColors.subFontColor.withValues(alpha: 0.65),
                               ),
                               child: Text(widget.labels[i]),
                             ),
@@ -524,9 +558,9 @@ class _LiquidTabsState extends State<LiquidTabs> {
 }
 
 // ===========================================================================
-// 2) OTP FUSION — frosted box, focus par blue ring, puru thay etle badha
-//    box blue flood thai ne verified.
+// 2) OTP FUSION
 // ===========================================================================
+/// OTP entry boxes that flood blue and verify when complete.
 class OtpFusion extends StatefulWidget {
   const OtpFusion({super.key, this.length = 4, this.onCompleted});
 
@@ -539,9 +573,9 @@ class OtpFusion extends StatefulWidget {
 
 class _OtpFusionState extends State<OtpFusion> {
   late final List<TextEditingController> _controllers =
-  List.generate(widget.length, (_) => TextEditingController());
+      List.generate(widget.length, (_) => TextEditingController());
   late final List<FocusNode> _nodes =
-  List.generate(widget.length, (_) => FocusNode());
+      List.generate(widget.length, (_) => FocusNode());
   bool _verified = false;
 
   @override
@@ -569,7 +603,6 @@ class _OtpFusionState extends State<OtpFusion> {
 
   void _onChanged(int i, String value) {
     if (value.length > 1) {
-      // Paste: badha ank vahenchi do.
       final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
       for (var j = 0; j < widget.length; j++) {
         _controllers[j].text = j < digits.length ? digits[j] : '';
@@ -608,13 +641,13 @@ class _OtpFusionState extends State<OtpFusion> {
                     color: _verified
                         ? Colors.white
                         : (_nodes[i].hasFocus
-                        ? AppColor.primaryColor
-                        : AppColor.primaryColor.withValues(alpha: 0.25)),
+                            ? SpringColors.primaryColor
+                            : SpringColors.primaryColor.withValues(alpha: 0.25)),
                     width: _nodes[i].hasFocus || _verified ? 2 : 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColor.shadeColorTwo
+                      color: SpringColors.shadeColorTwo
                           .withValues(alpha: _verified ? 0.35 : 0.10),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
@@ -630,7 +663,7 @@ class _OtpFusionState extends State<OtpFusion> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
-                    color: _verified ? Colors.white : AppColor.subFontColor,
+                    color: _verified ? Colors.white : SpringColors.subFontColor,
                   ),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -648,21 +681,21 @@ class _OtpFusionState extends State<OtpFusion> {
           duration: const Duration(milliseconds: 300),
           child: _verified
               ? const Row(
-            key: ValueKey('ok'),
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.verified_rounded, color: AppColor.successGreen, size: 20),
-              SizedBox(width: 6),
-              Text('OTP verified',
-                  style: TextStyle(
-                      color: AppColor.successGreen, fontWeight: FontWeight.w800)),
-            ],
-          )
+                  key: ValueKey('ok'),
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.verified_rounded, color: SpringColors.successGreen, size: 20),
+                    SizedBox(width: 6),
+                    Text('OTP verified',
+                        style: TextStyle(
+                            color: SpringColors.successGreen, fontWeight: FontWeight.w800)),
+                  ],
+                )
               : const Text(
-            'Tamara mobile par moklelo OTP nakho',
-            key: ValueKey('hint'),
-            style: TextStyle(color: AppColor.subFontColor),
-          ),
+                  'Enter the code sent to your phone',
+                  key: ValueKey('hint'),
+                  style: TextStyle(color: SpringColors.subFontColor),
+                ),
         ),
       ],
     );
@@ -670,12 +703,9 @@ class _OtpFusionState extends State<OtpFusion> {
 }
 
 // ===========================================================================
-// 3) LIQUID GLASS CALENDAR — tap-tap thi pan range, slide thi pan range.
-//    Selected date no ank SAFED + bold, range gol kinari valu blue capsule.
-//    Upar-niche scroll karo to page j scroll thase, date nahi badlay
-//    (horizontal drag fakt horizontal movement par j capture thay che).
-//    Done dabavo etle blue pill ma collapse.
+// 3) LIQUID GLASS CALENDAR
 // ===========================================================================
+/// A date-range calendar supporting tap-tap and slide selection.
 class LiquidGlassCalendar extends StatefulWidget {
   const LiquidGlassCalendar({super.key, this.onRangeChanged});
 
@@ -686,7 +716,6 @@ class LiquidGlassCalendar extends StatefulWidget {
 }
 
 class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
-  // HTML jevu j default: December 2026, 12–17 selected.
   final DateTime _month = DateTime(2026, 12);
   int? _start = 12;
   int? _end = 17;
@@ -747,7 +776,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             gradient: Glass.flood,
             boxShadow: [
               BoxShadow(
-                color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -783,18 +812,18 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w600,
-                      color: AppColor.subFontColor.withValues(alpha: 0.55))),
+                      color: SpringColors.subFontColor.withValues(alpha: 0.55))),
               const Spacer(),
               if (_count > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppColor.primaryColor.withValues(alpha: 0.14),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text('$_count days',
                       style: const TextStyle(
-                          color: AppColor.shadeColorTwo,
+                          color: SpringColors.shadeColorTwo,
                           fontWeight: FontWeight.w800,
                           fontSize: 12)),
                 ),
@@ -825,7 +854,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   child: Center(
                     child: Text(d,
                         style: TextStyle(
-                            color: AppColor.subFontColor,
+                            color: SpringColors.subFontColor,
                             fontWeight: FontWeight.w700,
                             fontSize: 12)),
                   ),
@@ -842,7 +871,6 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   final day = _dayAt(d.localPosition, c.maxWidth);
                   if (day != null) _tapDay(day);
                 },
-                // Fakt horizontal drag capture thase; vertical scroll page ne jase.
                 onHorizontalDragStart: (d) {
                   final day = _dayAt(d.localPosition, c.maxWidth);
                   if (day == null) return;
@@ -887,9 +915,9 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Ek date tap karo, pachhi biji date tap karo — athva aangli slide kari ne range khencho.',
+            'Tap a start date, then an end date — or slide your finger to select a range.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColor.subFontColor, fontSize: 12),
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12),
           ),
         ],
       ),
@@ -902,7 +930,6 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
     final isStart = day == _lo;
     final isEnd = day == _hi;
     final isEndpoint = isStart || isEnd;
-    // Band row na chhede pan gol rese, vachche satat (koi stripe nahi).
     final bandLeftRound = isStart || col == 0;
     final bandRightRound = isEnd || col == 6;
     return Stack(
@@ -916,7 +943,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             bottom: 4,
             child: Container(
               decoration: BoxDecoration(
-                color: AppColor.primaryColor.withValues(alpha: 0.16),
+                color: SpringColors.primaryColor.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.horizontal(
                   left: Radius.circular(bandLeftRound ? 999 : 0),
                   right: Radius.circular(bandRightRound ? 999 : 0),
@@ -940,7 +967,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
                     blurRadius: 14,
                     offset: const Offset(0, 6),
                   ),
@@ -954,11 +981,10 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           style: TextStyle(
             fontSize: 15,
             fontWeight:
-            isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
-            // Endpoint par safed, range ni andar undo blue — banne vanchaay.
+                isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
             color: isEndpoint
                 ? Colors.white
-                : (inRange ? AppColor.shadeColorTwo : AppColor.fontColor),
+                : (inRange ? SpringColors.shadeColorTwo : SpringColors.fontColor),
           ),
         ),
       ],
@@ -967,20 +993,17 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
 }
 
 // ===========================================================================
-// 4) LIQUID GLASS BOTTOM NAV — Muse app / iOS jevu clear glass bar.
-//    5 item, fakt icon: Home, Route, Track, Alerts (pila badge), Profile.
-//    Aangli slide karo etle clear glass lens sathe fare, stretch thay,
-//    selection live badlay, haptic tick; chhodo etle spring thi bese.
-//    Tap pan chale. compact: true karo etle bar nano (scroll-down par).
-//    Safed background par pan pachhal nu blur thai ne dekhaay che.
+// 4) LIQUID GLASS BOTTOM NAV
 // ===========================================================================
+/// One item in a [LiquidGlassNavBar]: icon, label and optional badge.
 class NavItem {
   const NavItem(this.icon, this.label, {this.badge = 0});
   final IconData icon;
-  final String label; // fakt accessibility mate, screen par dekhase nahi
+  final String label;
   final int badge;
 }
 
+/// A clear liquid-glass bottom navigation bar with a sliding lens.
 class LiquidGlassNavBar extends StatefulWidget {
   const LiquidGlassNavBar({
     super.key,
@@ -1026,7 +1049,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(height / 2),
           child: BackdropFilter(
-            // Clear glass: ochhu safed, vadhu blur — pachhal nu dekhaay.
             filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: Container(
               decoration: BoxDecoration(
@@ -1042,7 +1064,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                 border: Border.all(color: Colors.white.withValues(alpha: 0.70)),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.16),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
                     blurRadius: 26,
                     offset: const Offset(0, 10),
                   ),
@@ -1091,7 +1113,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                     }),
                     child: Stack(
                       children: [
-                        // Upar ni kinari par safed chamkar (specular rim)
                         Positioned(
                           left: 24,
                           right: 24,
@@ -1108,7 +1129,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                             ),
                           ),
                         ),
-                        // Clear glass lens
                         AnimatedPositioned(
                           duration: _dragX == null
                               ? const Duration(milliseconds: 460)
@@ -1121,7 +1141,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular((height - 12) / 2),
-                              // Halvo clear lens, moto safed gola nahi.
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
@@ -1134,7 +1153,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                   color: Colors.white.withValues(alpha: 0.85)),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColor.primaryColor.withValues(alpha: 0.16),
+                                  color: SpringColors.primaryColor.withValues(alpha: 0.16),
                                   blurRadius: 14,
                                   offset: const Offset(0, 4),
                                 ),
@@ -1182,9 +1201,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                               widget.items[i].icon,
                                               size: widget.compact ? 22 : 25,
                                               color: i == widget.index
-                                                  ? AppColor.shadeColorTwo
-                                                  : AppColor.subFontColor
-                                                  .withValues(alpha: 0.55),
+                                                  ? SpringColors.shadeColorTwo
+                                                  : SpringColors.subFontColor
+                                                      .withValues(alpha: 0.55),
                                             ),
                                           ),
                                           if (widget.items[i].badge > 0)
@@ -1197,7 +1216,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                                 padding: const EdgeInsets.symmetric(
                                                     horizontal: 4),
                                                 decoration: BoxDecoration(
-                                                  color: AppColor.accentYellow,
+                                                  color: SpringColors.accentYellow,
                                                   borderRadius: BorderRadius.circular(99),
                                                   border: Border.all(
                                                       color: Colors.white, width: 1.5),
@@ -1208,7 +1227,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
                                                     style: const TextStyle(
                                                       fontSize: 10,
                                                       fontWeight: FontWeight.w900,
-                                                      color: AppColor.subFontColor,
+                                                      color: SpringColors.subFontColor,
                                                     ),
                                                   ),
                                                 ),
@@ -1236,8 +1255,8 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> {
 }
 
 // ===========================================================================
-// 5) ELASTIC TOGGLE — knob dabavo to elastic stretch, ON etle gradient track.
 // ===========================================================================
+/// A toggle switch with an elastic knob and gradient track.
 class ElasticToggle extends StatelessWidget {
   const ElasticToggle({
     super.key,
@@ -1259,16 +1278,14 @@ class ElasticToggle extends StatelessWidget {
         height: 36,
         child: Stack(
           children: [
-            // Base track hammesha dekhase — animation ma gayab nahi thay.
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
-                  color: AppColor.subFontColor.withValues(alpha: 0.14),
+                  color: SpringColors.subFontColor.withValues(alpha: 0.14),
                 ),
               ),
             ),
-            // ON gradient fakt opacity thi ave-jay.
             Positioned.fill(
               child: AnimatedOpacity(
                 opacity: value ? 1 : 0,
@@ -1280,7 +1297,7 @@ class ElasticToggle extends StatelessWidget {
                     gradient: Glass.flood,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                         blurRadius: 14,
                         offset: const Offset(0, 6),
                       ),
@@ -1311,10 +1328,10 @@ class ElasticToggle extends StatelessWidget {
                   child: icon == null
                       ? null
                       : Icon(icon,
-                      size: 15,
-                      color: value
-                          ? AppColor.shadeColorTwo
-                          : AppColor.subFontColor),
+                          size: 15,
+                          color: value
+                              ? SpringColors.shadeColorTwo
+                              : SpringColors.subFontColor),
                 ),
               ),
             ),
@@ -1326,8 +1343,9 @@ class ElasticToggle extends StatelessWidget {
 }
 
 // ===========================================================================
-// 6) SEAT STEPPER — protected seats, number rolling pop, plus gradient.
+// 6) SEAT STEPPER
 // ===========================================================================
+/// A quantity stepper with a rolling number, for seats or counts.
 class SeatStepper extends StatelessWidget {
   const SeatStepper({
     super.key,
@@ -1366,7 +1384,7 @@ class SeatStepper extends StatelessWidget {
                       fontSize: 24, fontWeight: FontWeight.w900),
                 ),
                 const Text('seats protected',
-                    style: TextStyle(color: AppColor.subFontColor, fontSize: 11)),
+                    style: TextStyle(color: SpringColors.subFontColor, fontSize: 11)),
               ],
             ),
           ),
@@ -1395,18 +1413,18 @@ class SeatStepper extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: filled ? Glass.flood : null,
-            color: filled ? null : AppColor.listCardBGColor,
+            color: filled ? null : SpringColors.listCardBGColor,
             boxShadow: filled
                 ? [
-              BoxShadow(
-                color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ]
+                    BoxShadow(
+                      color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
                 : null,
           ),
-          child: Icon(icon, color: filled ? Colors.white : AppColor.subFontColor),
+          child: Icon(icon, color: filled ? Colors.white : SpringColors.subFontColor),
         ),
       ),
     );
@@ -1414,9 +1432,8 @@ class SeatStepper extends StatelessWidget {
 }
 
 // ===========================================================================
-// 7) PAGINATION PILL — blue lens orb page thi page liquid jem sarke,
-//    upar tooltip pan sathe fare.
 // ===========================================================================
+/// Pagination with a liquid lens and a floating page tooltip.
 class PaginationPill extends StatelessWidget {
   const PaginationPill({
     super.key,
@@ -1445,7 +1462,6 @@ class PaginationPill extends StatelessWidget {
           height: 34,
           child: LayoutBuilder(
             builder: (context, c) {
-              // Tooltip lens ni upar j rese — overlap nahi thay.
               final barWidth = 44.0 + pages.length * 44.0 + 44.0 + 12;
               final slotCentre =
                   (c.maxWidth - barWidth) / 2 + 6 + 44 + selectedSlot * 44 + 22;
@@ -1460,7 +1476,7 @@ class PaginationPill extends StatelessWidget {
                       width: 68,
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       decoration: BoxDecoration(
-                        color: AppColor.subFontColor,
+                        color: SpringColors.subFontColor,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -1503,7 +1519,7 @@ class PaginationPill extends StatelessWidget {
                         gradient: Glass.flood,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                            color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                             blurRadius: 14,
                             offset: const Offset(0, 6),
                           ),
@@ -1527,7 +1543,7 @@ class PaginationPill extends StatelessWidget {
                                   fontWeight: FontWeight.w900,
                                   color: p == page
                                       ? Colors.white
-                                      : AppColor.subFontColor.withValues(alpha: 0.7),
+                                      : SpringColors.subFontColor.withValues(alpha: 0.7),
                                 ),
                               ),
                             ),
@@ -1556,7 +1572,7 @@ class PaginationPill extends StatelessWidget {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(icon, color: AppColor.subFontColor),
+          child: Icon(icon, color: SpringColors.subFontColor),
         ),
       ),
     );
@@ -1564,8 +1580,8 @@ class PaginationPill extends StatelessWidget {
 }
 
 // ===========================================================================
-// 8) SWIPE DELETE ROW — left slide karo to j delete dekhaay, undo sathe.
 // ===========================================================================
+/// A list row that reveals delete on swipe, with undo.
 class SwipeDeleteRow extends StatefulWidget {
   const SwipeDeleteRow({
     super.key,
@@ -1594,15 +1610,15 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: AppColor.listCardBGColor,
+          color: SpringColors.listCardBGColor,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
           children: [
-            const Icon(Icons.delete_outline_rounded, color: AppColor.dangerRed),
+            const Icon(Icons.delete_outline_rounded, color: SpringColors.dangerRed),
             const SizedBox(width: 10),
             const Expanded(
-              child: Text('Trip delete thai gayi',
+              child: Text('Trip deleted',
                   style: TextStyle(fontWeight: FontWeight.w700)),
             ),
             PressScale(
@@ -1612,7 +1628,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
               }),
               child: const Text('Undo',
                   style: TextStyle(
-                      color: AppColor.shadeColorTwo, fontWeight: FontWeight.w900)),
+                      color: SpringColors.shadeColorTwo, fontWeight: FontWeight.w900)),
             ),
           ],
         ),
@@ -1624,7 +1640,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
         children: [
           Positioned.fill(
             child: Container(
-              color: AppColor.dangerRed,
+              color: SpringColors.dangerRed,
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 22),
               child: const Row(
@@ -1663,7 +1679,7 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                    color: AppColor.primaryColor.withValues(alpha: 0.12)),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.12)),
               ),
               child: Row(
                 children: [
@@ -1671,11 +1687,11 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppColor.primaryColor.withValues(alpha: 0.12),
+                      color: SpringColors.primaryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(Icons.event_rounded,
-                        color: AppColor.shadeColorTwo),
+                        color: SpringColors.shadeColorTwo),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -1687,22 +1703,22 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
                                 fontWeight: FontWeight.w800, fontSize: 15)),
                         Text(widget.subtitle,
                             style: const TextStyle(
-                                color: AppColor.subFontColor, fontSize: 12)),
+                                color: SpringColors.subFontColor, fontSize: 12)),
                       ],
                     ),
                   ),
                   if (widget.trailing != null)
                     Container(
                       padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: AppColor.listCardBGColor,
+                        color: SpringColors.listCardBGColor,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(widget.trailing!,
                           style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: AppColor.subFontColor,
+                              color: SpringColors.subFontColor,
                               fontSize: 12)),
                     ),
                 ],
@@ -1716,13 +1732,13 @@ class _SwipeDeleteRowState extends State<SwipeDeleteRow> {
 }
 
 // ===========================================================================
-// 9) GUARDIAN PROFILE CARD — pill mathi card spring thi expand,
-//    radius fixed rese (indu/oval nahi bane).
+// 9) GUARDIAN PROFILE CARD
 // ===========================================================================
+/// A profile card that spring-expands from a pill to full detail.
 class GuardianProfileCard extends StatefulWidget {
-  const GuardianProfileCard({super.key, this.onCallDriver});
+  const GuardianProfileCard({super.key, this.onCallProfile});
 
-  final VoidCallback? onCallDriver;
+  final VoidCallback? onCallProfile;
 
   @override
   State<GuardianProfileCard> createState() => _GuardianProfileCardState();
@@ -1762,12 +1778,12 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Parth Patel',
+                      Text('Jordan Lee',
                           style: TextStyle(
                               fontSize: 17, fontWeight: FontWeight.w900)),
-                      Text('Guardian · 2 students · Route 4',
+                      Text('Member · 2 seats · Route 4',
                           style: TextStyle(
-                              color: AppColor.subFontColor, fontSize: 12)),
+                              color: SpringColors.subFontColor, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -1776,7 +1792,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                   duration: const Duration(milliseconds: 380),
                   curve: Curves.easeOutBack,
                   child: const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: AppColor.subFontColor),
+                      color: SpringColors.subFontColor),
                 ),
               ],
             ),
@@ -1785,7 +1801,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
             duration: const Duration(milliseconds: 420),
             sizeCurve: Curves.easeOutBack,
             crossFadeState:
-            _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
             firstChild: const SizedBox(width: double.infinity, height: 0),
             secondChild: Padding(
               padding: const EdgeInsets.only(top: 18),
@@ -1800,7 +1816,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                   ),
                   const SizedBox(height: 14),
                   PressScale(
-                    onTap: widget.onCallDriver ?? () {},
+                    onTap: widget.onCallProfile ?? () {},
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1809,7 +1825,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                         gradient: Glass.flood,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                            color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                             blurRadius: 18,
                             offset: const Offset(0, 8),
                           ),
@@ -1820,7 +1836,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                         children: [
                           Icon(Icons.call_rounded, color: Colors.white, size: 19),
                           SizedBox(width: 8),
-                          Text('Driver ne call karo',
+                          Text('Call driver',
                               style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w900)),
@@ -1843,7 +1859,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: AppColor.listCardBGColor,
+          color: SpringColors.listCardBGColor,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -1852,10 +1868,10 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                 style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: AppColor.shadeColorTwo)),
+                    color: SpringColors.shadeColorTwo)),
             Text(label,
                 style: const TextStyle(
-                    color: AppColor.subFontColor, fontSize: 11)),
+                    color: SpringColors.subFontColor, fontSize: 11)),
           ],
         ),
       ),
@@ -1864,9 +1880,9 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
 }
 
 // ===========================================================================
-// 10) PASSWORD STRENGTH — strength bar primary blue ma bharaay,
-//     lal/pilo fakt nabla password par j.
+// 10) PASSWORD STRENGTH
 // ===========================================================================
+/// A password field with a live strength meter.
 class PasswordStrengthField extends StatefulWidget {
   const PasswordStrengthField({super.key, this.onChanged});
 
@@ -1896,9 +1912,9 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
   }
 
   Color get _barColor {
-    if (_strength < 0.4) return AppColor.dangerRed;
-    if (_strength < 1) return AppColor.accentYellow;
-    return AppColor.primaryColor;
+    if (_strength < 0.4) return SpringColors.dangerRed;
+    if (_strength < 1) return SpringColors.accentYellow;
+    return SpringColors.primaryColor;
   }
 
   @override
@@ -1918,16 +1934,16 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
             },
             decoration: InputDecoration(
               border: InputBorder.none,
-              icon: const Icon(Icons.lock_rounded, color: AppColor.shadeColorTwo),
+              icon: const Icon(Icons.lock_rounded, color: SpringColors.shadeColorTwo),
               hintText: 'Password',
               hintStyle:
-              TextStyle(color: AppColor.subFontColor.withValues(alpha: 0.5)),
+                  TextStyle(color: SpringColors.subFontColor.withValues(alpha: 0.5)),
               suffixIcon: IconButton(
                 icon: Icon(
                   _visible
                       ? Icons.visibility_off_rounded
                       : Icons.visibility_rounded,
-                  color: AppColor.subFontColor,
+                  color: SpringColors.subFontColor,
                 ),
                 onPressed: () => setState(() => _visible = !_visible),
               ),
@@ -1939,7 +1955,7 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
           borderRadius: BorderRadius.circular(999),
           child: Stack(
             children: [
-              Container(height: 8, color: AppColor.listCardBGColor),
+              Container(height: 8, color: SpringColors.listCardBGColor),
               AnimatedFractionallySizedBox(
                 duration: const Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
@@ -1959,12 +1975,12 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
         const SizedBox(height: 8),
         Text(
           _strength >= 1
-              ? 'Majboot password ✓'
-              : 'Ochha ma ochha 8 akshar, ek number ane ek symbol nakho',
+              ? 'Strong password ✓'
+              : 'Use at least 8 characters, one number and one symbol',
           style: TextStyle(
             color: _strength >= 1
-                ? AppColor.successGreen
-                : AppColor.subFontColor,
+                ? SpringColors.successGreen
+                : SpringColors.subFontColor,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -1975,9 +1991,9 @@ class _PasswordStrengthFieldState extends State<PasswordStrengthField> {
 }
 
 // ===========================================================================
-// 11) SPLIT CONFIRM — ek tap ma button be bhag ma split,
-//     etle bhul thi confirm nahi thay. Success par j green.
+// 11) SPLIT CONFIRM
 // ===========================================================================
+/// A button that splits into Cancel / Confirm to prevent mistakes.
 class SplitConfirm extends StatefulWidget {
   const SplitConfirm({super.key, this.onConfirm});
 
@@ -2003,99 +2019,99 @@ class _SplitConfirmState extends State<SplitConfirm> {
           ),
           child: switch (_stage) {
             0 => PressScale(
-              key: const ValueKey(0),
-              onTap: () => setState(() => _stage = 1),
-              child: Container(
+                key: const ValueKey(0),
+                onTap: () => setState(() => _stage = 1),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 17),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: Glass.flood,
+                    boxShadow: [
+                      BoxShadow(
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: const Text('Confirm pickup',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900)),
+                ),
+              ),
+            1 => Row(
+                key: const ValueKey(1),
+                children: [
+                  Expanded(
+                    child: PressScale(
+                      onTap: () => setState(() => _stage = 0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 17),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: SpringColors.listCardBGColor,
+                        ),
+                        child: const Text('Cancel',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: SpringColors.subFontColor,
+                                fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: PressScale(
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        setState(() => _stage = 2);
+                        widget.onConfirm?.call();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 17),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: Glass.flood,
+                        ),
+                        child: const Text('Confirm pickup',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Colors.white, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            _ => Container(
+                key: const ValueKey(2),
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 17),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
-                  gradient: Glass.flood,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
+                  color: SpringColors.successGreen,
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_circle_rounded, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text('Pickup confirmed',
+                        style: TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w900)),
                   ],
                 ),
-                child: const Text('Pickup confirm karo',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900)),
               ),
-            ),
-            1 => Row(
-              key: const ValueKey(1),
-              children: [
-                Expanded(
-                  child: PressScale(
-                    onTap: () => setState(() => _stage = 0),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 17),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        color: AppColor.listCardBGColor,
-                      ),
-                      child: const Text('Cancel',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: AppColor.subFontColor,
-                              fontWeight: FontWeight.w900)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: PressScale(
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      setState(() => _stage = 2);
-                      widget.onConfirm?.call();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 17),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: Glass.flood,
-                      ),
-                      child: const Text('Confirm pickup',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: Colors.white, fontWeight: FontWeight.w900)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            _ => Container(
-              key: const ValueKey(2),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 17),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: AppColor.successGreen,
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_rounded, color: Colors.white),
-                  SizedBox(width: 8),
-                  Text('Pickup confirmed',
-                      style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w900)),
-                ],
-              ),
-            ),
           },
         ),
         const SizedBox(height: 10),
         const Text(
-          'Aarav ne school gate par thi pickup karvano che',
-          style: TextStyle(color: AppColor.subFontColor, fontSize: 12),
+          'Pick up Emma at the main gate',
+          style: TextStyle(color: SpringColors.subFontColor, fontSize: 12),
         ),
       ],
     );
@@ -2103,9 +2119,8 @@ class _SplitConfirmState extends State<SplitConfirm> {
 }
 
 // ===========================================================================
-// 12) LIVE DOWNLOAD — progress ring primary -> shade gradient ma fare,
-//     puru thay etle check ane "Saved".
 // ===========================================================================
+/// A download button with progress ring and saved state.
 class LiveDownloadButton extends StatefulWidget {
   const LiveDownloadButton({super.key, this.onSaved});
 
@@ -2165,17 +2180,17 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
                         value: _progress.value == 0 ? null : _progress.value,
                         strokeWidth: 5,
                         backgroundColor:
-                        AppColor.primaryColor.withValues(alpha: 0.15),
+                            SpringColors.primaryColor.withValues(alpha: 0.15),
                         valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColor.shadeColorTwo),
+                            SpringColors.shadeColorTwo),
                       ),
                       Icon(
                         done
                             ? Icons.check_rounded
                             : Icons.download_rounded,
                         color: done
-                            ? AppColor.successGreen
-                            : AppColor.shadeColorTwo,
+                            ? SpringColors.successGreen
+                            : SpringColors.shadeColorTwo,
                       ),
                     ],
                   ),
@@ -2192,23 +2207,23 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        done ? 'Saved ✓' : 'Trip pass download karo',
+                        done ? 'Saved ✓' : 'Download your pass',
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w900),
                       ),
                       Text(
                         done
-                            ? 'December pass tamara phone ma save thai gayo'
+                            ? 'December pass saved to your device'
                             : 'December pass · PDF · 240 KB',
                         style: const TextStyle(
-                            color: AppColor.subFontColor, fontSize: 12),
+                            color: SpringColors.subFontColor, fontSize: 12),
                       ),
                     ],
                   );
                 },
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColor.subFontColor),
+            const Icon(Icons.chevron_right_rounded, color: SpringColors.subFontColor),
           ],
         ),
       ),
@@ -2217,10 +2232,8 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
 }
 
 // ===========================================================================
-// 13) REACTION DOCK — emoji par aangli slide karo etle magnification,
-//     glass dome ane SELECTED emoji badhu aangli sathe j fare che.
-//     Aangli upado tya j selection rese.
 // ===========================================================================
+/// An emoji reaction dock with magnification and a floating burst.
 class ReactionDock extends StatefulWidget {
   const ReactionDock({super.key, this.onChanged});
 
@@ -2237,7 +2250,6 @@ class _ReactionDockState extends State<ReactionDock>
   int _selected = 0;
   double? _hoverX;
 
-  // Select karo etle emoji screen par ude — floating burst.
   late final AnimationController _burst = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1700),
@@ -2279,7 +2291,6 @@ class _ReactionDockState extends State<ReactionDock>
           children: [
             Column(
               children: [
-                // Selected emoji nu naam, dome ni upar pill ma.
                 SizedBox(
                   height: 32,
                   child: Stack(
@@ -2294,11 +2305,11 @@ class _ReactionDockState extends State<ReactionDock>
                           width: 68,
                           padding: const EdgeInsets.symmetric(vertical: 5),
                           decoration: BoxDecoration(
-                            color: AppColor.subFontColor,
+                            color: SpringColors.subFontColor,
                             borderRadius: BorderRadius.circular(999),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.shadeColorTwo
+                                color: SpringColors.shadeColorTwo
                                     .withValues(alpha: 0.30),
                                 blurRadius: 12,
                                 offset: const Offset(0, 5),
@@ -2327,7 +2338,7 @@ class _ReactionDockState extends State<ReactionDock>
                 GlassBox(
                   radius: 999,
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTapDown: (d) {
@@ -2353,12 +2364,11 @@ class _ReactionDockState extends State<ReactionDock>
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          // Clear glass dome — selected emoji pachhal sarke.
                           AnimatedPositioned(
                             duration: const Duration(milliseconds: 420),
                             curve: Curves.easeOutCubic,
                             left: (c.maxWidth - 16) / _emojis.length *
-                                _selected +
+                                    _selected +
                                 4,
                             top: 2,
                             bottom: 2,
@@ -2378,7 +2388,7 @@ class _ReactionDockState extends State<ReactionDock>
                                     color: Colors.white.withValues(alpha: 0.95)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColor.primaryColor
+                                    color: SpringColors.primaryColor
                                         .withValues(alpha: 0.25),
                                     blurRadius: 16,
                                     offset: const Offset(0, 6),
@@ -2401,7 +2411,7 @@ class _ReactionDockState extends State<ReactionDock>
                                           ? 999.0
                                           : (_hoverX! - centre).abs();
                                       final magnify = (1.6 -
-                                          (dist / innerSlot) * 0.5)
+                                              (dist / innerSlot) * 0.5)
                                           .clamp(1.0, 1.6);
                                       final scale = _hoverX != null
                                           ? magnify
@@ -2439,14 +2449,13 @@ class _ReactionDockState extends State<ReactionDock>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Driver ne reaction moklo · ${_emojis[_selected]}',
+                  'Send a reaction · ${_emojis[_selected]}',
                   style: const TextStyle(
-                      color: AppColor.subFontColor,
+                      color: SpringColors.subFontColor,
                       fontWeight: FontWeight.w700),
                 ),
               ],
             ),
-            // Floating burst layer — dock ni upar ude, clip nahi thay.
             AnimatedBuilder(
               animation: _burst,
               builder: (context, _) {
@@ -2470,7 +2479,6 @@ class _ReactionDockState extends State<ReactionDock>
   }
 
   Widget _particle(int i, double baseX) {
-    // Darej burst ma alag-alag jagya, pan smooth deterministic.
     final seed = _burstSeed * 17 + i * 31;
     final drift = math.sin(seed * 1.7) * 90;
     final speed = 0.75 + (math.cos(seed * 2.3).abs() * 0.55);
@@ -2495,8 +2503,8 @@ class _ReactionDockState extends State<ReactionDock>
 }
 
 // ===========================================================================
-// 14) LIQUID RATING — star par slide karo, yellow accent ma bharaay.
 // ===========================================================================
+/// A star rating you slide across, filling with accent colour.
 class LiquidRating extends StatefulWidget {
   const LiquidRating({super.key, this.onChanged});
 
@@ -2547,8 +2555,8 @@ class _LiquidRatingState extends State<LiquidRating> {
                                 : Icons.star_outline_rounded,
                             size: 42,
                             color: i <= _rating
-                                ? AppColor.accentYellow
-                                : AppColor.subFontColor.withValues(alpha: 0.35),
+                                ? SpringColors.accentYellow
+                                : SpringColors.subFontColor.withValues(alpha: 0.35),
                           ),
                         ),
                       ),
@@ -2564,15 +2572,15 @@ class _LiquidRatingState extends State<LiquidRating> {
           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
         ),
         const Text('/5',
-            style: TextStyle(color: AppColor.subFontColor, fontSize: 16)),
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 16)),
       ],
     );
   }
 }
 
 // ===========================================================================
-// 15) STUDENT AVATAR STACK — blue na shade ma avatar, tap karo etle fan-out.
 // ===========================================================================
+/// An avatar stack that fans out on tap.
 class StudentAvatarStack extends StatefulWidget {
   const StudentAvatarStack({super.key});
 
@@ -2582,7 +2590,7 @@ class StudentAvatarStack extends StatefulWidget {
 
 class _StudentAvatarStackState extends State<StudentAvatarStack> {
   bool _open = false;
-  static const _names = ['Aarav', 'Meera', 'Kabir', 'Sara', 'Dev', 'Ira', 'Yash'];
+  static const _names = ['Emma', 'Liam', 'Noah', 'Sara', 'Mia', 'Ava', 'Lucas'];
   static const _shades = [
     Color(0xFF4584F7),
     Color(0xFF3570D8),
@@ -2620,14 +2628,14 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
                     height: 52,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColor.listCardBGColor,
+                      color: SpringColors.listCardBGColor,
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: const Center(
                       child: Text('+3',
                           style: TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: AppColor.shadeColorTwo)),
+                              color: SpringColors.shadeColorTwo)),
                     ),
                   ),
                 ),
@@ -2636,15 +2644,15 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text('Route 4 na students',
+        const Text('Route 4 members',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        const Text('7 students · badha board thai gaya',
-            style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+        const Text('7 members · everyone is on board',
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
         AnimatedCrossFade(
           duration: const Duration(milliseconds: 420),
           sizeCurve: Curves.easeOutBack,
           crossFadeState:
-          _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
           firstChild: const SizedBox(width: double.infinity, height: 0),
           secondChild: Padding(
             padding: const EdgeInsets.only(top: 14),
@@ -2655,14 +2663,14 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
                 for (var i = 0; i < _names.length; i++)
                   Container(
                     padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      color: AppColor.primaryColor.withValues(alpha: 0.12),
+                      color: SpringColors.primaryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(_names[i],
                         style: const TextStyle(
-                            color: AppColor.shadeColorTwo,
+                            color: SpringColors.shadeColorTwo,
                             fontWeight: FontWeight.w800,
                             fontSize: 12)),
                   ),
@@ -2684,7 +2692,7 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
-            color: AppColor.shadeColorTwo.withValues(alpha: 0.25),
+            color: SpringColors.shadeColorTwo.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
@@ -2702,9 +2710,9 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
 }
 
 // ===========================================================================
-// 16) BOOKING STEPPER — line gradient thi bharaay, darek step orb spring
-//     thi moto thay, chhelle "Booked ✓".
+// 16) BOOKING STEPPER
 // ===========================================================================
+/// A multi-step booking flow: plan, pay, done.
 class BookingStepper extends StatefulWidget {
   const BookingStepper({super.key, this.onBooked});
 
@@ -2731,7 +2739,7 @@ class _BookingStepperState extends State<BookingStepper> {
               child: Container(
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColor.primaryColor.withValues(alpha: 0.15),
+                  color: SpringColors.primaryColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -2773,32 +2781,32 @@ class _BookingStepperState extends State<BookingStepper> {
                             border: Border.all(
                               color: i <= _step
                                   ? Colors.white
-                                  : AppColor.primaryColor.withValues(alpha: 0.3),
+                                  : SpringColors.primaryColor.withValues(alpha: 0.3),
                               width: 2,
                             ),
                             boxShadow: i <= _step
                                 ? [
-                              BoxShadow(
-                                color: AppColor.shadeColorTwo
-                                    .withValues(alpha: 0.35),
-                                blurRadius: 16,
-                                offset: const Offset(0, 7),
-                              ),
-                            ]
+                                    BoxShadow(
+                                      color: SpringColors.shadeColorTwo
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 7),
+                                    ),
+                                  ]
                                 : null,
                           ),
                           child: Center(
                             child: i < _step || _step == 2
                                 ? const Icon(Icons.check_rounded,
-                                color: Colors.white)
+                                    color: Colors.white)
                                 : Text('${i + 1}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 17,
-                                  color: i <= _step
-                                      ? Colors.white
-                                      : AppColor.subFontColor,
-                                )),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 17,
+                                      color: i <= _step
+                                          ? Colors.white
+                                          : SpringColors.subFontColor,
+                                    )),
                           ),
                         ),
                       ),
@@ -2807,8 +2815,8 @@ class _BookingStepperState extends State<BookingStepper> {
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: i <= _step
-                                ? AppColor.shadeColorTwo
-                                : AppColor.subFontColor.withValues(alpha: 0.6),
+                                ? SpringColors.shadeColorTwo
+                                : SpringColors.subFontColor.withValues(alpha: 0.6),
                           )),
                     ],
                   ),
@@ -2835,10 +2843,10 @@ class _BookingStepperState extends State<BookingStepper> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: _step == 2 ? null : Glass.flood,
-              color: _step == 2 ? AppColor.successGreen : null,
+              color: _step == 2 ? SpringColors.successGreen : null,
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.shadeColorTwo.withValues(alpha: 0.3),
+                  color: SpringColors.shadeColorTwo.withValues(alpha: 0.3),
                   blurRadius: 18,
                   offset: const Offset(0, 9),
                 ),
@@ -2846,9 +2854,9 @@ class _BookingStepperState extends State<BookingStepper> {
             ),
             child: Text(
               switch (_step) {
-                0 => 'Plan pasand karo →',
-                1 => 'Pay karo →',
-                _ => 'Booked ✓ · Fari juo',
+                0 => 'Choose a plan →',
+                1 => 'Continue to pay →',
+                _ => 'Booked ✓ · View again',
               },
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -2864,9 +2872,9 @@ class _BookingStepperState extends State<BookingStepper> {
 }
 
 // ===========================================================================
-// 17) SKELETON → TRIP CARD — data aave tya sudhi shimmer skeleton,
-//     pachhi ej card morph thai ne real trip bani jay.
+// 17) SKELETON → TRIP CARD
 // ===========================================================================
+/// A shimmering skeleton that morphs into a content card.
 class SkeletonTripCard extends StatefulWidget {
   const SkeletonTripCard({super.key});
 
@@ -2944,111 +2952,111 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
           ),
           child: _loaded
               ? GlassBox(
-            key: const ValueKey('trip'),
-            radius: 28,
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: Glass.flood,
-                      ),
-                      child: const Center(
-                        child: Text('A',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900)),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  key: const ValueKey('trip'),
+                  radius: 28,
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Text('Aarav · Route 4',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900)),
-                          Text('School thi ghar · Seat 3 protected',
-                              style: TextStyle(
-                                  color: AppColor.subFontColor,
-                                  fontSize: 12)),
+                          Container(
+                            width: 50,
+                            height: 50,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: Glass.flood,
+                            ),
+                            child: const Center(
+                              child: Text('A',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Emma · Route 4',
+                                    style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w900)),
+                                Text('School to home · Seat 3 reserved',
+                                    style: TextStyle(
+                                        color: SpringColors.subFontColor,
+                                        fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: SpringColors.successGreen.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.circle,
+                                    size: 8, color: SpringColors.successGreen),
+                                SizedBox(width: 5),
+                                Text('Live',
+                                    style: TextStyle(
+                                        color: SpringColors.successGreen,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 12)),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColor.successGreen.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Your ride has left the school gate. Alex is driving; your stop is two stops away.',
+                        style: TextStyle(
+                            color: SpringColors.subFontColor, height: 1.45),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.circle,
-                              size: 8, color: AppColor.successGreen),
-                          SizedBox(width: 5),
-                          Text('Live',
-                              style: TextStyle(
-                                  color: AppColor.successGreen,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Van school gate thi nikli gayi che. Rameshbhai driver che, 2 stop pachhi tamaro stop aavse.',
-                  style: TextStyle(
-                      color: AppColor.subFontColor, height: 1.45),
-                ),
-              ],
-            ),
-          )
+                    ],
+                  ),
+                )
               : Container(
-            key: const ValueKey('skeleton'),
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                  color: AppColor.primaryColor.withValues(alpha: 0.10)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _bone(50, 50, radius: 999),
-                    const SizedBox(width: 14),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _bone(150, 16),
-                        const SizedBox(height: 8),
-                        _bone(200, 12),
-                      ],
-                    ),
-                  ],
+                  key: const ValueKey('skeleton'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                        color: SpringColors.primaryColor.withValues(alpha: 0.10)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _bone(50, 50, radius: 999),
+                          const SizedBox(width: 14),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _bone(150, 16),
+                              const SizedBox(height: 8),
+                              _bone(200, 12),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      _bone(double.infinity, 13),
+                      const SizedBox(height: 8),
+                      _bone(230, 13),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 18),
-                _bone(double.infinity, 13),
-                const SizedBox(height: 8),
-                _bone(230, 13),
-              ],
-            ),
-          ),
         ),
         const SizedBox(height: 12),
         PressScale(
@@ -3057,11 +3065,11 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.refresh_rounded,
-                  size: 17, color: AppColor.shadeColorTwo),
+                  size: 17, color: SpringColors.shadeColorTwo),
               SizedBox(width: 6),
-              Text('Loading farithi juo',
+              Text('Replay loading',
                   style: TextStyle(
-                      color: AppColor.shadeColorTwo,
+                      color: SpringColors.shadeColorTwo,
                       fontWeight: FontWeight.w800)),
             ],
           ),
@@ -3072,9 +3080,8 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
 }
 
 // ===========================================================================
-// 18) BENTO TRIP SUMMARY — ek motu blue card (safed lakhan barabar vanchaay),
-//     bajuma nana #F5F5F5 tile. Blue card tap karo etle vadhu detail khule.
 // ===========================================================================
+/// A bento-style summary grid with an expandable hero card.
 class BentoTripSummary extends StatefulWidget {
   const BentoTripSummary({super.key});
 
@@ -3105,7 +3112,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                     gradient: Glass.flood,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                         blurRadius: 24,
                         offset: const Offset(0, 12),
                       ),
@@ -3120,14 +3127,14 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                               fontSize: 12,
                               fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
-                      const Text('Kal savaare',
+                      const Text('Tomorrow morning',
                           style: TextStyle(color: Colors.white, fontSize: 14)),
                       const Text('7:40 AM',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 34,
                               fontWeight: FontWeight.w900)),
-                      const Text('Ghar na gate par · Route 4',
+                      const Text('At your gate · Route 4',
                           style: TextStyle(color: Colors.white, fontSize: 13)),
                       AnimatedCrossFade(
                         duration: const Duration(milliseconds: 420),
@@ -3137,16 +3144,16 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                             : CrossFadeState.showFirst,
                         firstChild: const Padding(
                           padding: EdgeInsets.only(top: 10),
-                          child: Text('Tap karo etle vadhu detail',
+                          child: Text('Tap for more detail',
                               style: TextStyle(
-                                  color: AppColor.accentYellow,
+                                  color: SpringColors.accentYellow,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800)),
                         ),
                         secondChild: const Padding(
                           padding: EdgeInsets.only(top: 12),
                           child: Text(
-                            'Van 7:32 e nikalse, tamara gate par 7:40 e pahonchse. Seat 3 protected rese, Rameshbhai j driver rese.',
+                            'The van departs at 7:32 and reaches your gate at 7:40. Seat 3 stays reserved, with Alex driving.',
                             style: TextStyle(color: Colors.white, height: 1.45),
                           ),
                         ),
@@ -3161,9 +3168,9 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
               flex: 2,
               child: Column(
                 children: [
-                  _tile('Driver', 'Rameshbhai', '4.9 ★ · 12 varas anoobhav'),
+                  _tile('Profile', 'Alex', '4.9 ★ · 12 years of experience'),
                   const SizedBox(height: 12),
-                  _tile('Seats', '2 protected', 'Aarav · Meera'),
+                  _tile('Seats', '2 protected', 'Emma · Liam'),
                 ],
               ),
             ),
@@ -3172,10 +3179,10 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _tile('Van', 'GJ-05-TM-2026', 'White / blue · GPS live')),
+            Expanded(child: _tile('Van', 'SPR-2026', 'White / blue · Live GPS')),
             const SizedBox(width: 12),
             Expanded(
-                child: _tile('December pass', 'Active ✓', '26 trips baki che')),
+                child: _tile('December pass', 'Active ✓', '26 trips remaining')),
           ],
         ),
       ],
@@ -3187,7 +3194,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColor.listCardBGColor,
+        color: SpringColors.listCardBGColor,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -3195,7 +3202,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
         children: [
           Text(label,
               style: const TextStyle(
-                  color: AppColor.subFontColor,
+                  color: SpringColors.subFontColor,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6)),
@@ -3205,7 +3212,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                   fontSize: 16, fontWeight: FontWeight.w900)),
           Text(sub,
               style:
-              const TextStyle(color: AppColor.subFontColor, fontSize: 11)),
+                  const TextStyle(color: SpringColors.subFontColor, fontSize: 11)),
         ],
       ),
     );
@@ -3213,9 +3220,9 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
 }
 
 // ===========================================================================
-// 19) SLIDE TO CONFIRM — khenchi ne confirm, bhul thi dabai j na jay.
-//     Safe handoff mate perfect. Chhede pahoncho etle green check.
+// 19) SLIDE TO CONFIRM
 // ===========================================================================
+/// Slide-to-confirm control for safe, deliberate actions.
 class SlideToConfirm extends StatefulWidget {
   const SlideToConfirm({super.key, this.onConfirmed});
 
@@ -3240,12 +3247,11 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
           height: 64,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: AppColor.listCardBGColor,
-            border: Border.all(color: AppColor.primaryColor.withValues(alpha: 0.15)),
+            color: SpringColors.listCardBGColor,
+            border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.15)),
           ),
           child: Stack(
             children: [
-              // Bharaato blue bhag
               Positioned(
                 left: 0,
                 top: 0,
@@ -3259,18 +3265,18 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     gradient: _done ? null : Glass.flood,
-                    color: _done ? AppColor.successGreen : null,
+                    color: _done ? SpringColors.successGreen : null,
                   ),
                 ),
               ),
               Center(
                 child: Text(
-                  _done ? 'Safe handoff confirmed ✓' : 'Slide kari ne handoff confirm karo',
+                  _done ? 'Safe handoff confirmed ✓' : 'Slide to confirm handoff',
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     color: _drag > 0.45 || _done
                         ? Colors.white
-                        : AppColor.subFontColor,
+                        : SpringColors.subFontColor,
                   ),
                 ),
               ),
@@ -3306,7 +3312,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                       color: Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.shadeColorTwo.withValues(alpha: 0.30),
+                          color: SpringColors.shadeColorTwo.withValues(alpha: 0.30),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -3314,7 +3320,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                     ),
                     child: Icon(
                       _done ? Icons.check_rounded : Icons.chevron_right_rounded,
-                      color: _done ? AppColor.successGreen : AppColor.shadeColorTwo,
+                      color: _done ? SpringColors.successGreen : SpringColors.shadeColorTwo,
                       size: 30,
                     ),
                   ),
@@ -3329,8 +3335,8 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
 }
 
 // ===========================================================================
-// 20) QUICK SEARCH — gol button dabavo etle search box khule, spring thi.
 // ===========================================================================
+/// A search button that expands into a full search field.
 class QuickSearchExpand extends StatefulWidget {
   const QuickSearchExpand({super.key, this.onSearch});
 
@@ -3397,7 +3403,7 @@ class _QuickSearchExpandState extends State<QuickSearchExpand> {
                     onChanged: widget.onSearch,
                     decoration: const InputDecoration(
                       border: InputBorder.none,
-                      hintText: 'Student ke route shodho...',
+                      hintText: 'Search people or routes...',
                       contentPadding: EdgeInsets.symmetric(horizontal: 12),
                     ),
                   ),
@@ -3411,8 +3417,8 @@ class _QuickSearchExpandState extends State<QuickSearchExpand> {
 }
 
 // ===========================================================================
-// 21) REORDER STOPS — stop ne khenchi ne kram badlo, bija sarki jay.
 // ===========================================================================
+/// A drag-to-reorder list with numbered gradient markers.
 class ReorderStops extends StatefulWidget {
   const ReorderStops({super.key, this.onReordered});
 
@@ -3424,10 +3430,10 @@ class ReorderStops extends StatefulWidget {
 
 class _ReorderStopsState extends State<ReorderStops> {
   final List<String> _stops = [
-    'Aarav · Ghar gate',
-    'Meera · Society chowk',
-    'Kabir · Bus stop',
-    'Sara · Mandir pase',
+    'Emma · Home gate',
+    'Liam · Maple Square',
+    'Noah · Bus stop',
+    'Sara · Central Park',
   ];
 
   @override
@@ -3454,10 +3460,10 @@ class _ReorderStopsState extends State<ReorderStops> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColor.primaryColor.withValues(alpha: 0.14)),
+            border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.14)),
             boxShadow: [
               BoxShadow(
-                color: AppColor.shadeColorTwo.withValues(alpha: 0.07),
+                color: SpringColors.shadeColorTwo.withValues(alpha: 0.07),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),
@@ -3486,7 +3492,7 @@ class _ReorderStopsState extends State<ReorderStops> {
               ReorderableDragStartListener(
                 index: i,
                 child: const Icon(Icons.drag_handle_rounded,
-                    color: AppColor.subFontColor),
+                    color: SpringColors.subFontColor),
               ),
             ],
           ),
@@ -3497,9 +3503,8 @@ class _ReorderStopsState extends State<ReorderStops> {
 }
 
 // ===========================================================================
-// 22) SWAP ROUTE CARD — be card vachche gol swap button, dabavo etle
-//     Ghar ↔ School ultu thai jay ane button fare.
 // ===========================================================================
+/// Two stacked cards with a rotating swap button between them.
 class SwapRouteCard extends StatefulWidget {
   const SwapRouteCard({super.key, this.onSwapped});
 
@@ -3516,9 +3521,9 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
   Widget build(BuildContext context) {
     final top = _swapped
         ? ('School', 'Sunrise School · Gate 2', Icons.school_rounded)
-        : ('Ghar', 'Ghar na gate par · 7:40 AM', Icons.home_rounded);
+        : ('Home', 'Home gate · 7:40 AM', Icons.home_rounded);
     final bottom = _swapped
-        ? ('Ghar', 'Ghar na gate par · 3:15 PM', Icons.home_rounded)
+        ? ('Home', 'Home gate · 3:15 PM', Icons.home_rounded)
         : ('School', 'Sunrise School · Gate 2', Icons.school_rounded);
     return Stack(
       alignment: Alignment.centerRight,
@@ -3550,7 +3555,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                   border: Border.all(color: Colors.white, width: 3),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
+                      color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -3575,10 +3580,10 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: AppColor.primaryColor.withValues(alpha: 0.13),
+              color: SpringColors.primaryColor.withValues(alpha: 0.13),
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(icon, color: AppColor.shadeColorTwo),
+            child: Icon(icon, color: SpringColors.shadeColorTwo),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -3603,7 +3608,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                           fontSize: 16, fontWeight: FontWeight.w900)),
                   Text(sub,
                       style: const TextStyle(
-                          color: AppColor.subFontColor, fontSize: 12)),
+                          color: SpringColors.subFontColor, fontSize: 12)),
                 ],
               ),
             ),
@@ -3611,14 +3616,14 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: AppColor.listCardBGColor,
+              color: SpringColors.listCardBGColor,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(tag,
                 style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
-                    color: AppColor.shadeColorTwo)),
+                    color: SpringColors.shadeColorTwo)),
           ),
           const SizedBox(width: 44),
         ],
@@ -3628,8 +3633,8 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
 }
 
 // ===========================================================================
-// 23) SPARKLINE TILE — athvadiya ni trips no nano graph, line draw thay.
 // ===========================================================================
+/// A stat tile with an animated sparkline chart.
 class SparklineTile extends StatefulWidget {
   const SparklineTile({
     super.key,
@@ -3676,13 +3681,13 @@ class _SparklineTileState extends State<SparklineTile>
                 child: Text(widget.title,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: AppColor.subFontColor,
+                        color: SpringColors.subFontColor,
                         fontSize: 12)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: (positive ? AppColor.successGreen : AppColor.dangerRed)
+                  color: (positive ? SpringColors.successGreen : SpringColors.dangerRed)
                       .withValues(alpha: 0.13),
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -3691,8 +3696,8 @@ class _SparklineTileState extends State<SparklineTile>
                         fontSize: 11,
                         fontWeight: FontWeight.w900,
                         color: positive
-                            ? AppColor.successGreen
-                            : AppColor.dangerRed)),
+                            ? SpringColors.successGreen
+                            : SpringColors.dangerRed)),
               ),
             ],
           ),
@@ -3726,9 +3731,9 @@ class _SparklinePainter extends CustomPainter {
     final minV = points.reduce(math.min);
     final range = (maxV - minV) == 0 ? 1.0 : maxV - minV;
     Offset at(int i) => Offset(
-      size.width * i / (points.length - 1),
-      size.height - 6 - (points[i] - minV) / range * (size.height - 14),
-    );
+          size.width * i / (points.length - 1),
+          size.height - 6 - (points[i] - minV) / range * (size.height - 14),
+        );
     final count = math.max(2, (points.length * progress).ceil());
     final line = Path()..moveTo(at(0).dx, at(0).dy);
     for (var i = 1; i < count; i++) {
@@ -3740,12 +3745,12 @@ class _SparklinePainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       area,
-      Paint()..color = AppColor.primaryColor.withValues(alpha: 0.14),
+      Paint()..color = SpringColors.primaryColor.withValues(alpha: 0.14),
     );
     canvas.drawPath(
       line,
       Paint()
-        ..color = AppColor.shadeColorTwo
+        ..color = SpringColors.shadeColorTwo
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.6
         ..strokeCap = StrokeCap.round
@@ -3755,7 +3760,7 @@ class _SparklinePainter extends CustomPainter {
       canvas.drawCircle(at(i), 3.2, Paint()..color = Colors.white);
       canvas.drawCircle(at(i), 3.2,
           Paint()
-            ..color = AppColor.shadeColorTwo
+            ..color = SpringColors.shadeColorTwo
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
     }
@@ -3767,9 +3772,9 @@ class _SparklinePainter extends CustomPainter {
 }
 
 // ===========================================================================
-// 24) PASS BALANCE + FAMILY SPLIT — "aetlu baki che" positive rite,
-//     kone ketla aapya e receipt par naam sathe.
+// 24) PASS BALANCE + FAMILY SPLIT
 // ===========================================================================
+/// A balance card with contributors and a receipt breakdown.
 class PassBalanceSplit extends StatefulWidget {
   const PassBalanceSplit({super.key});
 
@@ -3779,7 +3784,7 @@ class PassBalanceSplit extends StatefulWidget {
 
 class _PassBalanceSplitState extends State<PassBalanceSplit> {
   int _tripsLeft = 26;
-  final List<(String, int)> _paid = [('Pappa', 1500), ('Mummy', 1000)];
+  final List<(String, int)> _paid = [('Dad', 1500), ('Mom', 1000)];
 
   int get _total => _paid.fold(0, (sum, e) => sum + e.$2);
 
@@ -3793,7 +3798,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
         children: [
           const Text('December pass',
               style: TextStyle(
-                  color: AppColor.subFontColor, fontWeight: FontWeight.w800)),
+                  color: SpringColors.subFontColor, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -3804,21 +3809,21 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
               ),
               const Padding(
                 padding: EdgeInsets.only(bottom: 9, left: 6),
-                child: Text('trips baki che',
+                child: Text('trips remaining',
                     style: TextStyle(
-                        color: AppColor.subFontColor,
+                        color: SpringColors.subFontColor,
                         fontWeight: FontWeight.w700)),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColor.successGreen.withValues(alpha: 0.14),
+                  color: SpringColors.successGreen.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: const Text('Active ✓',
                     style: TextStyle(
-                        color: AppColor.successGreen,
+                        color: SpringColors.successGreen,
                         fontWeight: FontWeight.w900,
                         fontSize: 12)),
               ),
@@ -3829,7 +3834,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
             borderRadius: BorderRadius.circular(999),
             child: Stack(
               children: [
-                Container(height: 10, color: AppColor.listCardBGColor),
+                Container(height: 10, color: SpringColors.listCardBGColor),
                 AnimatedFractionallySizedBox(
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
@@ -3866,13 +3871,13 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text('${entry.$1} e aapya',
+                    child: Text('${entry.$1} contributed',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
-                  Text('+₹${entry.$2}',
+                  Text('+$${entry.$2}',
                       style: const TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: AppColor.shadeColorTwo)),
+                          color: SpringColors.shadeColorTwo)),
                 ],
               ),
             ),
@@ -3880,12 +3885,12 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
           Row(
             children: [
               const Icon(Icons.receipt_long_rounded,
-                  size: 18, color: AppColor.subFontColor),
+                  size: 18, color: SpringColors.subFontColor),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Receipt par naam sathe · Total ₹$_total',
+                child: Text('Named on the receipt · Total $$_total',
                     style: const TextStyle(
-                        color: AppColor.subFontColor, fontSize: 12)),
+                        color: SpringColors.subFontColor, fontSize: 12)),
               ),
             ],
           ),
@@ -3900,13 +3905,13 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                 gradient: Glass.flood,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                     blurRadius: 18,
                     offset: const Offset(0, 9),
                   ),
                 ],
               ),
-              child: const Text('Sathe push karo · +10 trips',
+              child: const Text('Top up together · +10 trips',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: Colors.white, fontWeight: FontWeight.w900)),
@@ -3919,8 +3924,8 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
 }
 
 // ===========================================================================
-// 25) LOADER PACK — 56 vala board mathi 6 loader, badha looping.
 // ===========================================================================
+/// Six looping micro-loaders in one glass row.
 class LoaderPack extends StatelessWidget {
   const LoaderPack({super.key});
 
@@ -3944,22 +3949,22 @@ class LoaderPack extends StatelessWidget {
   }
 
   Widget _arcLoader() => SizedBox(
-    width: 40,
-    height: 40,
-    child: CustomPaint(painter: _ArcPainter(0.72)),
-  );
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _ArcPainter(0.72)),
+      );
 
   Widget _dashedLoader() => SizedBox(
-    width: 40,
-    height: 40,
-    child: CustomPaint(painter: _ArcPainter(0.45, dashed: true)),
-  );
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _ArcPainter(0.45, dashed: true)),
+      );
 
   Widget _segmentLoader() => SizedBox(
-    width: 40,
-    height: 40,
-    child: CustomPaint(painter: _ArcPainter(0.25, width: 7)),
-  );
+        width: 40,
+        height: 40,
+        child: CustomPaint(painter: _ArcPainter(0.25, width: 7)),
+      );
 }
 
 class _Spin extends StatefulWidget {
@@ -4006,12 +4011,12 @@ class _ArcPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final track = Paint()
-      ..color = AppColor.primaryColor.withValues(alpha: 0.15)
+      ..color = SpringColors.primaryColor.withValues(alpha: 0.15)
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
     canvas.drawCircle(size.center(Offset.zero), size.width / 2 - width / 2, track);
     final arc = Paint()
-      ..color = AppColor.shadeColorTwo
+      ..color = SpringColors.shadeColorTwo
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..strokeCap = StrokeCap.round;
@@ -4067,7 +4072,7 @@ class _OrbitDotState extends State<_OrbitDot>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: AppColor.primaryColor.withValues(alpha: 0.25),
+                      color: SpringColors.primaryColor.withValues(alpha: 0.25),
                       width: 3),
                 ),
               ),
@@ -4078,7 +4083,7 @@ class _OrbitDotState extends State<_OrbitDot>
                   height: 10,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColor.shadeColorTwo,
+                    color: SpringColors.shadeColorTwo,
                   ),
                 ),
               ),
@@ -4087,7 +4092,7 @@ class _OrbitDotState extends State<_OrbitDot>
                 height: 7,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColor.accentYellow,
+                  color: SpringColors.accentYellow,
                 ),
               ),
             ],
@@ -4147,7 +4152,7 @@ class _SpokesPainter extends CustomPainter {
         centre + Offset(math.cos(angle) * 9, math.sin(angle) * 9),
         centre + Offset(math.cos(angle) * 17, math.sin(angle) * 17),
         Paint()
-          ..color = AppColor.shadeColorTwo.withValues(alpha: alpha)
+          ..color = SpringColors.shadeColorTwo.withValues(alpha: alpha)
           ..strokeWidth = 3.6
           ..strokeCap = StrokeCap.round,
       );
@@ -4199,7 +4204,7 @@ class _DotsCircleState extends State<_DotsCircle>
                   height: 5 + 3 * math.sin((_c.value + i / 8) * math.pi * 2).abs(),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColor.primaryColor.withValues(alpha: 0.85),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.85),
                   ),
                 ),
               ),
@@ -4211,8 +4216,8 @@ class _DotsCircleState extends State<_DotsCircle>
 }
 
 // ===========================================================================
-// 26) TYPING DOTS — driver lakhe che tyare tran dot uchhle.
 // ===========================================================================
+/// A chat typing indicator with bouncing dots.
 class TypingDots extends StatefulWidget {
   const TypingDots({super.key});
 
@@ -4271,7 +4276,7 @@ class _TypingDotsState extends State<TypingDots>
                       height: 9,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColor.shadeColorTwo,
+                        color: SpringColors.shadeColorTwo,
                       ),
                     ),
                   ),
@@ -4281,16 +4286,17 @@ class _TypingDotsState extends State<TypingDots>
           ),
         ),
         const SizedBox(width: 12),
-        const Text('Rameshbhai lakhe che...',
-            style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+        const Text('Alex is typing...',
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
       ],
     );
   }
 }
 
 // ===========================================================================
-// 27) PULSE RINGS — van aave tyare live dot mathi gola felaay.
+// 27) PULSE RINGS
 // ===========================================================================
+/// Expanding pulse rings around a live-location icon.
 class PulseRings extends StatefulWidget {
   const PulseRings({super.key});
 
@@ -4333,7 +4339,7 @@ class _PulseRingsState extends State<PulseRings>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColor.primaryColor
+                            color: SpringColors.primaryColor
                                 .withValues(alpha: (1 - t) * 0.55),
                             width: 2.4,
                           ),
@@ -4349,7 +4355,7 @@ class _PulseRingsState extends State<PulseRings>
                     gradient: Glass.flood,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
@@ -4367,10 +4373,10 @@ class _PulseRingsState extends State<PulseRings>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Van najik aavi gayi che',
+              Text('Your ride is almost here',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-              Text('Gate par ubha raho, 2 minute ma pahonchse',
-                  style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+              Text('Please wait at the gate — arriving in 2 minutes',
+                  style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
             ],
           ),
         ),
@@ -4380,8 +4386,8 @@ class _PulseRingsState extends State<PulseRings>
 }
 
 // ===========================================================================
-// 28) COUNTDOWN RING — ETA gol ring ma ghate, vachche samay.
 // ===========================================================================
+/// A circular countdown ring with time in the centre.
 class CountdownRing extends StatefulWidget {
   const CountdownRing({super.key, this.minutes = 6});
 
@@ -4428,9 +4434,9 @@ class _CountdownRingState extends State<CountdownRing> {
                   value: total == 0 ? 0 : _left / total,
                   strokeWidth: 9,
                   strokeCap: StrokeCap.round,
-                  backgroundColor: AppColor.primaryColor.withValues(alpha: 0.14),
+                  backgroundColor: SpringColors.primaryColor.withValues(alpha: 0.14),
                   valueColor:
-                  const AlwaysStoppedAnimation<Color>(AppColor.shadeColorTwo),
+                      const AlwaysStoppedAnimation<Color>(SpringColors.shadeColorTwo),
                 ),
               ),
               Column(
@@ -4443,7 +4449,7 @@ class _CountdownRingState extends State<CountdownRing> {
                       style: TextStyle(
                           fontSize: 10,
                           letterSpacing: 1.4,
-                          color: AppColor.subFontColor,
+                          color: SpringColors.subFontColor,
                           fontWeight: FontWeight.w800)),
                 ],
               ),
@@ -4455,10 +4461,10 @@ class _CountdownRingState extends State<CountdownRing> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Pickup ma aetlo samay baki',
+              Text('Time until pickup',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-              Text('Van Route 4 par che, tamaro stop 2 pachhi aavse',
-                  style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+              Text('On Route 4 — your stop is two stops away',
+                  style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
             ],
           ),
         ),
@@ -4468,8 +4474,8 @@ class _CountdownRingState extends State<CountdownRing> {
 }
 
 // ===========================================================================
-// 29) EXPANDING ACTION BAR — dabavo etle driver na action khule, ek ek kari.
 // ===========================================================================
+/// A plus button that expands into staggered actions.
 class ExpandingActionBar extends StatefulWidget {
   const ExpandingActionBar({super.key, this.onAction});
 
@@ -4530,13 +4536,13 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(_actions[i].$1, color: AppColor.shadeColorTwo),
+                          Icon(_actions[i].$1, color: SpringColors.shadeColorTwo),
                           const SizedBox(height: 3),
                           Text(_actions[i].$2,
                               style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColor.subFontColor)),
+                                  color: SpringColors.subFontColor)),
                         ],
                       ),
                     ),
@@ -4551,8 +4557,8 @@ class _ExpandingActionBarState extends State<ExpandingActionBar> {
 }
 
 // ===========================================================================
-// 30) PARTICLE MODE + GIFT REVEAL — baraf/confetti pade, gift flip thay.
 // ===========================================================================
+/// A festive card with snow/confetti particles and a gift reveal.
 class ParticleGiftCard extends StatefulWidget {
   const ParticleGiftCard({super.key});
 
@@ -4562,7 +4568,7 @@ class ParticleGiftCard extends StatefulWidget {
 
 class _ParticleGiftCardState extends State<ParticleGiftCard>
     with SingleTickerProviderStateMixin {
-  int _mode = 0; // 0 bandh, 1 baraf, 2 confetti
+  int _mode = 0;
   bool _giftOpen = false;
   late final AnimationController _fall = AnimationController(
     vsync: this,
@@ -4587,7 +4593,6 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
             decoration: const BoxDecoration(gradient: Glass.flood),
             child: Stack(
               children: [
-                // Zhabukta divda ni haar
                 Positioned(
                   top: 12,
                   left: 16,
@@ -4604,17 +4609,17 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                             margin: EdgeInsets.only(top: (i % 2) * 10.0),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColor.accentYellow.withValues(
+                              color: SpringColors.accentYellow.withValues(
                                 alpha: 0.45 +
                                     0.55 *
                                         math
                                             .sin((_fall.value * 4 + i * 0.7) *
-                                            math.pi)
+                                                math.pi)
                                             .abs(),
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColor.accentYellow
+                                  color: SpringColors.accentYellow
                                       .withValues(alpha: 0.8),
                                   blurRadius: 10,
                                 ),
@@ -4643,14 +4648,14 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                               color: Colors.white,
                               fontSize: 22,
                               fontWeight: FontWeight.w900)),
-                      const Text('Diwali ma divda, jeet par confetti',
+                      const Text('Snow in winter, confetti when you win',
                           style: TextStyle(color: Colors.white70, fontSize: 12)),
                       const SizedBox(height: 16),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _modeChip(0, 'Bandh'),
-                          _modeChip(1, 'Baraf ❄'),
+                          _modeChip(0, 'Off'),
+                          _modeChip(1, 'Snow ❄'),
                           _modeChip(2, 'Confetti 🎉'),
                         ],
                       ),
@@ -4662,7 +4667,6 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
           ),
         ),
         const SizedBox(height: 14),
-        // Gift card flip reveal
         PressScale(
           onTap: () => setState(() => _giftOpen = !_giftOpen),
           child: AnimatedSwitcher(
@@ -4670,7 +4674,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
             transitionBuilder: (child, animation) {
               final rotate = Tween<double>(begin: math.pi / 2, end: 0)
                   .animate(CurvedAnimation(
-                  parent: animation, curve: Curves.easeOutCubic));
+                      parent: animation, curve: Curves.easeOutCubic));
               return AnimatedBuilder(
                 animation: rotate,
                 builder: (context, _) => Transform(
@@ -4684,46 +4688,46 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
             },
             child: _giftOpen
                 ? Container(
-              key: const ValueKey('open'),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                color: AppColor.successGreen,
-              ),
-              child: const Column(
-                children: [
-                  Text('🎁 5 trips FREE',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900)),
-                  Text('Tamara pass ma umerai gaya che',
-                      style: TextStyle(color: Colors.white70)),
-                ],
-              ),
-            )
+                    key: const ValueKey('open'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 26),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      color: SpringColors.successGreen,
+                    ),
+                    child: const Column(
+                      children: [
+                        Text('🎁 5 trips FREE',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900)),
+                        Text('Added to your pass',
+                            style: TextStyle(color: Colors.white70)),
+                      ],
+                    ),
+                  )
                 : Container(
-              key: const ValueKey('closed'),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                color: AppColor.listCardBGColor,
-                border: Border.all(
-                    color: AppColor.accentYellow.withValues(alpha: 0.7),
-                    width: 1.6),
-              ),
-              child: const Column(
-                children: [
-                  Text('🎁 Gift card',
-                      style: TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w900)),
-                  Text('Tap karo etle khule',
-                      style: TextStyle(color: AppColor.subFontColor)),
-                ],
-              ),
-            ),
+                    key: const ValueKey('closed'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 26),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      color: SpringColors.listCardBGColor,
+                      border: Border.all(
+                          color: SpringColors.accentYellow.withValues(alpha: 0.7),
+                          width: 1.6),
+                    ),
+                    child: const Column(
+                      children: [
+                        Text('🎁 Gift card',
+                            style: TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.w900)),
+                        Text('Tap to reveal',
+                            style: TextStyle(color: SpringColors.subFontColor)),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ],
@@ -4748,7 +4752,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 12,
-                color: active ? AppColor.shadeColorTwo : Colors.white,
+                color: active ? SpringColors.shadeColorTwo : Colors.white,
               )),
         ),
       ),
@@ -4763,7 +4767,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
     final sway = math.sin(t * 8 + seed) * 14;
     final isSnow = _mode == 1;
     final colors = [
-      AppColor.accentYellow,
+      SpringColors.accentYellow,
       Colors.white,
       const Color(0xFFFF8FA3),
       const Color(0xFF7EE2B8),
@@ -4790,8 +4794,8 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
 }
 
 // ===========================================================================
-// 31) TOGGLE SQUASH + HOLD TO CONFIRM — knob khenchaay, hold karo to bharaay.
 // ===========================================================================
+/// A toggle whose knob squashes and stretches in flight.
 class ToggleSquash extends StatefulWidget {
   const ToggleSquash({super.key});
 
@@ -4810,7 +4814,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
-            color: (_on ? AppColor.successGreen : AppColor.dangerRed)
+            color: (_on ? SpringColors.successGreen : SpringColors.dangerRed)
                 .withValues(alpha: 0.13),
             borderRadius: BorderRadius.circular(999),
           ),
@@ -4819,7 +4823,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.2,
-                  color: _on ? AppColor.successGreen : AppColor.dangerRed)),
+                  color: _on ? SpringColors.successGreen : SpringColors.dangerRed)),
         ),
         const SizedBox(height: 16),
         PressScale(
@@ -4841,15 +4845,15 @@ class _ToggleSquashState extends State<ToggleSquash> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: _on ? Glass.flood : null,
-              color: _on ? null : AppColor.subFontColor.withValues(alpha: 0.16),
+              color: _on ? null : SpringColors.subFontColor.withValues(alpha: 0.16),
               boxShadow: _on
                   ? [
-                BoxShadow(
-                  color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
-                ),
-              ]
+                      BoxShadow(
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10),
+                      ),
+                    ]
                   : null,
             ),
             child: AnimatedAlign(
@@ -4877,12 +4881,13 @@ class _ToggleSquashState extends State<ToggleSquash> {
         ),
         const SizedBox(height: 10),
         Text(_on ? 'Off · Active' : 'Off · Active',
-            style: const TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+            style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
       ],
     );
   }
 }
 
+/// Press-and-hold to confirm a destructive action.
 class HoldToConfirm extends StatefulWidget {
   const HoldToConfirm({super.key, this.onConfirmed});
 
@@ -4933,8 +4938,8 @@ class _HoldToConfirmState extends State<HoldToConfirm>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: AppColor.dangerRed.withValues(alpha: 0.55), width: 1.6),
-            color: AppColor.dangerRed.withValues(alpha: 0.06),
+                color: SpringColors.dangerRed.withValues(alpha: 0.55), width: 1.6),
+            color: SpringColors.dangerRed.withValues(alpha: 0.06),
           ),
           child: Stack(
             children: [
@@ -4944,8 +4949,8 @@ class _HoldToConfirmState extends State<HoldToConfirm>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(19),
                     color: _done
-                        ? AppColor.successGreen
-                        : AppColor.dangerRed.withValues(alpha: 0.85),
+                        ? SpringColors.successGreen
+                        : SpringColors.dangerRed.withValues(alpha: 0.85),
                   ),
                 ),
               ),
@@ -4956,20 +4961,20 @@ class _HoldToConfirmState extends State<HoldToConfirm>
                     Icon(_done ? Icons.check_rounded : Icons.delete_rounded,
                         color: _fill.value > 0.4 || _done
                             ? Colors.white
-                            : AppColor.dangerRed),
+                            : SpringColors.dangerRed),
                     const SizedBox(width: 8),
                     Text(
                       _done
                           ? 'Trip Deleted'
                           : (_fill.value > 0
-                          ? 'Hold karo... ${(_fill.value * 100).round()}%'
-                          : 'Hold to Delete'),
+                              ? 'Keep holding… ${(_fill.value * 100).round()}%'
+                              : 'Hold to Delete'),
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 16,
                         color: _fill.value > 0.4 || _done
                             ? Colors.white
-                            : AppColor.dangerRed,
+                            : SpringColors.dangerRed,
                       ),
                     ),
                   ],
@@ -4984,9 +4989,8 @@ class _HoldToConfirmState extends State<HoldToConfirm>
 }
 
 // ===========================================================================
-// 32) MAGNETIC BUTTON + TAP PILL GLIDE — button aangli taraf name,
-//     pill elastic rite sarke (aagal ni kinari pehla, pachhal ni pachhi).
 // ===========================================================================
+/// A button that leans toward your finger as you drag.
 class MagneticButton extends StatefulWidget {
   const MagneticButton({super.key});
 
@@ -5019,7 +5023,7 @@ class _MagneticButtonState extends State<MagneticButton> {
             gradient: Glass.flood,
             boxShadow: [
               BoxShadow(
-                color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
+                color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
                 blurRadius: 24,
                 offset: Offset(_lean.dx * 0.6, 12 + _lean.dy * 0.6),
               ),
@@ -5039,6 +5043,7 @@ class _MagneticButtonState extends State<MagneticButton> {
   }
 }
 
+/// Tabs with an elastic gliding pill indicator.
 class TapPillGlide extends StatefulWidget {
   const TapPillGlide({super.key});
 
@@ -5062,7 +5067,6 @@ class _TapPillGlideState extends State<TapPillGlide> {
             height: 48,
             child: Stack(
               children: [
-                // Elastic pill: width animation thi khenchaay pachhi bese.
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 560),
                   curve: Curves.easeOutBack,
@@ -5076,7 +5080,7 @@ class _TapPillGlideState extends State<TapPillGlide> {
                       gradient: Glass.flood,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                          color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -5096,8 +5100,8 @@ class _TapPillGlideState extends State<TapPillGlide> {
                                   fontWeight: FontWeight.w800,
                                   color: i == _index
                                       ? Colors.white
-                                      : AppColor.subFontColor
-                                      .withValues(alpha: 0.65),
+                                      : SpringColors.subFontColor
+                                          .withValues(alpha: 0.65),
                                 )),
                           ),
                         ),
@@ -5114,9 +5118,9 @@ class _TapPillGlideState extends State<TapPillGlide> {
 }
 
 // ===========================================================================
-// 33) BUTTON TO PROGRESS + COPY-TO-CHECK — button j progress bar bani jay,
-//     copy button check ma flip thay.
+// 33) BUTTON TO PROGRESS + COPY-TO-CHECK
 // ===========================================================================
+/// A button that morphs into a progress bar, then success.
 class ButtonToProgress extends StatefulWidget {
   const ButtonToProgress({super.key});
 
@@ -5168,8 +5172,8 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Trip pass banave che...',
-                          style: TextStyle(color: AppColor.subFontColor)),
+                      const Text('Preparing your pass…',
+                          style: TextStyle(color: SpringColors.subFontColor)),
                       Text('${(_p.value * 100).round()}%',
                           style: const TextStyle(fontWeight: FontWeight.w900)),
                     ],
@@ -5184,7 +5188,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                   height: _stage == 1 ? 16 : 58,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    color: AppColor.listCardBGColor,
+                    color: SpringColors.listCardBGColor,
                   ),
                   child: Stack(
                     children: [
@@ -5196,7 +5200,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
                             gradient: _stage == 2 ? null : Glass.flood,
-                            color: _stage == 2 ? AppColor.successGreen : null,
+                            color: _stage == 2 ? SpringColors.successGreen : null,
                           ),
                         ),
                       ),
@@ -5222,6 +5226,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
   }
 }
 
+/// A copy button that flips to a check when copied.
 class CopyToCheck extends StatefulWidget {
   const CopyToCheck({super.key});
 
@@ -5247,14 +5252,14 @@ class _CopyToCheckState extends State<CopyToCheck> {
       child: Row(
         children: [
           const Expanded(
-            child: Text('taximom.com/track/route-4',
+            child: Text('springui.dev/track/route-4',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: AppColor.subFontColor)),
+                    fontWeight: FontWeight.w700, color: SpringColors.subFontColor)),
           ),
           PressScale(
             onTap: () {
               Clipboard.setData(
-                  const ClipboardData(text: 'taximom.com/track/route-4'));
+                  const ClipboardData(text: 'springui.dev/track/route-4'));
               setState(() => _copied = true);
               _timer?.cancel();
               _timer = Timer(const Duration(seconds: 2), () {
@@ -5268,7 +5273,7 @@ class _CopyToCheckState extends State<CopyToCheck> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
                 gradient: _copied ? null : Glass.flood,
-                color: _copied ? AppColor.successGreen : null,
+                color: _copied ? SpringColors.successGreen : null,
               ),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
@@ -5298,9 +5303,8 @@ class _CopyToCheckState extends State<CopyToCheck> {
 }
 
 // ===========================================================================
-// 34) ORIGIN MENU + ACCORDION — menu click ni jagya mathi khule,
-//     accordion height spring thi khule.
 // ===========================================================================
+/// A menu that scales open from the exact tap origin.
 class OriginMenu extends StatefulWidget {
   const OriginMenu({super.key});
 
@@ -5340,10 +5344,10 @@ class _OriginMenuState extends State<OriginMenu> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                    color: AppColor.primaryColor.withValues(alpha: 0.16)),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.16)),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.18),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.18),
                     blurRadius: 26,
                     offset: const Offset(0, 12),
                   ),
@@ -5375,10 +5379,10 @@ class _OriginMenuState extends State<OriginMenu> {
         width: 48,
         height: 48,
         decoration: BoxDecoration(
-          color: AppColor.listCardBGColor,
+          color: SpringColors.listCardBGColor,
           borderRadius: BorderRadius.circular(15),
         ),
-        child: const Icon(Icons.more_horiz_rounded, color: AppColor.subFontColor),
+        child: const Icon(Icons.more_horiz_rounded, color: SpringColors.subFontColor),
       ),
     );
   }
@@ -5391,22 +5395,23 @@ class _OriginMenuState extends State<OriginMenu> {
         children: [
           Icon(icon,
               size: 18,
-              color: danger ? AppColor.dangerRed : AppColor.subFontColor),
+              color: danger ? SpringColors.dangerRed : SpringColors.subFontColor),
           const SizedBox(width: 12),
           Expanded(
             child: Text(label,
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: danger ? AppColor.dangerRed : AppColor.fontColor)),
+                    color: danger ? SpringColors.dangerRed : SpringColors.fontColor)),
           ),
           Text(shortcut,
-              style: const TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+              style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
         ],
       ),
     );
   }
 }
 
+/// An accordion with spring height and exit-first collapse.
 class AccordionReveal extends StatefulWidget {
   const AccordionReveal({super.key});
 
@@ -5418,10 +5423,10 @@ class _AccordionRevealState extends State<AccordionReveal> {
   int _open = 0;
   static const _items = [
     ('Spring-Driven Height',
-    'Height smooth khule che, lakhan modhu fade thay etle kinari par kapay nahi.'),
+        'Height expands smoothly while text fades in late, so nothing clips at the edges.'),
     ('Exit-First Collapse',
-    'Bandh thati vakhte andar nu lakhan pehla gayab thay, pachhi box bandh thay.'),
-    ('Zero Layout Jank', 'Bija card khase nahi, badhu potani jagya e rese.'),
+        'On close, the inner text exits first, then the container collapses.'),
+    ('Zero Layout Jank', 'Neighbouring cards stay put — no layout jank.'),
   ];
 
   @override
@@ -5452,7 +5457,7 @@ class _AccordionRevealState extends State<AccordionReveal> {
                             duration: const Duration(milliseconds: 380),
                             curve: Curves.easeOutBack,
                             child: const Icon(Icons.keyboard_arrow_down_rounded,
-                                color: AppColor.subFontColor),
+                                color: SpringColors.subFontColor),
                           ),
                         ],
                       ),
@@ -5471,7 +5476,7 @@ class _AccordionRevealState extends State<AccordionReveal> {
                         alignment: Alignment.centerLeft,
                         child: Text(_items[i].$2,
                             style: const TextStyle(
-                                color: AppColor.subFontColor, height: 1.45)),
+                                color: SpringColors.subFontColor, height: 1.45)),
                       ),
                     ),
                   ),
@@ -5485,9 +5490,9 @@ class _AccordionRevealState extends State<AccordionReveal> {
 }
 
 // ===========================================================================
-// 35) VELOCITY TILT + DETENT SCRUBBER — slider bubble speed thi name,
-//     scrubber chapter par atke ane tick mare.
+// 35) VELOCITY TILT + DETENT SCRUBBER
 // ===========================================================================
+/// A slider whose value bubble tilts with drag velocity.
 class VelocityTiltSlider extends StatefulWidget {
   const VelocityTiltSlider({super.key});
 
@@ -5521,11 +5526,11 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                     width: 76,
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
-                      color: AppColor.accentYellow,
+                      color: SpringColors.accentYellow,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.accentYellow.withValues(alpha: 0.45),
+                          color: SpringColors.accentYellow.withValues(alpha: 0.45),
                           blurRadius: 16,
                           offset: const Offset(0, 7),
                         ),
@@ -5568,7 +5573,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                         Container(
                           height: 8,
                           decoration: BoxDecoration(
-                            color: AppColor.listCardBGColor,
+                            color: SpringColors.listCardBGColor,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -5577,7 +5582,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                           child: Container(
                             height: 8,
                             decoration: BoxDecoration(
-                              color: AppColor.accentYellow,
+                              color: SpringColors.accentYellow,
                               borderRadius: BorderRadius.circular(999),
                             ),
                           ),
@@ -5591,7 +5596,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                               shape: BoxShape.circle,
                               color: Colors.white,
                               border: Border.all(
-                                  color: AppColor.accentYellow, width: 3),
+                                  color: SpringColors.accentYellow, width: 3),
                               boxShadow: const [
                                 BoxShadow(
                                     color: Colors.black26,
@@ -5614,6 +5619,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
   }
 }
 
+/// A scrubber that snaps to chapters with haptic detents.
 class DetentScrubber extends StatefulWidget {
   const DetentScrubber({super.key});
 
@@ -5639,12 +5645,12 @@ class _DetentScrubberState extends State<DetentScrubber> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColor.primaryColor.withValues(alpha: 0.14),
+                  color: SpringColors.primaryColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text('Ch. ${_chapter + 1} · ${_chapters[_chapter]}',
                     style: const TextStyle(
-                        color: AppColor.shadeColorTwo,
+                        color: SpringColors.shadeColorTwo,
                         fontWeight: FontWeight.w900,
                         fontSize: 12)),
               ),
@@ -5679,7 +5685,7 @@ class _DetentScrubberState extends State<DetentScrubber> {
                       Container(
                         height: 7,
                         decoration: BoxDecoration(
-                          color: AppColor.listCardBGColor,
+                          color: SpringColors.listCardBGColor,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -5699,7 +5705,7 @@ class _DetentScrubberState extends State<DetentScrubber> {
                           child: Container(
                             width: 3,
                             height: 14,
-                            color: AppColor.subFontColor.withValues(alpha: 0.4),
+                            color: SpringColors.subFontColor.withValues(alpha: 0.4),
                           ),
                         ),
                       Positioned(
@@ -5711,10 +5717,10 @@ class _DetentScrubberState extends State<DetentScrubber> {
                             shape: BoxShape.circle,
                             color: Colors.white,
                             border: Border.all(
-                                color: AppColor.shadeColorTwo, width: 3),
+                                color: SpringColors.shadeColorTwo, width: 3),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.shadeColorTwo
+                                color: SpringColors.shadeColorTwo
                                     .withValues(alpha: 0.35),
                                 blurRadius: 12,
                                 offset: const Offset(0, 5),
@@ -5732,10 +5738,10 @@ class _DetentScrubberState extends State<DetentScrubber> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Intro', style: TextStyle(fontSize: 11, color: AppColor.subFontColor)),
-              Text('Hook', style: TextStyle(fontSize: 11, color: AppColor.subFontColor)),
-              Text('Demo', style: TextStyle(fontSize: 11, color: AppColor.subFontColor)),
-              Text('Outro', style: TextStyle(fontSize: 11, color: AppColor.subFontColor)),
+              Text('Intro', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Hook', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Demo', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
+              Text('Outro', style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
             ],
           ),
         ],
@@ -5745,8 +5751,8 @@ class _DetentScrubberState extends State<DetentScrubber> {
 }
 
 // ===========================================================================
-// 36) LIQUID HEART — dil ma pravahi bharaay, haline bese.
 // ===========================================================================
+/// A heart filled with sloshing liquid as likes grow.
 class LiquidHeart extends StatefulWidget {
   const LiquidHeart({super.key});
 
@@ -5805,7 +5811,7 @@ class _LiquidHeartState extends State<LiquidHeart>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(
-                  color: AppColor.listCardBGColor,
+                  color: SpringColors.listCardBGColor,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text('LIKES  $_likes',
@@ -5844,7 +5850,7 @@ class _HeartPainter extends CustomPainter {
     final heart = _heart(size);
     canvas.drawPath(
       heart,
-      Paint()..color = AppColor.dangerRed.withValues(alpha: 0.14),
+      Paint()..color = SpringColors.dangerRed.withValues(alpha: 0.14),
     );
     canvas.save();
     canvas.clipPath(heart);
@@ -5858,12 +5864,12 @@ class _HeartPainter extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(wave, Paint()..color = AppColor.dangerRed);
+    canvas.drawPath(wave, Paint()..color = SpringColors.dangerRed);
     canvas.restore();
     canvas.drawPath(
       heart,
       Paint()
-        ..color = AppColor.dangerRed
+        ..color = SpringColors.dangerRed
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
@@ -5874,8 +5880,8 @@ class _HeartPainter extends CustomPainter {
 }
 
 // ===========================================================================
-// 37) SHARED-ELEMENT MORPH — nano card moto detail bani jay, vachche blink nahi.
 // ===========================================================================
+/// A card that morphs in place into its detail view.
 class SharedMorphCard extends StatefulWidget {
   const SharedMorphCard({super.key});
 
@@ -5898,10 +5904,10 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
           borderRadius: BorderRadius.circular(30),
           gradient: _open ? Glass.flood : null,
           color: _open ? null : Colors.white,
-          border: Border.all(color: AppColor.primaryColor.withValues(alpha: 0.16)),
+          border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.16)),
           boxShadow: [
             BoxShadow(
-              color: AppColor.shadeColorTwo.withValues(alpha: 0.20),
+              color: SpringColors.shadeColorTwo.withValues(alpha: 0.20),
               blurRadius: 26,
               offset: const Offset(0, 12),
             ),
@@ -5921,9 +5927,9 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                     borderRadius: BorderRadius.circular(20),
                     gradient: _open
                         ? const LinearGradient(colors: [
-                      AppColor.accentYellow,
-                      Color(0xFFFF8FA3),
-                    ])
+                            SpringColors.accentYellow,
+                            Color(0xFFFF8FA3),
+                          ])
                         : Glass.flood,
                   ),
                   child: const Icon(Icons.directions_bus_rounded,
@@ -5941,34 +5947,34 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                               fontWeight: FontWeight.w900,
                               color: _open
                                   ? Colors.white70
-                                  : AppColor.shadeColorTwo)),
+                                  : SpringColors.shadeColorTwo)),
                       AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 400),
                         style: TextStyle(
                           fontSize: _open ? 25 : 18,
                           fontWeight: FontWeight.w900,
-                          color: _open ? Colors.white : AppColor.fontColor,
+                          color: _open ? Colors.white : SpringColors.fontColor,
                         ),
                         child: const Text('Morning Trip'),
                       ),
-                      Text('Rameshbhai · 7:40 AM',
+                      Text('Alex · 7:40 AM',
                           style: TextStyle(
                               color: _open
                                   ? Colors.white70
-                                  : AppColor.subFontColor,
+                                  : SpringColors.subFontColor,
                               fontSize: 12)),
                     ],
                   ),
                 ),
                 Icon(_open ? Icons.close_rounded : Icons.chevron_right_rounded,
-                    color: _open ? Colors.white : AppColor.subFontColor),
+                    color: _open ? Colors.white : SpringColors.subFontColor),
               ],
             ),
             AnimatedCrossFade(
               duration: const Duration(milliseconds: 500),
               sizeCurve: Curves.easeOutCubic,
               crossFadeState:
-              _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                  _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
               firstChild: const SizedBox(width: double.infinity, height: 0),
               secondChild: const Padding(
                 padding: EdgeInsets.only(top: 18),
@@ -5976,7 +5982,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Van school gate thi nikli gayi che. Aarav Seat 3 par che, 2 stop pachhi ghar aavse. Live tracking chaalu che.',
+                      'Your ride has left the school gate. Emma is in Seat 3 and home is two stops away. Live tracking is on.',
                       style: TextStyle(color: Colors.white, height: 1.5),
                     ),
                     SizedBox(height: 16),
@@ -5984,7 +5990,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                       children: [
                         Icon(Icons.play_circle_fill_rounded, color: Colors.white),
                         SizedBox(width: 8),
-                        Text('Live juo',
+                        Text('View live',
                             style: TextStyle(
                                 color: Colors.white, fontWeight: FontWeight.w900)),
                       ],
@@ -6001,9 +6007,8 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
 }
 
 // ===========================================================================
-// 38) RUBBER-BAND OVERSCROLL + STAGGER CASCADE — khencho to khenchaay,
-//     chhodo to pachhu; row ek ek kari ne ave.
 // ===========================================================================
+/// Rubber-band overscroll with a staggered list cascade.
 class OverscrollCascade extends StatefulWidget {
   const OverscrollCascade({super.key});
 
@@ -6058,7 +6063,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                  color: AppColor.primaryColor.withValues(alpha: 0.14)),
+                  color: SpringColors.primaryColor.withValues(alpha: 0.14)),
             ),
             child: Column(
               children: [
@@ -6075,11 +6080,11 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.refresh_rounded,
-                              size: 17, color: AppColor.shadeColorTwo),
+                              size: 17, color: SpringColors.shadeColorTwo),
                           SizedBox(width: 5),
-                          Text('Fari juo',
+                          Text('View again',
                               style: TextStyle(
-                                  color: AppColor.shadeColorTwo,
+                                  color: SpringColors.shadeColorTwo,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 12)),
                         ],
@@ -6101,7 +6106,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: AppColor.listCardBGColor,
+                          color: SpringColors.listCardBGColor,
                           borderRadius: BorderRadius.circular(17),
                         ),
                         child: Row(
@@ -6125,14 +6130,14 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                                           fontSize: 13)),
                                   Text(_rows[i].$2,
                                       style: const TextStyle(
-                                          color: AppColor.subFontColor,
+                                          color: SpringColors.subFontColor,
                                           fontSize: 11)),
                                 ],
                               ),
                             ),
                             Text(_rows[i].$3,
                                 style: const TextStyle(
-                                    color: AppColor.shadeColorTwo,
+                                    color: SpringColors.shadeColorTwo,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 11)),
                           ],
@@ -6145,16 +6150,16 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
           ),
         ),
         const SizedBox(height: 10),
-        const Text('Card ne niche khenchi ne chhodo — rubber band jevu pachhu jashe',
-            style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+        const Text('Pull the card down and release — it springs back like a rubber band',
+            style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
       ],
     );
   }
 }
 
 // ===========================================================================
-// 39) DIRECTIONAL TAB SLIDE — content tab ni disha ma j sarke.
 // ===========================================================================
+/// Tabs whose content slides in the direction of travel.
 class DirectionalTabs extends StatefulWidget {
   const DirectionalTabs({super.key});
 
@@ -6189,8 +6194,8 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               color: i == _index
-                                  ? AppColor.shadeColorTwo
-                                  : AppColor.subFontColor.withValues(alpha: 0.6),
+                                  ? SpringColors.shadeColorTwo
+                                  : SpringColors.subFontColor.withValues(alpha: 0.6),
                             )),
                         const SizedBox(height: 8),
                         AnimatedContainer(
@@ -6218,7 +6223,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                 child: SlideTransition(
                   position: Tween<Offset>(begin: begin, end: Offset.zero)
                       .animate(CurvedAnimation(
-                      parent: animation, curve: Curves.easeOutCubic)),
+                          parent: animation, curve: Curves.easeOutCubic)),
                   child: FadeTransition(opacity: animation, child: child),
                 ),
               );
@@ -6228,35 +6233,35 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
               width: double.infinity,
               child: switch (_index) {
                 0 => const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('DAILY THROUGHPUT',
-                        style: TextStyle(
-                            fontSize: 11,
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w900,
-                            color: AppColor.subFontColor)),
-                    SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _Bar(34), _Bar(58), _Bar(44), _Bar(72),
-                        _Bar(54), _Bar(82), _Bar(66),
-                      ],
-                    ),
-                  ],
-                ),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('DAILY THROUGHPUT',
+                          style: TextStyle(
+                              fontSize: 11,
+                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w900,
+                              color: SpringColors.subFontColor)),
+                      SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _Bar(34), _Bar(58), _Bar(44), _Bar(72),
+                          _Bar(54), _Bar(82), _Bar(66),
+                        ],
+                      ),
+                    ],
+                  ),
                 1 => const Column(
-                  children: [
-                    _ConfigRow('Spring Transitions', true),
-                    _ConfigRow('GPU Acceleration', true),
-                    _ConfigRow('Debug Telemetry', false),
-                  ],
-                ),
+                    children: [
+                      _ConfigRow('Spring Transitions', true),
+                      _ConfigRow('GPU Acceleration', true),
+                      _ConfigRow('Debug Telemetry', false),
+                    ],
+                  ),
                 _ => const Text(
-                  'Config: badhi setting ahi rese. Tab badlo etle content ej disha ma sarkse je disha ma tame gaya.',
-                  style: TextStyle(color: AppColor.subFontColor, height: 1.5),
-                ),
+                    'Config: all settings live here. Switch tabs and the content slides in the direction you travelled.',
+                    style: TextStyle(color: SpringColors.subFontColor, height: 1.5),
+                  ),
               },
             ),
           ),
@@ -6308,7 +6313,7 @@ class _ConfigRow extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: on ? Glass.flood : null,
-              color: on ? null : AppColor.subFontColor.withValues(alpha: 0.16),
+              color: on ? null : SpringColors.subFontColor.withValues(alpha: 0.16),
             ),
             child: Align(
               alignment: on ? Alignment.centerRight : Alignment.centerLeft,
@@ -6327,8 +6332,8 @@ class _ConfigRow extends StatelessWidget {
 }
 
 // ===========================================================================
-// 40) TOAST SWIPE & STACK — toast upar-upar, swipe karo etle ude.
 // ===========================================================================
+/// Stacked toasts you can swipe away, with restore.
 class ToastStack extends StatefulWidget {
   const ToastStack({super.key});
 
@@ -6361,7 +6366,7 @@ class _ToastStackState extends State<ToastStack> {
             borderRadius: BorderRadius.circular(999),
             gradient: Glass.flood,
           ),
-          child: const Text('Toast fari batavo',
+          child: const Text('Show toasts again',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
         ),
@@ -6385,13 +6390,13 @@ class _ToastStackState extends State<ToastStack> {
                 onDismissed: (_) => setState(() => _toasts.removeAt(i)),
                 child: Container(
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
                   decoration: BoxDecoration(
-                    color: AppColor.subFontColor,
+                    color: SpringColors.subFontColor,
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.subFontColor.withValues(alpha: 0.35),
+                        color: SpringColors.subFontColor.withValues(alpha: 0.35),
                         blurRadius: 22,
                         offset: const Offset(0, 10),
                       ),
@@ -6407,7 +6412,7 @@ class _ToastStackState extends State<ToastStack> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(Icons.bolt_rounded,
-                            color: AppColor.accentYellow),
+                            color: SpringColors.accentYellow),
                       ),
                       const SizedBox(width: 13),
                       Expanded(
@@ -6438,8 +6443,8 @@ class _ToastStackState extends State<ToastStack> {
 }
 
 // ===========================================================================
-// 41) PARALLAX HEADER — hero dhime khase, blur thay, nano thay.
 // ===========================================================================
+/// A collapsing parallax hero header over a list.
 class ParallaxHeader extends StatefulWidget {
   const ParallaxHeader({super.key});
 
@@ -6541,7 +6546,7 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     borderRadius:
-                    BorderRadius.vertical(top: Radius.circular(28)),
+                        BorderRadius.vertical(top: Radius.circular(28)),
                   ),
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
                   child: const Column(
@@ -6554,7 +6559,7 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
                       Text(
                         'Scrolling the body at 1.0× while translating the hero at 0.38× creates natural optical depth.',
                         style: TextStyle(
-                            color: AppColor.subFontColor, height: 1.45),
+                            color: SpringColors.subFontColor, height: 1.45),
                       ),
                       SizedBox(height: 16),
                       _StatLine('Elevation Gain', '1,420 m'),
@@ -6587,10 +6592,10 @@ class _StatLine extends StatelessWidget {
         children: [
           Expanded(
               child: Text(label,
-                  style: const TextStyle(color: AppColor.subFontColor))),
+                  style: const TextStyle(color: SpringColors.subFontColor))),
           Text(value,
               style: const TextStyle(
-                  fontWeight: FontWeight.w900, color: AppColor.shadeColorTwo)),
+                  fontWeight: FontWeight.w900, color: SpringColors.shadeColorTwo)),
         ],
       ),
     );
@@ -6598,8 +6603,8 @@ class _StatLine extends StatelessWidget {
 }
 
 // ===========================================================================
-// 42) UNDO COUNTDOWN RING — snackbar ma gol ghadi, undo no samay dekhaay.
 // ===========================================================================
+/// A snackbar with a countdown ring for undo.
 class UndoCountdown extends StatefulWidget {
   const UndoCountdown({super.key});
 
@@ -6642,11 +6647,11 @@ class _UndoCountdownState extends State<UndoCountdown> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
           decoration: BoxDecoration(
-            color: AppColor.subFontColor,
+            color: SpringColors.subFontColor,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: AppColor.subFontColor.withValues(alpha: 0.35),
+                color: SpringColors.subFontColor.withValues(alpha: 0.35),
                 blurRadius: 24,
                 offset: const Offset(0, 12),
               ),
@@ -6666,8 +6671,8 @@ class _UndoCountdownState extends State<UndoCountdown> {
                       backgroundColor: Colors.white.withValues(alpha: 0.18),
                       valueColor: AlwaysStoppedAnimation<Color>(
                           _undone
-                              ? AppColor.successGreen
-                              : AppColor.accentYellow),
+                              ? SpringColors.successGreen
+                              : SpringColors.accentYellow),
                     ),
                     Text(_undone ? '✓' : '$_seconds',
                         style: const TextStyle(
@@ -6680,10 +6685,10 @@ class _UndoCountdownState extends State<UndoCountdown> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_undone ? 'Trip pachhi aavi gayi' : 'Trip deleted',
+                    Text(_undone ? 'Trip restored' : 'Trip deleted',
                         style: const TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w900)),
-                    const Text('Saturday extra trip trash ma gayi',
+                    const Text('Saturday extra trip moved to trash',
                         style: TextStyle(color: Colors.white70, fontSize: 11)),
                   ],
                 ),
@@ -6692,20 +6697,20 @@ class _UndoCountdownState extends State<UndoCountdown> {
                 onTap: _undone
                     ? _start
                     : () {
-                  _timer?.cancel();
-                  setState(() => _undone = true);
-                },
+                        _timer?.cancel();
+                        setState(() => _undone = true);
+                      },
                 child: Container(
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    color: AppColor.accentYellow,
+                    color: SpringColors.accentYellow,
                   ),
-                  child: Text(_undone ? 'Fari juo' : 'Undo',
+                  child: Text(_undone ? 'View again' : 'Undo',
                       style: const TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: AppColor.subFontColor)),
+                          color: SpringColors.subFontColor)),
                 ),
               ),
             ],
@@ -6716,7 +6721,7 @@ class _UndoCountdownState extends State<UndoCountdown> {
             style: const TextStyle(
                 fontSize: 11,
                 letterSpacing: 1.1,
-                color: AppColor.subFontColor,
+                color: SpringColors.subFontColor,
                 fontWeight: FontWeight.w800)),
       ],
     );
@@ -6724,8 +6729,8 @@ class _UndoCountdownState extends State<UndoCountdown> {
 }
 
 // ===========================================================================
-// 43) FACE ID + MAGNETIC SAVE + DYNAMIC CALL — Ali vali reel na baki 3.
 // ===========================================================================
+/// A Face ID style scan that unlocks with a green pill.
 class FaceIdUnlock extends StatefulWidget {
   const FaceIdUnlock({super.key});
 
@@ -6775,10 +6780,10 @@ class _FaceIdUnlockState extends State<FaceIdUnlock>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_stage == 2 ? 999 : 38),
             gradient: _stage == 2 ? null : Glass.flood,
-            color: _stage == 2 ? AppColor.successGreen : null,
+            color: _stage == 2 ? SpringColors.successGreen : null,
             boxShadow: [
               BoxShadow(
-                color: AppColor.shadeColorTwo.withValues(alpha: 0.35),
+                color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
                 blurRadius: 26,
                 offset: const Offset(0, 13),
               ),
@@ -6786,53 +6791,54 @@ class _FaceIdUnlockState extends State<FaceIdUnlock>
           ),
           child: _stage == 2
               ? const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.check_rounded, color: Colors.white),
-              SizedBox(width: 8),
-              Text('Unlocked',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900)),
-            ],
-          )
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_rounded, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text('Unlocked',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900)),
+                  ],
+                )
               : Stack(
-            alignment: Alignment.center,
-            children: [
-              const Icon(Icons.face_rounded,
-                  color: Colors.white, size: 62),
-              if (_stage == 1)
-                AnimatedBuilder(
-                  animation: _scan,
-                  builder: (context, _) => Positioned(
-                    top: 14 + _scan.value * 96,
-                    left: 16,
-                    right: 16,
-                    child: Container(
-                      height: 3.5,
-                      decoration: BoxDecoration(
-                        color: AppColor.accentYellow,
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColor.accentYellow
-                                .withValues(alpha: 0.9),
-                            blurRadius: 14,
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(Icons.face_rounded,
+                        color: Colors.white, size: 62),
+                    if (_stage == 1)
+                      AnimatedBuilder(
+                        animation: _scan,
+                        builder: (context, _) => Positioned(
+                          top: 14 + _scan.value * 96,
+                          left: 16,
+                          right: 16,
+                          child: Container(
+                            height: 3.5,
+                            decoration: BoxDecoration(
+                              color: SpringColors.accentYellow,
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: SpringColors.accentYellow
+                                      .withValues(alpha: 0.9),
+                                  blurRadius: 14,
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
-            ],
-          ),
         ),
       ),
     );
   }
 }
 
+/// A save/bookmark button with a magnetic tag.
 class MagneticSave extends StatefulWidget {
   const MagneticSave({super.key});
 
@@ -6857,15 +6863,15 @@ class _MagneticSaveState extends State<MagneticSave> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: _saved ? Glass.flood : null,
-              color: _saved ? null : AppColor.listCardBGColor,
+              color: _saved ? null : SpringColors.listCardBGColor,
               boxShadow: _saved
                   ? [
-                BoxShadow(
-                  color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ]
+                      BoxShadow(
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ]
                   : null,
             ),
             child: Row(
@@ -6880,15 +6886,15 @@ class _MagneticSaveState extends State<MagneticSave> {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     color: _saved
-                        ? AppColor.accentYellow
-                        : AppColor.subFontColor,
+                        ? SpringColors.accentYellow
+                        : SpringColors.subFontColor,
                   ),
                 ),
                 const SizedBox(width: 9),
                 Text(_saved ? 'Saved' : 'Save',
                     style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: _saved ? Colors.white : AppColor.subFontColor)),
+                        color: _saved ? Colors.white : SpringColors.subFontColor)),
               ],
             ),
           ),
@@ -6898,26 +6904,26 @@ class _MagneticSaveState extends State<MagneticSave> {
           curve: Curves.easeOutCubic,
           child: _saved
               ? Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              decoration: BoxDecoration(
-                color: AppColor.listCardBGColor,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.circle,
-                      size: 9, color: AppColor.accentYellow),
-                  SizedBox(width: 7),
-                  Text('Route 4',
-                      style: TextStyle(fontWeight: FontWeight.w800)),
-                ],
-              ),
-            ),
-          )
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                    decoration: BoxDecoration(
+                      color: SpringColors.listCardBGColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.circle,
+                            size: 9, color: SpringColors.accentYellow),
+                        SizedBox(width: 7),
+                        Text('Route 4',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                )
               : const SizedBox.shrink(),
         ),
       ],
@@ -6925,6 +6931,7 @@ class _MagneticSaveState extends State<MagneticSave> {
   }
 }
 
+/// A live call pill with waveform, timer and end control.
 class DynamicCall extends StatefulWidget {
   const DynamicCall({super.key});
 
@@ -6963,9 +6970,9 @@ class _DynamicCallState extends State<DynamicCall>
         '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
     return Column(
       children: [
-        Text(_connected ? 'Rameshbhai · Connected' : 'Call puro thayo',
+        Text(_connected ? 'Alex · Connected' : 'Call ended',
             style: const TextStyle(
-                color: AppColor.successGreen, fontWeight: FontWeight.w800)),
+                color: SpringColors.successGreen, fontWeight: FontWeight.w800)),
         const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -6978,10 +6985,10 @@ class _DynamicCallState extends State<DynamicCall>
               padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                color: AppColor.subFontColor,
+                color: SpringColors.subFontColor,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.subFontColor.withValues(alpha: 0.35),
+                    color: SpringColors.subFontColor.withValues(alpha: 0.35),
                     blurRadius: 24,
                     offset: const Offset(0, 12),
                   ),
@@ -6989,52 +6996,52 @@ class _DynamicCallState extends State<DynamicCall>
               ),
               child: _connected
                   ? Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColor.successGreen,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  AnimatedBuilder(
-                    animation: _wave,
-                    builder: (context, _) => Row(
                       children: [
-                        for (var i = 0; i < 9; i++)
-                          Container(
-                            width: 4,
-                            height: 8 +
-                                20 *
-                                    math
-                                        .sin((_wave.value + i * 0.14) *
-                                        math.pi)
-                                        .abs(),
-                            margin:
-                            const EdgeInsets.symmetric(horizontal: 2),
-                            decoration: BoxDecoration(
-                              color: AppColor.successGreen,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: SpringColors.successGreen,
                           ),
+                        ),
+                        const SizedBox(width: 14),
+                        AnimatedBuilder(
+                          animation: _wave,
+                          builder: (context, _) => Row(
+                            children: [
+                              for (var i = 0; i < 9; i++)
+                                Container(
+                                  width: 4,
+                                  height: 8 +
+                                      20 *
+                                          math
+                                              .sin((_wave.value + i * 0.14) *
+                                                  math.pi)
+                                              .abs(),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  decoration: BoxDecoration(
+                                    color: SpringColors.successGreen,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(time,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900)),
                       ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(time,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900)),
-                ],
-              )
+                    )
                   : const Center(
-                child: Text('Ended',
-                    style: TextStyle(
-                        color: Colors.white70,
-                        fontWeight: FontWeight.w800)),
-              ),
+                      child: Text('Ended',
+                          style: TextStyle(
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w800)),
+                    ),
             ),
             const SizedBox(width: 14),
             PressScale(
@@ -7048,13 +7055,13 @@ class _DynamicCallState extends State<DynamicCall>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: _connected
-                      ? AppColor.dangerRed
-                      : AppColor.successGreen,
+                      ? SpringColors.dangerRed
+                      : SpringColors.successGreen,
                   boxShadow: [
                     BoxShadow(
                       color: (_connected
-                          ? AppColor.dangerRed
-                          : AppColor.successGreen)
+                              ? SpringColors.dangerRed
+                              : SpringColors.successGreen)
                           .withValues(alpha: 0.40),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
@@ -7076,8 +7083,8 @@ class _DynamicCallState extends State<DynamicCall>
 }
 
 // ===========================================================================
-// 44) MAGNETIC DOCK + SPRING LAUNCH + PIN SHORTCUT — dock vali reel na baki.
 // ===========================================================================
+/// A macOS-style dock with magnification and tooltips.
 class MagneticDock extends StatefulWidget {
   const MagneticDock({super.key});
 
@@ -7106,20 +7113,20 @@ class _MagneticDockState extends State<MagneticDock> {
           child: _hoverX == null
               ? const SizedBox.shrink()
               : Center(
-            child: Container(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColor.subFontColor,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(_names[_selected],
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800)),
-            ),
-          ),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: SpringColors.subFontColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(_names[_selected],
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                ),
         ),
         GlassBox(
           radius: 30,
@@ -7154,7 +7161,7 @@ class _MagneticDockState extends State<MagneticDock> {
                                   ? 999.0
                                   : (_hoverX! - centre).abs();
                               final scale =
-                              (1.55 - (dist / slot) * 0.45).clamp(1.0, 1.55);
+                                  (1.55 - (dist / slot) * 0.45).clamp(1.0, 1.55);
                               return Center(
                                 child: AnimatedScale(
                                   scale: _hoverX == null ? 1 : scale,
@@ -7167,17 +7174,17 @@ class _MagneticDockState extends State<MagneticDock> {
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(15),
                                       gradient:
-                                      i == _selected && _hoverX != null
-                                          ? Glass.flood
-                                          : null,
+                                          i == _selected && _hoverX != null
+                                              ? Glass.flood
+                                              : null,
                                       color: i == _selected && _hoverX != null
                                           ? null
-                                          : AppColor.listCardBGColor,
+                                          : SpringColors.listCardBGColor,
                                     ),
                                     child: Icon(_icons[i],
                                         color: i == _selected && _hoverX != null
                                             ? Colors.white
-                                            : AppColor.subFontColor),
+                                            : SpringColors.subFontColor),
                                   ),
                                 ),
                               );
@@ -7196,6 +7203,7 @@ class _MagneticDockState extends State<MagneticDock> {
   }
 }
 
+/// A folder that spring-launches, with pin-shortcut support.
 class SpringLaunchPin extends StatefulWidget {
   const SpringLaunchPin({super.key});
 
@@ -7226,10 +7234,10 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
-                    color: AppColor.primaryColor.withValues(alpha: 0.16)),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.16)),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.18),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.18),
                     blurRadius: 28,
                     offset: const Offset(0, 14),
                   ),
@@ -7238,7 +7246,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
               child: const Row(
                 children: [
                   Icon(Icons.folder_rounded,
-                      color: AppColor.accentYellow, size: 34),
+                      color: SpringColors.accentYellow, size: 34),
                   SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -7246,9 +7254,9 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                       Text('Files',
                           style: TextStyle(
                               fontSize: 17, fontWeight: FontWeight.w900)),
-                      Text('Trip pass, receipt ane photo',
+                      Text('Pass, receipts and photos',
                           style: TextStyle(
-                              color: AppColor.subFontColor, fontSize: 12)),
+                              color: SpringColors.subFontColor, fontSize: 12)),
                     ],
                   ),
                 ],
@@ -7270,7 +7278,7 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                   gradient: Glass.flood,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColor.shadeColorTwo.withValues(alpha: 0.40),
+                      color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -7297,13 +7305,13 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(19),
                       color: _pinned
-                          ? AppColor.accentYellow
-                          : AppColor.listCardBGColor,
+                          ? SpringColors.accentYellow
+                          : SpringColors.listCardBGColor,
                     ),
                     child: Icon(Icons.description_rounded,
                         color: _pinned
                             ? Colors.white
-                            : AppColor.subFontColor,
+                            : SpringColors.subFontColor,
                         size: 30),
                   ),
                   Positioned(
@@ -7319,8 +7327,8 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: _pinned
-                              ? AppColor.successGreen
-                              : AppColor.shadeColorTwo,
+                              ? SpringColors.successGreen
+                              : SpringColors.shadeColorTwo,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
                         child: Icon(
@@ -7337,8 +7345,8 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
         ),
         const SizedBox(height: 10),
         Text(
-          _pinned ? 'Shortcut pin thai gayo ✓' : 'Folder dabavo launch, file dabavo pin',
-          style: const TextStyle(color: AppColor.subFontColor, fontSize: 12),
+          _pinned ? 'Shortcut pinned ✓' : 'Tap the folder to launch, tap a file to pin it',
+          style: const TextStyle(color: SpringColors.subFontColor, fontSize: 12),
         ),
       ],
     );
@@ -7346,8 +7354,8 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
 }
 
 // ===========================================================================
-// 45) SNOW CAP BUTTON — button par baraf jame, dabavo etle khare.
 // ===========================================================================
+/// A button with a snow cap that shakes off on tap.
 class SnowCapButton extends StatefulWidget {
   const SnowCapButton({super.key});
 
@@ -7374,7 +7382,7 @@ class _SnowCapButtonState extends State<SnowCapButton> {
                 gradient: Glass.flood,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.38),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.38),
                     blurRadius: 22,
                     offset: const Offset(0, 11),
                   ),
@@ -7421,7 +7429,7 @@ class _SnowCapPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppColor.primaryColor.withValues(alpha: 0.22)
+        ..color = SpringColors.primaryColor.withValues(alpha: 0.22)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4,
     );
@@ -7432,9 +7440,8 @@ class _SnowCapPainter extends CustomPainter {
 }
 
 // ===========================================================================
-// 46) MICRO BOARD 56 — 7 row × 8, badha ek sathe looping.
-//     LOADERS · DOTS · PULSE · CONTROLS · PROGRESS · TIME · ICONS
 // ===========================================================================
+/// A board of 56 looping micro-animations in seven rows.
 class MicroBoard56 extends StatefulWidget {
   const MicroBoard56({super.key});
 
@@ -7469,7 +7476,7 @@ class _MicroBoard56State extends State<MicroBoard56>
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       decoration: BoxDecoration(
-        color: AppColor.subFontColor,
+        color: SpringColors.subFontColor,
         borderRadius: BorderRadius.circular(30),
       ),
       child: AnimatedBuilder(
@@ -7569,62 +7576,62 @@ class _MicroBoard56State extends State<MicroBoard56>
       case 3: // CONTROLS
         glyph = i.isEven
             ? Container(
-          width: 27,
-          height: 16,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: Colors.white.withValues(alpha: 0.22),
-          ),
-          child: Align(
-            alignment:
-            t < 0.5 ? Alignment.centerLeft : Alignment.centerRight,
-            child: Container(
-              width: 12,
-              height: 12,
-              decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
-            ),
-          ),
-        )
+                width: 27,
+                height: 16,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: Colors.white.withValues(alpha: 0.22),
+                ),
+                child: Align(
+                  alignment:
+                      t < 0.5 ? Alignment.centerLeft : Alignment.centerRight,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                  ),
+                ),
+              )
             : Icon(
-          i % 4 == 1
-              ? Icons.check_box_rounded
-              : Icons.radio_button_checked_rounded,
-          color: Colors.white.withValues(alpha: pulse),
-          size: 19,
-        );
+                i % 4 == 1
+                    ? Icons.check_box_rounded
+                    : Icons.radio_button_checked_rounded,
+                color: Colors.white.withValues(alpha: pulse),
+                size: 19,
+              );
       case 4: // PROGRESS
         glyph = i.isEven
             ? Container(
-          width: 27,
-          height: 5,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: t,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ),
-        )
+                width: 27,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: t,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              )
             : SizedBox(
-          width: 21,
-          height: 21,
-          child: CircularProgressIndicator(
-            value: t,
-            strokeWidth: 2.6,
-            backgroundColor: Colors.white.withValues(alpha: 0.16),
-            valueColor:
-            const AlwaysStoppedAnimation<Color>(Colors.white),
-          ),
-        );
+                width: 21,
+                height: 21,
+                child: CircularProgressIndicator(
+                  value: t,
+                  strokeWidth: 2.6,
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              );
       case 5: // TIME
         glyph = Transform.rotate(
           angle: t * math.pi * 2,
@@ -7655,9 +7662,8 @@ class _MicroBoard56State extends State<MicroBoard56>
 }
 
 // ===========================================================================
-// 47) HEAVY LIMIT — shared cart jevu: slide kari ne limit set karo,
-//     bhaar vadhe em van bharaay, shelf par shu baki che e dekhaay.
 // ===========================================================================
+/// A spending-limit slider that gets heavier near the limit.
 class HeavyLimitCard extends StatefulWidget {
   const HeavyLimitCard({super.key});
 
@@ -7666,7 +7672,7 @@ class HeavyLimitCard extends StatefulWidget {
 }
 
 class _HeavyLimitCardState extends State<HeavyLimitCard> {
-  double _limit = 0.5; // ₹10,000 .. ₹50,000
+  double _limit = 0.5; // $10,000 .. $50,000
   bool _set = false;
 
   int get _amount => 10000 + (_limit * 40000).round();
@@ -7678,10 +7684,10 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColor.primaryColor.withValues(alpha: 0.14)),
+        border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: AppColor.shadeColorTwo.withValues(alpha: 0.10),
+            color: SpringColors.shadeColorTwo.withValues(alpha: 0.10),
             blurRadius: 26,
             offset: const Offset(0, 12),
           ),
@@ -7691,11 +7697,10 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('How heavy can today get?',
-              style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
-          Text('₹${_amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
+              style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
+          Text('$${_amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
               style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
-          // Bhaar pramane bharaati van
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -7718,16 +7723,16 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
                   children: [
                     Text(
                       _limit < 0.4
-                          ? 'Halki trip, chinta nahi'
+                          ? 'Light and easy — no worries'
                           : (_limit < 0.75
-                          ? 'Shop till it gets heavy.'
-                          : 'Bahu bhaare! Limit najik che'),
+                              ? 'Shop till it gets heavy.'
+                              : 'Very heavy! Close to your limit'),
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w900),
                     ),
-                    const Text('Limit ni najik jaso em dhakelvu agharu thase',
+                    const Text('The closer to the limit, the harder it pushes back',
                         style: TextStyle(
-                            color: AppColor.subFontColor, fontSize: 12)),
+                            color: SpringColors.subFontColor, fontSize: 12)),
                   ],
                 ),
               ),
@@ -7737,10 +7742,10 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               trackHeight: 9,
-              activeTrackColor: AppColor.accentYellow,
-              inactiveTrackColor: AppColor.listCardBGColor,
+              activeTrackColor: SpringColors.accentYellow,
+              inactiveTrackColor: SpringColors.listCardBGColor,
               thumbColor: Colors.white,
-              overlayColor: AppColor.accentYellow.withValues(alpha: 0.2),
+              overlayColor: SpringColors.accentYellow.withValues(alpha: 0.2),
             ),
             child: Slider(
               value: _limit,
@@ -7751,7 +7756,6 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
             ),
           ),
           const SizedBox(height: 8),
-          // Shelf: shu baki che
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -7780,15 +7784,15 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                color: _set ? AppColor.successGreen : AppColor.accentYellow,
+                color: _set ? SpringColors.successGreen : SpringColors.accentYellow,
               ),
               child: Text(
-                _set ? '✓ Limit set thai gayi' : 'Slide to set my limit →',
+                _set ? '✓ Limit set' : 'Slide to set my limit →',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 15,
-                  color: _set ? Colors.white : AppColor.subFontColor,
+                  color: _set ? Colors.white : SpringColors.subFontColor,
                 ),
               ),
             ),
@@ -7820,11 +7824,10 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
 
 
 // ===========================================================================
-// PRODUCTION PACK — real application ma sidha vapray aeva widget.
-// Dare k ma: real data parameter, callback, loading/error state, haptic.
 // ===========================================================================
 
-// 48) APP TEXT FIELD — floating label, focus glow, error shake, password eye.
+// 48) APP TEXT FIELD
+/// A production text field: floating label, focus glow, error shake.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -7910,20 +7913,20 @@ class _AppTextFieldState extends State<AppTextField>
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: hasError
-                    ? AppColor.dangerRed
+                    ? SpringColors.dangerRed
                     : (_focused
-                    ? AppColor.shadeColorTwo
-                    : AppColor.primaryColor.withValues(alpha: 0.18)),
+                        ? SpringColors.shadeColorTwo
+                        : SpringColors.primaryColor.withValues(alpha: 0.18)),
                 width: _focused || hasError ? 1.8 : 1.2,
               ),
               boxShadow: _focused
                   ? [
-                BoxShadow(
-                  color: AppColor.primaryColor.withValues(alpha: 0.22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 7),
-                ),
-              ]
+                      BoxShadow(
+                        color: SpringColors.primaryColor.withValues(alpha: 0.22),
+                        blurRadius: 18,
+                        offset: const Offset(0, 7),
+                      ),
+                    ]
                   : null,
             ),
             child: Stack(
@@ -7944,7 +7947,7 @@ class _AppTextFieldState extends State<AppTextField>
                       isDense: true,
                       hintText: floated ? widget.hint : null,
                       hintStyle: TextStyle(
-                          color: AppColor.subFontColor.withValues(alpha: 0.45)),
+                          color: SpringColors.subFontColor.withValues(alpha: 0.45)),
                     ),
                   ),
                 ),
@@ -7960,11 +7963,11 @@ class _AppTextFieldState extends State<AppTextField>
                         curve: Curves.easeOutBack,
                         child: Icon(widget.icon,
                             color: hasError
-                                ? AppColor.dangerRed
+                                ? SpringColors.dangerRed
                                 : (_focused
-                                ? AppColor.shadeColorTwo
-                                : AppColor.subFontColor
-                                .withValues(alpha: 0.55))),
+                                    ? SpringColors.shadeColorTwo
+                                    : SpringColors.subFontColor
+                                        .withValues(alpha: 0.55))),
                       ),
                     ),
                   ),
@@ -7980,10 +7983,10 @@ class _AppTextFieldState extends State<AppTextField>
                       fontWeight: FontWeight.w800,
                       letterSpacing: floated ? 0.8 : 0,
                       color: hasError
-                          ? AppColor.dangerRed
+                          ? SpringColors.dangerRed
                           : (_focused
-                          ? AppColor.shadeColorTwo
-                          : AppColor.subFontColor.withValues(alpha: 0.6)),
+                              ? SpringColors.shadeColorTwo
+                              : SpringColors.subFontColor.withValues(alpha: 0.6)),
                     ),
                     child: Text(widget.label),
                   ),
@@ -8005,7 +8008,7 @@ class _AppTextFieldState extends State<AppTextField>
                                 ? Icons.visibility_off_rounded
                                 : Icons.visibility_rounded,
                             key: ValueKey<bool>(_show),
-                            color: AppColor.subFontColor.withValues(alpha: 0.6),
+                            color: SpringColors.subFontColor.withValues(alpha: 0.6),
                           ),
                         ),
                       ),
@@ -8018,18 +8021,18 @@ class _AppTextFieldState extends State<AppTextField>
         AnimatedCrossFade(
           duration: const Duration(milliseconds: 300),
           crossFadeState:
-          hasError ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              hasError ? CrossFadeState.showSecond : CrossFadeState.showFirst,
           firstChild: const SizedBox(height: 6),
           secondChild: Padding(
             padding: const EdgeInsets.fromLTRB(6, 7, 0, 2),
             child: Row(
               children: [
                 const Icon(Icons.error_rounded,
-                    size: 15, color: AppColor.dangerRed),
+                    size: 15, color: SpringColors.dangerRed),
                 const SizedBox(width: 6),
                 Text(widget.errorText ?? '',
                     style: const TextStyle(
-                        color: AppColor.dangerRed,
+                        color: SpringColors.dangerRed,
                         fontSize: 12,
                         fontWeight: FontWeight.w700)),
               ],
@@ -8041,9 +8044,11 @@ class _AppTextFieldState extends State<AppTextField>
   }
 }
 
-// 49) APP BUTTON — loading spinner, success check, disabled, press scale.
+// 49) APP BUTTON
+/// Visual state of an [AppButton].
 enum AppButtonState { idle, loading, success }
 
+/// A production primary button with loading and success states.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -8076,23 +8081,23 @@ class AppButton extends StatelessWidget {
               ? null
               : (enabled ? Glass.flood : null),
           color: state == AppButtonState.success
-              ? AppColor.successGreen
+              ? SpringColors.successGreen
               : (danger
-              ? AppColor.dangerRed
-              : (enabled
-              ? null
-              : AppColor.subFontColor.withValues(alpha: 0.18))),
+                  ? SpringColors.dangerRed
+                  : (enabled
+                      ? null
+                      : SpringColors.subFontColor.withValues(alpha: 0.18))),
           boxShadow: enabled
               ? [
-            BoxShadow(
-              color: (danger
-                  ? AppColor.dangerRed
-                  : AppColor.shadeColorTwo)
-                  .withValues(alpha: 0.38),
-              blurRadius: 22,
-              offset: const Offset(0, 11),
-            ),
-          ]
+                  BoxShadow(
+                    color: (danger
+                            ? SpringColors.dangerRed
+                            : SpringColors.shadeColorTwo)
+                        .withValues(alpha: 0.38),
+                    blurRadius: 22,
+                    offset: const Offset(0, 11),
+                  ),
+                ]
               : null,
         ),
         child: Center(
@@ -8104,40 +8109,40 @@ class AppButton extends StatelessWidget {
             ),
             child: switch (state) {
               AppButtonState.loading => const SizedBox(
-                key: ValueKey<String>('loading'),
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(
-                    strokeWidth: 3, color: Colors.white),
-              ),
+                  key: ValueKey<String>('loading'),
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 3, color: Colors.white),
+                ),
               AppButtonState.success => const Row(
-                key: ValueKey<String>('success'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.check_circle_rounded, color: Colors.white),
-                  SizedBox(width: 9),
-                  Text('Done',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900)),
-                ],
-              ),
-              AppButtonState.idle => Row(
-                key: const ValueKey<String>('idle'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, color: Colors.white, size: 20),
-                    const SizedBox(width: 9),
+                  key: ValueKey<String>('success'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle_rounded, color: Colors.white),
+                    SizedBox(width: 9),
+                    Text('Done',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900)),
                   ],
-                  Text(label,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900)),
-                ],
-              ),
+                ),
+              AppButtonState.idle => Row(
+                  key: const ValueKey<String>('idle'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, color: Colors.white, size: 20),
+                      const SizedBox(width: 9),
+                    ],
+                    Text(label,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900)),
+                  ],
+                ),
             },
           ),
         ),
@@ -8146,17 +8151,18 @@ class AppButton extends StatelessWidget {
   }
 }
 
-// 50) APP BOTTOM SHEET — drag handle, spring, niche khencho etle bandh.
+// 50) APP BOTTOM SHEET
+/// Shows a modal bottom sheet with drag handle and spring motion.
 Future<T?> showAppSheet<T>(
-    BuildContext context, {
-      required WidgetBuilder builder,
-      String? title,
-    }) {
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? title,
+}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColor.subFontColor.withValues(alpha: 0.45),
+    barrierColor: SpringColors.subFontColor.withValues(alpha: 0.45),
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
@@ -8175,7 +8181,7 @@ Future<T?> showAppSheet<T>(
                 width: 46,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColor.subFontColor.withValues(alpha: 0.22),
+                  color: SpringColors.subFontColor.withValues(alpha: 0.22),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -8195,7 +8201,8 @@ Future<T?> showAppSheet<T>(
   );
 }
 
-// 51) CHILD SELECTOR — avatar card, select thay etle gradient + check pop.
+// 51) CHILD SELECTOR
+/// Selectable profile cards with gradient and check badge.
 class ChildSelector extends StatefulWidget {
   const ChildSelector({super.key, this.onChanged});
 
@@ -8208,9 +8215,9 @@ class ChildSelector extends StatefulWidget {
 class _ChildSelectorState extends State<ChildSelector> {
   int _index = 0;
   static const _children = [
-    ('Aarav', 'Seat 3 · Route 4', '🧒'),
-    ('Meera', 'Seat 5 · Route 4', '👧'),
-    ('Kabir', 'Seat 2 · Route 7', '👦'),
+    ('Emma', 'Seat 3 · Route 4', '🧒'),
+    ('Liam', 'Seat 5 · Route 4', '👧'),
+    ('Noah', 'Seat 2 · Route 7', '👦'),
   ];
 
   @override
@@ -8235,16 +8242,16 @@ class _ChildSelectorState extends State<ChildSelector> {
                     gradient: i == _index ? Glass.flood : null,
                     color: i == _index ? null : Colors.white,
                     border: Border.all(
-                        color: AppColor.primaryColor.withValues(alpha: 0.16)),
+                        color: SpringColors.primaryColor.withValues(alpha: 0.16)),
                     boxShadow: i == _index
                         ? [
-                      BoxShadow(
-                        color: AppColor.shadeColorTwo
-                            .withValues(alpha: 0.35),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ]
+                            BoxShadow(
+                              color: SpringColors.shadeColorTwo
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ]
                         : null,
                   ),
                   child: Column(
@@ -8268,9 +8275,9 @@ class _ChildSelectorState extends State<ChildSelector> {
                                 height: 22,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppColor.successGreen,
+                                  color: SpringColors.successGreen,
                                   border:
-                                  Border.all(color: Colors.white, width: 2),
+                                      Border.all(color: Colors.white, width: 2),
                                 ),
                                 child: const Icon(Icons.check_rounded,
                                     color: Colors.white, size: 14),
@@ -8284,13 +8291,13 @@ class _ChildSelectorState extends State<ChildSelector> {
                               fontWeight: FontWeight.w900,
                               color: i == _index
                                   ? Colors.white
-                                  : AppColor.fontColor)),
+                                  : SpringColors.fontColor)),
                       Text(_children[i].$2,
                           style: TextStyle(
                               fontSize: 10,
                               color: i == _index
                                   ? Colors.white70
-                                  : AppColor.subFontColor)),
+                                  : SpringColors.subFontColor)),
                     ],
                   ),
                 ),
@@ -8302,7 +8309,7 @@ class _ChildSelectorState extends State<ChildSelector> {
   }
 }
 
-// 52) SEAT MAP — van ni seat pasand karo, booked seat bandh.
+/// An interactive seat map with booked, available and selected seats.
 class SeatMap extends StatefulWidget {
   const SeatMap({super.key, this.onChanged});
 
@@ -8326,14 +8333,14 @@ class _SeatMapState extends State<SeatMap> {
           Row(
             children: [
               const Icon(Icons.directions_bus_rounded,
-                  color: AppColor.shadeColorTwo),
+                  color: SpringColors.shadeColorTwo),
               const SizedBox(width: 9),
-              const Text('Seat pasand karo',
+              const Text('Choose your seats',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               const Spacer(),
               Text('${_selected.length} seat',
                   style: const TextStyle(
-                      color: AppColor.shadeColorTwo,
+                      color: SpringColors.shadeColorTwo,
                       fontWeight: FontWeight.w900)),
             ],
           ),
@@ -8356,13 +8363,13 @@ class _SeatMapState extends State<SeatMap> {
                 onTap: booked
                     ? null
                     : () {
-                  setState(() {
-                    selected
-                        ? _selected.remove(seat)
-                        : _selected.add(seat);
-                  });
-                  widget.onChanged?.call(_selected);
-                },
+                        setState(() {
+                          selected
+                              ? _selected.remove(seat)
+                              : _selected.add(seat);
+                        });
+                        widget.onChanged?.call(_selected);
+                      },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 360),
                   curve: Curves.easeOutBack,
@@ -8372,19 +8379,19 @@ class _SeatMapState extends State<SeatMap> {
                     color: selected
                         ? null
                         : (booked
-                        ? AppColor.subFontColor.withValues(alpha: 0.12)
-                        : AppColor.listCardBGColor),
+                            ? SpringColors.subFontColor.withValues(alpha: 0.12)
+                            : SpringColors.listCardBGColor),
                   ),
                   child: Center(
                     child: booked
                         ? Icon(Icons.close_rounded,
-                        color: AppColor.subFontColor.withValues(alpha: 0.45))
+                            color: SpringColors.subFontColor.withValues(alpha: 0.45))
                         : Text('$seat',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: selected
-                                ? Colors.white
-                                : AppColor.subFontColor)),
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: selected
+                                    ? Colors.white
+                                    : SpringColors.subFontColor)),
                   ),
                 ),
               );
@@ -8394,8 +8401,8 @@ class _SeatMapState extends State<SeatMap> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _Legend(AppColor.primaryColor, 'Tamari'),
-              _Legend(AppColor.listCardBGColor, 'Khali'),
+              _Legend(SpringColors.primaryColor, 'Yours'),
+              _Legend(SpringColors.listCardBGColor, 'Available'),
               _Legend(Color(0xFFD8DEE6), 'Booked'),
             ],
           ),
@@ -8425,13 +8432,14 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 6),
         Text(label,
             style: const TextStyle(
-                fontSize: 11, color: AppColor.subFontColor)),
+                fontSize: 11, color: SpringColors.subFontColor)),
       ],
     );
   }
 }
 
-// 53) WEEK DAY PICKER + TIME SLOTS — schedule mate.
+// 53) WEEK DAY PICKER + TIME SLOTS
+/// A day strip plus time-slot chips for scheduling.
 class SchedulePicker extends StatefulWidget {
   const SchedulePicker({super.key});
 
@@ -8471,7 +8479,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                         color: i == _day ? null : Colors.white,
                         border: Border.all(
                             color:
-                            AppColor.primaryColor.withValues(alpha: 0.16)),
+                                SpringColors.primaryColor.withValues(alpha: 0.16)),
                       ),
                       child: Column(
                         children: [
@@ -8481,7 +8489,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                                   fontWeight: FontWeight.w800,
                                   color: i == _day
                                       ? Colors.white70
-                                      : AppColor.subFontColor)),
+                                      : SpringColors.subFontColor)),
                           const SizedBox(height: 3),
                           Text(_days[i].$2,
                               style: TextStyle(
@@ -8489,7 +8497,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                                   fontWeight: FontWeight.w900,
                                   color: i == _day
                                       ? Colors.white
-                                      : AppColor.fontColor)),
+                                      : SpringColors.fontColor)),
                           const SizedBox(height: 4),
                           Container(
                             width: 5,
@@ -8497,9 +8505,9 @@ class _SchedulePickerState extends State<SchedulePicker> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: i == _day
-                                  ? AppColor.accentYellow
-                                  : AppColor.primaryColor
-                                  .withValues(alpha: 0.35),
+                                  ? SpringColors.accentYellow
+                                  : SpringColors.primaryColor
+                                      .withValues(alpha: 0.35),
                             ),
                           ),
                         ],
@@ -8522,18 +8530,18 @@ class _SchedulePickerState extends State<SchedulePicker> {
                   duration: const Duration(milliseconds: 360),
                   curve: Curves.easeOutCubic,
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
+                      const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     gradient: i == _slot ? Glass.flood : null,
-                    color: i == _slot ? null : AppColor.listCardBGColor,
+                    color: i == _slot ? null : SpringColors.listCardBGColor,
                   ),
                   child: Text(_slots[i],
                       style: TextStyle(
                           fontWeight: FontWeight.w900,
                           color: i == _slot
                               ? Colors.white
-                              : AppColor.subFontColor)),
+                              : SpringColors.subFontColor)),
                 ),
               ),
           ],
@@ -8543,7 +8551,8 @@ class _SchedulePickerState extends State<SchedulePicker> {
   }
 }
 
-// 54) LIVE ROUTE TIMELINE — van stop-stop aagad vadhe, ETA live.
+// 54) LIVE ROUTE TIMELINE
+/// A live route timeline with a moving marker and ETA.
 class LiveRouteTimeline extends StatefulWidget {
   const LiveRouteTimeline({super.key});
 
@@ -8559,9 +8568,9 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
   )..repeat();
   static const _stops = [
     ('School Gate', '3:05 PM'),
-    ('Society Chowk', '3:12 PM'),
-    ('Mandir Pase', '3:18 PM'),
-    ('Ghar', '3:25 PM'),
+    ('Maple Square', '3:12 PM'),
+    ('Central Park', '3:18 PM'),
+    ('Home', '3:25 PM'),
   ];
 
   @override
@@ -8586,24 +8595,24 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                 children: [
                   Container(
                     padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                     decoration: BoxDecoration(
-                      color: AppColor.successGreen.withValues(alpha: 0.14),
+                      color: SpringColors.successGreen.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: const Text('● LIVE',
                         style: TextStyle(
-                            color: AppColor.successGreen,
+                            color: SpringColors.successGreen,
                             fontSize: 11,
                             fontWeight: FontWeight.w900)),
                   ),
                   const SizedBox(width: 10),
-                  const Text('Route 4 · Ghar taraf',
+                  const Text('Route 4 · Heading home',
                       style: TextStyle(fontWeight: FontWeight.w900)),
                   const Spacer(),
                   Text('${(20 - progress * 20).ceil()} min',
                       style: const TextStyle(
-                          color: AppColor.shadeColorTwo,
+                          color: SpringColors.shadeColorTwo,
                           fontWeight: FontWeight.w900,
                           fontSize: 17)),
                 ],
@@ -8624,18 +8633,18 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                             gradient: i <= current ? Glass.flood : null,
                             color: i <= current
                                 ? null
-                                : AppColor.listCardBGColor,
+                                : SpringColors.listCardBGColor,
                           ),
                           child: Icon(
                             i < current
                                 ? Icons.check_rounded
                                 : (i == current
-                                ? Icons.directions_bus_rounded
-                                : Icons.location_on_rounded),
+                                    ? Icons.directions_bus_rounded
+                                    : Icons.location_on_rounded),
                             size: i == current ? 19 : 14,
                             color: i <= current
                                 ? Colors.white
-                                : AppColor.subFontColor.withValues(alpha: 0.5),
+                                : SpringColors.subFontColor.withValues(alpha: 0.5),
                           ),
                         ),
                         if (i < _stops.length - 1)
@@ -8645,8 +8654,8 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
                               color: i < current
-                                  ? AppColor.primaryColor
-                                  : AppColor.listCardBGColor,
+                                  ? SpringColors.primaryColor
+                                  : SpringColors.listCardBGColor,
                             ),
                           ),
                       ],
@@ -8664,12 +8673,12 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                                           ? FontWeight.w900
                                           : FontWeight.w700,
                                       color: i <= current
-                                          ? AppColor.fontColor
-                                          : AppColor.subFontColor)),
+                                          ? SpringColors.fontColor
+                                          : SpringColors.subFontColor)),
                             ),
                             Text(_stops[i].$2,
                                 style: const TextStyle(
-                                    color: AppColor.subFontColor,
+                                    color: SpringColors.subFontColor,
                                     fontSize: 12)),
                           ],
                         ),
@@ -8685,7 +8694,8 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
   }
 }
 
-// 55) PIN PAD — App Lock mate, dots bharaay, khotu pade to shake.
+// 55) PIN PAD
+/// An app-lock PIN pad with dots and wrong-PIN shake.
 class PinPad extends StatefulWidget {
   const PinPad({super.key, this.onCompleted});
 
@@ -8757,13 +8767,13 @@ class _PinPadState extends State<PinPad>
                     shape: BoxShape.circle,
                     color: i < _pin.length
                         ? (correct
-                        ? AppColor.successGreen
-                        : AppColor.shadeColorTwo)
+                            ? SpringColors.successGreen
+                            : SpringColors.shadeColorTwo)
                         : Colors.transparent,
                     border: Border.all(
                       color: i < _pin.length
                           ? Colors.transparent
-                          : AppColor.subFontColor.withValues(alpha: 0.35),
+                          : SpringColors.subFontColor.withValues(alpha: 0.35),
                       width: 1.8,
                     ),
                   ),
@@ -8772,13 +8782,13 @@ class _PinPadState extends State<PinPad>
           ),
         ),
         const SizedBox(height: 8),
-        Text(correct ? '✓ Khuli gayu' : 'Demo PIN: 1234',
+        Text(correct ? '✓ Unlocked' : 'Demo PIN: 1234',
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: correct
-                    ? AppColor.successGreen
-                    : AppColor.subFontColor)),
+                    ? SpringColors.successGreen
+                    : SpringColors.subFontColor)),
         const SizedBox(height: 18),
         for (final row in [
           ['1', '2', '3'],
@@ -8803,11 +8813,11 @@ class _PinPadState extends State<PinPad>
                           shape: BoxShape.circle,
                           color: Colors.white,
                           border: Border.all(
-                              color: AppColor.primaryColor
+                              color: SpringColors.primaryColor
                                   .withValues(alpha: 0.16)),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColor.shadeColorTwo
+                              color: SpringColors.shadeColorTwo
                                   .withValues(alpha: 0.08),
                               blurRadius: 14,
                               offset: const Offset(0, 6),
@@ -8830,7 +8840,7 @@ class _PinPadState extends State<PinPad>
   }
 }
 
-// 56) FARE BREAKDOWN — bhaadu khule-bandh thay, total rolling.
+/// An expandable price breakdown with a rolling total.
 class FareBreakdown extends StatefulWidget {
   const FareBreakdown({super.key});
 
@@ -8841,9 +8851,9 @@ class FareBreakdown extends StatefulWidget {
 class _FareBreakdownState extends State<FareBreakdown> {
   bool _open = false;
   static const _rows = [
-    ('Monthly pass', '₹2,500'),
-    ('Sibling discount', '−₹250'),
-    ('GST (5%)', '₹113'),
+    ('Monthly pass', '$250'),
+    ('Sibling discount', '−$25'),
+    ('Tax (5%)', '$11'),
   ];
 
   @override
@@ -8861,10 +8871,10 @@ class _FareBreakdownState extends State<FareBreakdown> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Total aapvana',
+                      Text('Total due',
                           style: TextStyle(
-                              color: AppColor.subFontColor, fontSize: 12)),
-                      Text('₹2,363',
+                              color: SpringColors.subFontColor, fontSize: 12)),
+                      Text('$236',
                           style: TextStyle(
                               fontSize: 27, fontWeight: FontWeight.w900)),
                     ],
@@ -8875,7 +8885,7 @@ class _FareBreakdownState extends State<FareBreakdown> {
                   duration: const Duration(milliseconds: 380),
                   curve: Curves.easeOutBack,
                   child: const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: AppColor.shadeColorTwo),
+                      color: SpringColors.shadeColorTwo),
                 ),
               ],
             ),
@@ -8884,7 +8894,7 @@ class _FareBreakdownState extends State<FareBreakdown> {
             duration: const Duration(milliseconds: 460),
             sizeCurve: Curves.easeOutCubic,
             crossFadeState:
-            _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
             firstChild: const SizedBox(width: double.infinity, height: 0),
             secondChild: Padding(
               padding: const EdgeInsets.only(top: 16),
@@ -8898,10 +8908,10 @@ class _FareBreakdownState extends State<FareBreakdown> {
                           Expanded(
                               child: Text(row.$1,
                                   style: const TextStyle(
-                                      color: AppColor.subFontColor))),
+                                      color: SpringColors.subFontColor))),
                           Text(row.$2,
                               style:
-                              const TextStyle(fontWeight: FontWeight.w800)),
+                                  const TextStyle(fontWeight: FontWeight.w800)),
                         ],
                       ),
                     ),
@@ -8911,10 +8921,10 @@ class _FareBreakdownState extends State<FareBreakdown> {
                       Expanded(
                           child: Text('December pass',
                               style: TextStyle(fontWeight: FontWeight.w900))),
-                      Text('₹2,363',
+                      Text('$236',
                           style: TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: AppColor.shadeColorTwo)),
+                              color: SpringColors.shadeColorTwo)),
                     ],
                   ),
                 ],
@@ -8927,7 +8937,8 @@ class _FareBreakdownState extends State<FareBreakdown> {
   }
 }
 
-// 57) EMPTY + ERROR STATE — khali hoy ke error ave tyare.
+// 57) EMPTY + ERROR STATE
+/// An empty / error state with floating icon and call to action.
 class EmptyErrorState extends StatefulWidget {
   const EmptyErrorState({super.key});
 
@@ -8973,8 +8984,8 @@ class _EmptyErrorStateState extends State<EmptyErrorState>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: (_error
-                      ? AppColor.dangerRed
-                      : AppColor.primaryColor)
+                          ? SpringColors.dangerRed
+                          : SpringColors.primaryColor)
                       .withValues(alpha: 0.13),
                 ),
                 child: Icon(
@@ -8983,28 +8994,28 @@ class _EmptyErrorStateState extends State<EmptyErrorState>
                       : Icons.directions_bus_rounded,
                   size: 44,
                   color: _error
-                      ? AppColor.dangerRed
-                      : AppColor.shadeColorTwo,
+                      ? SpringColors.dangerRed
+                      : SpringColors.shadeColorTwo,
                 ),
               ),
             ),
           ),
           const SizedBox(height: 18),
-          Text(_error ? 'Internet nathi' : 'Aaje koi trip nathi',
+          Text(_error ? 'No connection' : 'No trips today',
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           const SizedBox(height: 7),
           Text(
             _error
-                ? 'Connection check kari ne fari try karo'
-                : 'Raja no divas che, kal savare 7:40 e van aavse',
+                ? 'Check your connection and try again'
+                : 'It is a day off — your ride returns tomorrow at 7:40 AM',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColor.subFontColor, height: 1.45),
+            style: const TextStyle(color: SpringColors.subFontColor, height: 1.45),
           ),
           const SizedBox(height: 20),
           SizedBox(
             width: 210,
             child: AppButton(
-              label: _error ? 'Fari try karo' : 'Schedule juo',
+              label: _error ? 'Try again' : 'View schedule',
               icon: _error ? Icons.refresh_rounded : Icons.calendar_month_rounded,
               onTap: () => setState(() => _error = !_error),
             ),
@@ -9015,7 +9026,7 @@ class _EmptyErrorStateState extends State<EmptyErrorState>
   }
 }
 
-// 58) OFFLINE BANNER + PULL REFRESH — upar thi sarke, khencho etle fare.
+/// An offline banner that slides in and out.
 class OfflineBanner extends StatefulWidget {
   const OfflineBanner({super.key});
 
@@ -9041,15 +9052,15 @@ class _OfflineBannerState extends State<OfflineBanner> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: AppColor.subFontColor,
+                color: SpringColors.subFontColor,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.wifi_off_rounded, color: AppColor.accentYellow),
+                  Icon(Icons.wifi_off_rounded, color: SpringColors.accentYellow),
                   SizedBox(width: 12),
                   Expanded(
-                    child: Text('Offline cho — chhelli mahiti batavie chhie',
+                    child: Text('You are offline — showing the latest saved information',
                         style: TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w700)),
                   ),
@@ -9060,7 +9071,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
         ),
         const SizedBox(height: 14),
         AppButton(
-          label: _online ? 'Offline karo' : 'Online karo',
+          label: _online ? 'Go offline' : 'Go online',
           onTap: () => setState(() => _online = !_online),
         ),
       ],
@@ -9068,7 +9079,8 @@ class _OfflineBannerState extends State<OfflineBanner> {
   }
 }
 
-// 59) CHAT COMPOSER — message moklo, bubble spring thi ave, typing dots.
+// 59) CHAT COMPOSER
+/// A chat composer with bubbles, typing dots and auto-reply demo.
 class ChatComposer extends StatefulWidget {
   const ChatComposer({super.key});
 
@@ -9079,8 +9091,8 @@ class ChatComposer extends StatefulWidget {
 class _ChatComposerState extends State<ChatComposer> {
   final TextEditingController _controller = TextEditingController();
   final List<(String, bool)> _messages = [
-    ('Van gate par pahonchi gayi che', false),
-    ('Aabhar! Aarav niche ave che', true),
+    ('Your ride has arrived at the gate', false),
+    ('Thank you! Emma is on her way down', true),
   ];
   bool _typing = false;
 
@@ -9102,7 +9114,7 @@ class _ChatComposerState extends State<ChatComposer> {
       if (!mounted) return;
       setState(() {
         _typing = false;
-        _messages.add(('Barabar, hu raah jou chhu 👍', false));
+        _messages.add(('Perfect, I will wait here 👍', false));
       });
     });
   }
@@ -9117,11 +9129,11 @@ class _ChatComposerState extends State<ChatComposer> {
           for (final message in _messages)
             Align(
               alignment:
-              message.$2 ? Alignment.centerRight : Alignment.centerLeft,
+                  message.$2 ? Alignment.centerRight : Alignment.centerLeft,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 9),
                 padding:
-                const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                 constraints: const BoxConstraints(maxWidth: 260),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.only(
@@ -9131,11 +9143,11 @@ class _ChatComposerState extends State<ChatComposer> {
                     bottomRight: Radius.circular(message.$2 ? 6 : 20),
                   ),
                   gradient: message.$2 ? Glass.flood : null,
-                  color: message.$2 ? null : AppColor.listCardBGColor,
+                  color: message.$2 ? null : SpringColors.listCardBGColor,
                 ),
                 child: Text(message.$1,
                     style: TextStyle(
-                        color: message.$2 ? Colors.white : AppColor.fontColor,
+                        color: message.$2 ? Colors.white : SpringColors.fontColor,
                         fontWeight: FontWeight.w600,
                         height: 1.35)),
               ),
@@ -9155,7 +9167,7 @@ class _ChatComposerState extends State<ChatComposer> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 17),
                   decoration: BoxDecoration(
-                    color: AppColor.listCardBGColor,
+                    color: SpringColors.listCardBGColor,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: TextField(
@@ -9164,7 +9176,7 @@ class _ChatComposerState extends State<ChatComposer> {
                     onSubmitted: (_) => _send(),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
-                      hintText: 'Driver ne lakho...',
+                      hintText: 'Message your driver…',
                     ),
                   ),
                 ),
@@ -9180,9 +9192,9 @@ class _ChatComposerState extends State<ChatComposer> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient:
-                    _controller.text.trim().isEmpty ? null : Glass.flood,
+                        _controller.text.trim().isEmpty ? null : Glass.flood,
                     color: _controller.text.trim().isEmpty
-                        ? AppColor.subFontColor.withValues(alpha: 0.16)
+                        ? SpringColors.subFontColor.withValues(alpha: 0.16)
                         : null,
                   ),
                   child: const Icon(Icons.send_rounded, color: Colors.white),
@@ -9196,7 +9208,8 @@ class _ChatComposerState extends State<ChatComposer> {
   }
 }
 
-// 60) SUCCESS BADGE — scalloped badge pop, confetti varsad.
+// 60) SUCCESS BADGE
+/// A scalloped success badge with a confetti burst.
 class SuccessBadge extends StatefulWidget {
   const SuccessBadge({super.key});
 
@@ -9264,9 +9277,9 @@ class _SuccessBadgeState extends State<SuccessBadge>
                             height: 13,
                             decoration: BoxDecoration(
                               color: [
-                                AppColor.primaryColor,
-                                AppColor.accentYellow,
-                                AppColor.successGreen,
+                                SpringColors.primaryColor,
+                                SpringColors.accentYellow,
+                                SpringColors.successGreen,
                                 const Color(0xFFFF8FA3),
                               ][i % 4],
                               borderRadius: BorderRadius.circular(3),
@@ -9292,11 +9305,11 @@ class _SuccessBadgeState extends State<SuccessBadge>
                           ),
                         ),
                         const SizedBox(height: 13),
-                        const Text('Pass renew thai gayo!',
+                        const Text('Pass renewed!',
                             style: TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.w900)),
                         const Text('December · 40 trips',
-                            style: TextStyle(color: AppColor.subFontColor)),
+                            style: TextStyle(color: SpringColors.subFontColor)),
                       ],
                     ),
                   ),
@@ -9324,12 +9337,12 @@ class _ScallopPainter extends CustomPainter {
       i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
     }
     path.close();
-    canvas.drawShadow(path, AppColor.successGreen.withValues(alpha: 0.5), 14, false);
+    canvas.drawShadow(path, SpringColors.successGreen.withValues(alpha: 0.5), 14, false);
     canvas.drawPath(
       path,
       Paint()
         ..shader = const LinearGradient(
-          colors: [Color(0xFF2ECC71), AppColor.successGreen],
+          colors: [Color(0xFF2ECC71), SpringColors.successGreen],
         ).createShader(Offset.zero & size),
     );
   }
@@ -9339,6 +9352,7 @@ class _ScallopPainter extends CustomPainter {
 }
 
 
+/// Demo of [AppButton] cycling through its states.
 class ButtonDemo extends StatefulWidget {
   const ButtonDemo();
 
@@ -9346,6 +9360,7 @@ class ButtonDemo extends StatefulWidget {
   State<ButtonDemo> createState() => ButtonDemoState();
 }
 
+/// State for [ButtonDemo].
 class ButtonDemoState extends State<ButtonDemo> {
   AppButtonState _state = AppButtonState.idle;
 
@@ -9365,7 +9380,7 @@ class ButtonDemoState extends State<ButtonDemo> {
     return Column(
       children: [
         AppButton(
-            label: 'Login karo',
+            label: 'Log in',
             icon: Icons.login_rounded,
             state: _state,
             onTap: _run),
@@ -9373,7 +9388,7 @@ class ButtonDemoState extends State<ButtonDemo> {
         const AppButton(label: 'Disabled button'),
         const SizedBox(height: 12),
         AppButton(
-            label: 'Trip cancel karo',
+            label: 'Cancel trip',
             icon: Icons.cancel_rounded,
             danger: true,
             onTap: () {}),
@@ -9385,10 +9400,9 @@ class ButtonDemoState extends State<ButtonDemo> {
 
 
 // ===========================================================================
-// UNIQUE PREMIUM PACK — custom painter / physics thi banela, trending.
 // ===========================================================================
 
-// 61) AURORA MESH CARD — rang na dhaba dhime dhime tare, glass upar.
+/// A card with drifting aurora colour blobs under frost.
 class AuroraMeshCard extends StatefulWidget {
   const AuroraMeshCard({super.key});
 
@@ -9421,9 +9435,9 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
             final t = _c.value * math.pi * 2;
             return Stack(
               children: [
-                Container(color: AppColor.shadeColorTwo),
+                Container(color: SpringColors.shadeColorTwo),
                 _blob(Alignment(math.sin(t) * 0.85, math.cos(t * 0.8) * 0.7),
-                    AppColor.primaryColor, 230),
+                    SpringColors.primaryColor, 230),
                 _blob(
                     Alignment(math.cos(t * 0.7) * 0.9, math.sin(t * 0.9) * 0.75),
                     const Color(0xFF7C5CFF),
@@ -9431,7 +9445,7 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
                 _blob(
                     Alignment(math.sin(t * 0.6 + 2) * 0.8,
                         math.cos(t * 0.75 + 1) * 0.8),
-                    AppColor.accentYellow.withValues(alpha: 0.85),
+                    SpringColors.accentYellow.withValues(alpha: 0.85),
                     150),
                 BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 46, sigmaY: 46),
@@ -9455,7 +9469,7 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
                               color: Colors.white,
                               fontSize: 29,
                               fontWeight: FontWeight.w900)),
-                      Text('Rang jivta hoy aevi card sapaati',
+                      Text('A living, colour-shifting card surface',
                           style: TextStyle(color: Colors.white70)),
                     ],
                   ),
@@ -9480,7 +9494,7 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
   }
 }
 
-// 62) HOLOGRAPHIC TILT CARD — aangli thi namavo, chamak fare.
+/// A holographic card that tilts in 3D with a moving shine.
 class HoloTiltCard extends StatefulWidget {
   const HoloTiltCard({super.key});
 
@@ -9518,15 +9532,15 @@ class _HoloTiltCardState extends State<HoloTiltCard> {
             end: Alignment(1 + _tilt.dx * 2.2, 1),
             colors: const [
               Color(0xFF1B2A6B),
-              AppColor.shadeColorTwo,
-              AppColor.primaryColor,
+              SpringColors.shadeColorTwo,
+              SpringColors.primaryColor,
               Color(0xFF7C5CFF),
               Color(0xFFFF8FA3),
             ],
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColor.shadeColorTwo.withValues(alpha: 0.45),
+              color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
               blurRadius: 34,
               offset: Offset(_tilt.dx * 44, 18),
             ),
@@ -9575,7 +9589,7 @@ class _HoloTiltCardState extends State<HoloTiltCard> {
                           letterSpacing: 2,
                           fontWeight: FontWeight.w800)),
                   SizedBox(height: 7),
-                  Text('AARAV · ROUTE 4 · SEAT 3',
+                  Text('EMMA · ROUTE 4 · SEAT 3',
                       style: TextStyle(color: Colors.white70, fontSize: 11)),
                 ],
               ),
@@ -9587,7 +9601,7 @@ class _HoloTiltCardState extends State<HoloTiltCard> {
   }
 }
 
-// 63) GOOEY FAB MENU — main button mathi nana button chonta khule.
+/// A FAB that springs its actions out in an arc.
 class GooeyFabMenu extends StatefulWidget {
   const GooeyFabMenu({super.key});
 
@@ -9630,16 +9644,16 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
                     shape: BoxShape.circle,
                     color: Colors.white,
                     border: Border.all(
-                        color: AppColor.primaryColor.withValues(alpha: 0.2)),
+                        color: SpringColors.primaryColor.withValues(alpha: 0.2)),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.shadeColorTwo.withValues(alpha: 0.18),
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.18),
                         blurRadius: 18,
                         offset: const Offset(0, 9),
                       ),
                     ],
                   ),
-                  child: Icon(_actions[i], color: AppColor.shadeColorTwo),
+                  child: Icon(_actions[i], color: SpringColors.shadeColorTwo),
                 ),
               ),
             ),
@@ -9657,7 +9671,7 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
                   gradient: Glass.flood,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColor.shadeColorTwo.withValues(alpha: 0.45),
+                      color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
                       blurRadius: 26,
                       offset: const Offset(0, 13),
                     ),
@@ -9679,7 +9693,7 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
   }
 }
 
-// 64) LIQUID WAVE RING — gol ma pravahi bharaay, % vachche.
+/// A circular liquid wave fill with a percentage label.
 class LiquidWaveRing extends StatefulWidget {
   const LiquidWaveRing({super.key});
 
@@ -9719,12 +9733,12 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
                     Text('${(_value * 100).round()}%',
                         style: const TextStyle(
                             fontSize: 38, fontWeight: FontWeight.w900)),
-                    const Text('TRIPS BAKI',
+                    const Text('TRIPS LEFT',
                         style: TextStyle(
                             fontSize: 10,
                             letterSpacing: 1.6,
                             fontWeight: FontWeight.w900,
-                            color: AppColor.subFontColor)),
+                            color: SpringColors.subFontColor)),
                   ],
                 ),
               ),
@@ -9734,8 +9748,8 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
         const SizedBox(height: 16),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: AppColor.primaryColor,
-            thumbColor: AppColor.shadeColorTwo,
+            activeTrackColor: SpringColors.primaryColor,
+            thumbColor: SpringColors.shadeColorTwo,
           ),
           child: Slider(
             value: _value,
@@ -9759,7 +9773,7 @@ class _WaveRingPainter extends CustomPainter {
     final radius = size.width / 2 - 4;
     final circle = Path()
       ..addOval(Rect.fromCircle(center: centre, radius: radius));
-    canvas.drawPath(circle, Paint()..color = AppColor.listCardBGColor);
+    canvas.drawPath(circle, Paint()..color = SpringColors.listCardBGColor);
     canvas.save();
     canvas.clipPath(circle);
     for (final (alpha, shift, amp) in [(0.35, 0.0, 7.0), (0.9, 2.2, 5.0)]) {
@@ -9782,8 +9796,8 @@ class _WaveRingPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColor.primaryColor.withValues(alpha: alpha),
-              AppColor.shadeColorTwo.withValues(alpha: alpha),
+              SpringColors.primaryColor.withValues(alpha: alpha),
+              SpringColors.shadeColorTwo.withValues(alpha: alpha),
             ],
           ).createShader(Offset.zero & size),
       );
@@ -9793,7 +9807,7 @@ class _WaveRingPainter extends CustomPainter {
       centre,
       radius,
       Paint()
-        ..color = AppColor.primaryColor.withValues(alpha: 0.35)
+        ..color = SpringColors.primaryColor.withValues(alpha: 0.35)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4,
     );
@@ -9804,7 +9818,7 @@ class _WaveRingPainter extends CustomPainter {
       old.value != value || old.phase != phase;
 }
 
-// 65) PARTICLE FIELD — bindu aangli thi bhage, pachha bese.
+/// A particle field that flees from your finger.
 class ParticleField extends StatefulWidget {
   const ParticleField({super.key});
 
@@ -9837,13 +9851,13 @@ class _ParticleFieldState extends State<ParticleField>
         borderRadius: BorderRadius.circular(30),
         child: Container(
           height: 220,
-          color: AppColor.subFontColor,
+          color: SpringColors.subFontColor,
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) => CustomPaint(
               painter: _ParticlePainter(_c.value, _touch),
               child: const Center(
-                child: Text('Aangli fervo',
+                child: Text('Drag to tilt',
                     style: TextStyle(
                         color: Colors.white54, fontWeight: FontWeight.w800)),
               ),
@@ -9882,7 +9896,7 @@ class _ParticlePainter extends CustomPainter {
       points.add(Offset(x, y));
     }
     final line = Paint()
-      ..color = AppColor.primaryColor.withValues(alpha: 0.20)
+      ..color = SpringColors.primaryColor.withValues(alpha: 0.20)
       ..strokeWidth = 1;
     for (var i = 0; i < points.length; i++) {
       for (var j = i + 1; j < points.length; j++) {
@@ -9897,7 +9911,7 @@ class _ParticlePainter extends CustomPainter {
         i % 9 == 0 ? 3.4 : 2,
         Paint()
           ..color = i % 9 == 0
-              ? AppColor.accentYellow
+              ? SpringColors.accentYellow
               : Colors.white.withValues(alpha: 0.85),
       );
     }
@@ -9908,7 +9922,7 @@ class _ParticlePainter extends CustomPainter {
       old.t != t || old.touch != touch;
 }
 
-// 66) STACKED CARD DECK — card khencho, fare, ude, pachhal nu aagad.
+/// A draggable stacked card deck with fly-off dismissal.
 class StackedCardDeck extends StatefulWidget {
   const StackedCardDeck({super.key});
 
@@ -9920,9 +9934,9 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
   int _top = 0;
   Offset _drag = Offset.zero;
   static const _cards = [
-    ('Route 4', 'Aarav · Seat 3', Icons.directions_bus_rounded),
-    ('Route 7', 'Kabir · Seat 2', Icons.route_rounded),
-    ('Route 2', 'Meera · Seat 5', Icons.location_on_rounded),
+    ('Route 4', 'Emma · Seat 3', Icons.directions_bus_rounded),
+    ('Route 7', 'Noah · Seat 2', Icons.route_rounded),
+    ('Route 2', 'Liam · Seat 5', Icons.location_on_rounded),
   ];
 
   @override
@@ -9955,13 +9969,13 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
                         : null,
                     onPanEnd: isTop
                         ? (_) {
-                      if (_drag.dx.abs() > 105) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _top =
-                            (_top + 1) % _cards.length);
-                      }
-                      setState(() => _drag = Offset.zero);
-                    }
+                            if (_drag.dx.abs() > 105) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _top =
+                                  (_top + 1) % _cards.length);
+                            }
+                            setState(() => _drag = Offset.zero);
+                          }
                         : null,
                     child: Container(
                       padding: const EdgeInsets.all(24),
@@ -9970,14 +9984,14 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
                         gradient: depth == 0
                             ? Glass.flood
                             : LinearGradient(colors: [
-                          AppColor.primaryColor
-                              .withValues(alpha: 1 - depth * 0.28),
-                          AppColor.shadeColorTwo
-                              .withValues(alpha: 1 - depth * 0.28),
-                        ]),
+                                SpringColors.primaryColor
+                                    .withValues(alpha: 1 - depth * 0.28),
+                                SpringColors.shadeColorTwo
+                                    .withValues(alpha: 1 - depth * 0.28),
+                              ]),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.shadeColorTwo
+                            color: SpringColors.shadeColorTwo
                                 .withValues(alpha: 0.32),
                             blurRadius: 28,
                             offset: const Offset(0, 15),
@@ -9997,7 +10011,7 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
                           Text(card.$2,
                               style: const TextStyle(color: Colors.white70)),
                           const SizedBox(height: 8),
-                          const Text('← khencho →',
+                          const Text('← drag →',
                               style: TextStyle(
                                   color: Colors.white54, fontSize: 11)),
                         ],
@@ -10013,7 +10027,7 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
   }
 }
 
-// 67) TEXT SCRAMBLE — akshar ghoomine sachha shabda ma bese.
+/// Text that scrambles through glyphs into the next word.
 class TextScramble extends StatefulWidget {
   const TextScramble({super.key});
 
@@ -10022,7 +10036,7 @@ class TextScramble extends StatefulWidget {
 }
 
 class _TextScrambleState extends State<TextScramble> {
-  static const _words = ['TAXIMOM', 'SAFE RIDE', 'LIVE TRACK', 'ON TIME'];
+  static const _words = ['SPRING UI', 'SAFE RIDE', 'LIVE TRACK', 'ON TIME'];
   static const _chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@';
   int _word = 0;
   String _shown = _words[0];
@@ -10071,7 +10085,7 @@ class _TextScrambleState extends State<TextScramble> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 34),
         decoration: BoxDecoration(
-          color: AppColor.subFontColor,
+          color: SpringColors.subFontColor,
           borderRadius: BorderRadius.circular(30),
         ),
         child: Column(
@@ -10083,7 +10097,7 @@ class _TextScrambleState extends State<TextScramble> {
                     letterSpacing: 4,
                     fontWeight: FontWeight.w900)),
             const SizedBox(height: 9),
-            const Text('Dabavo — shabda badlashe',
+            const Text('Tap to scramble the word',
                 style: TextStyle(color: Colors.white54, fontSize: 12)),
           ],
         ),
@@ -10092,7 +10106,7 @@ class _TextScrambleState extends State<TextScramble> {
   }
 }
 
-// 68) SPRING GAUGE — speedometer ni soi spring thi uchhle.
+/// A gauge whose needle settles with spring overshoot.
 class SpringGauge extends StatefulWidget {
   const SpringGauge({super.key});
 
@@ -10129,7 +10143,7 @@ class _SpringGaugeState extends State<SpringGauge> {
                             fontSize: 10,
                             letterSpacing: 1.6,
                             fontWeight: FontWeight.w900,
-                            color: AppColor.subFontColor)),
+                            color: SpringColors.subFontColor)),
                   ],
                 ),
               ),
@@ -10139,8 +10153,8 @@ class _SpringGaugeState extends State<SpringGauge> {
         const SizedBox(height: 12),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: AppColor.accentYellow,
-            thumbColor: AppColor.shadeColorTwo,
+            activeTrackColor: SpringColors.accentYellow,
+            thumbColor: SpringColors.shadeColorTwo,
           ),
           child: Slider(
             value: _value,
@@ -10168,7 +10182,7 @@ class _GaugePainter extends CustomPainter {
       math.pi,
       false,
       Paint()
-        ..color = AppColor.listCardBGColor
+        ..color = SpringColors.listCardBGColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 17
         ..strokeCap = StrokeCap.round,
@@ -10196,7 +10210,7 @@ class _GaugePainter extends CustomPainter {
         inner,
         outer,
         Paint()
-          ..color = AppColor.subFontColor.withValues(alpha: 0.4)
+          ..color = SpringColors.subFontColor.withValues(alpha: 0.4)
           ..strokeWidth = 2,
       );
     }
@@ -10208,11 +10222,11 @@ class _GaugePainter extends CustomPainter {
       centre,
       tip,
       Paint()
-        ..color = AppColor.accentYellow
+        ..color = SpringColors.accentYellow
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(centre, 11, Paint()..color = AppColor.subFontColor);
+    canvas.drawCircle(centre, 11, Paint()..color = SpringColors.subFontColor);
     canvas.drawCircle(centre, 5, Paint()..color = Colors.white);
   }
 
@@ -10220,7 +10234,7 @@ class _GaugePainter extends CustomPainter {
   bool shouldRepaint(_GaugePainter old) => old.value != value;
 }
 
-// 69) RADIAL MENU — gol ma badha button khule.
+/// A radial menu that blooms actions in a full circle.
 class RadialMenu extends StatefulWidget {
   const RadialMenu({super.key});
 
@@ -10266,16 +10280,16 @@ class _RadialMenuState extends State<RadialMenu> {
                     shape: BoxShape.circle,
                     color: Colors.white,
                     border: Border.all(
-                        color: AppColor.primaryColor.withValues(alpha: 0.2)),
+                        color: SpringColors.primaryColor.withValues(alpha: 0.2)),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.shadeColorTwo.withValues(alpha: 0.16),
+                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
                         blurRadius: 18,
                         offset: const Offset(0, 9),
                       ),
                     ],
                   ),
-                  child: Icon(_actions[i], color: AppColor.shadeColorTwo),
+                  child: Icon(_actions[i], color: SpringColors.shadeColorTwo),
                 ),
               ),
             ),
@@ -10289,7 +10303,7 @@ class _RadialMenuState extends State<RadialMenu> {
                 gradient: Glass.flood,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.45),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
                     blurRadius: 28,
                     offset: const Offset(0, 14),
                   ),
@@ -10300,7 +10314,7 @@ class _RadialMenuState extends State<RadialMenu> {
                 duration: const Duration(milliseconds: 500),
                 curve: Curves.easeOutBack,
                 child:
-                const Icon(Icons.add_rounded, color: Colors.white, size: 36),
+                    const Icon(Icons.add_rounded, color: Colors.white, size: 36),
               ),
             ),
           ),
@@ -10310,7 +10324,7 @@ class _RadialMenuState extends State<RadialMenu> {
   }
 }
 
-// 70) GRADIENT BORDER BEAM — kinari par prakash no beam fare.
+/// A card with a rotating gradient beam around its border.
 class GradientBeamCard extends StatefulWidget {
   const GradientBeamCard({super.key});
 
@@ -10343,10 +10357,10 @@ class _GradientBeamCardState extends State<GradientBeamCard>
             startAngle: _c.value * math.pi * 2,
             endAngle: _c.value * math.pi * 2 + math.pi * 2,
             colors: const [
-              AppColor.primaryColor,
-              AppColor.accentYellow,
+              SpringColors.primaryColor,
+              SpringColors.accentYellow,
               Color(0xFF7C5CFF),
-              AppColor.primaryColor,
+              SpringColors.primaryColor,
             ],
           ),
         ),
@@ -10359,17 +10373,17 @@ class _GradientBeamCardState extends State<GradientBeamCard>
           child: const Row(
             children: [
               Icon(Icons.auto_awesome_rounded,
-                  color: AppColor.accentYellow, size: 34),
+                  color: SpringColors.accentYellow, size: 34),
               SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('AI Route Suggestion',
+                    Text('Smart route suggestion',
                         style: TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w900)),
-                    Text('Aaje traffic ochho che, 6 minute vahelu pahonchso',
-                        style: TextStyle(color: AppColor.subFontColor)),
+                    Text('Traffic is light today — you will arrive 6 minutes early',
+                        style: TextStyle(color: SpringColors.subFontColor)),
                   ],
                 ),
               ),
@@ -10381,7 +10395,7 @@ class _GradientBeamCardState extends State<GradientBeamCard>
   }
 }
 
-// 71) FLIP CLOCK — ank upar thi pade, ETA mate.
+/// A flip-clock style MM:SS countdown.
 class FlipClock extends StatefulWidget {
   const FlipClock({super.key});
 
@@ -10431,12 +10445,12 @@ class _FlipClockState extends State<FlipClock> {
           ],
         ),
         const SizedBox(height: 13),
-        const Text('VAN AAVVA MA BAKI',
+        const Text('UNTIL YOUR RIDE ARRIVES',
             style: TextStyle(
                 fontSize: 10,
                 letterSpacing: 1.8,
                 fontWeight: FontWeight.w900,
-                color: AppColor.subFontColor)),
+                color: SpringColors.subFontColor)),
       ],
     );
   }
@@ -10446,11 +10460,11 @@ class _FlipClockState extends State<FlipClock> {
       width: 58,
       height: 76,
       decoration: BoxDecoration(
-        color: AppColor.subFontColor,
+        color: SpringColors.subFontColor,
         borderRadius: BorderRadius.circular(17),
         boxShadow: [
           BoxShadow(
-            color: AppColor.subFontColor.withValues(alpha: 0.32),
+            color: SpringColors.subFontColor.withValues(alpha: 0.32),
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
@@ -10482,6 +10496,7 @@ class _FlipClockState extends State<FlipClock> {
   }
 }
 
+/// A rotateX transition used by [FlipClock] digits.
 class RotationXTransition extends StatelessWidget {
   const RotationXTransition({
     super.key,
@@ -10508,7 +10523,7 @@ class RotationXTransition extends StatelessWidget {
   }
 }
 
-// 72) MORPHING BLOB BUTTON — aakaar badlaay, dabavo etle bijo rang.
+/// A button with an organically morphing blob shape.
 class MorphBlobButton extends StatefulWidget {
   const MorphBlobButton({super.key});
 
@@ -10547,9 +10562,9 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
               decoration: BoxDecoration(
                 gradient: _alt
                     ? const LinearGradient(colors: [
-                  Color(0xFF7C5CFF),
-                  Color(0xFFFF8FA3),
-                ])
+                        Color(0xFF7C5CFF),
+                        Color(0xFFFF8FA3),
+                      ])
                     : Glass.flood,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(88 + t * 42),
@@ -10559,7 +10574,7 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.shadeColorTwo.withValues(alpha: 0.42),
+                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.42),
                     blurRadius: 34,
                     offset: const Offset(0, 18),
                   ),
@@ -10590,10 +10605,9 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
 
 
 // ===========================================================================
-// 100 UNIQUE PACK — 73 thi 100, koi pan application ma vapray aeva.
 // ===========================================================================
 
-// 73) ADD TO CART FLY — vastu udi ne cart ma pade, badge uchhle.
+/// An add-to-cart button with a fly-to-cart animation.
 class AddToCartFly extends StatefulWidget {
   const AddToCartFly({super.key});
 
@@ -10629,7 +10643,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: AppColor.accentYellow.withValues(alpha: 0.2),
+                  color: SpringColors.accentYellow.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Center(
@@ -10643,8 +10657,8 @@ class _AddToCartFlyState extends State<AddToCartFly>
                     Text('Wireless Headphones',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w900)),
-                    Text('₹2,499 · Free delivery',
-                        style: TextStyle(color: AppColor.subFontColor)),
+                    Text('$49 · Free delivery',
+                        style: TextStyle(color: SpringColors.subFontColor)),
                   ],
                 ),
               ),
@@ -10655,11 +10669,11 @@ class _AddToCartFlyState extends State<AddToCartFly>
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: AppColor.listCardBGColor,
+                      color: SpringColors.listCardBGColor,
                       borderRadius: BorderRadius.circular(17),
                     ),
                     child: const Icon(Icons.shopping_cart_rounded,
-                        color: AppColor.subFontColor),
+                        color: SpringColors.subFontColor),
                   ),
                   Positioned(
                     top: -8,
@@ -10673,7 +10687,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
                         height: 25,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColor.dangerRed,
+                          color: SpringColors.dangerRed,
                         ),
                         child: Center(
                           child: Text('$_count',
@@ -10728,7 +10742,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
   }
 }
 
-// 74) BELL RING — ghantadi pendulum jevi vage, badge pop.
+/// A notification bell with pendulum swing and badge pop.
 class BellRing extends StatefulWidget {
   const BellRing({super.key});
 
@@ -10765,11 +10779,11 @@ class _BellRingState extends State<BellRing>
               width: 92,
               height: 92,
               decoration: BoxDecoration(
-                color: AppColor.subFontColor,
+                color: SpringColors.subFontColor,
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.subFontColor.withValues(alpha: 0.4),
+                    color: SpringColors.subFontColor.withValues(alpha: 0.4),
                     blurRadius: 26,
                     offset: const Offset(0, 14),
                   ),
@@ -10785,7 +10799,7 @@ class _BellRingState extends State<BellRing>
                   child: child,
                 ),
                 child: const Icon(Icons.notifications_rounded,
-                    color: AppColor.accentYellow, size: 46),
+                    color: SpringColors.accentYellow, size: 46),
               ),
             ),
             Positioned(
@@ -10798,9 +10812,9 @@ class _BellRingState extends State<BellRing>
                 child: Container(
                   key: ValueKey<int>(_count),
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppColor.dangerRed,
+                    color: SpringColors.dangerRed,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: Colors.white, width: 2.4),
                   ),
@@ -10817,7 +10831,7 @@ class _BellRingState extends State<BellRing>
   }
 }
 
-// 75) RADIO BLOOM — pasandgi par bindu phoole, tarang felaay.
+/// Radio options with a blooming dot and ripple.
 class RadioBloom extends StatefulWidget {
   const RadioBloom({super.key});
 
@@ -10827,7 +10841,7 @@ class RadioBloom extends StatefulWidget {
 
 class _RadioBloomState extends State<RadioBloom> {
   int _index = 1;
-  static const _options = ['Cash', 'UPI', 'Card', 'Wallet'];
+  static const _options = ['Cash', 'PayPal', 'Card', 'Wallet'];
 
   @override
   Widget build(BuildContext context) {
@@ -10841,16 +10855,16 @@ class _RadioBloomState extends State<RadioBloom> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 380),
                 padding:
-                const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   color: i == _index
-                      ? AppColor.primaryColor.withValues(alpha: 0.1)
+                      ? SpringColors.primaryColor.withValues(alpha: 0.1)
                       : Colors.white,
                   border: Border.all(
                     color: i == _index
-                        ? AppColor.shadeColorTwo
-                        : AppColor.primaryColor.withValues(alpha: 0.16),
+                        ? SpringColors.shadeColorTwo
+                        : SpringColors.primaryColor.withValues(alpha: 0.16),
                     width: i == _index ? 1.8 : 1.2,
                   ),
                 ),
@@ -10871,9 +10885,9 @@ class _RadioBloomState extends State<RadioBloom> {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: i == _index
-                                    ? AppColor.shadeColorTwo
-                                    : AppColor.subFontColor
-                                    .withValues(alpha: 0.35),
+                                    ? SpringColors.shadeColorTwo
+                                    : SpringColors.subFontColor
+                                        .withValues(alpha: 0.35),
                                 width: 2.2,
                               ),
                             ),
@@ -10904,7 +10918,7 @@ class _RadioBloomState extends State<RadioBloom> {
                     const Spacer(),
                     if (i == _index)
                       const Icon(Icons.check_circle_rounded,
-                          color: AppColor.successGreen),
+                          color: SpringColors.successGreen),
                   ],
                 ),
               ),
@@ -10915,7 +10929,7 @@ class _RadioBloomState extends State<RadioBloom> {
   }
 }
 
-// 76) EQUALIZER VOLUME — slider sathe 13 bar uchhle.
+/// An equalizer whose bars scale with volume.
 class EqualizerVolume extends StatefulWidget {
   const EqualizerVolume({super.key});
 
@@ -10968,10 +10982,10 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
                         colors: [
-                          AppColor.shadeColorTwo,
+                          SpringColors.shadeColorTwo,
                           i.isEven
-                              ? AppColor.primaryColor
-                              : AppColor.accentYellow,
+                              ? SpringColors.primaryColor
+                              : SpringColors.accentYellow,
                         ],
                       ),
                     ),
@@ -10983,12 +10997,12 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
           Row(
             children: [
               const Icon(Icons.volume_down_rounded,
-                  color: AppColor.subFontColor),
+                  color: SpringColors.subFontColor),
               Expanded(
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: AppColor.primaryColor,
-                    thumbColor: AppColor.shadeColorTwo,
+                    activeTrackColor: SpringColors.primaryColor,
+                    thumbColor: SpringColors.shadeColorTwo,
                   ),
                   child: Slider(
                     value: _value,
@@ -10997,7 +11011,7 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
                 ),
               ),
               const Icon(Icons.volume_up_rounded,
-                  color: AppColor.subFontColor),
+                  color: SpringColors.subFontColor),
               const SizedBox(width: 10),
               Text('${(_value * 100).round()}',
                   style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -11009,7 +11023,7 @@ class _EqualizerVolumeState extends State<EqualizerVolume>
   }
 }
 
-// 77) STAR CASCADE — tara ek pachhi ek bharaay, uchhle.
+/// Stars that lift and fill in cascade as you rate.
 class StarCascade extends StatefulWidget {
   const StarCascade({super.key});
 
@@ -11046,8 +11060,8 @@ class _StarCascadeState extends State<StarCascade> {
                           : Icons.star_border_rounded,
                       size: 52,
                       color: i <= _rating
-                          ? AppColor.accentYellow
-                          : AppColor.subFontColor.withValues(alpha: 0.35),
+                          ? SpringColors.accentYellow
+                          : SpringColors.subFontColor.withValues(alpha: 0.35),
                     ),
                   ),
                 ),
@@ -11059,11 +11073,11 @@ class _StarCascadeState extends State<StarCascade> {
           duration: const Duration(milliseconds: 320),
           child: Text(
             switch (_rating) {
-              1 => '😞 Bau kharab',
-              2 => '😐 Thodu saru',
-              3 => '🙂 Saru',
-              4 => '😊 Bau saru',
-              _ => '🤩 Ekdam best!',
+              1 => '😞 Very poor',
+              2 => '😐 Fair',
+              3 => '🙂 Good',
+              4 => '😊 Great',
+              _ => '🤩 Excellent!',
             },
             key: ValueKey<int>(_rating),
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
@@ -11074,7 +11088,7 @@ class _StarCascadeState extends State<StarCascade> {
   }
 }
 
-// 78) BATTERY CHARGE — battery bharaay, vijli chamke.
+/// A looping battery charge animation with percentage.
 class BatteryCharge extends StatefulWidget {
   const BatteryCharge({super.key});
 
@@ -11113,7 +11127,7 @@ class _BatteryChargeState extends State<BatteryCharge>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                        color: AppColor.subFontColor.withValues(alpha: 0.35),
+                        color: SpringColors.subFontColor.withValues(alpha: 0.35),
                         width: 3),
                   ),
                   child: Stack(
@@ -11125,9 +11139,9 @@ class _BatteryChargeState extends State<BatteryCharge>
                             borderRadius: BorderRadius.circular(20),
                             gradient: LinearGradient(colors: [
                               value < 0.3
-                                  ? AppColor.dangerRed
-                                  : AppColor.successGreen,
-                              AppColor.accentYellow,
+                                  ? SpringColors.dangerRed
+                                  : SpringColors.successGreen,
+                              SpringColors.accentYellow,
                             ]),
                           ),
                         ),
@@ -11143,9 +11157,9 @@ class _BatteryChargeState extends State<BatteryCharge>
                   width: 12,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColor.subFontColor.withValues(alpha: 0.35),
+                    color: SpringColors.subFontColor.withValues(alpha: 0.35),
                     borderRadius:
-                    const BorderRadius.horizontal(right: Radius.circular(7)),
+                        const BorderRadius.horizontal(right: Radius.circular(7)),
                   ),
                 ),
               ],
@@ -11161,7 +11175,7 @@ class _BatteryChargeState extends State<BatteryCharge>
   }
 }
 
-// 79) MARQUEE TICKER — lakhan satat sarke, kinari fade.
+/// An infinite scrolling marquee ticker.
 class MarqueeTicker extends StatefulWidget {
   const MarqueeTicker({super.key});
 
@@ -11196,7 +11210,7 @@ class _MarqueeTickerState extends State<MarqueeTicker>
       borderRadius: BorderRadius.circular(22),
       child: Container(
         height: 62,
-        color: AppColor.subFontColor,
+        color: SpringColors.subFontColor,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) => OverflowBox(
@@ -11228,7 +11242,7 @@ class _MarqueeTickerState extends State<MarqueeTicker>
   }
 }
 
-// 80) ORBIT AVATARS — avatar kendra ni aaspaas fare.
+/// Avatars orbiting a centre on two rings.
 class OrbitAvatars extends StatefulWidget {
   const OrbitAvatars({super.key});
 
@@ -11268,7 +11282,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColor.primaryColor.withValues(alpha: 0.3),
+                    color: SpringColors.primaryColor.withValues(alpha: 0.3),
                     width: 1.6,
                   ),
                 ),
@@ -11279,7 +11293,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColor.accentYellow.withValues(alpha: 0.55),
+                    color: SpringColors.accentYellow.withValues(alpha: 0.55),
                     width: 1.6,
                   ),
                 ),
@@ -11309,11 +11323,11 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                       shape: BoxShape.circle,
                       color: Colors.white,
                       border: Border.all(
-                          color: AppColor.primaryColor.withValues(alpha: 0.25),
+                          color: SpringColors.primaryColor.withValues(alpha: 0.25),
                           width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.shadeColorTwo.withValues(alpha: 0.16),
+                          color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
                           blurRadius: 14,
                           offset: const Offset(0, 7),
                         ),
@@ -11332,7 +11346,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
   }
 }
 
-// 81) RIPPLE TAP SURFACE — jya dabavo tya thi tarang felaay.
+/// A surface that ripples from every tap point.
 class RippleTapSurface extends StatefulWidget {
   const RippleTapSurface({super.key});
 
@@ -11406,7 +11420,7 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
                   children: [
                     Icon(Icons.waves_rounded, color: Colors.white, size: 42),
                     SizedBox(height: 10),
-                    Text('Game tya dabavo',
+                    Text('Tap anywhere',
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -11422,7 +11436,7 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
   }
 }
 
-// 82) STARFIELD WARP — tara tamari taraf ude.
+/// A warp-speed starfield painted with streaking stars.
 class StarfieldWarp extends StatefulWidget {
   const StarfieldWarp({super.key});
 
@@ -11502,7 +11516,7 @@ class _StarfieldPainter extends CustomPainter {
   bool shouldRepaint(_StarfieldPainter old) => old.t != t;
 }
 
-// 83) SPOTLIGHT CARD — prakash aangli ni pachhal fare.
+/// A card lit by a spotlight that follows your finger.
 class SpotlightCard extends StatefulWidget {
   const SpotlightCard({super.key});
 
@@ -11528,13 +11542,13 @@ class _SpotlightCardState extends State<SpotlightCard> {
           padding: const EdgeInsets.all(25),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
-            color: AppColor.subFontColor,
+            color: SpringColors.subFontColor,
             gradient: RadialGradient(
               center: Alignment(_spot.dx * 2 - 1, _spot.dy * 2 - 1),
               radius: 0.95,
               colors: [
-                AppColor.primaryColor.withValues(alpha: 0.85),
-                AppColor.subFontColor,
+                SpringColors.primaryColor.withValues(alpha: 0.85),
+                SpringColors.subFontColor,
               ],
             ),
           ),
@@ -11543,14 +11557,14 @@ class _SpotlightCardState extends State<SpotlightCard> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Icon(Icons.flashlight_on_rounded,
-                  color: AppColor.accentYellow, size: 36),
+                  color: SpringColors.accentYellow, size: 36),
               SizedBox(height: 13),
               Text('Spotlight',
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 27,
                       fontWeight: FontWeight.w900)),
-              Text('Aangli fervso em prakash farshe',
+              Text('The light follows your finger',
                   style: TextStyle(color: Colors.white70)),
             ],
           ),
@@ -11560,7 +11574,7 @@ class _SpotlightCardState extends State<SpotlightCard> {
   }
 }
 
-// 84) FRACTAL SPIRAL — ganit thi baneli fareli design.
+/// A rotating multi-arm fractal spiral.
 class FractalSpiral extends StatefulWidget {
   const FractalSpiral({super.key});
 
@@ -11618,8 +11632,8 @@ class _SpiralPainter extends CustomPainter {
         path,
         Paint()
           ..color = [
-            AppColor.primaryColor,
-            AppColor.accentYellow,
+            SpringColors.primaryColor,
+            SpringColors.accentYellow,
             const Color(0xFF7C5CFF),
           ][arm % 3]
               .withValues(alpha: 0.82)
@@ -11628,14 +11642,15 @@ class _SpiralPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
     }
-    canvas.drawCircle(centre, 9, Paint()..color = AppColor.shadeColorTwo);
+    canvas.drawCircle(centre, 9, Paint()..color = SpringColors.shadeColorTwo);
   }
 
   @override
   bool shouldRepaint(_SpiralPainter old) => old.t != t;
 }
 
-// 85) BREATHING AI ORB — AI sambhale tyare shwas le.
+// 85) BREATHING AI ORB
+/// A breathing AI orb cycling Listening / Thinking / Speaking.
 class BreathingOrb extends StatefulWidget {
   const BreathingOrb({super.key});
 
@@ -11681,7 +11696,7 @@ class _BreathingOrbState extends State<BreathingOrb>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColor.primaryColor
+                            color: SpringColors.primaryColor
                                 .withValues(alpha: 0.34 - i * 0.1),
                             width: 1.7,
                           ),
@@ -11696,13 +11711,13 @@ class _BreathingOrbState extends State<BreathingOrb>
                           center: const Alignment(-0.35, -0.4),
                           colors: [
                             Colors.white,
-                            AppColor.primaryColor,
-                            AppColor.shadeColorTwo,
+                            SpringColors.primaryColor,
+                            SpringColors.shadeColorTwo,
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.primaryColor
+                            color: SpringColors.primaryColor
                                 .withValues(alpha: 0.55),
                             blurRadius: 38 + breath * 22,
                           ),
@@ -11712,8 +11727,8 @@ class _BreathingOrbState extends State<BreathingOrb>
                         _state == 0
                             ? Icons.mic_rounded
                             : (_state == 1
-                            ? Icons.psychology_rounded
-                            : Icons.graphic_eq_rounded),
+                                ? Icons.psychology_rounded
+                                : Icons.graphic_eq_rounded),
                         color: Colors.white,
                         size: 42,
                       ),
@@ -11731,15 +11746,15 @@ class _BreathingOrbState extends State<BreathingOrb>
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w900)),
           ),
-          const Text('Dabavo — state badlashe',
-              style: TextStyle(color: AppColor.subFontColor, fontSize: 12)),
+          const Text('Tap to change state',
+              style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
         ],
       ),
     );
   }
 }
 
-// 86) VOICE WAVEFORM — avaj na moja, khenchi ne aagad-pachhal.
+/// A scrubbable voice waveform with play and pause.
 class VoiceWaveform extends StatefulWidget {
   const VoiceWaveform({super.key});
 
@@ -11801,11 +11816,11 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
               builder: (context, constraints) => GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (d) => setState(() =>
-                _progress = (d.localPosition.dx / constraints.maxWidth)
-                    .clamp(0.0, 1.0)),
+                    _progress = (d.localPosition.dx / constraints.maxWidth)
+                        .clamp(0.0, 1.0)),
                 onHorizontalDragUpdate: (d) => setState(() =>
-                _progress = (d.localPosition.dx / constraints.maxWidth)
-                    .clamp(0.0, 1.0)),
+                    _progress = (d.localPosition.dx / constraints.maxWidth)
+                        .clamp(0.0, 1.0)),
                 child: SizedBox(
                   height: 62,
                   child: Row(
@@ -11825,9 +11840,9 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
                               color: i / 34 <= _progress
-                                  ? AppColor.shadeColorTwo
-                                  : AppColor.primaryColor
-                                  .withValues(alpha: 0.25),
+                                  ? SpringColors.shadeColorTwo
+                                  : SpringColors.primaryColor
+                                      .withValues(alpha: 0.25),
                             ),
                           ),
                         ),
@@ -11846,7 +11861,7 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
   }
 }
 
-// 87) CIRCULAR TEXT BADGE — gol lakhan fare.
+/// Rotating circular text around a centre badge.
 class CircularTextBadge extends StatefulWidget {
   const CircularTextBadge({super.key});
 
@@ -11924,7 +11939,7 @@ class _CircularTextPainter extends CustomPainter {
         text: TextSpan(
           text: text[i],
           style: const TextStyle(
-            color: AppColor.shadeColorTwo,
+            color: SpringColors.shadeColorTwo,
             fontSize: 15,
             fontWeight: FontWeight.w900,
             letterSpacing: 1,
@@ -11941,7 +11956,7 @@ class _CircularTextPainter extends CustomPainter {
   bool shouldRepaint(_CircularTextPainter old) => old.text != text;
 }
 
-// 88) MAGNETIC DOT GRID — bindu aangli taraf khenchaay.
+/// A dot grid that pulls and grows near your finger.
 class MagneticDotGrid extends StatefulWidget {
   const MagneticDotGrid({super.key});
 
@@ -11967,9 +11982,9 @@ class _MagneticDotGridState extends State<MagneticDotGrid> {
           child: CustomPaint(
             painter: _DotGridPainter(_touch),
             child: const Center(
-              child: Text('Aangli fervo',
+              child: Text('Drag to tilt',
                   style: TextStyle(
-                      color: AppColor.subFontColor,
+                      color: SpringColors.subFontColor,
                       fontWeight: FontWeight.w800)),
             ),
           ),
@@ -11991,7 +12006,7 @@ class _DotGridPainter extends CustomPainter {
       for (var y = gap; y < size.height; y += gap) {
         var point = Offset(x, y);
         var radius = 2.6;
-        var color = AppColor.primaryColor.withValues(alpha: 0.38);
+        var color = SpringColors.primaryColor.withValues(alpha: 0.38);
         if (touch != null) {
           final d = touch! - point;
           final dist = d.distance;
@@ -11999,8 +12014,8 @@ class _DotGridPainter extends CustomPainter {
             final pull = (105 - dist) / 105;
             point += d / dist * pull * 17;
             radius += pull * 4.6;
-            color = Color.lerp(AppColor.primaryColor,
-                AppColor.accentYellow, pull)!;
+            color = Color.lerp(SpringColors.primaryColor,
+                SpringColors.accentYellow, pull)!;
           }
         }
         canvas.drawCircle(point, radius, Paint()..color = color);
@@ -12012,7 +12027,7 @@ class _DotGridPainter extends CustomPainter {
   bool shouldRepaint(_DotGridPainter old) => old.touch != touch;
 }
 
-// 89) SHINE SWEEP BUTTON — chamak button par thi pasaar thay.
+/// A button with a periodic shine sweep.
 class ShineSweepButton extends StatefulWidget {
   const ShineSweepButton({super.key});
 
@@ -12068,7 +12083,7 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
                     ),
                   ),
                   const Center(
-                    child: Text('✨ Premium Unlock Karo',
+                    child: Text('✨ Unlock Premium',
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 17,
@@ -12084,7 +12099,7 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
   }
 }
 
-// 90) ELASTIC DRAWER — panel khencho, khenchaay ne khule.
+/// A drag-open drawer with elastic snap.
 class ElasticDrawer extends StatefulWidget {
   const ElasticDrawer({super.key});
 
@@ -12103,13 +12118,13 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 225,
-        color: AppColor.listCardBGColor,
+        color: SpringColors.listCardBGColor,
         child: Stack(
           children: [
             const Center(
               child: Text('Main content',
                   style: TextStyle(
-                      color: AppColor.subFontColor,
+                      color: SpringColors.subFontColor,
                       fontWeight: FontWeight.w800)),
             ),
             AnimatedContainer(
@@ -12122,7 +12137,7 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
               decoration: const BoxDecoration(
                 gradient: Glass.flood,
                 borderRadius:
-                BorderRadius.horizontal(right: Radius.circular(30)),
+                    BorderRadius.horizontal(right: Radius.circular(30)),
               ),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -12148,7 +12163,7 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
                       ] else
                         const RotatedBox(
                           quarterTurns: 3,
-                          child: Text('KHENCHO →',
+                          child: Text('DRAG →',
                               style: TextStyle(
                                   color: Colors.white70,
                                   letterSpacing: 2,
@@ -12184,7 +12199,7 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
   }
 }
 
-// 91) SLOT ODOMETER — ank slot machine jeva fare.
+/// Slot-machine rolling digits for amounts.
 class SlotOdometer extends StatefulWidget {
   const SlotOdometer({super.key});
 
@@ -12203,7 +12218,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('₹',
+            const Text('$',
                 style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
             const SizedBox(width: 8),
             for (var i = 0; i < digits.length; i++)
@@ -12234,7 +12249,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
         SizedBox(
           width: 220,
           child: AppButton(
-            label: '+ ₹1,250 umero',
+            label: '+ Add $25',
             icon: Icons.add_rounded,
             onTap: () => setState(() => _value += 1250),
           ),
@@ -12244,7 +12259,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
   }
 }
 
-// 92) CONFETTI CANNON — be bajuthi confetti ude.
+/// Confetti fired from both bottom corners.
 class ConfettiCannon extends StatefulWidget {
   const ConfettiCannon({super.key});
 
@@ -12302,9 +12317,9 @@ class _ConfettiPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (t == 0) return;
     final colours = [
-      AppColor.primaryColor,
-      AppColor.accentYellow,
-      AppColor.successGreen,
+      SpringColors.primaryColor,
+      SpringColors.accentYellow,
+      SpringColors.successGreen,
       const Color(0xFFFF8FA3),
       const Color(0xFF7C5CFF),
     ];
@@ -12340,7 +12355,7 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(_ConfettiPainter old) => old.t != t;
 }
 
-// 93) DOUBLE TAP HEART — be vaar dabavo, moto dil pop.
+/// Double-tap to like, with a big heart pop.
 class DoubleTapHeart extends StatefulWidget {
   const DoubleTapHeart({super.key});
 
@@ -12387,7 +12402,7 @@ class _DoubleTapHeartState extends State<DoubleTapHeart>
                 children: [
                   Text('🌅', style: TextStyle(fontSize: 76)),
                   SizedBox(height: 10),
-                  Text('Be vaar dabavo',
+                  Text('Double-tap to like',
                       style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
@@ -12423,7 +12438,7 @@ class _DoubleTapHeartState extends State<DoubleTapHeart>
                       _liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      color: _liked ? AppColor.dangerRed : Colors.white,
+                      color: _liked ? SpringColors.dangerRed : Colors.white,
                     ),
                     const SizedBox(width: 7),
                     Text(_liked ? '1,249' : '1,248',
@@ -12444,7 +12459,7 @@ extension on LinearGradient {
   BoxDecoration createShaderBox() => BoxDecoration(gradient: this);
 }
 
-// 94) DONUT CHART — bhaag ek pachhi ek khule, vachche total.
+/// An animated donut chart with tap-to-replay.
 class DonutChart extends StatefulWidget {
   const DonutChart({super.key});
 
@@ -12460,8 +12475,8 @@ class _DonutChartState extends State<DonutChart>
   )..forward();
 
   static const _parts = [
-    ('Trips', 0.46, AppColor.primaryColor),
-    ('Pass', 0.31, AppColor.accentYellow),
+    ('Trips', 0.46, SpringColors.primaryColor),
+    ('Pass', 0.31, SpringColors.accentYellow),
     ('Extra', 0.23, Color(0xFF7C5CFF)),
   ];
 
@@ -12490,7 +12505,7 @@ class _DonutChartState extends State<DonutChart>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('₹8,420',
+                      Text('$842',
                           style: TextStyle(
                               fontSize: 25, fontWeight: FontWeight.w900)),
                       Text('TOTAL',
@@ -12498,7 +12513,7 @@ class _DonutChartState extends State<DonutChart>
                               fontSize: 10,
                               letterSpacing: 1.6,
                               fontWeight: FontWeight.w900,
-                              color: AppColor.subFontColor)),
+                              color: SpringColors.subFontColor)),
                     ],
                   ),
                 ),
@@ -12569,7 +12584,7 @@ class _DonutPainter extends CustomPainter {
   bool shouldRepaint(_DonutPainter old) => old.t != t;
 }
 
-// 95) BAR CHART GROW — stambh uchhli ne uge, dabavo etle value.
+/// Bars that grow in stagger, with tap tooltips.
 class BarChartGrow extends StatefulWidget {
   const BarChartGrow({super.key});
 
@@ -12592,7 +12607,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
           Row(
             children: [
               const Expanded(
-                child: Text('Athvadiya ni trips',
+                child: Text('Trips this week',
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               ),
               AnimatedSwitcher(
@@ -12600,7 +12615,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                 child: Text('${_values[_selected]} trips',
                     key: ValueKey<int>(_selected),
                     style: const TextStyle(
-                        color: AppColor.shadeColorTwo,
+                        color: SpringColors.shadeColorTwo,
                         fontSize: 17,
                         fontWeight: FontWeight.w900)),
               ),
@@ -12626,7 +12641,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 9, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppColor.subFontColor,
+                                color: SpringColors.subFontColor,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text('${_values[i]}',
@@ -12648,11 +12663,11 @@ class _BarChartGrowState extends State<BarChartGrow> {
                               gradient: i == _selected
                                   ? Glass.flood
                                   : LinearGradient(colors: [
-                                AppColor.primaryColor
-                                    .withValues(alpha: 0.42),
-                                AppColor.primaryColor
-                                    .withValues(alpha: 0.22),
-                              ]),
+                                      SpringColors.primaryColor
+                                          .withValues(alpha: 0.42),
+                                      SpringColors.primaryColor
+                                          .withValues(alpha: 0.22),
+                                    ]),
                             ),
                           ),
                           const SizedBox(height: 9),
@@ -12662,7 +12677,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                                   fontWeight: i == _selected
                                       ? FontWeight.w900
                                       : FontWeight.w600,
-                                  color: AppColor.subFontColor)),
+                                  color: SpringColors.subFontColor)),
                         ],
                       ),
                     ),
@@ -12676,7 +12691,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
   }
 }
 
-// 96) HEATMAP CALENDAR — khana ek ek kari ne pop thay.
+/// A heatmap calendar whose cells pop in sequence.
 class HeatmapCalendar extends StatelessWidget {
   const HeatmapCalendar({super.key});
 
@@ -12712,15 +12727,15 @@ class HeatmapCalendar extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     color: i == 24
-                        ? AppColor.accentYellow
-                        : AppColor.primaryColor
-                        .withValues(alpha: 0.12 + level * 0.78),
+                        ? SpringColors.accentYellow
+                        : SpringColors.primaryColor
+                            .withValues(alpha: 0.12 + level * 0.78),
                   ),
                   child: i == 24
                       ? const Center(
-                      child: Text('25',
-                          style: TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.w900)))
+                          child: Text('25',
+                              style: TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w900)))
                       : null,
                 ),
               );
@@ -12730,14 +12745,14 @@ class HeatmapCalendar extends StatelessWidget {
           const Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text('Ochhu  ',
-                  style: TextStyle(fontSize: 11, color: AppColor.subFontColor)),
+              Text('Less  ',
+                  style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
               _HeatDot(0.15),
               _HeatDot(0.4),
               _HeatDot(0.65),
               _HeatDot(0.95),
-              Text('  Vadhu',
-                  style: TextStyle(fontSize: 11, color: AppColor.subFontColor)),
+              Text('  More',
+                  style: TextStyle(fontSize: 11, color: SpringColors.subFontColor)),
             ],
           ),
         ],
@@ -12758,14 +12773,14 @@ class _HeatDot extends StatelessWidget {
       height: 14,
       margin: const EdgeInsets.symmetric(horizontal: 2.5),
       decoration: BoxDecoration(
-        color: AppColor.primaryColor.withValues(alpha: alpha),
+        color: SpringColors.primaryColor.withValues(alpha: alpha),
         borderRadius: BorderRadius.circular(4),
       ),
     );
   }
 }
 
-// 97) GRADIENT AVATAR RING — story ring fare, dabavo etle joyu.
+/// Story rings with rotating gradient; tap to mark seen.
 class GradientAvatarRing extends StatefulWidget {
   const GradientAvatarRing({super.key});
 
@@ -12792,7 +12807,7 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (final (emoji, name) in [('🧒', 'Aarav'), ('👧', 'Meera'), ('👦', 'Kabir')])
+        for (final (emoji, name) in [('🧒', 'Emma'), ('👧', 'Liam'), ('👦', 'Noah')])
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 13),
             child: PressScale(
@@ -12810,17 +12825,17 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
                         gradient: _seen
                             ? null
                             : SweepGradient(
-                          startAngle: _c.value * math.pi * 2,
-                          endAngle: _c.value * math.pi * 2 + math.pi * 2,
-                          colors: const [
-                            AppColor.accentYellow,
-                            Color(0xFFFF6B9D),
-                            Color(0xFF7C5CFF),
-                            AppColor.accentYellow,
-                          ],
-                        ),
+                                startAngle: _c.value * math.pi * 2,
+                                endAngle: _c.value * math.pi * 2 + math.pi * 2,
+                                colors: const [
+                                  SpringColors.accentYellow,
+                                  Color(0xFFFF6B9D),
+                                  Color(0xFF7C5CFF),
+                                  SpringColors.accentYellow,
+                                ],
+                              ),
                         color: _seen
-                            ? AppColor.subFontColor.withValues(alpha: 0.22)
+                            ? SpringColors.subFontColor.withValues(alpha: 0.22)
                             : null,
                       ),
                       child: Container(
@@ -12847,7 +12862,7 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
   }
 }
 
-// 98) AI THINKING SHIMMER — lakhan par chamak fare.
+/// An AI thinking indicator with shimmering text.
 class AiThinking extends StatefulWidget {
   const AiThinking({super.key});
 
@@ -12880,7 +12895,7 @@ class _AiThinkingState extends State<AiThinking>
             builder: (context, _) => Transform.rotate(
               angle: _c.value * math.pi * 2,
               child: const Icon(Icons.auto_awesome_rounded,
-                  color: AppColor.accentYellow, size: 30),
+                  color: SpringColors.accentYellow, size: 30),
             ),
           ),
           const SizedBox(width: 15),
@@ -12892,12 +12907,12 @@ class _AiThinkingState extends State<AiThinking>
                   begin: Alignment(-1 + _c.value * 2.6, 0),
                   end: Alignment(-0.2 + _c.value * 2.6, 0),
                   colors: [
-                    AppColor.subFontColor.withValues(alpha: 0.45),
-                    AppColor.shadeColorTwo,
-                    AppColor.subFontColor.withValues(alpha: 0.45),
+                    SpringColors.subFontColor.withValues(alpha: 0.45),
+                    SpringColors.shadeColorTwo,
+                    SpringColors.subFontColor.withValues(alpha: 0.45),
                   ],
                 ).createShader(bounds),
-                child: const Text('AI vichaare che...',
+                child: const Text('AI is thinking…',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -12912,7 +12927,7 @@ class _AiThinkingState extends State<AiThinking>
   }
 }
 
-// 99) PULL REFRESH ORB — khencho, gol khenchaay, fare.
+/// A pull-to-refresh orb that stretches and spins.
 class PullRefreshOrb extends StatefulWidget {
   const PullRefreshOrb({super.key});
 
@@ -12968,7 +12983,7 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: AppColor.primaryColor.withValues(alpha: 0.15)),
+          border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.15)),
         ),
         child: Column(
           children: [
@@ -12995,12 +13010,12 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
                       gradient: _pull > 58 || _refreshing ? Glass.flood : null,
                       color: _pull > 58 || _refreshing
                           ? null
-                          : AppColor.listCardBGColor,
+                          : SpringColors.listCardBGColor,
                     ),
                     child: Icon(Icons.refresh_rounded,
                         color: _pull > 58 || _refreshing
                             ? Colors.white
-                            : AppColor.subFontColor),
+                            : SpringColors.subFontColor),
                   ),
                 ),
               ),
@@ -13008,9 +13023,9 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
             const Divider(height: 1),
             const Expanded(
               child: Center(
-                child: Text('Niche khenchi ne refresh karo',
+                child: Text('Pull down to refresh',
                     style: TextStyle(
-                        color: AppColor.subFontColor,
+                        color: SpringColors.subFontColor,
                         fontWeight: FontWeight.w800)),
               ),
             ),
@@ -13021,7 +13036,7 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
   }
 }
 
-// 100) NEON ROUTE — andhara ma chamakto rasto, bindu dode.
+/// A glowing neon route with travelling dots on a dark panel.
 class NeonRoute extends StatefulWidget {
   const NeonRoute({super.key});
 
@@ -13105,10 +13120,10 @@ class _NeonRoutePainter extends CustomPainter {
         canvas.drawCircle(
           tangent.position,
           13,
-          Paint()..color = AppColor.accentYellow.withValues(alpha: 0.24),
+          Paint()..color = SpringColors.accentYellow.withValues(alpha: 0.24),
         );
         canvas.drawCircle(
-            tangent.position, 5.5, Paint()..color = AppColor.accentYellow);
+            tangent.position, 5.5, Paint()..color = SpringColors.accentYellow);
       }
     }
     for (final pos in [0.0, 1.0]) {
@@ -13117,7 +13132,7 @@ class _NeonRoutePainter extends CustomPainter {
         canvas.drawCircle(
             tangent.position, 10, Paint()..color = Colors.white);
         canvas.drawCircle(tangent.position, 5,
-            Paint()..color = AppColor.shadeColorTwo);
+            Paint()..color = SpringColors.shadeColorTwo);
       }
     }
   }
@@ -13127,6 +13142,4 @@ class _NeonRoutePainter extends CustomPainter {
 }
 
 // ===========================================================================
-// DEMO APP — akhi HTML gallery Flutter ma. Test karva mate aaj run karo:
-// Tamara project ma demo kadhi nakho, fakt upar na widget rakho.
 // ===========================================================================

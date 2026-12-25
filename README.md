@@ -1,14 +1,26 @@
 # Spring UI
 
 **100 premium, spring-animated Flutter widgets** — liquid glass navigation,
-buttons, inputs, charts, loaders and effects. Zero dependencies, light theme,
-smooth on every phone.
+buttons, inputs, charts, loaders and effects. Zero dependencies, a light
+theme, and motion that stays smooth on every phone.
+
+## Features
+
+- **100 widgets** in one import — navigation, inputs, feedback, charts,
+  loaders and custom-painted effects
+- **Spring physics everywhere** — elastic pills, squash toggles, gooey
+  menus, rubber-band overscroll
+- **Liquid glass surfaces** — clear frosted navigation with a sliding lens
+- **Zero dependencies** — only Flutter itself
+- **Haptics and reduced-motion support** built in
+- **Production widgets included** — text field, button states, bottom
+  sheet, PIN pad, seat map, schedule picker and more
 
 ## Install
 
 ```yaml
 dependencies:
-  spring_ui: ^0.1.0
+  spring_ui: ^0.2.0
 ```
 
 ```dart
@@ -18,8 +30,8 @@ import 'package:spring_ui/spring_ui.dart';
 ## Quick start
 
 ```dart
-// Primary button with loading + success states
-AppButton(label: 'Login', onTap: () {})
+// Primary button with loading and success states
+AppButton(label: 'Log in', onTap: () {})
 
 // Liquid glass bottom navigation — slide your finger across it
 LiquidGlassNavBar(
@@ -35,61 +47,94 @@ LiquidGlassNavBar(
 )
 
 // OTP boxes that fuse into a verified state
-OtpFusion(onCompleted: (code) {})
+OtpFusion(
+  length: 4,
+  onCompleted: (code) {},
+)
 
-// Date range calendar — tap-tap or slide
-LiquidGlassCalendar(onRangeChanged: (start, end) {})
+// Date-range calendar — tap-tap or slide to select
+LiquidGlassCalendar(
+  onRangeChanged: (start, end) {},
+)
+
+// Production text field with floating label and error shake
+AppTextField(
+  label: 'EMAIL',
+  hint: 'you@example.com',
+  icon: Icons.person_rounded,
+)
+
+// Modal bottom sheet with drag handle
+showAppSheet(
+  context,
+  title: 'Choose a trip',
+  builder: (context) => const SchedulePicker(),
+);
 ```
 
-## Widgets
+Colours live in one place:
 
-Navigation: `LiquidGlassNavBar`, `LiquidTabs`, `MagneticDock`,
+```dart
+SpringColors.primary // #4584F7
+SpringColors.deep    // #2862BD
+SpringColors.accent  // #F5B921
+```
+
+`AppColor` remains available as a backwards-compatible alias.
+
+## Widget catalogue
+
+**Navigation** — `LiquidGlassNavBar`, `LiquidTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
-`QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`
+`QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
+`OriginMenu`, `AccordionReveal`
 
-Inputs: `AppTextField`, `OtpFusion`, `PinPad`, `LiquidGlassCalendar`,
+**Inputs** — `AppTextField`, `OtpFusion`, `PinPad`, `LiquidGlassCalendar`,
 `SchedulePicker`, `PasswordStrengthField`, `RadioBloom`, `SeatMap`,
-`ChildSelector`, `ChatComposer`, `DetentScrubber`, `VelocityTiltSlider`
+`ChildSelector`, `ChatComposer`, `DetentScrubber`, `VelocityTiltSlider`,
+`ElasticToggle`, `ToggleSquash`, `SeatStepper`
 
-Buttons & actions: `AppButton`, `SlideToConfirm`, `HoldToConfirm`,
+**Buttons and actions** — `AppButton`, `SlideToConfirm`, `HoldToConfirm`,
 `MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,
-`ButtonToProgress`, `CopyToCheck`, `AddToCartFly`, `SnowCapButton`
+`ButtonToProgress`, `CopyToCheck`, `AddToCartFly`, `SnowCapButton`,
+`PressScale`
 
-Feedback: `ToastStack`, `UndoCountdown`, `SuccessBadge`, `ConfettiCannon`,
-`ReactionDock`, `BellRing`, `OfflineBanner`, `EmptyErrorState`,
-`PullRefreshOrb`, `FaceIdUnlock`, `MagneticSave`
+**Feedback** — `ToastStack`, `UndoCountdown`, `SuccessBadge`,
+`ConfettiCannon`, `ReactionDock`, `BellRing`, `OfflineBanner`,
+`EmptyErrorState`, `PullRefreshOrb`, `FaceIdUnlock`, `MagneticSave`,
+`SwipeDeleteRow`, `LiveDownloadButton`
 
-Charts & data: `DonutChart`, `BarChartGrow`, `HeatmapCalendar`,
+**Charts and data** — `DonutChart`, `BarChartGrow`, `HeatmapCalendar`,
 `SparklineTile`, `SpringGauge`, `FareBreakdown`, `PassBalanceSplit`,
-`SlotOdometer`, `FlipClock`, `CountdownRing`
+`SlotOdometer`, `FlipClock`, `CountdownRing`, `RollingNumber`,
+`LiveRouteTimeline`, `ReorderStops`, `SwapRouteCard`
 
-Effects: `AuroraMeshCard`, `HoloTiltCard`, `ParticleField`, `StarfieldWarp`,
-`FractalSpiral`, `BreathingOrb`, `AiThinking`, `NeonRoute`,
-`GradientBeamCard`, `SpotlightCard`, `RippleTapSurface`, `MagneticDotGrid`,
-`LiquidHeart`, `DoubleTapHeart`, `TextScramble`, `CircularTextBadge`
+**Effects** — `AuroraMeshCard`, `HoloTiltCard`, `ParticleField`,
+`StarfieldWarp`, `FractalSpiral`, `BreathingOrb`, `AiThinking`,
+`NeonRoute`, `GradientBeamCard`, `SpotlightCard`, `RippleTapSurface`,
+`MagneticDotGrid`, `LiquidHeart`, `DoubleTapHeart`, `TextScramble`,
+`CircularTextBadge`, `LiquidWaveRing`, `GlassBox`
 
-Loaders: `LoaderPack`, `SkeletonTripCard`, `TypingDots`, `PulseRings`,
-`BatteryCharge`, `LiveDownloadButton`, `MicroBoard56`
+**Loaders** — `LoaderPack`, `SkeletonTripCard`, `TypingDots`,
+`PulseRings`, `BatteryCharge`, `MicroBoard56`
 
-And more: `LiveIsland`, `ElasticToggle`, `ToggleSquash`, `SeatStepper`,
-`SwipeDeleteRow`, `ReorderStops`, `SwapRouteCard`, `LiveRouteTimeline`,
-`StackedCardDeck`, `SharedMorphCard`, `ParallaxHeader`, `OverscrollCascade`,
-`AccordionReveal`, `OriginMenu`, `BentoTripSummary`, `GuardianProfileCard`,
-`StudentAvatarStack`, `BookingStepper`, `ParticleGiftCard`, `DynamicCall`,
+**And more** — `LiveIsland`, `GuardianProfileCard`, `StudentAvatarStack`,
+`BookingStepper`, `BentoTripSummary`, `ParticleGiftCard`, `DynamicCall`,
 `SpringLaunchPin`, `HeavyLimitCard`, `EqualizerVolume`, `StarCascade`,
 `LiquidRating`, `MarqueeTicker`, `OrbitAvatars`, `VoiceWaveform`,
-`GradientAvatarRing`, `LiquidWaveRing`, `GlassBox`, `PressScale`,
-`RollingNumber`
+`GradientAvatarRing`, `StackedCardDeck`, `SharedMorphCard`,
+`ParallaxHeader`, `OverscrollCascade`
 
 ## Example
 
-Run the example app to try every widget:
+Run the example app to try every widget, with search:
 
 ```bash
 cd example
+flutter pub get
 flutter run
 ```
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
