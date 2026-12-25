@@ -3874,7 +3874,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                     child: Text('${entry.$1} contributed',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
-                  Text('+$${entry.$2}',
+                  Text('+\$${entry.$2}',
                       style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           color: SpringColors.shadeColorTwo)),
@@ -3888,7 +3888,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                   size: 18, color: SpringColors.subFontColor),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Named on the receipt · Total $$_total',
+                child: Text('Named on the receipt · Total \$$_total',
                     style: const TextStyle(
                         color: SpringColors.subFontColor, fontSize: 12)),
               ),
@@ -7672,7 +7672,7 @@ class HeavyLimitCard extends StatefulWidget {
 }
 
 class _HeavyLimitCardState extends State<HeavyLimitCard> {
-  double _limit = 0.5; // $10,000 .. $50,000
+  double _limit = 0.5; // \$10,000 .. \$50,000
   bool _set = false;
 
   int get _amount => 10000 + (_limit * 40000).round();
@@ -7698,7 +7698,7 @@ class _HeavyLimitCardState extends State<HeavyLimitCard> {
         children: [
           const Text('How heavy can today get?',
               style: TextStyle(color: SpringColors.subFontColor, fontSize: 12)),
-          Text('$${_amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
+          Text('\$${_amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},')}',
               style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
           Row(
@@ -8851,9 +8851,9 @@ class FareBreakdown extends StatefulWidget {
 class _FareBreakdownState extends State<FareBreakdown> {
   bool _open = false;
   static const _rows = [
-    ('Monthly pass', '$250'),
-    ('Sibling discount', '−$25'),
-    ('Tax (5%)', '$11'),
+    ('Monthly pass', '\$250'),
+    ('Sibling discount', '−\$25'),
+    ('Tax (5%)', '\$11'),
   ];
 
   @override
@@ -8874,7 +8874,7 @@ class _FareBreakdownState extends State<FareBreakdown> {
                       Text('Total due',
                           style: TextStyle(
                               color: SpringColors.subFontColor, fontSize: 12)),
-                      Text('$236',
+                      Text('\$236',
                           style: TextStyle(
                               fontSize: 27, fontWeight: FontWeight.w900)),
                     ],
@@ -8921,7 +8921,7 @@ class _FareBreakdownState extends State<FareBreakdown> {
                       Expanded(
                           child: Text('December pass',
                               style: TextStyle(fontWeight: FontWeight.w900))),
-                      Text('$236',
+                      Text('\$236',
                           style: TextStyle(
                               fontWeight: FontWeight.w900,
                               color: SpringColors.shadeColorTwo)),
@@ -10657,7 +10657,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
                     Text('Wireless Headphones',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w900)),
-                    Text('$49 · Free delivery',
+                    Text('\$49 · Free delivery',
                         style: TextStyle(color: SpringColors.subFontColor)),
                   ],
                 ),
@@ -12249,7 +12249,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
         SizedBox(
           width: 220,
           child: AppButton(
-            label: '+ Add $25',
+            label: '+ Add \$25',
             icon: Icons.add_rounded,
             onTap: () => setState(() => _value += 1250),
           ),
@@ -12505,7 +12505,7 @@ class _DonutChartState extends State<DonutChart>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('$842',
+                      Text('\$842',
                           style: TextStyle(
                               fontSize: 25, fontWeight: FontWeight.w900)),
                       Text('TOTAL',
