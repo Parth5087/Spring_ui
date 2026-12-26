@@ -825,13 +825,17 @@ class _SnowCapButtonState extends State<SnowCapButton> {
               duration: const Duration(milliseconds: 620),
               curve: Curves.easeOutBack,
               top: _snow ? -13 : -4,
-              child: AnimatedScale(
+              child: TweenAnimationBuilder<double>(
                 // Melts flat against the pill; never fades away.
-                scaleY: _snow ? 1 : 0.22,
-                scaleX: _snow ? 1 : 0.86,
-                alignment: Alignment.bottomCenter,
+                tween: Tween<double>(end: _snow ? 1 : 0),
                 duration: const Duration(milliseconds: 520),
                 curve: Curves.easeOutCubic,
+                builder: (context, melt, child) => Transform.scale(
+                  scaleX: 0.86 + 0.14 * melt,
+                  scaleY: 0.22 + 0.78 * melt,
+                  alignment: Alignment.bottomCenter,
+                  child: child,
+                ),
                 child: CustomPaint(
                   size: const Size(190, 24),
                   painter: _SnowCapPainter(

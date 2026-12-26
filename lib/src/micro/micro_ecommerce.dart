@@ -610,7 +610,7 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(
         _rr(body, 18),
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
@@ -1030,7 +1030,7 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(
         _rr(body, 11),
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[Color(0xFFFB923C), _accent, _accentDark],
@@ -1328,7 +1328,7 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(
         _rr(cargo, 8),
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[Colors.white, Color(0xFFF0EBE0)],
@@ -1857,7 +1857,7 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(
         _rr(face, 16),
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[Color(0xFF1F2937), Colors.black],
@@ -2174,7 +2174,7 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(
         _rr(card, 18),
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[Color(0xFF2B2B2B), _ink, Color(0xFF3A2410)],

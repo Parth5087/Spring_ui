@@ -3302,21 +3302,21 @@ class _SunMoonPainter extends CustomPainter {
       final starCentre =
           centre + Offset(size.width * 0.34, -size.height * 0.32);
       final r = size.width * 0.11 * Curves.easeOutBack.transform(starT);
-      final star = Path();
+      final starPath = Path();
       for (var i = 0; i < 8; i++) {
         final angle = i * math.pi / 4 - math.pi / 2;
         final radius = i.isEven ? r : r * 0.38;
         final point =
             starCentre + Offset(math.cos(angle), math.sin(angle)) * radius;
         if (i == 0) {
-          star.moveTo(point.dx, point.dy);
+          starPath.moveTo(point.dx, point.dy);
         } else {
-          star.lineTo(point.dx, point.dy);
+          starPath.lineTo(point.dx, point.dy);
         }
       }
-      star.close();
+      starPath.close();
       canvas.drawPath(
-          star, Paint()..color = star.withValues(alpha: starT));
+          starPath, Paint()..color = star.withValues(alpha: starT));
     }
   }
 

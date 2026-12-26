@@ -175,7 +175,7 @@ class MicroReceiptPainter extends CustomPainter {
         btn,
         12,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[Color(0xFFFF9A3D), _accent, _accentDeep],
@@ -667,7 +667,7 @@ class MicroReceiptPainter extends CustomPainter {
         housing,
         7,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[_metal, _dark, _darker],
@@ -726,7 +726,7 @@ class MicroReceiptPainter extends CustomPainter {
           cap,
           3,
           Paint()
-            ..shader = const LinearGradient(
+            ..shader = LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: <Color>[Color(0xFFFF9A3D), _accent, _accentDeep],
@@ -790,7 +790,7 @@ class MicroReceiptPainter extends CustomPainter {
         slot,
         2.75,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[Colors.black, Color(0xFF1A1D22), Colors.black],
