@@ -221,12 +221,12 @@ final List<_Category> _categories = [
     blurb: 'Only switches, every style',
     icon: Icons.toggle_on_rounded,
     demos: [
-      _Demo('Power Dial Toggle', 'Tap it',
-          () => const _SpringToggleDemo(
-              style: SpringToggleStyle.powerDial)),
-      _Demo('Day / Night Toggle', 'Tap it',
-          () => const _SpringToggleDemo(
-              style: SpringToggleStyle.dayNight)),
+      _Demo('Power Dial Toggle', 'Power',
+          () => const _LabelledToggleDemo(
+              label: 'Power', style: SpringToggleStyle.powerDial)),
+      _Demo('Day / Night Toggle', 'Dark mode',
+          () => const _LabelledToggleDemo(
+              label: 'Dark mode', style: SpringToggleStyle.dayNight)),
       _Demo('Liquid Fill Toggle', 'Auto top-up',
           () => const _LabelledToggleDemo(
               label: 'Auto top-up', style: SpringToggleStyle.liquidFill)),
@@ -2221,31 +2221,6 @@ class _NewTabsDemoState extends State<_NewTabsDemo> {
         return LiquidLensTabs(
             labels: _labels, index: _index, onChanged: _set);
     }
-  }
-}
-
-class _SpringToggleDemo extends StatefulWidget {
-  const _SpringToggleDemo({required this.style});
-
-  final SpringToggleStyle style;
-
-  @override
-  State<_SpringToggleDemo> createState() => _SpringToggleDemoState();
-}
-
-class _SpringToggleDemoState extends State<_SpringToggleDemo> {
-  bool _on = true;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: SpringToggle(
-        value: _on,
-        style: widget.style,
-        onChanged: (v) => setState(() => _on = v),
-      ),
-    );
   }
 }
 

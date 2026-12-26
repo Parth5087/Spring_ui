@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Toggles example alignment: every demo now uses the same label-left, toggle-right row (Power Dial and Day / Night included).
 - Removed the first three Toggles demos (Elastic Toggles, Toggle Squash, Liquid Morph Toggle) from the example app — Toggles category 22 demos, 256 total. Library widgets remain available.
 - Added six Checkbox & Radio styles: `confettiCheck`, `drawPathCheck`, `starBurstCheck`, `liquidDropRadio`, `elasticBandRadio`, `waveRingRadio` — Checkbox & Radio category 22 demos, 259 total.
 
