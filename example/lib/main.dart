@@ -136,8 +136,9 @@ final List<_Category> _categories = [
       _Demo('Orbit Navigation', 'Satellite orbits selection', () => const _NavVariantDemo(kind: 'nextgen:orbitNavigation')),
       _Demo('Cyber Neon Nav', 'Neon brackets track you', () => const _NavVariantDemo(kind: 'nextgen:cyberNeon')),
       _Demo('Morphing Blob Nav', 'Blob necks and merges', () => const _NavVariantDemo(kind: 'nextgen:morphingBlob')),
+      _Demo('Wave Indicator Nav', 'Glowing wave travels below', () => const _NavVariantDemo(kind: 'nextgen:waveIndicator')),
       _Demo('Layered Card Nav', 'Selected card lifts front', () => const _NavVariantDemo(kind: 'nextgen:layeredCard')),
-      _Demo('Minimal Luxury Nav', 'Gold rule, hairline bar', () => const _NavVariantDemo(kind: 'nextgen:minimalLuxury')),
+      _Demo('Minimal Luxury Nav', 'Orange rule, minimal bar', () => const _NavVariantDemo(kind: 'nextgen:minimalLuxury')),
     ],
   ),
   _Category(
@@ -988,6 +989,7 @@ const Map<String, String> _demoSnippets = {
   // color: Colors.teal, height: 72, iconSize: 26,
 )''',
   'Minimal Luxury Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.minimalLuxury,onChanged:(i)=>setState(()=>_index=i))''',
+  'Wave Indicator Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.waveIndicator,onChanged:(i)=>setState(()=>_index=i))''',
   'Layered Card Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.layeredCard,onChanged:(i)=>setState(()=>_index=i))''',
   'Morphing Blob Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.morphingBlob,onChanged:(i)=>setState(()=>_index=i))''',
   'Cyber Neon Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.cyberNeon,onChanged:(i)=>setState(()=>_index=i))''',

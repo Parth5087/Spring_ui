@@ -1,4 +1,5 @@
 ## 0.2.0
+- Navigation 19-28 exact recording board light designs: liquid blue blob, magnetic dock, teal glass capsule, segmented dynamic, orange orbit ring, teal cyber neon, purple morphing blob, new Wave Indicator (dark teal glowing wave), layered card, orange minimal luxury. Navigation Bars 28 demos, 330 total.
 - Rating 14-19 exact reel recording: dark card, gold stars with Amazing!, 0-10 score pill with mood bubble, mood gauge needle + face, Ceramic Mug score fly 4.2 to 4.3, rating tags, score wheel 3 Poor / 9 Great.
 - Fix Star Bounce `GestureDetector` closing paren (delimiter balance verified across the package).
 - Rating 14-19 premium polish: glass discs, glowing score pill/badge, tag checks, glass score wheel.
