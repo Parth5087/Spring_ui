@@ -9097,6 +9097,141 @@ class _WaveTrackPainter extends CustomPainter {
       old.fraction != fraction || old.primary != primary;
 }
 
+
+/// Real emoji glyph with a unique morph: it flips, bounces and wiggles
+/// into place, full colour when active and softly greyed when not.
+class _EmojiGlyph extends StatelessWidget {
+  const _EmojiGlyph({required this.emoji, required this.size,
+      this.active = true, this.picked = false, this.index = 0});
+  final String emoji;
+  final double size;
+  final bool active;
+  final bool picked;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final glyph = Text(emoji,
+        style: TextStyle(fontSize: size, height: 1.0));
+    final coloured = active
+        ? glyph
+        : ColorFiltered(
+            colorFilter: const ColorFilter.matrix(<double>[
+              0.33, 0.59, 0.11, 0, 0,
+              0.33, 0.59, 0.11, 0, 0,
+              0.33, 0.59, 0.11, 0, 0,
+              0, 0, 0, 0.45, 0,
+            ]),
+            child: glyph);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey<String>('emoji-$emoji-$active-$picked'),
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 640 + index * 60),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) {
+        final c = t.clamp(0.0, 1.0);
+        final bounce = math.sin(c * math.pi);
+        final wiggle = math.sin(c * math.pi * 3) * (1 - c);
+        return Transform.translate(
+          offset: Offset(0, picked ? -10 * bounce : -4 * bounce),
+          child: Transform.rotate(
+            angle: (picked ? 0.22 : 0.10) * wiggle,
+            child: Transform.scale(
+              scale: (picked ? 0.72 : 0.88) +
+                  (picked ? 0.40 : 0.12) * c +
+                  0.10 * bounce,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: coloured,
+    );
+  }
+}
+
+/// One real-emoji rating step on a glass disc, with a mini-emoji burst
+/// when it becomes the picked step.
+class _EmojiRatingStep extends StatelessWidget {
+  const _EmojiRatingStep({required this.emoji, required this.active,
+      required this.picked, required this.index, required this.palette,
+      this.size = 36});
+  final String emoji;
+  final bool active;
+  final bool picked;
+  final int index;
+  final SpringPalette palette;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(alignment: Alignment.center, clipBehavior: Clip.none,
+        children: [
+      AnimatedContainer(
+        duration: Duration(milliseconds: 380 + index * 55),
+        curve: Curves.easeOutCubic,
+        width: size + 12, height: size + 12,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: picked
+              ? palette.primary.withValues(alpha: 0.20)
+              : active
+                  ? palette.primary.withValues(alpha: 0.12)
+                  : context.springCard,
+          border: Border.all(
+              color: picked
+                  ? palette.primary.withValues(alpha: 0.75)
+                  : active
+                      ? palette.primary.withValues(alpha: 0.42)
+                      : context.springSubInk.withValues(alpha: 0.14),
+              width: picked ? 1.8 : 1.2),
+          boxShadow: picked
+              ? [BoxShadow(color: palette.primary.withValues(alpha: 0.34),
+                  blurRadius: 18, offset: const Offset(0, 7))]
+              : null,
+        ),
+      ),
+      if (picked)
+        for (var k = 0; k < 5; k++)
+          TweenAnimationBuilder<double>(
+            key: ValueKey<String>('emoji-burst-$index-$k'),
+            tween: Tween(begin: 0, end: 1),
+            duration: Duration(milliseconds: 780 + k * 60),
+            curve: Curves.easeOutCubic,
+            builder: (context, t, _) {
+              final a = -math.pi / 2 + (k - 2) * 0.55;
+              return Transform.translate(
+                offset: Offset(math.cos(a) * 34 * t,
+                    math.sin(a) * 34 * t - 8 * t),
+                child: Opacity(
+                  opacity: (1 - t).clamp(0.0, 1.0),
+                  child: Transform.rotate(
+                    angle: t * (k.isEven ? 1.6 : -1.6),
+                    child: Text(emoji,
+                        style: const TextStyle(fontSize: 13, height: 1.0)),
+                  ),
+                ),
+              );
+            },
+          ),
+      _EmojiGlyph(emoji: emoji, size: size, active: active,
+          picked: picked, index: index),
+    ]);
+  }
+}
+
+/// Clips a star to its left [fraction], so a half star fills from the
+/// left edge exactly (never the right half).
+class _LeftFractionClipper extends CustomClipper<Rect> {
+  const _LeftFractionClipper(this.fraction);
+  final double fraction;
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width * fraction.clamp(0.0, 1.0), size.height);
+  @override
+  bool shouldReclip(_LeftFractionClipper old) => old.fraction != fraction;
+}
+
 // ---------------------------------------------------------------------------
 // Rating
 // ---------------------------------------------------------------------------
@@ -9205,13 +9340,7 @@ class SpringRating extends StatelessWidget {
   /// Optional per-step labels; the active one shows under the row.
   final List<String>? labels;
 
-  static const _faces = [
-    Icons.sentiment_very_dissatisfied_rounded,
-    Icons.sentiment_dissatisfied_rounded,
-    Icons.sentiment_neutral_rounded,
-    Icons.sentiment_satisfied_rounded,
-    Icons.sentiment_very_satisfied_rounded,
-  ];
+  static const _faces = ['😖', '😕', '😐', '🙂', '😍'];
 
   void _pickAt(double dx, double width) {
     final picked = (dx / (width / count)).ceil().clamp(1, count);
@@ -9229,8 +9358,10 @@ class SpringRating extends StatelessWidget {
         return _RatingStep(active: active, index: index, palette: palette,
             icon: active ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 36);
       case SpringRatingStyle.moodFaces:
-        return _RatingStep(active: active, index: index, palette: palette,
-            icon: _faces[(index * (_faces.length - 1) / math.max(1, count - 1)).round().clamp(0, _faces.length - 1)], size: 38);
+        return _EmojiRatingStep(
+            emoji: _faces[(index * (_faces.length - 1) / math.max(1, count - 1)).round().clamp(0, _faces.length - 1)],
+            active: active, picked: index == value - 1,
+            index: index, palette: palette, size: 34);
       case SpringRatingStyle.signalBars:
         return TweenAnimationBuilder<double>(
           key: ValueKey<bool>(active),
@@ -9390,12 +9521,13 @@ class SpringRating extends StatelessWidget {
       case SpringRatingStyle.emojiMorph:
         final picked = index == value - 1;
         return AnimatedScale(
-          duration: const Duration(milliseconds: 420),
+          duration: const Duration(milliseconds: 460),
           curve: Curves.easeOutBack,
-          scale: picked ? 1.10 : (active ? 0.96 : 0.82),
-          child: _RatingStep(active: active, index: index, palette: palette,
-              icon: _faces[(index * (_faces.length - 1) / math.max(1, count - 1)).round().clamp(0, _faces.length - 1)],
-              size: picked ? 40 : 36),
+          scale: picked ? 1.12 : (active ? 0.97 : 0.84),
+          child: _EmojiRatingStep(
+              emoji: _faces[(index * (_faces.length - 1) / math.max(1, count - 1)).round().clamp(0, _faces.length - 1)],
+              active: active, picked: picked,
+              index: index, palette: palette, size: picked ? 38 : 34),
         );
       case SpringRatingStyle.starBounce:
         return TweenAnimationBuilder<double>(
@@ -9678,13 +9810,7 @@ class _ReelRatingState extends State<_ReelRating> {
   final Set<String> _tags = {};
   double _half = 3.5;
   static const _moods = ['Awful', 'Bad', 'Okay', 'Good', 'Love it!'];
-  static const _faces = [
-    Icons.sentiment_very_dissatisfied_rounded,
-    Icons.sentiment_dissatisfied_rounded,
-    Icons.sentiment_neutral_rounded,
-    Icons.sentiment_satisfied_rounded,
-    Icons.sentiment_very_satisfied_rounded,
-  ];
+  static const _faces = ['😖', '😕', '😐', '🙂', '😍'];
   int get v => widget.value.clamp(0, 5);
   SpringPalette get pal => widget.palette;
   void pick(int n) {
@@ -9783,9 +9909,23 @@ class _ReelRatingState extends State<_ReelRating> {
                 child: Stack(alignment: Alignment.bottomCenter, children: [
                   CustomPaint(size: const Size(260, 132),
                     painter: _GaugePainter(t, pal, context.springSurface)),
-                  Positioned(bottom: 8, child: Icon(
-                    _faces[(v - 1).clamp(0, 4)], size: 44,
-                    color: v == 0 ? context.springSubInk : pal.primary)),
+                  Positioned(bottom: 2, child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 480),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.4, end: 1)
+                            .animate(CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutBack)),
+                        child: RotationTransition(
+                          turns: Tween<double>(begin: -0.12, end: 0)
+                              .animate(animation),
+                          child: child)))),
+                    child: _EmojiGlyph(
+                        key: ValueKey<int>(v),
+                        emoji: _faces[(v - 1).clamp(0, 4)], size: 42,
+                        active: v > 0, picked: v > 0))),
                 ])))),
           caption(v == 0 ? 'Drag the needle' : _moods[v - 1]),
         ]);
@@ -9893,9 +10033,10 @@ class _ReelRatingState extends State<_ReelRating> {
                       tween: Tween(end: (_half - (i - 1)).clamp(0.0, 1.0)),
                       duration: const Duration(milliseconds: 420),
                       curve: Curves.easeOutCubic,
-                      builder: (context, t, _) => ClipRect(
-                        child: Align(alignment: Alignment.centerLeft,
-                          widthFactor: t,
+                      builder: (context, t, _) => SizedBox(
+                        width: 44, height: 44,
+                        child: ClipRect(
+                          clipper: _LeftFractionClipper(t),
                           child: ShaderMask(
                             shaderCallback: (b) => pal.flood.createShader(b),
                             child: const Icon(Icons.star_rounded, size: 44,
@@ -9925,8 +10066,24 @@ class _ReelRatingState extends State<_ReelRating> {
                     decoration: BoxDecoration(shape: BoxShape.circle,
                       color: context.springCard,
                       border: Border.all(color: pal.primary, width: 1.6)),
-                    child: Icon(_faces[(v - 1).clamp(0, 4)], size: 34,
-                        color: pal.primary))),
+                    child: Center(child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 480),
+                      transitionBuilder: (child, animation) =>
+                          FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.3, end: 1)
+                              .animate(CurvedAnimation(
+                                  parent: animation,
+                                  curve: Curves.easeOutBack)),
+                          child: RotationTransition(
+                            turns: Tween<double>(begin: 0.14, end: 0)
+                                .animate(animation),
+                            child: child)))),
+                      child: _EmojiGlyph(
+                          key: ValueKey<int>(v),
+                          emoji: _faces[(v - 1).clamp(0, 4)], size: 32,
+                          active: v > 0, picked: v > 0)))),
               ]))),
             caption(v == 0 ? 'Slide your mood' : _moods[v - 1]),
           ]);
