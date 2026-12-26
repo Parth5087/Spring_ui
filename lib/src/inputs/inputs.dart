@@ -224,7 +224,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            gradient: palette.flood,
+            gradient: context.springFlood,
             boxShadow: [
               BoxShadow(
                 color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
@@ -799,7 +799,7 @@ class _LiquidRatingState extends State<LiquidRating> {
                                 : Icons.star_outline_rounded,
                             size: 42,
                             color: i <= _rating
-                                ? palette.accentYellow
+                                ? SpringColors.accentYellow
                                 : context.springSubInk.withValues(alpha: 0.35),
                           ),
                         ),

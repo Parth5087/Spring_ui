@@ -2761,7 +2761,7 @@ class _VolumePainter extends CustomPainter {
           false,
           Paint()
             ..color = color.withValues(
-                alpha: (1 - muteProgress) * pulse),
+                alpha: (1 - muteProgress) * pulse)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.8
             ..strokeCap = StrokeCap.round,

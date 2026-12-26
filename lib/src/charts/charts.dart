@@ -2417,7 +2417,7 @@ class AreaChartScrub extends StatefulWidget {
     this.prefix = r'$',
     this.color,
     this.onScrub,
-  }) : assert(points.length > 1, 'AreaChartScrub needs at least two points');
+  });
 
   /// Headline shown above the value.
   final String title;
@@ -2700,7 +2700,7 @@ class _AreaScrubPainter extends CustomPainter {
       )..layout();
       final boxW = tp.width + 20;
       final boxX =
-          (marker.dx - boxW / 2).clamp(0.0, math.max(0.0, size.width - boxW));
+          (marker.dx - boxW / 2).clamp(0.0, math.max(0.0, size.width - boxW)).toDouble();
       final rect = RRect.fromRectAndRadius(
           Rect.fromLTWH(boxX, 0, boxW, 26), const Radius.circular(999));
       canvas.drawRRect(rect, Paint()..color = tooltipBg);
