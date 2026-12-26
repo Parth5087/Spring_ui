@@ -221,7 +221,7 @@ swatch picker on its home screen.
 **Inputs** — `SpringTextField`, `OtpFusion`, `PinPad`, `LiquidGlassCalendar`,
 `SchedulePicker`, `PasswordStrengthField`, `RadioBloom`, `SeatMap`,
 `ChildSelector`, `ChatComposer`, `DetentScrubber`, `VelocityTiltSlider`,
-`ElasticToggle`, `ToggleSquash`, `SeatStepper`, `SpringSlider` (12 styles: aurora, ruler, orb, wave, liquidGlass, gooey, waveTide, magneticSnap, neonGlow, bubblePop, rangeDual, verticalGlass)
+`ElasticToggle`, `ToggleSquash`, `SeatStepper`, `SpringSlider` (15 styles: aurora, ruler, orb, wave, liquidGlass, gooey, waveTide, magneticSnap, neonGlow, bubblePop, rangeDual, verticalGlass, elasticRope, particleTrail, arcSlider)
 
 **Buttons and actions** — `SpringActionButton`, `SlideToConfirm`, `HoldToConfirm`,
 `SpringButton` (8 styles), `MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,

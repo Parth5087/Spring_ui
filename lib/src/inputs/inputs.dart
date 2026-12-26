@@ -7426,9 +7426,18 @@ enum SpringSliderStyle {
 
   /// Vertical glass column slider, filled from the bottom.
   verticalGlass,
+
+  /// Thumb hangs on a sagging elastic rope that stretches while dragging.
+  elasticRope,
+
+  /// Palette particles trail and fade behind the moving thumb.
+  particleTrail,
+
+  /// Thumb travels along a semicircular arc with tick marks.
+  arcSlider,
 }
 
-/// A controlled slider with twelve premium styles.
+/// A controlled slider with fifteen premium styles.
 ///
 /// Real-use API: [value] between [min] and [max], [onChanged], and
 /// optional [divisions] to snap, [label] and [color]. Drag or tap
@@ -7495,6 +7504,55 @@ class SpringSlider extends StatefulWidget {
 class _SpringSliderState extends State<SpringSlider> {
   bool _dragging = false;
   int _activeThumb = 0;
+  final List<_TrailParticle> _particles = [];
+  Timer? _particleTimer;
+  double _lastFraction = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastFraction = _fraction;
+  }
+
+  @override
+  void didUpdateWidget(SpringSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.style == SpringSliderStyle.particleTrail &&
+        (_fraction - _lastFraction).abs() > 0.004) {
+      final dir = _fraction > _lastFraction ? 1.0 : -1.0;
+      final random = math.Random();
+      for (var i = 0; i < 3; i++) {
+        _particles.add(_TrailParticle(
+          fraction: _fraction,
+          drift: -dir * (0.02 + random.nextDouble() * 0.05),
+          rise: 8 + random.nextDouble() * 18,
+          size: 2.5 + random.nextDouble() * 3.5,
+          born: DateTime.now(),
+        ));
+      }
+      if (_particles.length > 42) {
+        _particles.removeRange(0, _particles.length - 42);
+      }
+      _particleTimer ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+        if (!mounted) return;
+        final now = DateTime.now();
+        _particles.removeWhere(
+            (particle) => now.difference(particle.born).inMilliseconds > 650);
+        if (_particles.isEmpty) {
+          _particleTimer?.cancel();
+          _particleTimer = null;
+        }
+        setState(() {});
+      });
+    }
+    _lastFraction = _fraction;
+  }
+
+  @override
+  void dispose() {
+    _particleTimer?.cancel();
+    super.dispose();
+  }
 
   double get _endFraction {
     final end = widget.endValue ?? widget.max;
@@ -8197,6 +8255,101 @@ class _SpringSliderState extends State<SpringSlider> {
             ),
           ),
         );
+      case SpringSliderStyle.elasticRope:
+        return SizedBox(
+          height: 76,
+          child: CustomPaint(
+            size: Size(width, 76),
+            painter: _ElasticRopePainter(
+              fraction: f,
+              primary: palette.primary,
+              deep: palette.deep,
+              inactive: context.springSubInk.withValues(alpha: 0.35),
+              dragging: _dragging,
+              valueText: _valueText,
+            ),
+          ),
+        );
+      case SpringSliderStyle.particleTrail:
+        return SizedBox(
+          height: 62,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: inset,
+                right: inset,
+                top: 27,
+                child: Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: context.springSurface,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: inset,
+                top: 27,
+                width: (width - inset * 2) * f,
+                child: Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    gradient: palette.flood,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _ParticleTrailPainter(
+                    particles: List.of(_particles),
+                    primary: palette.primary,
+                    accent: palette.accent,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: (thumbX - 17).clamp(2.0, width - 36).toDouble(),
+                top: 14,
+                child: AnimatedScale(
+                  scale: _dragging ? 1.18 : 1,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: palette.flood,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          width: 1.6),
+                    ),
+                    child: const Icon(Icons.auto_awesome_rounded,
+                        size: 16, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      case SpringSliderStyle.arcSlider:
+        return SizedBox(
+          height: 150,
+          child: CustomPaint(
+            size: Size(width, 150),
+            painter: _ArcSliderPainter(
+              fraction: f,
+              primary: palette.primary,
+              deep: palette.deep,
+              inactive: context.springSubInk.withValues(alpha: 0.3),
+              dragging: _dragging,
+              valueText: _valueText,
+              ink: context.springInk,
+            ),
+          ),
+        );
     }
   }
 
@@ -8268,6 +8421,253 @@ class _SpringSliderState extends State<SpringSlider> {
   }
 }
 
+
+
+class _TrailParticle {
+  const _TrailParticle({
+    required this.fraction,
+    required this.drift,
+    required this.rise,
+    required this.size,
+    required this.born,
+  });
+
+  final double fraction;
+  final double drift;
+  final double rise;
+  final double size;
+  final DateTime born;
+}
+
+class _ParticleTrailPainter extends CustomPainter {
+  _ParticleTrailPainter({
+    required this.particles,
+    required this.primary,
+    required this.accent,
+  });
+
+  final List<_TrailParticle> particles;
+  final Color primary;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 20.0;
+    final now = DateTime.now();
+    for (var i = 0; i < particles.length; i++) {
+      final particle = particles[i];
+      final age = now.difference(particle.born).inMilliseconds / 650;
+      if (age < 0 || age > 1) continue;
+      final eased = Curves.easeOutCubic.transform(age);
+      final x = inset +
+          (size.width - inset * 2) *
+              (particle.fraction + particle.drift * eased)
+                  .clamp(0.0, 1.0)
+                  .toDouble();
+      final y = 31 - particle.rise * eased;
+      canvas.drawCircle(
+        Offset(x, y),
+        particle.size * (1 - age * 0.65),
+        Paint()
+          ..color = (i.isEven ? primary : accent)
+              .withValues(alpha: (1 - age) * 0.85),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ParticleTrailPainter old) => true;
+}
+
+/// Sagging elastic-rope painter for [SpringSliderStyle.elasticRope].
+class _ElasticRopePainter extends CustomPainter {
+  _ElasticRopePainter({
+    required this.fraction,
+    required this.primary,
+    required this.deep,
+    required this.inactive,
+    required this.dragging,
+    required this.valueText,
+  });
+
+  final double fraction;
+  final Color primary;
+  final Color deep;
+  final Color inactive;
+  final bool dragging;
+  final String valueText;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 24.0;
+    final start = Offset(inset, 24);
+    final end = Offset(size.width - inset, 24);
+    final sag = dragging ? 38.0 : 24.0;
+    final control = Offset(size.width / 2, 24 + sag * 2);
+    Offset pointAt(double t) {
+      final a = Offset.lerp(start, control, t)!;
+      final b = Offset.lerp(control, end, t)!;
+      return Offset.lerp(a, b, t)!;
+    }
+
+    Path rope(double from, double to) {
+      final path = Path();
+      for (var i = 0; i <= 48; i++) {
+        final point = pointAt(from + (to - from) * i / 48);
+        i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+      }
+      return path;
+    }
+
+    for (final anchor in [start, end]) {
+      canvas.drawCircle(anchor, 5, Paint()..color = inactive);
+      canvas.drawCircle(anchor, 2.2, Paint()..color = Colors.white);
+    }
+    canvas.drawPath(
+      rope(0, 1),
+      Paint()
+        ..color = inactive
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+    if (fraction > 0) {
+      canvas.drawPath(
+        rope(0, fraction),
+        Paint()
+          ..shader = LinearGradient(colors: [deep, primary])
+              .createShader(Offset.zero & size)
+          ..strokeWidth = dragging ? 5 : 4
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke,
+      );
+    }
+    final thumb = pointAt(fraction);
+    final radius = dragging ? 19.0 : 16.0;
+    canvas.drawCircle(
+      thumb,
+      radius,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [primary, deep],
+        ).createShader(Rect.fromCircle(center: thumb, radius: radius)),
+    );
+    canvas.drawCircle(
+      thumb,
+      radius,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..strokeWidth = 1.6
+        ..style = PaintingStyle.stroke,
+    );
+    final text = TextPainter(
+      text: TextSpan(
+        text: valueText,
+        style: const TextStyle(
+            color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    text.paint(canvas, thumb - Offset(text.width / 2, text.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(_ElasticRopePainter old) =>
+      old.fraction != fraction || old.dragging != dragging;
+}
+
+/// Semicircular arc painter for [SpringSliderStyle.arcSlider].
+class _ArcSliderPainter extends CustomPainter {
+  _ArcSliderPainter({
+    required this.fraction,
+    required this.primary,
+    required this.deep,
+    required this.inactive,
+    required this.dragging,
+    required this.valueText,
+    required this.ink,
+  });
+
+  final double fraction;
+  final Color primary;
+  final Color deep;
+  final Color inactive;
+  final bool dragging;
+  final String valueText;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width / 2 - 28, 104.0);
+    final center = Offset(size.width / 2, 126);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    for (var i = 0; i <= 20; i++) {
+      final angle = math.pi + math.pi * i / 20;
+      final inner = center + Offset(math.cos(angle), math.sin(angle)) * (radius - (i % 5 == 0 ? 13 : 8));
+      final outer = center + Offset(math.cos(angle), math.sin(angle)) * (radius - 3);
+      canvas.drawLine(
+        inner,
+        outer,
+        Paint()
+          ..color = i / 20 <= fraction ? primary : inactive
+          ..strokeWidth = i % 5 == 0 ? 2.4 : 1.6
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.drawArc(
+      rect,
+      math.pi,
+      math.pi,
+      false,
+      Paint()
+        ..color = inactive.withValues(alpha: 0.45)
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+    if (fraction > 0) {
+      canvas.drawArc(
+        rect,
+        math.pi,
+        math.pi * fraction,
+        false,
+        Paint()
+          ..shader = LinearGradient(colors: [deep, primary])
+              .createShader(rect)
+          ..strokeWidth = 10
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke,
+      );
+    }
+    final angle = math.pi + math.pi * fraction;
+    final thumb = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+    final thumbRadius = dragging ? 19.0 : 16.0;
+    canvas.drawCircle(thumb, thumbRadius, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      thumb,
+      thumbRadius,
+      Paint()
+        ..color = primary
+        ..strokeWidth = 3
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawCircle(thumb, 5, Paint()..color = deep);
+    final text = TextPainter(
+      text: TextSpan(
+        text: valueText,
+        style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    text.paint(canvas, center - Offset(text.width / 2, 42));
+  }
+
+  @override
+  bool shouldRepaint(_ArcSliderPainter old) =>
+      old.fraction != fraction || old.dragging != dragging || old.ink != ink;
+}
 
 /// Filled tide-wave painter for [SpringSliderStyle.waveTide].
 class _WaveTidePainter extends CustomPainter {
