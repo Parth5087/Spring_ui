@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Quantity fixes: Expand Stepper collapses back to the Add button at the minimum, Split badge is smaller, Blur Roll value is no longer clipped top/bottom, Liquid Fill +/- buttons are vertically centred, Orbit Stepper redesigned — fixed buttons at the ring ends, gradient value disc, satellite dot travels the orbit.
 - Added six Quantity Selector styles: `elasticMercury` (pill stretches toward the tapped end, +1/-1 droplet pops off), `coinStack` (gold coins stack above the pill), `stretchDrag` (drag the grip to scrub, fill springs behind it), `blurRoll` (value rolls in blurred, then sharpens), `liquidFillStepper` (liquid wave rises inside the pill), `orbitStepper` (minus/plus orbit the value disc) — Quantity Selectors 12 demos, 260 total.
 - Quantity Selectors: removed the Swipe Stepper demo (Quantity 6 demos, 254 total; library `QuantityStepperStyle.swipe` remains available).
 - Quantity Selectors: removed the Seat Stepper demo (Quantity 7 demos, 255 total; library `SeatStepper` remains available), quantity demos no longer stop at a fixed 10 (max 99), and the Dial Stepper ring is premium — glass disc, tick ring, glowing gradient arc with a bright cap dot, square-root scale so the ring sweeps visibly even with max 99.

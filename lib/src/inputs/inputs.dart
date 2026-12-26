@@ -2907,7 +2907,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
             scale: animation,
             child: FadeTransition(opacity: animation, child: child),
           ),
-          child: _open
+          child: (_open && widget.value > widget.min)
               ? Container(
                   key: const ValueKey<String>('stepper'),
                   padding: const EdgeInsets.all(6),
@@ -5187,10 +5187,10 @@ class _QuantitySwipeState extends State<_QuantitySwipe> {
                   children: [
                     RollingNumber(
                       value: widget.value,
-                      style: TextStyle(
+                      style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          color: context.springInk),
+                          color: Colors.white),
                     ),
                     Text('SWIPE',
                         style: TextStyle(
@@ -5258,7 +5258,7 @@ class _QuantitySplit extends StatelessWidget {
 
     return SizedBox(
       width: 156,
-      height: 62,
+      height: 56,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -5271,8 +5271,8 @@ class _QuantitySplit extends StatelessWidget {
             ],
           ),
           Container(
-            width: 52,
-            height: 52,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: palette.flood,
@@ -5288,7 +5288,7 @@ class _QuantitySplit extends StatelessWidget {
               child: RollingNumber(
                 value: value,
                 style: const TextStyle(
-                    fontSize: 19,
+                    fontSize: 17,
                     fontWeight: FontWeight.w900,
                     color: Colors.white),
               ),
@@ -5899,8 +5899,8 @@ class _QuantityBlurRollState extends State<_QuantityBlurRoll> {
               widget.value > widget.min ? () => _bump(-1) : null),
           SizedBox(
             width: 68,
-            height: 36,
-            child: ClipRect(
+            height: 44,
+            child: SizedBox(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 440),
                 transitionBuilder: (child, animation) {
@@ -5909,7 +5909,7 @@ class _QuantityBlurRollState extends State<_QuantityBlurRoll> {
                     builder: (context, inner) {
                       final a = animation.value.clamp(0.0, 1.0);
                       return Transform.translate(
-                        offset: Offset(0, (1 - a) * 16 * _dir),
+                        offset: Offset(0, (1 - a) * 10 * _dir),
                         child: Opacity(
                           opacity: 0.25 + 0.75 * a,
                           child: ImageFiltered(
@@ -6000,8 +6000,9 @@ class _QuantityLiquidFill extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 11),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _qtyRoundButton(context, palette, Icons.remove_rounded,
@@ -6138,8 +6139,8 @@ class _QuantityOrbit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context, color);
-    const width = 154.0;
-    const height = 94.0;
+    const width = 196.0;
+    const height = 84.0;
     const cx = width / 2;
     const cy = height / 2;
     return SizedBox(
@@ -6151,10 +6152,12 @@ class _QuantityOrbit extends StatelessWidget {
         curve: Curves.easeOutCubic,
         builder: (context, angle, _) {
           Offset orbit(double a) =>
-              Offset(cx + math.cos(a) * 54, cy + math.sin(a) * 26);
-          final plusAt = orbit(-0.55 + angle);
-          final minusAt = orbit(math.pi - 0.55 + angle);
-          final dotAt = orbit(math.pi / 2 + angle);
+              Offset(cx + math.cos(a) * 72, cy + math.sin(a) * 30);
+          // Buttons stay fixed at the ring ends so they never cover
+          // the value; only the satellite dot travels the orbit.
+          final plusAt = orbit(0);
+          final minusAt = orbit(math.pi);
+          final dotAt = orbit(-math.pi / 2 + angle);
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -6180,9 +6183,9 @@ class _QuantityOrbit extends StatelessWidget {
                   height: 58,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: context.springOpaqueCard,
+                    gradient: palette.flood,
                     border: Border.all(
-                        color: palette.primary.withValues(alpha: 0.32),
+                        color: Colors.white.withValues(alpha: 0.35),
                         width: 1.6),
                     boxShadow: [
                       BoxShadow(
@@ -6195,10 +6198,10 @@ class _QuantityOrbit extends StatelessWidget {
                   child: Center(
                     child: RollingNumber(
                       value: value,
-                      style: TextStyle(
+                      style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          color: context.springInk),
+                          color: Colors.white),
                     ),
                   ),
                 ),
@@ -6233,8 +6236,8 @@ class _OrbitRingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromCenter(
       center: Offset(size.width / 2, size.height / 2),
-      width: 108,
-      height: 52,
+      width: 144,
+      height: 60,
     );
     final paint = Paint()
       ..color = color
