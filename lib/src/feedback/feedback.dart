@@ -2216,20 +2216,6 @@ class _PullCordThemeSwitchState extends State<PullCordThemeSwitch>
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 8,
-                  child: Text(
-                    lit ? 'Pull for night' : 'Pull for day',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: context.springSubInk,
-                    ),
-                  ),
-                ),
               ],
             );
           },
