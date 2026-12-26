@@ -2285,12 +2285,12 @@ class _TogglesDemoState extends State<_TogglesDemo> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _row(0, 'Live tracking', 'See live location in real time',
-            Icons.location_on_rounded),
-        _row(1, 'Pickup alerts', 'Get notified on arrival',
+        _row(0, 'Notifications', 'Get notified on arrival',
             Icons.notifications_rounded),
-        _row(2, 'Evening trip mode', 'For the evening return trip',
-            Icons.wb_sunny_rounded),
+        _row(1, 'Location', 'Share your location',
+            Icons.location_on_rounded),
+        _row(2, 'Dark mode', 'Easier on the eyes at night',
+            Icons.dark_mode_rounded),
       ],
     );
   }

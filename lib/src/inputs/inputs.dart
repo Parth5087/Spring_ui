@@ -517,7 +517,7 @@ class ElasticToggle extends StatelessWidget {
                   width: 28,
                   height: 28,
                   decoration: BoxDecoration(
-color: context.springCard,
+color: Colors.white,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
@@ -850,6 +850,7 @@ class _ToggleSquashState extends State<ToggleSquash> {
   @override
   Widget build(BuildContext context) {
     return springCustomize(color: widget.color, child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -880,9 +881,9 @@ class _ToggleSquashState extends State<ToggleSquash> {
           child: AnimatedContainer(
             duration: Duration(milliseconds: 380),
             curve: Curves.easeOutCubic,
-            width: 150,
-            height: 72,
-            padding: const EdgeInsets.all(6),
+            width: 76,
+            height: 42,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: _value ? context.springFlood : null,
@@ -904,10 +905,10 @@ class _ToggleSquashState extends State<ToggleSquash> {
               child: AnimatedContainer(
                 duration: Duration(milliseconds: 300),
                 curve: Curves.easeOutBack,
-                width: _moving ? 82 : 60,
-                height: 60,
+                width: _moving ? 44 : 34,
+                height: 34,
                 decoration: BoxDecoration(
-color: context.springCard,
+color: Colors.white,
                   borderRadius: BorderRadius.all(Radius.circular(999)),
                   boxShadow: [
                     BoxShadow(
@@ -921,7 +922,7 @@ color: context.springCard,
           ),
         ),
         SizedBox(height: 10),
-        Text(_value ? 'Off · Active' : 'Off · Active',
+        Text(_value ? 'On · Active' : 'Off · Inactive',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
     ));
