@@ -2277,6 +2277,17 @@ class DotIndicatorNavBar extends StatelessWidget {
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
 
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+
+  /// Overall height; null keeps the designed height.
+  final double? height;
+
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
+
+
   @override
   Widget build(BuildContext context) {
     return springCustomize(color: color, height: height, iconSize: iconSize, child: Container(
@@ -2297,13 +2308,6 @@ class DotIndicatorNavBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final slot = constraints.maxWidth / items.length;
-  /// Recolors gradients and selected states; null uses the
-  /// active palette.
-  final Color? color;
-  /// Overall height; null keeps the designed height.
-  final double? height;
-  /// Base icon size; null keeps the designed size.
-  final double? iconSize;
           return Stack(
             children: [
               AnimatedPositioned(
@@ -3807,6 +3811,17 @@ class PogoNavBar extends StatelessWidget {
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
 
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+
+  /// Overall height; null keeps the designed height.
+  final double? height;
+
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
+
+
   @override
   Widget build(BuildContext context) {
     return springCustomize(color: color, height: height, iconSize: iconSize, child: Container(
@@ -3833,13 +3848,6 @@ class PogoNavBar extends StatelessWidget {
                         final hop = i == index
                             ? math.sin(math.pi * t) * 11 * (1 - t * 0.35)
                             : 0.0;
-  /// Recolors gradients and selected states; null uses the
-  /// active palette.
-  final Color? color;
-  /// Overall height; null keeps the designed height.
-  final double? height;
-  /// Base icon size; null keeps the designed size.
-  final double? iconSize;
                         return Transform.translate(
                           offset: Offset(0, -hop),
                           child: Transform.scale(
@@ -7069,7 +7077,7 @@ class TextScrambleTabs extends StatefulWidget {
 
 class _TextScrambleTabsState extends State<TextScrambleTabs>
     with _TabDrag<TextScrambleTabs>, SingleTickerProviderStateMixin {
-  static const _glyphs = '#%&@$*+=<>/';
+  static const _glyphs = '#%&@\$*+=<>/';
 
   late final AnimationController _scramble = AnimationController(
     vsync: this,
