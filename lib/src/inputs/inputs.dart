@@ -7634,72 +7634,53 @@ class _SpringSliderState extends State<SpringSlider> {
   }
 
 
-  /// Unique premium glass lens thumb: palette gradient rim, frosted clear
-  /// centre with an inner hairline ring, a floating value chip and grip
-  /// dots. No shadow, no specular streak.
-  Widget _glassLensThumb(SpringPalette palette,
-      {required double width, required double height, bool vertical = false}) {
+  /// Simple real-glass lens thumb: clear backdrop blur with a slight
+  /// saturation lift, one thin bright rim and a transparent centre, so
+  /// the track and fill show through the glass and the value sits
+  /// directly on it. No chip, dots, shadow or streak. It grows a touch
+  /// while dragging, scaling from its centre so it never drifts.
+  Widget _glassLensThumb(BuildContext context,
+      {required double width, required double height}) {
+    final dark = context.springIsDark;
     final radius = BorderRadius.circular(999);
-    Widget dot() => Container(
-          width: 4,
-          height: 4,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: palette.deep.withValues(alpha: 0.75),
-          ),
-        );
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+    return SizedBox(
       width: width,
       height: height,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(gradient: palette.flood, borderRadius: radius),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
-              borderRadius: radius,
-              border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.85), width: 1.2),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsets.all(3),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: Border.all(
-                            color: palette.primary.withValues(alpha: 0.35)),
-                      ),
-                    ),
+      child: Center(
+        child: AnimatedScale(
+          scale: _dragging ? 1.09 : 1,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ui.ImageFilter.compose(
+                outer: const ColorFilter.matrix(<double>[
+                  1.275, -0.250, -0.025, 0, 0, //
+                  -0.075, 1.100, -0.025, 0, 0, //
+                  -0.075, -0.250, 1.325, 0, 0, //
+                  0, 0, 0, 1, 0, //
+                ]),
+                inner: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              ),
+              child: Container(
+                width: width - 6,
+                height: height - 4,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: dark ? 0.08 : 0.14),
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: dark ? 0.5 : 0.95),
+                    width: 1.2,
                   ),
                 ),
-                if (vertical) ...[
-                  Positioned(top: 5, child: dot()),
-                  Positioned(bottom: 5, child: dot()),
-                ] else ...[
-                  Positioned(left: 6, child: dot()),
-                  Positioned(right: 6, child: dot()),
-                ],
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(
-                      gradient: palette.flood, borderRadius: radius),
-                  child: Text(_valueText,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900)),
-                ),
-              ],
+                child: Text(_valueText,
+                    style: TextStyle(
+                        color: context.springInk,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800)),
+              ),
             ),
           ),
         ),
@@ -7955,12 +7936,9 @@ class _SpringSliderState extends State<SpringSlider> {
                 ),
               ),
               Positioned(
-                left: (thumbX - (_dragging ? 34 : 31))
-                    .clamp(2.0, width - (_dragging ? 70 : 64))
-                    .toDouble(),
+                left: (thumbX - 34).clamp(2.0, width - 70).toDouble(),
                 top: 4,
-                child: _glassLensThumb(palette,
-                    width: _dragging ? 68 : 62, height: 48),
+                child: _glassLensThumb(context, width: 68, height: 48),
               ),
             ],
           ),
@@ -8210,10 +8188,9 @@ class _SpringSliderState extends State<SpringSlider> {
                     ),
                   ),
                   Positioned(
-                    left: 1,
-                    top: (thumbY - 27).clamp(2.0, height - 56).toDouble(),
-                    child: _glassLensThumb(palette,
-                        width: 74, height: 54, vertical: true),
+                    left: 0,
+                    top: (thumbY - 29).clamp(2.0, height - 60).toDouble(),
+                    child: _glassLensThumb(context, width: 76, height: 58),
                   ),
                 ],
               ),

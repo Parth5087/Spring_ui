@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Liquid Glass and Vertical Glass slider thumbs are now simple real glass: clear backdrop blur with a slight saturation lift, one thin bright rim, transparent centre with the track and fill showing through, value directly on the glass — gradient chip, grip dots, inner ring, shadow and streak removed; the lens grows from its centre while dragging.
 - Slider polish: Detent Scrubber is smooth and premium (magnetic pull toward chapters, glide-to-chapter on release, animated chapter pill and ticks, growing thumb); Orb Slider shadow removed and thumb clamped so it is never cut at the start or end; Liquid Glass and Vertical Glass sliders get a unique premium lens thumb (palette gradient rim, frosted centre with inner hairline ring, floating value chip, grip dots, no shadow or streak).
 - Added eight Slider styles: `liquidGlass` (clear oval lens thumb on a thick glass track), `gooey` (thumb stretches like goo), `waveTide` (filled tide wave, thumb rides the crest; existing `wave` kept), `magneticSnap` (snaps to ten detent dots), `neonGlow` (glowing neon tube, bolt ring thumb), `bubblePop` (bubble above thumb pops bigger while dragging), `rangeDual` (two thumbs, `endValue`/`onRangeChanged`), `verticalGlass` (vertical glass column filled from the bottom) — Sliders 15 demos, 271 total.
 - Glass Lens Stepper: removed the inner specular streak bar from the lens.
