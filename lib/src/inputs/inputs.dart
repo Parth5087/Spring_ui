@@ -4562,7 +4562,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
       final burst = math.sin(e * math.pi);
       return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.none,children:[
         for(var i=0;i<12;i++)
-          Transform.translate(offset:Offset(math.cos(i*math.pi/6)*(14+13*burst),math.sin(i*math.pi/6)*(14+13*burst)-6*burst),child:Transform.rotate(angle:i+e*2,child:Opacity(opacity:burst,child:Container(width:i.isEven?6:4,height:3,decoration:BoxDecoration(color:[primary,palette.accent,Colors.pinkAccent,Colors.amber][i%4],borderRadius:BorderRadius.circular(2))))))),
+          Transform.translate(offset:Offset(math.cos(i*math.pi/6)*(14+13*burst),math.sin(i*math.pi/6)*(14+13*burst)-6*burst),child:Transform.rotate(angle:i+e*2,child:Opacity(opacity:burst,child:Container(width:i.isEven?6:4,height:3,decoration:BoxDecoration(color:[primary,palette.accent,Colors.pinkAccent,Colors.amber][i%4],borderRadius:BorderRadius.circular(2)))))),
         e<0.04?outlineBox():filledBox(),
       ]));
     case SpringCheckboxStyle.drawPathCheck:
@@ -5090,7 +5090,7 @@ class _WaveRingPainter extends CustomPainter {
       final path=Path(); final base=11.0+ring*7;
       for(var i=0;i<=72;i++){final a=i/72*math.pi*2; final r=base+math.sin(a*6+t*math.pi*4)*(1+2*t)*(ring==0?1:.6); final pt=c+Offset(math.cos(a)*r,math.sin(a)*r); i==0?path.moveTo(pt.dx,pt.dy):path.lineTo(pt.dx,pt.dy);}
       path.close();
-      canvas.drawPath(path,Paint()..color=color.withValues(alpha:(ring==0?.35:.85)*t+.12)..style=PaintingStyle.stroke..strokeWidth=2);
+      canvas.drawPath(path,Paint()..color=color.withValues(alpha:(ring == 0 ? .35 : .85)*t+.12)..style=PaintingStyle.stroke..strokeWidth=2);
     }
   }
   @override bool shouldRepaint(_WaveRingPainter old)=>old.t!=t||old.color!=color;
