@@ -3594,10 +3594,16 @@ class _ReelToggle extends StatelessWidget {
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0), duration: const Duration(milliseconds: 1150), curve: Curves.linear,
           builder: (context, t, _) {
+            // t already runs 0 (off) -> 1 (on) and back 1 -> 0 when
+            // switched off, so the knob position is t itself. Inverting
+            // it again for the off direction sent the knob back to the
+            // on side, so the toggle turned itself back on.
             final travel = Curves.easeOutBack.transform(t.clamp(0.0, 1.0));
-            final shown = (on ? travel : 1 - travel).clamp(0.0, 1.0);
+            final shown = travel.clamp(0.0, 1.0);
+            // Confetti burst progress runs 0 -> 1 in both directions.
+            final burst = on ? t : 1 - t;
             return Stack(clipBehavior: Clip.hardEdge, children: [
-              Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(999), child: CustomPaint(painter: _ConfettiPainter(t, on)))),
+              Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(999), child: CustomPaint(painter: _ConfettiPainter(burst, on)))),
               Positioned(left: 4 + shown * (w - thumb - 8), top: (h - thumb) / 2, child: Transform.scale(scale: 1 + math.sin(t * math.pi) * 0.10, child: Container(width: thumb, height: thumb, decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFFFE9F3)]), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))]), child: Icon(Icons.celebration_rounded, size: 16, color: context.springPrimary)))),
             ]);
           },
