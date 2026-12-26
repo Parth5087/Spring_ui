@@ -2498,9 +2498,18 @@ enum SpringCheckboxStyle {
 
   /// The filled box slams down like a rubber stamp.
   stamp,
+
+  /// Colourful confetti pieces burst out as the check lands.
+  confettiCheck,
+
+  /// The check is drawn as a single pen stroke, segment by segment.
+  drawPathCheck,
+
+  /// A star pops behind the box with radiating burst rays.
+  starBurstCheck,
 }
 
-/// A creative checkbox with eleven selectable animation styles.
+/// A creative checkbox with fourteen selectable animation styles.
 ///
 /// Real-use API: pass [value], [onChanged] and an optional [label].
 class SpringCheckbox extends StatefulWidget {
@@ -4548,9 +4557,39 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
           ],
         ),
       );
+
+    case SpringCheckboxStyle.confettiCheck:
+      final burst = math.sin(e * math.pi);
+      return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.none,children:[
+        for(var i=0;i<12;i++)
+          Transform.translate(offset:Offset(math.cos(i*math.pi/6)*(14+13*burst),math.sin(i*math.pi/6)*(14+13*burst)-6*burst),child:Transform.rotate(angle:i+e*2,child:Opacity(opacity:burst,child:Container(width:i.isEven?6:4,height:3,decoration:BoxDecoration(color:[primary,palette.accent,Colors.pinkAccent,Colors.amber][i%4],borderRadius:BorderRadius.circular(2))))))),
+        e<0.04?outlineBox():filledBox(),
+      ]));
+    case SpringCheckboxStyle.drawPathCheck:
+      return Container(width:32,height:32,decoration:BoxDecoration(color:context.springSurface,borderRadius:BorderRadius.circular(10),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.45),primary,e)!,width:2)),child:CustomPaint(painter:_DrawPathCheckPainter(t,primary)));
+    case SpringCheckboxStyle.starBurstCheck:
+      final burst=math.sin(e*math.pi);
+      return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.none,children:[
+        Transform.scale(scale:.4+.9*burst,child:Opacity(opacity:burst,child:Icon(Icons.star_rounded,size:46,color:palette.accent.withValues(alpha:.85)))),
+        for(var i=0;i<8;i++) Transform.translate(offset:Offset(math.cos(i*math.pi/4)*(16+8*burst),math.sin(i*math.pi/4)*(16+8*burst)),child:Opacity(opacity:burst,child:Container(width:3,height:3,decoration:BoxDecoration(shape:BoxShape.circle,color:primary)))),
+        e<0.04?outlineBox():filledBox(),
+      ]));
     default:
       return outlineBox();
   }
+}
+
+
+/// Draws a check as one pen stroke for [SpringCheckboxStyle.drawPathCheck].
+class _DrawPathCheckPainter extends CustomPainter {
+  _DrawPathCheckPainter(this.t,this.color);
+  final double t; final Color color;
+  @override void paint(Canvas canvas, Size size){
+    final p=Path()..moveTo(size.width*.24,size.height*.54)..lineTo(size.width*.43,size.height*.72)..lineTo(size.width*.78,size.height*.30);
+    final metric=p.computeMetrics().first;
+    canvas.drawPath(metric.extractPath(0,metric.length*t.clamp(0.0,1.0)),Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=3.4..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round);
+  }
+  @override bool shouldRepaint(_DrawPathCheckPainter old)=>old.t!=t||old.color!=color;
 }
 
 /// Traces a rounded-rect border then a check, for
@@ -5040,6 +5079,23 @@ class _QuantityTicker extends StatelessWidget {
   }
 }
 
+
+/// Wavy ring painter for [SpringRadioStyle.waveRingRadio].
+class _WaveRingPainter extends CustomPainter {
+  _WaveRingPainter(this.t,this.color);
+  final double t; final Color color;
+  @override void paint(Canvas canvas, Size size){
+    final c=Offset(size.width/2,size.height/2);
+    for(var ring=0;ring<2;ring++){
+      final path=Path(); final base=11.0+ring*7;
+      for(var i=0;i<=72;i++){final a=i/72*math.pi*2; final r=base+math.sin(a*6+t*math.pi*4)*(1+2*t)*(ring==0?1:.6); final pt=c+Offset(math.cos(a)*r,math.sin(a)*r); i==0?path.moveTo(pt.dx,pt.dy):path.lineTo(pt.dx,pt.dy);}
+      path.close();
+      canvas.drawPath(path,Paint()..color=color.withValues(alpha:(ring==0?.35:.85)*t+.12)..style=PaintingStyle.stroke..strokeWidth=2);
+    }
+  }
+  @override bool shouldRepaint(_WaveRingPainter old)=>old.t!=t||old.color!=color;
+}
+
 // ---------------------------------------------------------------------------
 // Radio
 // ---------------------------------------------------------------------------
@@ -5057,9 +5113,18 @@ enum SpringRadioStyle {
 
   /// The circle stretches into a pill with a check inside.
   morphPill,
+
+  /// A glossy liquid droplet forms and settles in the ring.
+  liquidDropRadio,
+
+  /// The ring stretches like an elastic band, then snaps round.
+  elasticBandRadio,
+
+  /// Concentric wave rings ripple through the selected circle.
+  waveRingRadio,
 }
 
-/// A controlled radio option with four animation styles.
+/// A controlled radio option with seven animation styles.
 ///
 /// Real-use API: pass this option's [value], the group's
 /// [groupValue] and [onChanged]; selected when they are equal.
@@ -5270,6 +5335,15 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
             ),
           ),
         );
+      case SpringRadioStyle.liquidDropRadio:
+        final squash=math.sin(e*math.pi);
+        return SizedBox(width:42,height:42,child:Stack(alignment:Alignment.center,children:[ring,Transform.translate(offset:Offset(0,-8*(1-e)),child:Transform.scale(scaleX:back*(1+.25*squash),scaleY:back*(1-.18*squash),child:Container(width:19,height:23,decoration:BoxDecoration(gradient:palette.flood,borderRadius:const BorderRadius.only(topLeft:Radius.circular(19),topRight:Radius.circular(19),bottomLeft:Radius.circular(19),bottomRight:Radius.circular(4))),child:Align(alignment:const Alignment(-.35,-.35),child:Container(width:5,height:5,decoration:const BoxDecoration(shape:BoxShape.circle,color:Colors.white))))))]));
+      case SpringRadioStyle.elasticBandRadio:
+        final stretch=math.sin(e*math.pi);
+        return SizedBox(width:50,height:42,child:Stack(alignment:Alignment.center,children:[Container(width:30+18*stretch,height:30-7*stretch,decoration:BoxDecoration(borderRadius:BorderRadius.circular(999),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.4),palette.primary,e)!,width:2.4))),Transform.scale(scale:back.clamp(0.0,1.2),child:Container(width:15,height:15,decoration:BoxDecoration(shape:BoxShape.circle,gradient:palette.flood)))]));
+      case SpringRadioStyle.waveRingRadio:
+        return SizedBox(width:46,height:46,child:Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(42,42),painter:_WaveRingPainter(t,palette.primary)),Transform.scale(scale:back.clamp(0.0,1.2),child:Container(width:14,height:14,decoration:BoxDecoration(shape:BoxShape.circle,gradient:palette.flood)))]));
+
     }
   }
 
