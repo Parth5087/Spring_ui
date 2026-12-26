@@ -3507,24 +3507,30 @@ class _ReelToggle extends StatelessWidget {
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0), duration: const Duration(milliseconds: 950), curve: Curves.linear,
           builder: (context, t, _) {
+            // t runs 0 (off) -> 1 (on) and back 1 -> 0 when switched
+            // off. p is the travel progress in the current direction
+            // (0 -> 1 both ways); feeding t itself into the physics and
+            // then inverting for off sent the knob back to the on side,
+            // so switching off turned it back on.
+            final p = on ? t : 1 - t;
             // travel 0..0.62 accelerating, then bounce-settle 0.62..1
             double pos;
-            if (t < 0.62) {
-              final u = t / 0.62;
+            if (p < 0.62) {
+              final u = p / 0.62;
               pos = math.pow(u, 2.6).toDouble(); // magnetic acceleration
             } else {
-              final u = (t - 0.62) / 0.38;
+              final u = (p - 0.62) / 0.38;
               pos = 1 - math.sin(u * math.pi * 2.2) * 0.055 * (1 - u);
             }
             final dir = on ? 1.0 : -1.0;
             final shown = on ? pos : 1 - pos;
             final x = (4 + shown * (w - thumb - 8)).clamp(3.0, w - thumb - 3);
-            final impact = t < 0.62 ? 0.0 : math.max(0.0, 1 - (t - 0.62) / 0.18);
+            final impact = p < 0.62 ? 0.0 : math.max(0.0, 1 - (p - 0.62) / 0.18);
             final squashX = 1 - impact * 0.22;
             final squashY = 1 + impact * 0.16;
             final poleX = on ? w - 10.0 : 10.0;
-            final ringU = t < 0.62 ? 0.0 : ((t - 0.62) / 0.38).clamp(0.0, 1.0);
-            final approach = t < 0.62 ? math.pow(t / 0.62, 2).toDouble() : 1.0;
+            final ringU = p < 0.62 ? 0.0 : ((p - 0.62) / 0.38).clamp(0.0, 1.0);
+            final approach = p < 0.62 ? math.pow(p / 0.62, 2).toDouble() : 1.0;
             return Stack(clipBehavior: Clip.none, children: [
               // magnetic field arcs bending toward the active pole
               Positioned.fill(child: CustomPaint(painter: _MagnetFieldPainter(on ? 1 : 0, approach, context.springPrimary))),
@@ -3542,8 +3548,12 @@ class _ReelToggle extends StatelessWidget {
         trackBorder = Border.all(color: context.springSubInk.withValues(alpha: 0.22));
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0), duration: const Duration(milliseconds: 1050), curve: Curves.linear,
+          // t already runs 0 (off, blob left) -> 1 (on, blob right)
+          // and back 1 -> 0 when switched off, so the painter takes t
+          // directly. Inverting it for off replayed the on animation
+          // and sent the blob back to the on side.
           builder: (context, t, _) => Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(child: CustomPaint(painter: _BlobSplitPainter(on ? t : 1 - t, context.springPrimary, context.springDeep))),
+            Positioned.fill(child: CustomPaint(painter: _BlobSplitPainter(t, context.springPrimary, context.springDeep))),
           ]),
         );
       case SpringToggleStyle.dayArc:

@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Magnet Snap and Liquid Blob toggles: switching them off no longer sends the knob/blob back to the on side — the off direction now uses travel progress correctly instead of inverting the animation value a second time.
 - Confetti Pop toggle: switching it off no longer sends the knob back to the on side — the knob position now follows the animation value directly (0 = off, 1 = on) instead of being inverted a second time for the off direction.
 - Confetti Pop toggle: track is now always a solid gradient (gradient-to-gradient, never gradient-to-colour) so it no longer disappears mid-animation, and confetti pieces are clipped inside the pill track.
 - Bouncy Hop toggle: track is now always a solid gradient (gradient-to-gradient, never gradient-to-colour), so it no longer fades through translucent orange mid-animation; the knob stays solid white throughout.
