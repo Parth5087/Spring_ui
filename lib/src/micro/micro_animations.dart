@@ -89,6 +89,16 @@ enum SpringMicroScene {
 /// Layered mesh-gradient stage, ambient accent glow, floating
 /// particles, a moving glass sheen and a detailed illustrated story
 /// with depth shadows and spring physics. Tap to replay.
+///
+/// The stage, frame, status pill and progress hairline follow the
+/// active palette in both themes: in dark mode the illustrated stage
+/// becomes a dimmed pearl panel inside a deep palette frame (the
+/// artwork's ink stays readable instead of glaring pure white, and
+/// nothing washes out). Scene identity colours (commerce orange,
+/// healthcare teal) are kept; passing [color] recolours the scene
+/// accent itself. The loop seam dips and settles — the card never
+/// fades fully out — and reduced-motion settings hold the finished
+/// scene instead of looping.
 class SpringMicroAnimation extends StatefulWidget {
   const SpringMicroAnimation({
     super.key,
@@ -100,7 +110,8 @@ class SpringMicroAnimation extends StatefulWidget {
   /// Which scene to play.
   final SpringMicroScene scene;
 
-  /// Optional accent override for the ambient glow and status pill.
+  /// Optional accent override: recolours the scene accent, ambient
+  /// glow, frame and status pill.
   final Color? color;
 
   /// Card height.
@@ -125,7 +136,24 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
 
   void _replay() {
     HapticFeedback.selectionClick();
-    _c.forward(from: 0);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 0.82;
+    } else {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: hold the completed scene (status pill in its
+    // done state) rather than looping forever.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = 0.82;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
   }
 
   @override
@@ -139,156 +167,268 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
             : '01 / 01');
     return springCustomize(
       color: widget.color,
-      child: GestureDetector(
-        onTap: _replay,
-        child: Container(
-          height: widget.height,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFFFFFF),
-                Color(0xFFEEF3FF),
-                Color(0xFFFFF3E6),
-              ],
-              stops: [0, 0.55, 1],
-            ),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white, width: 1.4),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x2B1E3A8A),
-                blurRadius: 34,
-                offset: Offset(0, 18),
-              ),
-              BoxShadow(
-                color: Color(0x1AF97316),
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                final t = _c.value;
-                final fade = t > 0.95 ? 1 - (t - 0.95) / 0.05 : 1.0;
-                return Opacity(
-                  opacity: fade.clamp(0.0, 1.0),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _PremiumBackdropPainter(i, t, widget.color),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: Transform.translate(
-                          offset: Offset(0, math.sin(t * math.pi * 2) * 1.6),
-                          child: Transform.scale(
-                            scale: 1.012 +
-                                0.008 * math.sin(t * math.pi * 2 + 0.7),
-                            child: CustomPaint(
-                              painter: i < 11
-                                  ? MicroEcommercePainter(i, t)
-                                  : (i < 21
-                                      ? MicroHealthcarePainter(i - 11, t)
-                                      : MicroReceiptPainter(t)),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter:
-                                _PremiumGlassPainter(i, t, widget.color),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 18,
-                        top: 14,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+      // Builder so the palette read below includes the color: override
+      // scope, not only the ambient palette.
+      child: Builder(
+        builder: (context) {
+          final palette = context.springPalette;
+          final dark = context.springIsDark;
+          final accent = _microAccent(i, widget.color);
+          // Illustrated stage: bright pearl in light mode, dimmed
+          // palette-tinted pearl in dark mode. The artwork is drawn in
+          // dark ink, so the stage stays light in both themes — but in
+          // dark mode it is framed deep and no longer glares white.
+          final stage = dark
+              ? <Color>[
+                  Color.lerp(Colors.white, palette.shades.last, 0.45)!,
+                  Color.lerp(palette.shades.last,
+                      palette.shades.length > 4
+                          ? palette.shades[4]
+                          : palette.shades.last,
+                      0.30)!,
+                  Color.lerp(palette.accent, Colors.white, 0.68)!,
+                ]
+              : <Color>[
+                  Colors.white,
+                  palette.shades.last,
+                  Color.lerp(palette.accent, Colors.white, 0.82)!,
+                ];
+          return Semantics(
+            button: true,
+            label: '${_titles[i]} animation, tap to replay',
+            child: GestureDetector(
+              onTap: _replay,
+              child: Container(
+                height: widget.height,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: stage,
+                    stops: const [0, 0.55, 1],
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: dark
+                        ? palette.primary.withValues(alpha: 0.55)
+                        : Colors.white,
+                    width: 1.4,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: palette.deep.withValues(alpha: dark ? 0.55 : 0.20),
+                      blurRadius: 34,
+                      offset: const Offset(0, 18),
+                    ),
+                    BoxShadow(
+                      color: accent.withValues(alpha: dark ? 0.30 : 0.14),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) {
+                      final t = _c.value;
+                      // Loop seam: a smooth dip-and-settle across the
+                      // wrap (continuous on both sides) masks the scene
+                      // reset. Opacity floors at 0.45 — the card never
+                      // disappears.
+                      final seamDist = math.min(t, 1 - t);
+                      final seamRaw = (seamDist / 0.055).clamp(0.0, 1.0);
+                      final seam = 1 - seamRaw * seamRaw * (3 - 2 * seamRaw);
+                      final done = t > 0.72;
+                      return Opacity(
+                        opacity: 1 - 0.55 * seam,
+                        child: Stack(
                           children: [
-                            Text(
-                              '$group · $counter',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                letterSpacing: 1.6,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF9A9A94),
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _PremiumBackdropPainter(
+                                    i, t, accent, palette.primary, dark),
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _titles[i],
-                              style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.4,
-                                color: Color(0xFF111111),
+                            Positioned.fill(
+                              child: Transform.translate(
+                                offset:
+                                    Offset(0, math.sin(t * math.pi * 2) * 1.6),
+                                child: Transform.scale(
+                                  scale: (1.012 +
+                                          0.008 *
+                                              math.sin(t * math.pi * 2 + 0.7)) *
+                                      (1 - 0.018 * seam),
+                                  child: CustomPaint(
+                                    painter: i < 11
+                                        ? MicroEcommercePainter(i, t,
+                                            accent: widget.color, dark: dark)
+                                        : (i < 21
+                                            ? MicroHealthcarePainter(i - 11, t,
+                                                accent: widget.color,
+                                                dark: dark)
+                                            : MicroReceiptPainter(t,
+                                                accent: widget.color,
+                                                dark: dark)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: _PremiumGlassPainter(
+                                      i, t, accent, dark),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 18,
+                              top: 14,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: accent,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: accent.withValues(
+                                                  alpha: 0.55),
+                                              blurRadius: 6,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 7),
+                                      Text(
+                                        '$group · $counter',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          letterSpacing: 1.6,
+                                          fontWeight: FontWeight.w800,
+                                          color: palette.deep
+                                              .withValues(alpha: 0.62),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  // Title ink is constant: the stage is
+                                  // light in both themes by design.
+                                  Text(
+                                    _titles[i],
+                                    style: const TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.4,
+                                      color: Color(0xFF111111),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 12,
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 320),
+                                  curve: Curves.easeOutCubic,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 13, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    gradient: LinearGradient(
+                                      colors: done
+                                          ? <Color>[
+                                              palette.shades.length > 1
+                                                  ? palette.shades[1]
+                                                  : palette.deep,
+                                              palette.shades.first,
+                                            ]
+                                          : <Color>[
+                                              Colors.white
+                                                  .withValues(alpha: 0.95),
+                                              palette.shades.last
+                                                  .withValues(alpha: 0.88),
+                                            ],
+                                    ),
+                                    border: Border.all(
+                                      color: done
+                                          ? Colors.white
+                                              .withValues(alpha: 0.35)
+                                          : palette.primary
+                                              .withValues(alpha: 0.30),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: palette.deep
+                                            .withValues(alpha: 0.22),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 8),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (done) ...[
+                                        Icon(Icons.check_circle_rounded,
+                                            size: 14, color: palette.accent),
+                                        const SizedBox(width: 6),
+                                      ],
+                                      Text(
+                                        _status(i, t),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: done
+                                              ? Colors.white
+                                              : const Color(0xFF3F3F3A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Progress hairline along the bottom edge.
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: 3,
+                              child: FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: t.clamp(0.0, 1.0),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [palette.primary, accent],
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 12,
-                        child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 13, vertical: 6),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              gradient: LinearGradient(
-                                colors: t > 0.72
-                                    ? const [
-                                        Color(0xFF1F2937),
-                                        Color(0xFF030712),
-                                      ]
-                                    : const [
-                                        Color(0xF2FFFFFF),
-                                        Color(0xD9EEF3FF),
-                                      ],
-                              ),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x2E111827),
-                                  blurRadius: 18,
-                                  offset: Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              _status(i, t),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: t > 0.72
-                                    ? Colors.white
-                                    : const Color(0xFF555550),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -323,37 +463,37 @@ String _status(int i, double t) {
   final done = t > 0.72;
   switch (i) {
     case 0:
-      return done ? 'Added to cart ✓' : 'Studio Buds';
+      return done ? 'Added to cart' : 'Studio Buds';
     case 1:
       return done ? 'Saved · wishlist 1' : 'Linen overshirt';
     case 2:
       return done
-          ? '100% verified ✓'
+          ? '100% verified'
           : 'Encrypting ${(t / 0.72 * 100).clamp(0, 100).round()}%';
     case 3:
       return done ? 'Arriving in 5 min' : 'Warehouse → your door';
     case 4:
       return done ? 'Almost there' : 'Out for delivery';
     case 5:
-      return done ? 'Delivered ✓' : 'Package incoming';
+      return done ? 'Delivered' : 'Package incoming';
     case 6:
       return done ? 'Discount unlocked' : 'Tap the tag';
     case 7:
-      return done ? 'Price dropped ✓' : 'Smart Watch S2';
+      return done ? 'Price dropped' : 'Smart Watch S2';
     case 8:
       return done ? 'Coupon applied · 20% off' : 'Clipping coupon';
     case 9:
-      return done ? 'Payment successful ✓' : 'Paying \$129…';
+      return done ? 'Payment successful' : 'Paying \$129…';
     case 10:
-      return done ? 'Refund issued ✓' : 'Return pickup booked';
+      return done ? 'Refund issued' : 'Return pickup booked';
     case 11:
       return '72 BPM · checking vitals';
     case 12:
-      return done ? 'Prescription refilled ✓' : 'Refilling prescription';
+      return done ? 'Prescription refilled' : 'Refilling prescription';
     case 13:
       return 'Analysing results…';
     case 14:
-      return done ? 'Dose ready ✓' : 'Preparing dose';
+      return done ? 'Dose ready' : 'Preparing dose';
     case 15:
       return done ? '98.6° · normal' : 'Measuring…';
     case 16:
@@ -361,7 +501,7 @@ String _status(int i, double t) {
     case 17:
       return 'Spinning samples…';
     case 18:
-      return done ? 'Health records loaded ✓' : 'Loading records…';
+      return done ? 'Health records loaded' : 'Loading records…';
     case 19:
       return (t * 2) % 1 < 0.5 ? 'Breathe in…' : 'Breathe out…';
     case 20:
@@ -383,14 +523,16 @@ Color _microAccent(int scene, Color? override) {
 
 /// Ambient mesh glow, dot grid and floor light behind every scene.
 class _PremiumBackdropPainter extends CustomPainter {
-  const _PremiumBackdropPainter(this.scene, this.t, this.color);
+  const _PremiumBackdropPainter(
+      this.scene, this.t, this.accent, this.primary, this.dark);
   final int scene;
   final double t;
-  final Color? color;
+  final Color accent;
+  final Color primary;
+  final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final accent = _microAccent(scene, color);
     final drift = math.sin(t * math.pi * 2) * 10;
     void orb(Offset c, double r, Color col, double a) {
       canvas.drawCircle(
@@ -403,12 +545,15 @@ class _PremiumBackdropPainter extends CustomPainter {
       );
     }
 
-    orb(Offset(size.width * 0.88 + drift, size.height * 0.08), 118, accent, 0.30);
-    orb(Offset(size.width * 0.06 - drift, size.height * 0.92), 132,
-        const Color(0xFF60A5FA), 0.24);
+    final glow = dark ? 1.35 : 1.0;
+    orb(Offset(size.width * 0.88 + drift, size.height * 0.08), 118, accent,
+        0.30 * glow);
+    orb(Offset(size.width * 0.06 - drift, size.height * 0.92), 132, primary,
+        0.24 * glow);
     orb(Offset(size.width * 0.52, size.height * 1.05), 150,
-        const Color(0xFFFACC15), 0.14);
-    final dot = Paint()..color = const Color(0xFF1E3A8A).withValues(alpha: 0.055);
+        const Color(0xFFFACC15), 0.14 * glow);
+    final dot = Paint()
+      ..color = primary.withValues(alpha: dark ? 0.10 : 0.07);
     for (var x = 14.0; x < size.width; x += 22) {
       for (var y = 12.0; y < size.height; y += 22) {
         canvas.drawCircle(Offset(x, y), 1.15, dot);
@@ -428,20 +573,24 @@ class _PremiumBackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PremiumBackdropPainter old) =>
-      old.t != t || old.scene != scene || old.color != color;
+      old.t != t ||
+      old.scene != scene ||
+      old.accent != accent ||
+      old.primary != primary ||
+      old.dark != dark;
 }
 
 /// Glass sheen, vignette and deterministic floating particles above
 /// the illustration — the light layer that gives the card depth.
 class _PremiumGlassPainter extends CustomPainter {
-  const _PremiumGlassPainter(this.scene, this.t, this.color);
+  const _PremiumGlassPainter(this.scene, this.t, this.accent, this.dark);
   final int scene;
   final double t;
-  final Color? color;
+  final Color accent;
+  final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final accent = _microAccent(scene, color);
     final rect = Offset.zero & size;
     // Moving diagonal sheen.
     final sx = -size.width * 0.45 + (size.width * 1.9) * ((t * 0.55) % 1);
@@ -457,7 +606,7 @@ class _PremiumGlassPainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: [
             Colors.white.withValues(alpha: 0),
-            Colors.white.withValues(alpha: 0.20),
+            Colors.white.withValues(alpha: dark ? 0.13 : 0.20),
             Colors.white.withValues(alpha: 0),
           ],
         ).createShader(rect),
@@ -502,11 +651,14 @@ class _PremiumGlassPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4
-        ..color = Colors.white.withValues(alpha: 0.75),
+        ..color = Colors.white.withValues(alpha: dark ? 0.45 : 0.75),
     );
   }
 
   @override
   bool shouldRepaint(covariant _PremiumGlassPainter old) =>
-      old.t != t || old.scene != scene || old.color != color;
+      old.t != t ||
+      old.scene != scene ||
+      old.accent != accent ||
+      old.dark != dark;
 }

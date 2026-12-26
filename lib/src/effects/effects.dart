@@ -9,6 +9,44 @@ import '../core/glass.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
+// ---------------------------------------------------------------------------
+// Shared private polish helpers. Stage surfaces stay deep and palette-tinted
+// in BOTH themes (white glyphs/text on them never wash out in dark mode,
+// unlike a brightness-flipping ink colour used as a background), and every
+// brand colour below is read from the active palette where sensible.
+// ---------------------------------------------------------------------------
+
+/// Lightens [c] toward white by [amount] (0..1).
+Color _fxLighten(Color c, double amount) =>
+    Color.lerp(c, Colors.white, amount.clamp(0.0, 1.0))!;
+
+/// Darkens [c] toward black by [amount] (0..1).
+Color _fxDarken(Color c, double amount) =>
+    Color.lerp(c, Colors.black, amount.clamp(0.0, 1.0))!;
+
+/// Deep palette stage gradient: readable with white content in light and
+/// dark themes alike, and it recolours with the active palette.
+LinearGradient _fxStage(BuildContext context) {
+  final palette = context.springPalette;
+  final dark = context.springIsDark;
+  final top = palette.shades.length > 1 ? palette.shades[1] : palette.deep;
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      dark ? top : Color.lerp(top, palette.deep, 0.30)!,
+      palette.shades.isNotEmpty ? palette.shades.first : palette.deep,
+      _fxDarken(palette.deep, dark ? 0.55 : 0.42),
+    ],
+    stops: const [0, 0.55, 1],
+  );
+}
+
+/// Hairline rim that separates a deep stage from the page in both themes.
+Border _fxStageRim(BuildContext context) => Border.all(
+      color: Colors.white.withValues(alpha: context.springIsDark ? 0.20 : 0.10),
+    );
+
 // ===========================================================================
 // ===========================================================================
 /// Six looping micro-loaders in one glass row.
@@ -23,41 +61,68 @@ class LoaderPack extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _Spin(child: _arcLoader()),
-          _Spin(reverse: true, child: _dashedLoader()),
+          _Spin(
+              duration: const Duration(milliseconds: 950),
+              child: _arcLoader(context)),
+          _Spin(
+              reverse: true,
+              duration: const Duration(milliseconds: 1500),
+              child: _dashedLoader(context)),
           const _OrbitDot(),
           const _SpokesLoader(),
-          _Spin(child: _segmentLoader()),
+          _Spin(
+              duration: const Duration(milliseconds: 720),
+              child: _segmentLoader(context)),
           const _DotsCircle(),
         ],
       ),
     );
   }
 
-  Widget _arcLoader() => SizedBox(
+  // On dark glass the deep end of the palette is lifted so no loader
+  // sinks into the surface.
+  Color _lift(BuildContext context, Color c) =>
+      context.springIsDark ? _fxLighten(c, 0.28) : c;
+
+  Widget _arcLoader(BuildContext context) => SizedBox(
         width: 40,
         height: 40,
-        child: CustomPaint(painter: _ArcPainter(0.72)),
+        child: CustomPaint(
+            painter: _ArcPainter(0.72,
+                primary: _lift(context, context.springPrimary),
+                deep: _lift(context, context.springDeep))),
       );
 
-  Widget _dashedLoader() => SizedBox(
+  Widget _dashedLoader(BuildContext context) => SizedBox(
         width: 40,
         height: 40,
-        child: CustomPaint(painter: _ArcPainter(0.45, dashed: true)),
+        child: CustomPaint(
+            painter: _ArcPainter(0.45,
+                dashed: true,
+                primary: _lift(context, context.springPrimary),
+                deep: _lift(context, context.springAccent))),
       );
 
-  Widget _segmentLoader() => SizedBox(
+  Widget _segmentLoader(BuildContext context) => SizedBox(
         width: 40,
         height: 40,
-        child: CustomPaint(painter: _ArcPainter(0.25, width: 7)),
+        child: CustomPaint(
+            painter: _ArcPainter(0.25,
+                width: 7,
+                primary: _lift(context, context.springAccent),
+                deep: _lift(context, context.springPrimary))),
       );
 }
 
 class _Spin extends StatefulWidget {
-  const _Spin({required this.child, this.reverse = false});
+  const _Spin(
+      {required this.child,
+      this.reverse = false,
+      this.duration = const Duration(milliseconds: 1100)});
 
   final Widget child;
   final bool reverse;
+  final Duration duration;
 
   @override
   State<_Spin> createState() => _SpinState();
@@ -66,7 +131,7 @@ class _Spin extends StatefulWidget {
 class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: widget.duration,
   )..repeat();
 
   @override
@@ -87,37 +152,88 @@ class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
 }
 
 class _ArcPainter extends CustomPainter {
-  _ArcPainter(this.sweep, {this.dashed = false, this.width = 4.5});
+  _ArcPainter(this.sweep,
+      {this.dashed = false,
+      this.width = 4.5,
+      this.primary = SpringColors.primary,
+      this.deep = SpringColors.deep});
 
   final double sweep;
   final bool dashed;
   final double width;
+  final Color primary;
+  final Color deep;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final track = Paint()
-      ..color = SpringColors.primaryColor.withValues(alpha: 0.15)
+      ..color = primary.withValues(alpha: 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
     canvas.drawCircle(size.center(Offset.zero), size.width / 2 - width / 2, track);
-    final arc = Paint()
-      ..color = SpringColors.shadeColorTwo
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
     if (dashed) {
+      // Each dash steps along the palette ramp, so the ring reads as a
+      // colour wheel rather than eight identical ticks.
       for (var i = 0; i < 8; i++) {
-        canvas.drawArc(rect.deflate(width / 2), i * math.pi / 4, 0.42, false, arc);
+        canvas.drawArc(
+          rect.deflate(width / 2),
+          i * math.pi / 4,
+          0.42,
+          false,
+          Paint()
+            ..color = Color.lerp(primary, deep, i / 7)!
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = width
+            ..strokeCap = StrokeCap.round,
+        );
       }
     } else {
+      // Soft halo pass under a gradient arc: glow without blur cost.
       canvas.drawArc(
-          rect.deflate(width / 2), -math.pi / 2, math.pi * 2 * sweep, false, arc);
+        rect.deflate(width / 2),
+        -math.pi / 2,
+        math.pi * 2 * sweep,
+        false,
+        Paint()
+          ..color = primary.withValues(alpha: 0.22)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width + 3.5
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawArc(
+        rect.deflate(width / 2),
+        -math.pi / 2,
+        math.pi * 2 * sweep,
+        false,
+        Paint()
+          ..shader = SweepGradient(
+            colors: [primary, deep, primary],
+            stops: const [0, 0.55, 1],
+          ).createShader(rect)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round,
+      );
+      // Bright head dot so the leading edge always reads at a glance.
+      final headAngle = -math.pi / 2 + math.pi * 2 * sweep;
+      final r = size.width / 2 - width / 2;
+      canvas.drawCircle(
+        size.center(Offset.zero) +
+            Offset(math.cos(headAngle) * r, math.sin(headAngle) * r),
+        width * 0.34,
+        Paint()..color = Colors.white.withValues(alpha: 0.92),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => false;
+  bool shouldRepaint(_ArcPainter old) =>
+      old.sweep != sweep ||
+      old.dashed != dashed ||
+      old.width != width ||
+      old.primary != primary ||
+      old.deep != deep;
 }
 
 class _OrbitDot extends StatefulWidget {
@@ -158,27 +274,54 @@ class _OrbitDotState extends State<_OrbitDot>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: SpringColors.primaryColor.withValues(alpha: 0.25),
+                      color: context.springPrimary.withValues(alpha: 0.30),
                       width: 3),
                 ),
               ),
+              // Comet trail: smaller, fainter echoes behind the head.
+              for (var i = 4; i >= 1; i--)
+                Transform.translate(
+                  offset: Offset(math.cos(angle - i * 0.42) * 17,
+                      math.sin(angle - i * 0.42) * 17),
+                  child: Container(
+                    width: 10 - i * 1.6,
+                    height: 10 - i * 1.6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: context.springPrimary
+                          .withValues(alpha: 0.42 - i * 0.085),
+                    ),
+                  ),
+                ),
               Transform.translate(
                 offset: Offset(math.cos(angle) * 17, math.sin(angle) * 17),
                 child: Container(
                   width: 10,
                   height: 10,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: SpringColors.shadeColorTwo,
+                    gradient: context.springFlood,
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.springPrimary.withValues(alpha: 0.55),
+                        blurRadius: 7,
+                      ),
+                    ],
                   ),
                 ),
               ),
               Container(
                 width: 7,
                 height: 7,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: SpringColors.accentYellow,
+                  color: context.springAccent,
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springAccent.withValues(alpha: 0.65),
+                      blurRadius: 6,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -216,16 +359,21 @@ class _SpokesLoaderState extends State<_SpokesLoader>
       builder: (context, _) => SizedBox(
         width: 40,
         height: 40,
-        child: CustomPaint(painter: _SpokesPainter(_c.value)),
+        child: CustomPaint(
+            painter: _SpokesPainter(_c.value,
+                primary: context.springPrimary, deep: context.springDeep)),
       ),
     );
   }
 }
 
 class _SpokesPainter extends CustomPainter {
-  _SpokesPainter(this.t);
+  _SpokesPainter(this.t,
+      {this.primary = SpringColors.primary, this.deep = SpringColors.deep});
 
   final double t;
+  final Color primary;
+  final Color deep;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -233,20 +381,26 @@ class _SpokesPainter extends CustomPainter {
     for (var i = 0; i < 8; i++) {
       final angle = i * math.pi / 4;
       final fade = ((i / 8) - t).abs();
-      final alpha = (1 - (fade > 0.5 ? 1 - fade : fade) * 1.6).clamp(0.15, 1.0);
+      final wave = (1 - (fade > 0.5 ? 1 - fade : fade) * 1.6).clamp(0.0, 1.0);
+      // The lit spoke also grows and thickens, so the chase is readable
+      // by shape alone, not only by opacity.
+      final inner = 10.5 - wave * 2.5;
+      final outer = 15.5 + wave * 3.0;
       canvas.drawLine(
-        centre + Offset(math.cos(angle) * 9, math.sin(angle) * 9),
-        centre + Offset(math.cos(angle) * 17, math.sin(angle) * 17),
+        centre + Offset(math.cos(angle) * inner, math.sin(angle) * inner),
+        centre + Offset(math.cos(angle) * outer, math.sin(angle) * outer),
         Paint()
-          ..color = SpringColors.shadeColorTwo.withValues(alpha: alpha)
-          ..strokeWidth = 3.6
+          ..color = Color.lerp(deep, primary, wave)!
+              .withValues(alpha: 0.22 + wave * 0.78)
+          ..strokeWidth = 3.0 + wave * 1.5
           ..strokeCap = StrokeCap.round,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_SpokesPainter old) => old.t != t;
+  bool shouldRepaint(_SpokesPainter old) =>
+      old.t != t || old.primary != primary || old.deep != deep;
 }
 
 class _DotsCircle extends StatefulWidget {
@@ -285,14 +439,26 @@ class _DotsCircleState extends State<_DotsCircle>
                   math.cos(i * math.pi / 4) * 15,
                   math.sin(i * math.pi / 4) * 15,
                 ),
-                child: Container(
-                  width: 5 + 3 * math.sin((_c.value + i / 8) * math.pi * 2).abs(),
-                  height: 5 + 3 * math.sin((_c.value + i / 8) * math.pi * 2).abs(),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SpringColors.primaryColor.withValues(alpha: 0.85),
-                  ),
-                ),
+                child: Builder(builder: (context) {
+                  final wave =
+                      math.sin((_c.value + i / 8) * math.pi * 2).abs();
+                  final colour =
+                      i.isEven ? context.springPrimary : context.springAccent;
+                  return Container(
+                    width: 4.5 + 4 * wave,
+                    height: 4.5 + 4 * wave,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colour.withValues(alpha: 0.45 + 0.55 * wave),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colour.withValues(alpha: 0.45 * wave),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
               ),
           ],
         ),
@@ -334,6 +500,15 @@ class _TypingDotsState extends State<TypingDots>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: context.springFlood,
+            border: Border.all(
+                color: Colors.white.withValues(alpha: 0.65), width: 1.6),
+            boxShadow: [
+              BoxShadow(
+                color: context.springDeep.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: const Center(
             child: Text('R',
@@ -354,18 +529,34 @@ class _TypingDotsState extends State<TypingDots>
               children: [
                 for (var i = 0; i < 3; i++) ...[
                   if (i > 0) const SizedBox(width: 6),
-                  Transform.translate(
-                    offset: Offset(
-                        0, -5 * math.sin((_c.value - i * 0.16) * math.pi * 2).clamp(0.0, 1.0)),
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: SpringColors.shadeColorTwo,
+                  Builder(builder: (context) {
+                    // Squash on landing, stretch at the top of the hop.
+                    final hop = math
+                        .sin((_c.value - i * 0.16) * math.pi * 2)
+                        .clamp(0.0, 1.0);
+                    return Transform.translate(
+                      offset: Offset(0, -6 * hop),
+                      child: Transform.scale(
+                        scaleX: 1 + 0.16 * (1 - hop),
+                        scaleY: 1 - 0.16 * (1 - hop) + 0.10 * hop,
+                        child: Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                _fxLighten(context.springPrimary, 0.18),
+                                context.springDeep,
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ],
               ],
             ),
@@ -424,31 +615,41 @@ class _PulseRingsState extends State<PulseRings>
                         height: 46 + t * 62,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
+                          // A whisper of fill travels with the ring; the
+                          // stroke thins as it expands, like a real ripple.
+                          color: context.springPrimary
+                              .withValues(alpha: (1 - t) * 0.10),
                           border: Border.all(
-                            color: SpringColors.primaryColor
-                                .withValues(alpha: (1 - t) * 0.55),
-                            width: 2.4,
+                            color: context.springPrimary
+                                .withValues(alpha: 0.08 + (1 - t) * 0.50),
+                            width: 1.1 + (1 - t) * 2.0,
                           ),
                         ),
                       );
                     },
                   ),
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: context.springFlood,
-                    boxShadow: [
-                      BoxShadow(
-                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                Transform.scale(
+                  scale: 1 + 0.045 * math.sin(_c.value * math.pi * 2),
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: context.springFlood,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.55),
+                          width: 1.6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: context.springDeep.withValues(alpha: 0.40),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.directions_bus_rounded,
+                        color: Colors.white, size: 27),
                   ),
-                  child: const Icon(Icons.directions_bus_rounded,
-                      color: Colors.white, size: 27),
                 ),
               ],
             ),
@@ -460,7 +661,10 @@ class _PulseRingsState extends State<PulseRings>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Your ride is almost here',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: context.springInk)),
               Text('Please wait at the gate — arriving in 2 minutes',
                   style: TextStyle(color: context.springSubInk, fontSize: 12)),
             ],
@@ -520,11 +724,15 @@ class _LiquidHeartState extends State<LiquidHeart>
             children: [
               AnimatedBuilder(
                 animation: _fill,
-                builder: (context, _) => SizedBox(
-                  width: 104,
-                  height: 96,
-                  child: CustomPaint(
-                    painter: _HeartPainter(_fill.value),
+                builder: (context, _) => Transform.scale(
+                  // One heartbeat overshoot while the liquid rises.
+                  scale: 1 + 0.10 * math.sin(_fill.value * math.pi),
+                  child: SizedBox(
+                    width: 104,
+                    height: 96,
+                    child: CustomPaint(
+                      painter: _HeartPainter(_fill.value),
+                    ),
                   ),
                 ),
               ),
@@ -534,12 +742,15 @@ class _LiquidHeartState extends State<LiquidHeart>
                 decoration: BoxDecoration(
                   color: context.springSurface,
                   borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                      color: context.springPrimary.withValues(alpha: 0.28)),
                 ),
                 child: Text('LIKES  $_likes',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.1,
-                        fontSize: 12)),
+                        fontSize: 12,
+                        color: context.springInk)),
               ),
             ],
           ),
@@ -576,16 +787,52 @@ class _HeartPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(heart);
     final level = size.height * (1 - t);
-    final wave = Path()..moveTo(0, level);
-    for (var x = 0.0; x <= size.width; x += 4) {
-      wave.lineTo(
-          x, level + math.sin(x / 14 + t * 12) * 6 * (1 - t).clamp(0.15, 1.0));
+    // Back wave first (lighter, offset phase) for liquid depth.
+    for (final (shift, alpha) in [(2.4, 0.45), (0.0, 1.0)]) {
+      final wave = Path()..moveTo(0, level);
+      for (var x = 0.0; x <= size.width; x += 4) {
+        wave.lineTo(
+            x,
+            level +
+                math.sin(x / 14 + t * 12 + shift) *
+                    6 *
+                    (1 - t).clamp(0.15, 1.0));
+      }
+      wave
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        wave,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFFF6B9D).withValues(alpha: alpha),
+              SpringColors.dangerRed.withValues(alpha: alpha),
+            ],
+          ).createShader(Offset.zero & size),
+      );
     }
-    wave
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(wave, Paint()..color = SpringColors.dangerRed);
+    // Rising bubbles inside the fill.
+    if (t > 0.05) {
+      for (var i = 0; i < 7; i++) {
+        final bx = size.width * (0.22 + (i * 0.11) % 0.56);
+        final rise = ((t * 1.6 + i * 0.23) % 1.0);
+        final by = size.height - rise * size.height * t;
+        if (by > level + 4) {
+          canvas.drawCircle(Offset(bx, by), 1.6 + (i % 3),
+              Paint()..color = Colors.white.withValues(alpha: 0.35));
+        }
+      }
+    }
+    // Gloss highlight on the upper-left lobe.
+    canvas.drawOval(
+      Rect.fromLTWH(size.width * 0.16, size.height * 0.10, size.width * 0.30,
+          size.height * 0.20),
+      Paint()..color = Colors.white.withValues(alpha: 0.28 * t),
+    );
     canvas.restore();
     canvas.drawPath(
       heart,
@@ -619,16 +866,17 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
       onTap: () => setState(() => _open = !_open),
       child: AnimatedContainer(
         duration: Duration(milliseconds: 560),
-        curve: Curves.easeOutCubic,
+        curve: Curves.easeInOutCubicEmphasized,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
           gradient: _open ? context.springFlood : null,
           color: _open ? null : context.springOpaqueCard,
-          border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.16)),
+          border: Border.all(
+              color: context.springPrimary.withValues(alpha: 0.22)),
           boxShadow: [
             BoxShadow(
-              color: SpringColors.shadeColorTwo.withValues(alpha: 0.20),
+              color: context.springDeep.withValues(alpha: 0.24),
               blurRadius: 26,
               offset: const Offset(0, 12),
             ),
@@ -648,8 +896,8 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                     borderRadius: BorderRadius.circular(20),
                     gradient: _open
                         ? LinearGradient(colors: [
-                            SpringColors.accentYellow,
-                            Color(0xFFFF8FA3),
+                            context.springAccent,
+                            _fxLighten(context.springPrimary, 0.25),
                           ])
                         : context.springFlood,
                   ),
@@ -668,7 +916,7 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
                               fontWeight: FontWeight.w900,
                               color: _open
                                   ? Colors.white70
-                                  : SpringColors.shadeColorTwo)),
+                                  : context.springDeep)),
                       AnimatedDefaultTextStyle(
                         duration: Duration(milliseconds: 400),
                         style: TextStyle(
@@ -770,7 +1018,10 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
       children: [
         GestureDetector(
           onVerticalDragUpdate: (d) => setState(() {
-            _pull = (_pull + d.delta.dy * 0.45).clamp(0.0, 64.0);
+            // Resistance grows as you pull: a real rubber band, not a
+            // linear slide that slams into its limit.
+            final resistance = 0.45 * (1 - _pull / 96).clamp(0.12, 1.0);
+            _pull = (_pull + d.delta.dy * resistance).clamp(0.0, 64.0);
           }),
           onVerticalDragEnd: (_) => setState(() => _pull = 0),
           child: AnimatedContainer(
@@ -784,28 +1035,30 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
               color: context.springCard,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                  color: SpringColors.primaryColor.withValues(alpha: 0.14)),
+                  color: context.springPrimary.withValues(alpha: 0.20)),
             ),
             child: Column(
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text('Activity Feed',
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w900)),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: context.springInk)),
                     ),
                     PressScale(
                       onTap: _replay,
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.refresh_rounded,
-                              size: 17, color: SpringColors.shadeColorTwo),
-                          SizedBox(width: 5),
+                              size: 17, color: context.springDeep),
+                          const SizedBox(width: 5),
                           Text('View again',
                               style: TextStyle(
-                                  color: SpringColors.shadeColorTwo,
+                                  color: context.springDeep,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 12)),
                         ],
@@ -816,7 +1069,9 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                 const SizedBox(height: 12),
                 for (var i = 0; i < _rows.length; i++)
                   AnimatedOpacity(
-                    opacity: i < _shown ? 1 : 0,
+                    // Floor of 0.16: rows dim and slide on replay, they
+                    // never blink out of existence.
+                    opacity: i < _shown ? 1 : 0.16,
                     duration: const Duration(milliseconds: 380),
                     child: AnimatedSlide(
                       offset: i < _shown ? Offset.zero : const Offset(0.08, 0),
@@ -829,6 +1084,9 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                         decoration: BoxDecoration(
                           color: context.springSurface,
                           borderRadius: BorderRadius.circular(17),
+                          border: Border.all(
+                              color: context.springPrimary
+                                  .withValues(alpha: 0.12)),
                         ),
                         child: Row(
                           children: [
@@ -848,7 +1106,8 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                                   Text(_rows[i].$1,
                                       style: TextStyle(
                                           fontWeight: FontWeight.w800,
-                                          fontSize: 13)),
+                                          fontSize: 13,
+                                          color: context.springInk)),
                                   Text(_rows[i].$2,
                                       style: TextStyle(
                                           color: context.springSubInk,
@@ -857,8 +1116,8 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                               ),
                             ),
                             Text(_rows[i].$3,
-                                style: const TextStyle(
-                                    color: SpringColors.shadeColorTwo,
+                                style: TextStyle(
+                                    color: context.springDeep,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 11)),
                           ],
@@ -934,7 +1193,35 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
                           height: 58,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.9),
+                            gradient: RadialGradient(colors: [
+                              _fxLighten(context.springAccent, 0.35),
+                              context.springAccent,
+                            ]),
+                            boxShadow: [
+                              BoxShadow(
+                                color: context.springAccent
+                                    .withValues(alpha: 0.55),
+                                blurRadius: 26,
+                                spreadRadius: 4,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Bottom scrim keeps the hero title readable over
+                      // any palette, light or dark.
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.34),
+                              ],
+                              stops: const [0.45, 1],
+                            ),
                           ),
                         ),
                       ),
@@ -990,7 +1277,9 @@ color: context.springCard,
                     children: [
                       Text('High-Altitude Ridge Trail',
                           style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w900)),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: context.springInk)),
                       SizedBox(height: 6),
                       Text(
                         'Scrolling the body at 1.0× while translating the hero at 0.38× creates natural optical depth.',
@@ -1030,8 +1319,8 @@ class _StatLine extends StatelessWidget {
               child: Text(label,
                   style: TextStyle(color: context.springSubInk))),
           Text(value,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w900, color: SpringColors.shadeColorTwo)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w900, color: context.springDeep)),
         ],
       ),
     );
@@ -1075,8 +1364,18 @@ class _MicroBoard56State extends State<MicroBoard56>
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       decoration: BoxDecoration(
-        color: context.springSubInk,
+        // Deep palette stage in both themes. (This used to be the ink
+        // colour, which flips to white in dark mode and hid the board.)
+        gradient: _fxStage(context),
         borderRadius: BorderRadius.circular(30),
+        border: _fxStageRim(context),
+        boxShadow: [
+          BoxShadow(
+            color: context.springDeep.withValues(alpha: 0.30),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: AnimatedBuilder(
         animation: _c,
@@ -1129,7 +1428,10 @@ class _MicroBoard56State extends State<MicroBoard56>
             width: 21,
             height: 21,
             child: CustomPaint(
-                painter: _ArcPainter(0.3 + (i % 4) * 0.16, width: 2.6)),
+                painter: _ArcPainter(0.3 + (i % 4) * 0.16,
+                    width: 2.6,
+                    primary: _fxLighten(context.springPrimary, 0.30),
+                    deep: context.springAccent)),
           ),
         );
       case 1: // DOTS
@@ -1182,14 +1484,16 @@ class _MicroBoard56State extends State<MicroBoard56>
                   borderRadius: BorderRadius.circular(999),
                   color: Colors.white.withValues(alpha: 0.22),
                 ),
-                child: Align(
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutBack,
                   alignment:
                       t < 0.5 ? Alignment.centerLeft : Alignment.centerRight,
                   child: Container(
                     width: 12,
                     height: 12,
                     decoration: BoxDecoration(
-color: context.springCard, shape: BoxShape.circle),
+color: Colors.white, shape: BoxShape.circle),
                   ),
                 ),
               )
@@ -1214,7 +1518,10 @@ color: context.springCard, shape: BoxShape.circle),
                   widthFactor: t,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: context.springCard,
+                      gradient: LinearGradient(colors: [
+                        _fxLighten(context.springPrimary, 0.25),
+                        context.springAccent,
+                      ]),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -1252,8 +1559,9 @@ color: context.springCard, shape: BoxShape.circle),
       height: 37,
       margin: const EdgeInsets.symmetric(horizontal: 2.5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.055),
+        color: Colors.white.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Center(child: glyph),
     );
@@ -1293,43 +1601,66 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
             final t = _c.value * math.pi * 2;
             return Stack(
               children: [
-                Container(color: SpringColors.shadeColorTwo),
+                Container(
+                    decoration: BoxDecoration(gradient: _fxStage(context))),
                 _blob(Alignment(math.sin(t) * 0.85, math.cos(t * 0.8) * 0.7),
-                    SpringColors.primaryColor, 230),
+                    context.springPrimary, 230),
                 _blob(
                     Alignment(math.cos(t * 0.7) * 0.9, math.sin(t * 0.9) * 0.75),
-                    const Color(0xFF7C5CFF),
+                    _fxLighten(context.springDeep, 0.38),
                     200),
                 _blob(
                     Alignment(math.sin(t * 0.6 + 2) * 0.8,
                         math.cos(t * 0.75 + 1) * 0.8),
-                    SpringColors.accentYellow.withValues(alpha: 0.85),
+                    context.springAccent.withValues(alpha: 0.85),
                     150),
                 BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 46, sigmaY: 46),
                   child: Container(color: Colors.white.withValues(alpha: 0.06)),
                 ),
-                const Padding(
-                  padding: EdgeInsets.all(24),
+                Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text('AURORA',
                           style: TextStyle(
-                              color: Colors.white70,
+                              color: Colors.white.withValues(alpha: 0.85),
                               letterSpacing: 2.4,
                               fontSize: 11,
-                              fontWeight: FontWeight.w900)),
-                      SizedBox(height: 7),
-                      Text('Premium Pass',
+                              fontWeight: FontWeight.w900,
+                              shadows: const [
+                                Shadow(color: Colors.black38, blurRadius: 8)
+                              ])),
+                      const SizedBox(height: 7),
+                      const Text('Premium Pass',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 29,
-                              fontWeight: FontWeight.w900)),
+                              fontWeight: FontWeight.w900,
+                              shadows: [
+                                Shadow(color: Colors.black38, blurRadius: 10)
+                              ])),
                       Text('A living, colour-shifting card surface',
-                          style: TextStyle(color: Colors.white70)),
+                          style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.88),
+                              shadows: const [
+                                Shadow(color: Colors.black38, blurRadius: 8)
+                              ])),
                     ],
+                  ),
+                ),
+                // Inner rim light.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(32),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28)),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -1388,17 +1719,18 @@ class _HoloTiltCardState extends State<HoloTiltCard> {
           gradient: LinearGradient(
             begin: Alignment(-1 + _tilt.dx * 2.2, -1),
             end: Alignment(1 + _tilt.dx * 2.2, 1),
-            colors: const [
-              Color(0xFF1B2A6B),
-              SpringColors.shadeColorTwo,
-              SpringColors.primaryColor,
-              Color(0xFF7C5CFF),
-              Color(0xFFFF8FA3),
+            colors: [
+              _fxDarken(context.springDeep, 0.38),
+              context.springDeep,
+              context.springPrimary,
+              _fxLighten(context.springPrimary, 0.32),
+              context.springAccent,
             ],
           ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
           boxShadow: [
             BoxShadow(
-              color: SpringColors.shadeColorTwo.withValues(alpha: 0.45),
+              color: context.springDeep.withValues(alpha: 0.45),
               blurRadius: 34,
               offset: Offset(_tilt.dx * 44, 18),
             ),
@@ -1491,14 +1823,29 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
             width: 190,
             height: 190,
             child: CustomPaint(
-              painter: _WaveRingPainter(_value, _wave.value),
+              painter: _WaveRingPainter(_value, _wave.value,
+                  primary: context.springPrimary,
+                  deep: context.springDeep,
+                  surface: context.springIsDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : _fxLighten(context.springPrimary, 0.88)),
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('${(_value * 100).round()}%',
                         style: TextStyle(
-                            fontSize: 38, fontWeight: FontWeight.w900)),
+                            fontSize: 38,
+                            fontWeight: FontWeight.w900,
+                            color: _value > 0.62
+                                ? Colors.white
+                                : context.springInk,
+                            shadows: _value > 0.62
+                                ? const [
+                                    Shadow(
+                                        color: Colors.black26, blurRadius: 6)
+                                  ]
+                                : null)),
                     Text('TRIPS LEFT',
                         style: TextStyle(
                             fontSize: 10,
@@ -1514,8 +1861,11 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
         const SizedBox(height: 16),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: SpringColors.primaryColor,
-            thumbColor: SpringColors.shadeColorTwo,
+            activeTrackColor: context.springPrimary,
+            inactiveTrackColor:
+                context.springPrimary.withValues(alpha: 0.20),
+            thumbColor: context.springDeep,
+            overlayColor: context.springPrimary.withValues(alpha: 0.16),
           ),
           child: Slider(
             value: _value,
@@ -1528,10 +1878,16 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
 }
 
 class _WaveRingPainter extends CustomPainter {
-  _WaveRingPainter(this.value, this.phase);
+  _WaveRingPainter(this.value, this.phase,
+      {this.primary = SpringColors.primary,
+      this.deep = SpringColors.deep,
+      this.surface = SpringColors.surface});
 
   final double value;
   final double phase;
+  final Color primary;
+  final Color deep;
+  final Color surface;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1539,7 +1895,7 @@ class _WaveRingPainter extends CustomPainter {
     final radius = size.width / 2 - 4;
     final circle = Path()
       ..addOval(Rect.fromCircle(center: centre, radius: radius));
-    canvas.drawPath(circle, Paint()..color = SpringColors.listCardBGColor);
+    canvas.drawPath(circle, Paint()..color = surface);
     canvas.save();
     canvas.clipPath(circle);
     for (final (alpha, shift, amp) in [(0.35, 0.0, 7.0), (0.9, 2.2, 5.0)]) {
@@ -1562,26 +1918,52 @@ class _WaveRingPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              SpringColors.primaryColor.withValues(alpha: alpha),
-              SpringColors.shadeColorTwo.withValues(alpha: alpha),
+              _fxLighten(primary, 0.14).withValues(alpha: alpha),
+              deep.withValues(alpha: alpha),
             ],
           ).createShader(Offset.zero & size),
       );
     }
+    // Bubbles drifting up through the liquid.
+    for (var i = 0; i < 9; i++) {
+      final bx = size.width * (0.24 + (i * 0.083) % 0.52);
+      final rise = (phase * (0.55 + (i % 3) * 0.18) + i * 0.17) % 1.0;
+      final by = size.height - rise * size.height * value;
+      if (by > size.height * (1 - value) + 6) {
+        canvas.drawCircle(Offset(bx, by), 1.8 + (i % 3) * 1.1,
+            Paint()..color = Colors.white.withValues(alpha: 0.30));
+      }
+    }
     canvas.restore();
+    // Progress arc around the rim, accent-tipped.
     canvas.drawCircle(
       centre,
       radius,
       Paint()
-        ..color = SpringColors.primaryColor.withValues(alpha: 0.35)
+        ..color = primary.withValues(alpha: 0.22)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: centre, radius: radius),
+      -math.pi / 2,
+      math.pi * 2 * value,
+      false,
+      Paint()
+        ..color = primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round,
     );
   }
 
   @override
   bool shouldRepaint(_WaveRingPainter old) =>
-      old.value != value || old.phase != phase;
+      old.value != value ||
+      old.phase != phase ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.surface != surface;
 }
 
 /// A particle field that flees from your finger.
@@ -1617,11 +1999,16 @@ class _ParticleFieldState extends State<ParticleField>
         borderRadius: BorderRadius.circular(30),
         child: Container(
           height: 220,
-          color: context.springSubInk,
+          decoration: BoxDecoration(
+            gradient: _fxStage(context),
+            border: _fxStageRim(context),
+          ),
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) => CustomPaint(
-              painter: _ParticlePainter(_c.value, _touch),
+              painter: _ParticlePainter(_c.value, _touch,
+                  primary: _fxLighten(context.springPrimary, 0.22),
+                  accent: context.springAccent),
               child: const Center(
                 child: Text('Drag to tilt',
                     style: TextStyle(
@@ -1636,10 +2023,14 @@ class _ParticleFieldState extends State<ParticleField>
 }
 
 class _ParticlePainter extends CustomPainter {
-  _ParticlePainter(this.t, this.touch);
+  _ParticlePainter(this.t, this.touch,
+      {this.primary = SpringColors.primary,
+      this.accent = SpringColors.accent});
 
   final double t;
   final Offset? touch;
+  final Color primary;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1661,8 +2052,20 @@ class _ParticlePainter extends CustomPainter {
       }
       points.add(Offset(x, y));
     }
+    if (touch != null) {
+      // Glow pool under the finger so the repulsion has a visible source.
+      canvas.drawCircle(
+        touch!,
+        92,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            accent.withValues(alpha: 0.20),
+            accent.withValues(alpha: 0),
+          ]).createShader(Rect.fromCircle(center: touch!, radius: 92)),
+      );
+    }
     final line = Paint()
-      ..color = SpringColors.primaryColor.withValues(alpha: 0.20)
+      ..color = primary.withValues(alpha: 0.26)
       ..strokeWidth = 1;
     for (var i = 0; i < points.length; i++) {
       for (var j = i + 1; j < points.length; j++) {
@@ -1677,15 +2080,18 @@ class _ParticlePainter extends CustomPainter {
         i % 9 == 0 ? 3.4 : 2,
         Paint()
           ..color = i % 9 == 0
-              ? SpringColors.accentYellow
-              : Colors.white.withValues(alpha: 0.85),
+              ? accent
+              : Colors.white.withValues(alpha: 0.88),
       );
     }
   }
 
   @override
   bool shouldRepaint(_ParticlePainter old) =>
-      old.t != t || old.touch != touch;
+      old.t != t ||
+      old.touch != touch ||
+      old.primary != primary ||
+      old.accent != accent;
 }
 
 /// A draggable stacked card deck with fly-off dismissal.
@@ -1747,18 +2153,19 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(30),
+                        // Depth cards darken toward the stage colour
+                        // instead of fading translucent.
                         gradient: depth == 0
                             ? context.springFlood
                             : LinearGradient(colors: [
-                                SpringColors.primaryColor
-                                    .withValues(alpha: 1 - depth * 0.28),
-                                SpringColors.shadeColorTwo
-                                    .withValues(alpha: 1 - depth * 0.28),
+                                _fxDarken(context.springPrimary, depth * 0.20),
+                                _fxDarken(context.springDeep, depth * 0.20),
                               ]),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28)),
                         boxShadow: [
                           BoxShadow(
-                            color: SpringColors.shadeColorTwo
-                                .withValues(alpha: 0.32),
+                            color: context.springDeep.withValues(alpha: 0.32),
                             blurRadius: 28,
                             offset: const Offset(0, 15),
                           ),
@@ -1806,6 +2213,7 @@ class _TextScrambleState extends State<TextScramble> {
   static const _chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@';
   int _word = 0;
   String _shown = _words[0];
+  int _locked = _words[0].length;
   Timer? _timer;
 
   @override
@@ -1829,7 +2237,12 @@ class _TextScrambleState extends State<TextScramble> {
           buffer.write(_chars[(frame * 7 + i * 13) % _chars.length]);
         }
       }
-      if (mounted) setState(() => _shown = buffer.toString());
+      if (mounted) {
+        setState(() {
+          _shown = buffer.toString();
+          _locked = locked.clamp(0, target.length);
+        });
+      }
       if (locked >= target.length) timer.cancel();
     });
   }
@@ -1851,17 +2264,37 @@ class _TextScrambleState extends State<TextScramble> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 34),
         decoration: BoxDecoration(
-          color: context.springSubInk,
+          gradient: _fxStage(context),
           borderRadius: BorderRadius.circular(30),
+          border: _fxStageRim(context),
+          boxShadow: [
+            BoxShadow(
+              color: context.springDeep.withValues(alpha: 0.28),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
         child: Column(
           children: [
-            Text(_shown,
+            // Locked letters settle white; still-scrambling glyphs glow
+            // in the palette accent, so progress is visible at a glance.
+            RichText(
+              text: TextSpan(
                 style: const TextStyle(
-                    color: Colors.white,
                     fontSize: 34,
                     letterSpacing: 4,
-                    fontWeight: FontWeight.w900)),
+                    fontWeight: FontWeight.w900),
+                children: [
+                  TextSpan(
+                      text: _shown.substring(0, _locked.clamp(0, _shown.length)),
+                      style: const TextStyle(color: Colors.white)),
+                  TextSpan(
+                      text: _shown.substring(_locked.clamp(0, _shown.length)),
+                      style: TextStyle(color: context.springAccent)),
+                ],
+              ),
+            ),
             const SizedBox(height: 9),
             const Text('Tap to scramble the word',
                 style: TextStyle(color: Colors.white54, fontSize: 12)),
@@ -1904,24 +2337,47 @@ class _GradientBeamCardState extends State<GradientBeamCard>
           gradient: SweepGradient(
             startAngle: _c.value * math.pi * 2,
             endAngle: _c.value * math.pi * 2 + math.pi * 2,
-            colors: const [
-              SpringColors.primaryColor,
-              SpringColors.accentYellow,
-              Color(0xFF7C5CFF),
-              SpringColors.primaryColor,
+            colors: [
+              context.springPrimary,
+              context.springAccent,
+              _fxLighten(context.springDeep, 0.30),
+              context.springPrimary,
             ],
           ),
+          boxShadow: [
+            BoxShadow(
+              color: context.springPrimary.withValues(alpha: 0.30),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: context.springCard,
+            // Opaque core: the beam must not bleed through the card face.
+            color: context.springOpaqueCard,
             borderRadius: BorderRadius.circular(28),
           ),
           child: Row(
             children: [
-              Icon(Icons.auto_awesome_rounded,
-                  color: SpringColors.accentYellow, size: 34),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: context.springFlood,
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springDeep.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.auto_awesome_rounded,
+                    color: context.springAccent, size: 27),
+              ),
               SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -1929,7 +2385,9 @@ class _GradientBeamCardState extends State<GradientBeamCard>
                   children: [
                     Text('Smart route suggestion',
                         style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w900)),
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: context.springInk)),
                     Text('Traffic is light today — you will arrive 6 minutes early',
                         style: TextStyle(color: context.springSubInk)),
                   ],
@@ -1978,32 +2436,78 @@ class _MarqueeTickerState extends State<MarqueeTicker>
       borderRadius: BorderRadius.circular(22),
       child: Container(
         height: 62,
-        color: context.springSubInk,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) => OverflowBox(
-            maxWidth: double.infinity,
-            alignment: Alignment.centerLeft,
-            child: Transform.translate(
-              offset: Offset(-_c.value * 620, 0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var repeat = 0; repeat < 3; repeat++)
-                    for (final item in _items)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 17),
-                        child: Text(item,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                letterSpacing: 1.4,
-                                fontWeight: FontWeight.w900)),
-                      ),
-                ],
+        decoration: BoxDecoration(
+          gradient: _fxStage(context),
+          border: _fxStageRim(context),
+        ),
+        child: Stack(
+          children: [
+            AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => OverflowBox(
+                maxWidth: double.infinity,
+                alignment: Alignment.centerLeft,
+                child: Transform.translate(
+                  offset: Offset(-_c.value * 620, 0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var repeat = 0; repeat < 3; repeat++)
+                        for (final item in _items)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 17),
+                            child: RichText(
+                              text: TextSpan(
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    letterSpacing: 1.4,
+                                    fontWeight: FontWeight.w900),
+                                children: [
+                                  TextSpan(
+                                      text: '✦ ',
+                                      style:
+                                          TextStyle(color: context.springAccent)),
+                                  TextSpan(text: item.substring(2)),
+                                ],
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+            // Edge fades: items melt into the stage instead of being
+            // guillotined at the card edge.
+            for (final left in [true, false])
+              Positioned(
+                left: left ? 0 : null,
+                right: left ? null : 0,
+                top: 0,
+                bottom: 0,
+                width: 44,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: left
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
+                        end: left
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        colors: [
+                          context.springPalette.shades.first,
+                          context.springPalette.shades.first
+                              .withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -2050,7 +2554,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: SpringColors.primaryColor.withValues(alpha: 0.3),
+                    color: context.springPrimary.withValues(alpha: 0.38),
                     width: 1.6,
                   ),
                 ),
@@ -2061,7 +2565,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: SpringColors.accentYellow.withValues(alpha: 0.55),
+                    color: context.springAccent.withValues(alpha: 0.60),
                     width: 1.6,
                   ),
                 ),
@@ -2072,40 +2576,64 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: context.springFlood,
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.55), width: 1.6),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springDeep.withValues(alpha: 0.38),
+                      blurRadius: 20,
+                      offset: const Offset(0, 9),
+                    ),
+                  ],
                 ),
                 child: const Icon(Icons.groups_rounded,
                     color: Colors.white, size: 36),
               ),
               for (var i = 0; i < _people.length; i++)
-                Transform.translate(
-                  offset: Offset(
-                    math.cos(angle + i * math.pi / 3) *
-                        (i.isEven ? 102 : 64),
-                    math.sin(angle + i * math.pi / 3) *
-                        (i.isEven ? 102 : 64),
-                  ),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(
-                          color: SpringColors.primaryColor.withValues(alpha: 0.25),
-                          width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: SpringColors.shadeColorTwo.withValues(alpha: 0.16),
-                          blurRadius: 14,
-                          offset: const Offset(0, 7),
-                        ),
-                      ],
+                Builder(builder: (context) {
+                  final a = angle + i * math.pi / 3;
+                  // Depth cue: avatars at the front of their orbit are
+                  // larger and solid, at the back smaller and softer
+                  // (never below 0.62 opacity — nobody vanishes).
+                  final depth = 0.5 + 0.5 * math.sin(a);
+                  return Transform.translate(
+                    offset: Offset(
+                      math.cos(a) * (i.isEven ? 102 : 64),
+                      math.sin(a) * (i.isEven ? 102 : 64),
                     ),
-                    child: Center(
-                        child: Text(_people[i],
-                            style: const TextStyle(fontSize: 24))),
-                  ),
-                ),
+                    child: Opacity(
+                      opacity: 0.62 + 0.38 * depth,
+                      child: Transform.scale(
+                        scale: 0.86 + 0.20 * depth,
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: context.springOpaqueCard,
+                            border: Border.all(
+                                color: (i.isEven
+                                        ? context.springPrimary
+                                        : context.springAccent)
+                                    .withValues(alpha: 0.55),
+                                width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: context.springDeep
+                                    .withValues(alpha: 0.20),
+                                blurRadius: 14,
+                                offset: const Offset(0, 7),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                              child: Text(_people[i],
+                                  style: const TextStyle(fontSize: 24))),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
             ],
           );
         },
@@ -2156,29 +2684,46 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
         borderRadius: BorderRadius.circular(30),
         child: Container(
           height: 215,
-          decoration: BoxDecoration(gradient: context.springFlood),
+          decoration: BoxDecoration(
+            gradient: context.springFlood,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+          ),
           child: Stack(
             children: [
               for (final ripple in _ripples)
                 AnimatedBuilder(
                   animation: ripple.$2,
                   builder: (context, _) {
-                    final t = ripple.$2.value;
-                    return Positioned(
-                      left: ripple.$1.dx - 150 * t,
-                      top: ripple.$1.dy - 150 * t,
-                      child: Container(
-                        width: 300 * t,
-                        height: 300 * t,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: (1 - t) * 0.75),
-                            width: 2.4,
+                    // Ease-out expansion: fast birth, gentle arrival.
+                    final t = Curves.easeOutCubic.transform(ripple.$2.value);
+                    return Stack(
+                      children: [
+                        for (final (scale, alpha, width) in [
+                          (1.0, 0.75, 2.4),
+                          (0.62, 0.45, 1.6),
+                        ])
+                          Positioned(
+                            left: ripple.$1.dx - 150 * t * scale,
+                            top: ripple.$1.dy - 150 * t * scale,
+                            child: Container(
+                              width: 300 * t * scale,
+                              height: 300 * t * scale,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white
+                                      .withValues(alpha: (1 - t) * alpha),
+                                  width: width,
+                                ),
+                                color: scale == 1.0
+                                    ? Colors.white
+                                        .withValues(alpha: (1 - t) * 0.13)
+                                    : context.springAccent
+                                        .withValues(alpha: (1 - t) * 0.16),
+                              ),
+                            ),
                           ),
-                          color: Colors.white.withValues(alpha: (1 - t) * 0.13),
-                        ),
-                      ),
+                      ],
                     );
                   },
                 ),
@@ -2231,18 +2776,23 @@ class _StarfieldWarpState extends State<StarfieldWarp>
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 225,
-        color: const Color(0xFF050B1E),
+        decoration: BoxDecoration(gradient: _fxStage(context)),
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) => CustomPaint(
-            painter: _StarfieldPainter(_c.value),
+            painter: _StarfieldPainter(_c.value,
+                primary: _fxLighten(context.springPrimary, 0.35),
+                accent: context.springAccent),
             child: const Center(
               child: Text('WARP',
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 30,
                       letterSpacing: 9,
-                      fontWeight: FontWeight.w900)),
+                      fontWeight: FontWeight.w900,
+                      shadows: [
+                        Shadow(color: Colors.black54, blurRadius: 14)
+                      ])),
             ),
           ),
         ),
@@ -2252,9 +2802,13 @@ class _StarfieldWarpState extends State<StarfieldWarp>
 }
 
 class _StarfieldPainter extends CustomPainter {
-  _StarfieldPainter(this.t);
+  _StarfieldPainter(this.t,
+      {this.primary = SpringColors.primary,
+      this.accent = SpringColors.accent});
 
   final double t;
+  final Color primary;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2269,19 +2823,39 @@ class _StarfieldPainter extends CustomPainter {
       final tail = centre +
           Offset(math.cos(angle) * radius * 0.82,
               math.sin(angle) * radius * 0.62 * 0.82);
+      // Most stars white, every seventh palette-tinted, every
+      // thirteenth accent — depth colour without a rainbow.
+      final tint = i % 13 == 0
+          ? accent
+          : (i % 7 == 0 ? primary : Colors.white);
       canvas.drawLine(
         tail,
         point,
         Paint()
-          ..color = Colors.white.withValues(alpha: depth * 0.9)
+          ..color = tint.withValues(alpha: 0.15 + depth * 0.85)
           ..strokeWidth = 0.8 + depth * 2.2
           ..strokeCap = StrokeCap.round,
       );
+      if (depth > 0.82) {
+        canvas.drawCircle(point, 1.6 + depth,
+            Paint()..color = tint.withValues(alpha: 0.35));
+      }
     }
+    // Vignette so the warp tunnel has edges.
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = RadialGradient(
+          radius: 1.05,
+          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.38)],
+          stops: const [0.62, 1],
+        ).createShader(Offset.zero & size),
+    );
   }
 
   @override
-  bool shouldRepaint(_StarfieldPainter old) => old.t != t;
+  bool shouldRepaint(_StarfieldPainter old) =>
+      old.t != t || old.primary != primary || old.accent != accent;
 }
 
 /// A card lit by a spotlight that follows your finger.
@@ -2294,46 +2868,65 @@ class SpotlightCard extends StatefulWidget {
 
 class _SpotlightCardState extends State<SpotlightCard> {
   Offset _spot = const Offset(0.5, 0.5);
+  Offset _target = const Offset(0.5, 0.5);
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         onPanUpdate: (d) => setState(() {
-          _spot = Offset(
+          _target = Offset(
             (d.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0),
             (d.localPosition.dy / 215).clamp(0.0, 1.0),
           );
+          // The light chases the finger with a little lag, like a real
+          // torch, instead of teleporting with it.
+          _spot = Offset.lerp(_spot, _target, 0.45)!;
+        }),
+        onPanEnd: (_) => setState(() {
+          _target = const Offset(0.5, 0.5);
+          _spot = Offset.lerp(_spot, _target, 0.6)!;
         }),
         child: Container(
           height: 215,
           padding: const EdgeInsets.all(25),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
-            color: context.springSubInk,
+            // NOTE: no `color:` beside `gradient:` — BoxDecoration
+            // asserts against providing both.
             gradient: RadialGradient(
               center: Alignment(_spot.dx * 2 - 1, _spot.dy * 2 - 1),
               radius: 0.95,
               colors: [
-                SpringColors.primaryColor.withValues(alpha: 0.85),
-                context.springSubInk,
+                _fxLighten(context.springPrimary, 0.12),
+                context.springPalette.shades.first,
               ],
+              stops: const [0, 0.85],
             ),
+            border: _fxStageRim(context),
+            boxShadow: [
+              BoxShadow(
+                color: context.springDeep.withValues(alpha: 0.30),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Icon(Icons.flashlight_on_rounded,
-                  color: SpringColors.accentYellow, size: 36),
-              SizedBox(height: 13),
-              Text('Spotlight',
+                  color: context.springAccent, size: 36),
+              const SizedBox(height: 13),
+              const Text('Spotlight',
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 27,
                       fontWeight: FontWeight.w900)),
               Text('The light follows your finger',
-                  style: TextStyle(color: Colors.white70)),
+                  style:
+                      TextStyle(color: Colors.white.withValues(alpha: 0.85))),
             ],
           ),
         ),
@@ -2371,7 +2964,11 @@ class _FractalSpiralState extends State<FractalSpiral>
         builder: (context, _) => SizedBox(
           width: 235,
           height: 235,
-          child: CustomPaint(painter: _SpiralPainter(_c.value)),
+          child: CustomPaint(
+              painter: _SpiralPainter(_c.value,
+                  primary: context.springPrimary,
+                  deep: context.springDeep,
+                  accent: context.springAccent)),
         ),
       ),
     );
@@ -2379,9 +2976,15 @@ class _FractalSpiralState extends State<FractalSpiral>
 }
 
 class _SpiralPainter extends CustomPainter {
-  _SpiralPainter(this.t);
+  _SpiralPainter(this.t,
+      {this.primary = SpringColors.primary,
+      this.deep = SpringColors.deep,
+      this.accent = SpringColors.accent});
 
   final double t;
+  final Color primary;
+  final Color deep;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2396,25 +2999,45 @@ class _SpiralPainter extends CustomPainter {
             Offset(math.cos(angle) * radius, math.sin(angle) * radius);
         i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
       }
+      final colour = [primary, accent, _fxLighten(deep, 0.30)][arm % 3];
+      // Glow pass, then the crisp arm on top.
       canvas.drawPath(
         path,
         Paint()
-          ..color = [
-            SpringColors.primaryColor,
-            SpringColors.accentYellow,
-            const Color(0xFF7C5CFF),
-          ][arm % 3]
-              .withValues(alpha: 0.82)
+          ..color = colour.withValues(alpha: 0.20)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6.5
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = colour.withValues(alpha: 0.92)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.6
           ..strokeCap = StrokeCap.round,
       );
+      // Bright tip bead at each arm's end.
+      final tipAngle = arm * math.pi / 3 + math.pi * 3.4 + t * math.pi * 2;
+      canvas.drawCircle(
+        centre +
+            Offset(math.cos(tipAngle) * size.width * 0.46,
+                math.sin(tipAngle) * size.width * 0.46),
+        3.2,
+        Paint()..color = colour,
+      );
     }
-    canvas.drawCircle(centre, 9, Paint()..color = SpringColors.shadeColorTwo);
+    canvas.drawCircle(centre, 12, Paint()..color = primary.withValues(alpha: 0.25));
+    canvas.drawCircle(centre, 8, Paint()..color = deep);
+    canvas.drawCircle(centre, 3.2, Paint()..color = accent);
   }
 
   @override
-  bool shouldRepaint(_SpiralPainter old) => old.t != t;
+  bool shouldRepaint(_SpiralPainter old) =>
+      old.t != t ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent;
 }
 
 /// A scrubbable voice waveform with play and pause.
@@ -2461,9 +3084,19 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: context.springFlood,
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.55), width: 1.6),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.springDeep.withValues(alpha: 0.38),
+                    blurRadius: 16,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
               ),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
+                switchInCurve: Curves.easeOutBack,
                 child: Icon(
                   _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   key: ValueKey<bool>(_playing),
@@ -2491,21 +3124,39 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
                     children: [
                       for (var i = 0; i < 34; i++)
                         Expanded(
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
                             height: 10 +
                                 42 *
                                     (0.3 +
                                         0.7 *
                                             math
                                                 .sin(i * 1.7)
-                                                .abs()),
+                                                .abs()) *
+                                    // Bars near the playhead swell a
+                                    // little while playing.
+                                    (_playing &&
+                                            (i / 34 - _progress).abs() < 0.06
+                                        ? 1.14
+                                        : 1.0),
                             margin: const EdgeInsets.symmetric(horizontal: 1.6),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
+                              gradient: i / 34 <= _progress
+                                  ? LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        _fxLighten(context.springPrimary, 0.16),
+                                        context.springDeep,
+                                      ],
+                                    )
+                                  : null,
                               color: i / 34 <= _progress
-                                  ? SpringColors.shadeColorTwo
-                                  : SpringColors.primaryColor
-                                      .withValues(alpha: 0.25),
+                                  ? null
+                                  : context.springPrimary
+                                      .withValues(alpha: 0.28),
                             ),
                           ),
                         ),
@@ -2517,7 +3168,8 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
           ),
           const SizedBox(width: 13),
           Text('0:${(42 * _progress).round().toString().padLeft(2, '0')}',
-              style: const TextStyle(fontWeight: FontWeight.w900)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w900, color: context.springInk)),
         ],
       ),
     );
@@ -2560,7 +3212,9 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
                 angle: _c.value * math.pi * 2,
                 child: CustomPaint(
                   size: const Size(205, 205),
-                  painter: _CircularTextPainter('PREMIUM • ANIMATION • WIDGETS • '),
+                  painter: _CircularTextPainter('PREMIUM • ANIMATION • WIDGETS • ',
+                      colour: context.springDeep,
+                      accent: context.springAccent),
                 ),
               ),
             ),
@@ -2570,6 +3224,15 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: context.springFlood,
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.60), width: 1.8),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.springDeep.withValues(alpha: 0.38),
+                    blurRadius: 20,
+                    offset: const Offset(0, 9),
+                  ),
+                ],
               ),
               child: const Icon(Icons.auto_awesome_rounded,
                   color: Colors.white, size: 38),
@@ -2582,14 +3245,26 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
 }
 
 class _CircularTextPainter extends CustomPainter {
-  _CircularTextPainter(this.text);
+  _CircularTextPainter(this.text,
+      {this.colour = SpringColors.deep, this.accent = SpringColors.accent});
 
   final String text;
+  final Color colour;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
     final centre = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2 - 17;
+    // Faint guide ring the letters ride on.
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..color = colour.withValues(alpha: 0.16)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
     for (var i = 0; i < text.length; i++) {
       final angle = i / text.length * math.pi * 2 - math.pi / 2;
       canvas.save();
@@ -2601,8 +3276,9 @@ class _CircularTextPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: text[i],
-          style: const TextStyle(
-            color: SpringColors.shadeColorTwo,
+          style: TextStyle(
+            // Bullet separators take the accent; letters stay deep.
+            color: text[i] == '•' ? accent : colour,
             fontSize: 15,
             fontWeight: FontWeight.w900,
             letterSpacing: 1,
@@ -2616,7 +3292,8 @@ class _CircularTextPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CircularTextPainter old) => old.text != text;
+  bool shouldRepaint(_CircularTextPainter old) =>
+      old.text != text || old.colour != colour || old.accent != accent;
 }
 
 /// A dot grid that pulls and grows near your finger.
@@ -2641,9 +3318,31 @@ class _MagneticDotGridState extends State<MagneticDotGrid> {
         borderRadius: BorderRadius.circular(30),
         child: Container(
           height: 220,
-          color: Colors.white,
+          decoration: BoxDecoration(
+            // Opaque theme surface with a palette wash — pure white here
+            // glared against the dark theme.
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: context.springIsDark
+                  ? [
+                      _fxDarken(context.springDeep, 0.55),
+                      context.springPalette.shades.first,
+                    ]
+                  : [
+                      Colors.white,
+                      _fxLighten(context.springPrimary, 0.90),
+                    ],
+            ),
+            border: Border.all(
+                color: context.springPrimary.withValues(alpha: 0.22)),
+          ),
           child: CustomPaint(
-            painter: _DotGridPainter(_touch),
+            painter: _DotGridPainter(_touch,
+                primary: context.springIsDark
+                    ? _fxLighten(context.springPrimary, 0.30)
+                    : context.springPrimary,
+                accent: context.springAccent),
             child: Center(
               child: Text('Drag to tilt',
                   style: TextStyle(
@@ -2658,9 +3357,13 @@ class _MagneticDotGridState extends State<MagneticDotGrid> {
 }
 
 class _DotGridPainter extends CustomPainter {
-  _DotGridPainter(this.touch);
+  _DotGridPainter(this.touch,
+      {this.primary = SpringColors.primary,
+      this.accent = SpringColors.accent});
 
   final Offset? touch;
+  final Color primary;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2669,7 +3372,7 @@ class _DotGridPainter extends CustomPainter {
       for (var y = gap; y < size.height; y += gap) {
         var point = Offset(x, y);
         var radius = 2.6;
-        var color = SpringColors.primaryColor.withValues(alpha: 0.38);
+        var color = primary.withValues(alpha: 0.42);
         if (touch != null) {
           final d = touch! - point;
           final dist = d.distance;
@@ -2677,17 +3380,32 @@ class _DotGridPainter extends CustomPainter {
             final pull = (105 - dist) / 105;
             point += d / dist * pull * 17;
             radius += pull * 4.6;
-            color = Color.lerp(SpringColors.primaryColor,
-                SpringColors.accentYellow, pull)!;
+            color = Color.lerp(primary, accent, pull)!;
           }
+        }
+        if (radius > 4.2) {
+          canvas.drawCircle(point, radius + 3.5,
+              Paint()..color = color.withValues(alpha: 0.22));
         }
         canvas.drawCircle(point, radius, Paint()..color = color);
       }
     }
+    if (touch != null) {
+      canvas.drawCircle(
+        touch!,
+        13,
+        Paint()
+          ..color = accent.withValues(alpha: 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8,
+      );
+      canvas.drawCircle(touch!, 3, Paint()..color = accent);
+    }
   }
 
   @override
-  bool shouldRepaint(_DotGridPainter old) => old.touch != touch;
+  bool shouldRepaint(_DotGridPainter old) =>
+      old.touch != touch || old.primary != primary || old.accent != accent;
 }
 
 /// Double-tap to like, with a big heart pop.
@@ -2724,10 +3442,14 @@ class _DoubleTapHeartState extends State<DoubleTapHeart>
         borderRadius: BorderRadius.circular(30),
         child: Container(
           height: 240,
-          decoration: const LinearGradient(
+          decoration: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFB56B), Color(0xFFFF6B9D), Color(0xFF7C5CFF)],
+            colors: [
+              context.springAccent,
+              const Color(0xFFFF6B9D),
+              context.springDeep,
+            ],
           ).createShaderBox(),
           child: Stack(
             alignment: Alignment.center,
@@ -2754,13 +3476,48 @@ class _DoubleTapHeartState extends State<DoubleTapHeart>
                   final scale = t < 0.35
                       ? Curves.easeOutBack.transform(t / 0.35)
                       : 1 - (t - 0.7).clamp(0.0, 0.3) / 0.3 * 0.25;
-                  return Opacity(
-                    opacity: t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3,
-                    child: Transform.scale(
-                      scale: scale * 1.15,
-                      child: const Icon(Icons.favorite_rounded,
-                          color: Colors.white, size: 112),
-                    ),
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Burst particles flying out as the heart pops.
+                      for (var i = 0; i < 10; i++)
+                        Transform.translate(
+                          offset: Offset(
+                            math.cos(i * math.pi / 5) *
+                                86 *
+                                Curves.easeOutCubic.transform(t),
+                            math.sin(i * math.pi / 5) *
+                                    86 *
+                                    Curves.easeOutCubic.transform(t) -
+                                18 * t,
+                          ),
+                          child: Opacity(
+                            opacity: (1 - t).clamp(0.0, 1.0),
+                            child: Container(
+                              width: i.isEven ? 7 : 5,
+                              height: i.isEven ? 7 : 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i.isEven
+                                    ? Colors.white
+                                    : context.springAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Opacity(
+                        opacity: t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3,
+                        child: Transform.scale(
+                          scale: scale * 1.15,
+                          child: const Icon(Icons.favorite_rounded,
+                              color: Colors.white,
+                              size: 112,
+                              shadows: [
+                                Shadow(color: Colors.black26, blurRadius: 18)
+                              ]),
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -2837,22 +3594,33 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
                             : SweepGradient(
                                 startAngle: _c.value * math.pi * 2,
                                 endAngle: _c.value * math.pi * 2 + math.pi * 2,
-                                colors: const [
-                                  SpringColors.accentYellow,
-                                  Color(0xFFFF6B9D),
-                                  Color(0xFF7C5CFF),
-                                  SpringColors.accentYellow,
+                                colors: [
+                                  context.springAccent,
+                                  context.springPrimary,
+                                  context.springDeep,
+                                  context.springAccent,
                                 ],
                               ),
                         color: _seen
-                            ? context.springSubInk.withValues(alpha: 0.22)
+                            ? context.springMutedIcon.withValues(alpha: 0.35)
                             : null,
+                        boxShadow: _seen
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: context.springPrimary
+                                      .withValues(alpha: 0.35),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                       ),
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
-                          border: Border.all(color: Colors.white, width: 3),
+                          color: context.springOpaqueCard,
+                          border: Border.all(
+                              color: context.springOpaqueCard, width: 3),
                         ),
                         child: Center(
                             child: Text(emoji,
@@ -2862,7 +3630,9 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
                   ),
                   const SizedBox(height: 9),
                   Text(name,
-                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: context.springInk)),
                 ],
               ),
             ),
@@ -2899,11 +3669,14 @@ class _NeonRouteState extends State<NeonRoute>
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 235,
-        color: const Color(0xFF07142E),
+        decoration: BoxDecoration(gradient: _fxStage(context)),
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) => CustomPaint(
-            painter: _NeonRoutePainter(_c.value),
+            painter: _NeonRoutePainter(_c.value,
+                primary: _fxLighten(context.springPrimary, 0.30),
+                deep: context.springDeep,
+                accent: context.springAccent),
             child: const Padding(
               padding: EdgeInsets.all(22),
               child: Align(
@@ -2924,9 +3697,15 @@ class _NeonRouteState extends State<NeonRoute>
 }
 
 class _NeonRoutePainter extends CustomPainter {
-  _NeonRoutePainter(this.t);
+  _NeonRoutePainter(this.t,
+      {this.primary = SpringColors.primary,
+      this.deep = SpringColors.deep,
+      this.accent = SpringColors.accent});
 
   final double t;
+  final Color primary;
+  final Color deep;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2938,11 +3717,24 @@ class _NeonRoutePainter extends CustomPainter {
       ..cubicTo(size.width * 0.72, size.height * 0.28,
           size.width * 0.8, size.height * 0.62, size.width * 0.9,
           size.height * 0.3);
+    // Faint dashed guide under the neon tube.
+    final guide = path.computeMetrics().first;
+    for (var d = 0.0; d < guide.length; d += 14) {
+      final a = guide.getTangentForOffset(d);
+      final b = guide.getTangentForOffset(math.min(d + 6, guide.length));
+      if (a != null && b != null) {
+        canvas.drawLine(a.position, b.position,
+            Paint()
+              ..color = Colors.white.withValues(alpha: 0.18)
+              ..strokeWidth = 1.4
+              ..strokeCap = StrokeCap.round);
+      }
+    }
     for (final (width, alpha) in [(15.0, 0.16), (8.0, 0.3), (3.6, 1.0)]) {
       canvas.drawPath(
         path,
         Paint()
-          ..color = const Color(0xFF38E1FF).withValues(alpha: alpha)
+          ..color = primary.withValues(alpha: alpha)
           ..style = PaintingStyle.stroke
           ..strokeWidth = width
           ..strokeCap = StrokeCap.round,
@@ -2956,10 +3748,12 @@ class _NeonRoutePainter extends CustomPainter {
         canvas.drawCircle(
           tangent.position,
           13,
-          Paint()..color = SpringColors.accentYellow.withValues(alpha: 0.24),
+          Paint()..color = accent.withValues(alpha: 0.24),
         );
         canvas.drawCircle(
-            tangent.position, 5.5, Paint()..color = SpringColors.accentYellow);
+            tangent.position, 5.5, Paint()..color = accent);
+        canvas.drawCircle(tangent.position, 2.2,
+            Paint()..color = Colors.white.withValues(alpha: 0.95));
       }
     }
     for (final pos in [0.0, 1.0]) {
@@ -2967,14 +3761,17 @@ class _NeonRoutePainter extends CustomPainter {
       if (tangent != null) {
         canvas.drawCircle(
             tangent.position, 10, Paint()..color = Colors.white);
-        canvas.drawCircle(tangent.position, 5,
-            Paint()..color = SpringColors.shadeColorTwo);
+        canvas.drawCircle(tangent.position, 5, Paint()..color = deep);
       }
     }
   }
 
   @override
-  bool shouldRepaint(_NeonRoutePainter old) => old.t != t;
+  bool shouldRepaint(_NeonRoutePainter old) =>
+      old.t != t ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent;
 }
 
 // ===========================================================================
@@ -3041,7 +3838,7 @@ class _BookmarkMorphState extends State<BookmarkMorph>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: SpringColors.accent
+                      color: context.springAccent
                           .withValues(alpha: 0.6 * (1 - t)),
                       width: 2,
                     ),
@@ -3052,9 +3849,16 @@ class _BookmarkMorphState extends State<BookmarkMorph>
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: context.springCard,
+                  color: context.springOpaqueCard,
                   border: Border.all(
-                      color: SpringColors.primary.withValues(alpha: 0.18)),
+                      color: context.springPrimary.withValues(alpha: 0.30)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springDeep.withValues(alpha: 0.16),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
                 child: Transform.scale(
                   scale: 1 + 0.35 * math.sin(t * math.pi),
@@ -3066,7 +3870,7 @@ class _BookmarkMorphState extends State<BookmarkMorph>
                           : Icons.bookmark_border_rounded,
                       key: ValueKey<bool>(widget.saved),
                       color: widget.saved
-                          ? SpringColors.accent
+                          ? context.springAccent
                           : context.springSubInk,
                       size: 26,
                     ),
@@ -3118,6 +3922,15 @@ class _ShareMorphState extends State<ShareMorph> {
           shape: BoxShape.circle,
           gradient: _done ? null : context.springFlood,
           color: _done ? SpringColors.success : null,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.50)),
+          boxShadow: [
+            BoxShadow(
+              color: (_done ? SpringColors.success : context.springDeep)
+                  .withValues(alpha: 0.35),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 320),
@@ -3166,7 +3979,7 @@ class PlayPauseMorph extends StatelessWidget {
           gradient: context.springFlood,
           boxShadow: [
             BoxShadow(
-              color: SpringColors.deep.withValues(alpha: 0.35),
+              color: context.springDeep.withValues(alpha: 0.35),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
@@ -3216,15 +4029,24 @@ class _FxStatus extends StatelessWidget {
           child: child,
         ),
       ),
-      child: Text(
-        text,
+      child: Container(
         key: ValueKey<String>(text),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          color: context.springSubInk,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: context.springSurface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+              color: context.springPrimary.withValues(alpha: 0.22)),
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: context.springSubInk,
+          ),
         ),
       ),
     );
@@ -3520,7 +4342,8 @@ class _BlobPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BlobPainter old) => old.t != t || old.primary != primary;
+  bool shouldRepaint(_BlobPainter old) =>
+      old.t != t || old.primary != primary || old.deep != deep || old.accent != accent;
 }
 
 /// Seven rounded tiles toppling in a travelling domino wave.
@@ -3832,7 +4655,11 @@ class _HourglassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HourglassPainter old) =>
-      old.drain != drain || old.primary != primary;
+      old.drain != drain ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent ||
+      old.ink != ink;
 }
 
 /// Five chunky segments that fill one after another, then reset — a
@@ -4104,7 +4931,8 @@ class _GyroPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GyroPainter old) => old.t != t || old.primary != primary;
+  bool shouldRepaint(_GyroPainter old) =>
+      old.t != t || old.primary != primary || old.deep != deep || old.accent != accent;
 }
 
 /// A glass card with a prism that splits light into spectrum streaks.
@@ -4336,7 +5164,7 @@ class _PrismPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PrismPainter old) => old.tilt != tilt;
+  bool shouldRepaint(_PrismPainter old) => old.tilt != tilt || old.accent != accent;
 }
 
 /// Headline letters that lean away from your finger like magnets,
@@ -4703,6 +5531,7 @@ class _NeonGridHorizonState extends State<NeonGridHorizon>
                           context.springPrimary,
                           context.springDeep,
                           context.springAccent,
+                          stage: context.springPalette.shades.first,
                         ),
                       ),
                     ),
@@ -4739,14 +5568,16 @@ class _NeonGridPainter extends CustomPainter {
     this.steer,
     this.primary,
     this.deep,
-    this.accent,
-  );
+    this.accent, {
+    this.stage = const Color(0xFF070B1E),
+  });
 
   final double t;
   final double steer;
   final Color primary;
   final Color deep;
   final Color accent;
+  final Color stage;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -4758,12 +5589,14 @@ class _NeonGridPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [deep, primary.withValues(alpha: 0.75)],
+          // Solid palette sky — a translucent primary let the page
+          // bleed through and washed the horizon out in light mode.
+          colors: [_fxDarken(deep, 0.42), deep],
         ).createShader(sky),
     );
     canvas.drawRect(
       Rect.fromLTWH(0, horizon, size.width, size.height - horizon),
-      Paint()..color = const Color(0xFF070B1E),
+      Paint()..color = stage,
     );
     final sunCentre = Offset(size.width * (0.5 + steer * 0.18), horizon - 6);
     canvas.save();
@@ -4775,7 +5608,7 @@ class _NeonGridPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [accent, const Color(0xFFFF5A7A)],
+          colors: [accent, Color.lerp(accent, primary, 0.45)!],
         ).createShader(Rect.fromCircle(center: sunCentre, radius: 46)),
     );
     for (var i = 0; i < 4; i++) {
@@ -4820,7 +5653,12 @@ class _NeonGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_NeonGridPainter old) =>
-      old.t != t || old.steer != steer || old.primary != primary;
+      old.t != t ||
+      old.steer != steer ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent ||
+      old.stage != stage;
 }
 
 /// A jar of glowing fireflies drifting on sine paths. Tap or drag and
@@ -4891,16 +5729,10 @@ class _FireflyFieldState extends State<FireflyField>
               height: 200,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: context.springIsDark
-                      ? [const Color(0xFF0A1428), const Color(0xFF13294A)]
-                      : [
-                          context.springDeep.withValues(alpha: 0.92),
-                          context.springPrimary.withValues(alpha: 0.85),
-                        ],
-                ),
+                // Solid deep palette stage in both themes; fireflies
+                // and white caption stay readable on it.
+                gradient: _fxStage(context),
+                border: _fxStageRim(context),
               ),
               child: Stack(
                 children: [
@@ -5004,7 +5836,10 @@ class _FireflyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FireflyPainter old) =>
-      old.t != t || old.attractor != attractor;
+      old.t != t ||
+      old.attractor != attractor ||
+      old.accent != accent ||
+      old.primary != primary;
 }
 
 /// A rotating kaleidoscope of mirrored petals. Drag in a circle to spin
@@ -5204,5 +6039,9 @@ class _KaleidoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_KaleidoPainter old) =>
-      old.angle != angle || old.primary != primary || old.dark != dark;
+      old.angle != angle ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent ||
+      old.dark != dark;
 }

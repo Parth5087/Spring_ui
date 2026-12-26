@@ -16,9 +16,21 @@ import 'package:flutter/material.dart';
 /// slot, and deterministic paper-fibre particles for the tear. All motion is
 /// a pure function of [t], so the loop is seamless and allocation-light.
 class MicroReceiptPainter extends CustomPainter {
-  MicroReceiptPainter(this.t);
+  MicroReceiptPainter(this.t, {this.accent, this.dark = false});
 
   final double t;
+
+  /// Optional scene-accent override (host `color:`); null keeps the
+  /// signature receipt orange.
+  final Color? accent;
+
+  /// Dark-theme stage: backdrop dims to warm pearl inside the deep
+  /// host frame; the paper itself stays paper-white.
+  final bool dark;
+
+  Color get _accent => accent ?? _orange;
+  Color get _accentDeep =>
+      accent == null ? _deep : Color.lerp(accent, Colors.black, 0.16)!;
 
   static const double _w = 340, _h = 168, _reserved = 34;
   static const double _paperX = 93, _paperW = 154;
@@ -40,7 +52,8 @@ class MicroReceiptPainter extends CustomPainter {
     final double tt = t % 1.0;
     final double feedP = _seg(tt, 0.06, 0.46);
     final double tearP = _seg(tt, 0.60, 0.86);
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _w, _h), _fill(Colors.white));
+    canvas.drawRect(const Rect.fromLTWH(0, 0, _w, _h),
+        _fill(dark ? const Color(0xFFF1E9DA) : Colors.white));
     canvas.clipRect(const Rect.fromLTWH(0, 0, _w, _h - _reserved));
     _background(canvas, tt, feedP, tearP);
     _sideUi(canvas, tt, feedP, tearP);
@@ -58,10 +71,12 @@ class MicroReceiptPainter extends CustomPainter {
     canvas.drawRect(
         stage,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: <Color>[Color(0xFFFCFDFF), Color(0xFFEDF2F8)],
+            colors: dark
+                ? const <Color>[Color(0xFFF3ECDD), Color(0xFFE4D9C4)]
+                : const <Color>[Color(0xFFFCFDFF), Color(0xFFEDF2F8)],
           ).createShader(stage));
     for (int i = 5; i >= 1; i--) {
       _circ(canvas, 170, 78, 24.0 + i * 13, _a(_halo, 0.10 + 0.05 * i));
@@ -114,19 +129,19 @@ class MicroReceiptPainter extends CustomPainter {
       canvas.drawLine(
           const Offset(30, 52),
           Offset(30, 52 + 52 * spine),
-          _stroke(_orange, 1.6)..strokeCap = StrokeCap.round);
+          _stroke(_accent, 1.6)..strokeCap = StrokeCap.round);
     }
     for (int i = 0; i < steps.length; i++) {
       final double y = 52 + i * 26.0;
       final bool on = i == active;
       final bool done = i < active;
       if (on) {
-        _circ(canvas, 30, y, 8, _a(_orange, 0.14));
+        _circ(canvas, 30, y, 8, _a(_accent, 0.14));
         canvas.drawCircle(
-            Offset(30, y), 6.2, _stroke(_a(_orange, 0.4), 1));
+            Offset(30, y), 6.2, _stroke(_a(_accent, 0.4), 1));
       }
       _circ(canvas, 30, y, on ? 3.6 : 2.6,
-          on ? _orange : (done ? _green : _faint));
+          on ? _accent : (done ? _green : _faint));
       if (done) {
         _line(canvas, 28.6, y, 29.7, y + 1.1, Colors.white, 0.9);
         _line(canvas, 29.7, y + 1.1, 31.6, y - 1.2, Colors.white, 0.9);
@@ -144,17 +159,17 @@ class MicroReceiptPainter extends CustomPainter {
     if (tt < 0.06 || (tt >= 0.46 && tt < 0.60)) {
       final double pulse = (tt * 5) % 1.0;
       _rr(canvas, btn.inflate(2 + pulse * 5), 16,
-          _stroke(_a(_orange, 0.45 * (1 - pulse)), 1.4));
+          _stroke(_a(_accent, 0.45 * (1 - pulse)), 1.4));
       _rr(canvas, btn.inflate(1 + pulse * 2.5), 14,
-          _stroke(_a(_orange, 0.28 * (1 - pulse)), 1));
+          _stroke(_a(_accent, 0.28 * (1 - pulse)), 1));
     }
     _rr(
         canvas,
         btn.translate(0, 3.5),
         12,
-        _fill(_a(_deep, 0.30))
+        _fill(_a(_accentDeep, 0.30))
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5));
-    _rr(canvas, btn.translate(0, 1.2), 12, _fill(_a(_deep, 0.35)));
+    _rr(canvas, btn.translate(0, 1.2), 12, _fill(_a(_accentDeep, 0.35)));
     _rr(
         canvas,
         btn,
@@ -163,7 +178,7 @@ class MicroReceiptPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: <Color>[Color(0xFFFF9A3D), _orange, _deep],
+            colors: <Color>[Color(0xFFFF9A3D), _accent, _accentDeep],
             stops: <double>[0, 0.45, 1],
           ).createShader(btn));
     canvas.save();
@@ -177,7 +192,7 @@ class MicroReceiptPainter extends CustomPainter {
       ..close();
     canvas.drawPath(gloss, _fill(_a(Colors.white, 0.28)));
     canvas.drawRect(Rect.fromLTWH(btn.left, btn.bottom - 3, btn.width, 3),
-        _fill(_a(_deep, 0.35)));
+        _fill(_a(_accentDeep, 0.35)));
     canvas.restore();
     _rr(canvas, btn, 12, _stroke(_a(Colors.white, 0.35), 0.8));
     final Path glyph = Path()
@@ -186,7 +201,7 @@ class MicroReceiptPainter extends CustomPainter {
       ..lineTo(283, 103)
       ..close();
     canvas.drawPath(glyph.shift(const Offset(0, 0.8)),
-        _fill(_a(_deep, 0.45)));
+        _fill(_a(_accentDeep, 0.45)));
     canvas.drawPath(glyph, _fill(Colors.white));
     _text(canvas, label, 308, 94.5, 7.5, Colors.white,
         weight: FontWeight.w800, align: TextAlign.center, spacing: 1.2);
@@ -225,7 +240,7 @@ class MicroReceiptPainter extends CustomPainter {
       for (final metric in curve.computeMetrics()) {
         for (double d = 0; d < metric.length; d += 6.5) {
           canvas.drawPath(metric.extractPath(d, math.min(d + 3.5, metric.length)),
-              _stroke(_a(_orange, 0.75 * hint), 1.2));
+              _stroke(_a(_accent, 0.75 * hint), 1.2));
         }
       }
       final Path head = Path()
@@ -233,7 +248,7 @@ class MicroReceiptPainter extends CustomPainter {
         ..lineTo(246, 41)
         ..lineTo(254, 44)
         ..close();
-      canvas.drawPath(head, _fill(_a(_orange, 0.85 * hint)));
+      canvas.drawPath(head, _fill(_a(_accent, 0.85 * hint)));
     }
   }
 
@@ -306,7 +321,7 @@ class MicroReceiptPainter extends CustomPainter {
     final double perf = _seg(tt, 0.48, 0.56) * (1 - _seg(tt, 0.60, 0.64));
     if (perf > 0.01) {
       final double y = _paperTop + _tearOffset + 1.6 * tug * tug;
-      _dashed(canvas, _paperX + 3, _paperX + _paperW - 3, y, _orange, perf, 4, 3, 1.1);
+      _dashed(canvas, _paperX + 3, _paperX + _paperW - 3, y, _accent, perf, 4, 3, 1.1);
       _scissors(canvas, _lerp(_paperX + 8, _paperX + _paperW - 10, _seg(tt, 0.50, 0.60)), y, perf);
     }
   }
@@ -338,7 +353,7 @@ class MicroReceiptPainter extends CustomPainter {
       final double alpha = (1 - life) * 0.9;
       if (alpha <= 0.02) continue;
       final Color tone = i % 7 == 0
-          ? _orange
+          ? _accent
           : (i % 3 == 0 ? _paperEdge : _paper);
       canvas.save();
       canvas.translate(px, py);
@@ -529,8 +544,8 @@ class MicroReceiptPainter extends CustomPainter {
       coil.lineTo(tile.left + 3 + i * 1.75, tile.top + (i.isOdd ? 9.5 : 3.5));
     }
     canvas.drawPath(coil.shift(const Offset(0, 0.6)),
-        _stroke(_a(_deep, 0.5 * alpha), 1.3)..strokeCap = StrokeCap.round);
-    canvas.drawPath(coil, _stroke(c(_orange), 1.3)..strokeCap = StrokeCap.round);
+        _stroke(_a(_accentDeep, 0.5 * alpha), 1.3)..strokeCap = StrokeCap.round);
+    canvas.drawPath(coil, _stroke(c(_accent), 1.3)..strokeCap = StrokeCap.round);
     _text(canvas, 'SPRING STUDIO', cx + 9, y + 10, 9.5, c(_ink),
         weight: FontWeight.w900, align: TextAlign.center, spacing: 1.1);
     _text(canvas, 'ORDER #0482', cx, y + 21, 5.8, c(_gray),
@@ -568,7 +583,7 @@ class MicroReceiptPainter extends CustomPainter {
     // Total pill: warm gradient, hairline border, top gloss.
     final Rect total = Rect.fromLTWH(left - 3, y + 70, right - left + 6, 11.5);
     _rr(canvas, total.translate(0, 1), 3,
-        _fill(_a(_deep, 0.14 * alpha)));
+        _fill(_a(_accentDeep, 0.14 * alpha)));
     _rr(
         canvas,
         total,
@@ -578,9 +593,9 @@ class MicroReceiptPainter extends CustomPainter {
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
             colors: <Color>[
-              _a(_orange, 0.10 * alpha),
-              _a(_orange, 0.20 * alpha),
-              _a(_orange, 0.10 * alpha),
+              _a(_accent, 0.10 * alpha),
+              _a(_accent, 0.20 * alpha),
+              _a(_accent, 0.10 * alpha),
             ],
           ).createShader(total));
     canvas.save();
@@ -589,14 +604,14 @@ class MicroReceiptPainter extends CustomPainter {
         Rect.fromLTWH(total.left, total.top, total.width, 4.5),
         _fill(_a(Colors.white, 0.30 * alpha)));
     canvas.restore();
-    _rr(canvas, total, 3, _stroke(_a(_orange, 0.35 * alpha), 0.7));
+    _rr(canvas, total, 3, _stroke(_a(_accent, 0.35 * alpha), 0.7));
     _text(canvas, 'TOTAL', left, y + 72, 7.5, c(_ink),
         weight: FontWeight.w900, spacing: 1.2);
     _text(canvas, '\$18.50', right, y + 71.4, 8.6, c(_ink),
         weight: FontWeight.w900, align: TextAlign.right, family: 'monospace');
 
-    _star(canvas, cx - 52, y + 87, 3, _a(_orange, alpha));
-    _star(canvas, cx + 52, y + 87, 3, _a(_orange, alpha));
+    _star(canvas, cx - 52, y + 87, 3, _a(_accent, alpha));
+    _star(canvas, cx + 52, y + 87, 3, _a(_accent, alpha));
     _text(canvas, 'HAVE A NICE DAY', cx, y + 83.5, 6.2, c(_ink),
         weight: FontWeight.w800, align: TextAlign.center, spacing: 1.5);
     _barcode(canvas, cx, y + 91, alpha);
@@ -714,7 +729,7 @@ class MicroReceiptPainter extends CustomPainter {
             ..shader = const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: <Color>[Color(0xFFFF9A3D), _orange, _deep],
+              colors: <Color>[Color(0xFFFF9A3D), _accent, _accentDeep],
             ).createShader(cap));
       _line(canvas, capX + 1.6, 7.5, capX + 1.6, 22.5,
           _a(Colors.white, 0.45), 1);
@@ -744,7 +759,7 @@ class MicroReceiptPainter extends CustomPainter {
     // Status LED: amber while feeding / tearing, green when ready. Glass dome
     // with halo, inner core and a specular dot.
     final bool busy = (feedP > 0 && feedP < 1) || (tearP > 0 && tearP < 1);
-    final Color led = busy ? _orange : _green;
+    final Color led = busy ? _accent : _green;
     final double glow = 0.55 + 0.45 * math.sin(tt * math.pi * 8).abs();
     _circ(canvas, 248, 11, 6.5, _a(led, 0.13 * glow));
     _circ(canvas, 248, 11, 4.5, _a(led, 0.24 * glow));
@@ -810,10 +825,10 @@ class MicroReceiptPainter extends CustomPainter {
             ..shader = LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: <Color>[_a(_deep, 0.85), _a(_orange, 0.85)],
+              colors: <Color>[_a(_accentDeep, 0.85), _a(_accent, 0.85)],
             ).createShader(heat));
       canvas.drawRect(Rect.fromLTWH(94, 19.6, 152 * feedP, 2.8),
-          _fill(_a(_orange, 0.16)));
+          _fill(_a(_accent, 0.16)));
     }
     canvas.restore();
     _line(canvas, 94, 17.7, 246, 17.7, _a(Colors.white, 0.18), 0.8);
@@ -880,8 +895,8 @@ class MicroReceiptPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(x - 4, y - 3.4), Offset(x + 4.5, y + 2.6), blade);
     canvas.drawLine(Offset(x - 4, y + 3.4), Offset(x + 4.5, y - 2.6), blade);
-    _circ(canvas, x, y, 0.85, _a(_deep, alpha));
-    final Paint ring = _stroke(_a(_deep, alpha), 1.15);
+    _circ(canvas, x, y, 0.85, _a(_accentDeep, alpha));
+    final Paint ring = _stroke(_a(_accentDeep, alpha), 1.15);
     canvas.drawCircle(Offset(x - 5.4, y - 3.8), 1.9, ring);
     canvas.drawCircle(Offset(x - 5.4, y + 3.8), 1.9, ring);
   }
@@ -975,5 +990,8 @@ class MicroReceiptPainter extends CustomPainter {
       v < 0.5 ? 4 * v * v * v : 1 - math.pow(-2 * v + 2, 3).toDouble() / 2;
 
   @override
-  bool shouldRepaint(covariant MicroReceiptPainter oldDelegate) => oldDelegate.t != t;
+  bool shouldRepaint(covariant MicroReceiptPainter oldDelegate) =>
+      oldDelegate.t != t ||
+      oldDelegate.accent != accent ||
+      oldDelegate.dark != dark;
 }

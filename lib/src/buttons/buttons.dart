@@ -33,8 +33,12 @@ class _SplitConfirmState extends State<SplitConfirm> {
           duration: const Duration(milliseconds: 420),
           switchInCurve: Curves.easeOutBack,
           transitionBuilder: (child, animation) => ScaleTransition(
-            scale: animation,
-            child: FadeTransition(opacity: animation, child: child),
+            scale: Tween(begin: 0.88, end: 1.0).animate(animation),
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, 0.18), end: Offset.zero)
+                  .animate(animation),
+              child: child,
+            ),
           ),
           child: switch (_stage) {
             0 => PressScale(
@@ -48,7 +52,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
                     gradient: context.springFlood,
                     boxShadow: [
                       BoxShadow(
-                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                        color: context.springDeep.withValues(alpha: 0.35),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -73,6 +77,10 @@ class _SplitConfirmState extends State<SplitConfirm> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
                           color: context.springSurface,
+                          border: Border.all(
+                              color: context.springSubInk
+                                  .withValues(alpha: 0.12),
+                              width: 0.8),
                         ),
                         child: Text('Cancel',
                             textAlign: TextAlign.center,
@@ -106,13 +114,20 @@ class _SplitConfirmState extends State<SplitConfirm> {
                   ),
                 ],
               ),
-            _ => Container(
+            _ => PressScale(
                 key: const ValueKey(2),
+                onTap: () => setState(() => _stage = 0),
+                child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 17),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
-                  color: SpringColors.successGreen,
+                  gradient: LinearGradient(colors: [
+                    _springLighten(SpringColors.success),
+                    SpringColors.success,
+                  ]),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.35), width: 0.8),
                 ),
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -123,6 +138,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
                         style: TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w900)),
                   ],
+                ),
                 ),
               ),
           },
@@ -153,6 +169,8 @@ class SlideToConfirm extends StatefulWidget {
 class _SlideToConfirmState extends State<SlideToConfirm> {
   double _drag = 0; // 0..1
   bool _done = false;
+  bool _dragging = false;
+  bool _pastThreshold = false;
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +184,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             color: context.springSurface,
-            border: Border.all(color: SpringColors.primaryColor.withValues(alpha: 0.15)),
+            border: Border.all(color: context.springPrimary.withValues(alpha: 0.15)),
           ),
           child: Stack(
             children: [
@@ -182,19 +200,35 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                   curve: Curves.easeOutCubic,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: _done ? null : context.springFlood,
-                    color: _done ? SpringColors.successGreen : null,
+                    gradient: _done
+                        ? LinearGradient(colors: [
+                            _springLighten(SpringColors.success),
+                            SpringColors.success,
+                          ])
+                        : context.springFlood,
                   ),
                 ),
               ),
               Center(
-                child: Text(
-                  _done ? 'Safe handoff confirmed ✓' : 'Slide to confirm handoff',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: _drag > 0.45 || _done
-                        ? Colors.white
-                        : context.springSubInk,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 320),
+                  transitionBuilder: (child, animation) => SlideTransition(
+                    position: Tween(
+                            begin: const Offset(0, 0.5), end: Offset.zero)
+                        .animate(animation),
+                    child: child,
+                  ),
+                  child: Text(
+                    _done
+                        ? 'Safe handoff confirmed ✓'
+                        : 'Slide to confirm handoff',
+                    key: ValueKey<bool>(_done),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: _drag > 0.45 || _done
+                          ? Colors.white
+                          : context.springSubInk,
+                    ),
                   ),
                 ),
               ),
@@ -206,11 +240,19 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                 left: x,
                 top: 4,
                 child: GestureDetector(
+                  onHorizontalDragStart: (_) =>
+                      setState(() => _dragging = true),
                   onHorizontalDragUpdate: (d) {
                     if (_done) return;
                     setState(() => _drag = (_drag + d.delta.dx / maxX).clamp(0.0, 1.0));
+                    final past = _drag > 0.82;
+                    if (past != _pastThreshold) {
+                      _pastThreshold = past;
+                      if (past) HapticFeedback.selectionClick();
+                    }
                   },
                   onHorizontalDragEnd: (_) {
+                    setState(() => _dragging = false);
                     if (_drag > 0.82) {
                       HapticFeedback.mediumImpact();
                       setState(() {
@@ -222,15 +264,23 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                       setState(() => _drag = 0);
                     }
                   },
-                  child: Container(
+                  child: AnimatedScale(
+                    scale: _dragging ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutBack,
+                    child: Container(
                     width: thumb,
                     height: thumb,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.white,
+                      border: Border.all(
+                          color: context.springPrimary
+                              .withValues(alpha: 0.18),
+                          width: 0.8),
                       boxShadow: [
                         BoxShadow(
-                          color: SpringColors.shadeColorTwo.withValues(alpha: 0.30),
+                          color: context.springDeep.withValues(alpha: 0.30),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -238,8 +288,9 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                     ),
                     child: Icon(
                       _done ? Icons.check_rounded : Icons.chevron_right_rounded,
-                      color: _done ? SpringColors.successGreen : SpringColors.shadeColorTwo,
+                      color: _done ? SpringColors.success : context.springDeep,
                       size: 30,
+                    ),
                     ),
                   ),
                 ),
@@ -271,6 +322,18 @@ class _HoldToConfirmState extends State<HoldToConfirm>
   bool _done = false;
 
   @override
+  void initState() {
+    super.initState();
+    _fill.addStatusListener((status) {
+      if (status == AnimationStatus.completed && !_done && mounted) {
+        HapticFeedback.mediumImpact();
+        setState(() => _done = true);
+        widget.onConfirmed?.call();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _fill.dispose();
     super.dispose();
@@ -283,28 +346,33 @@ class _HoldToConfirmState extends State<HoldToConfirm>
         if (!_done) _fill.forward();
       },
       onTapUp: (_) {
-        if (_fill.value >= 1) {
-          HapticFeedback.mediumImpact();
-          setState(() => _done = true);
-          widget.onConfirmed?.call();
+        if (_done) {
+          return;
         } else {
           _fill.animateBack(0,
               duration: const Duration(milliseconds: 500),
               curve: Curves.easeOutCubic);
         }
       },
-      onTapCancel: () => _fill.animateBack(0,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOutCubic),
+      onTapCancel: () {
+        if (_done) return;
+        _fill.animateBack(0,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeOutCubic);
+      },
       child: AnimatedBuilder(
         animation: _fill,
-        builder: (context, _) => Container(
+        builder: (context, _) => AnimatedScale(
+          scale: _fill.value > 0 && !_done ? 0.985 : 1,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          child: Container(
           height: 62,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: SpringColors.dangerRed.withValues(alpha: 0.55), width: 1.6),
-            color: SpringColors.dangerRed.withValues(alpha: 0.06),
+                color: SpringColors.danger.withValues(alpha: 0.55), width: 1.6),
+            color: SpringColors.danger.withValues(alpha: 0.06),
           ),
           child: Stack(
             children: [
@@ -314,8 +382,8 @@ class _HoldToConfirmState extends State<HoldToConfirm>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(19),
                     color: _done
-                        ? SpringColors.successGreen
-                        : SpringColors.dangerRed.withValues(alpha: 0.85),
+                        ? SpringColors.success
+                        : SpringColors.danger.withValues(alpha: 0.85),
                   ),
                 ),
               ),
@@ -326,7 +394,7 @@ class _HoldToConfirmState extends State<HoldToConfirm>
                     Icon(_done ? Icons.check_rounded : Icons.delete_rounded,
                         color: _fill.value > 0.4 || _done
                             ? Colors.white
-                            : SpringColors.dangerRed),
+                            : SpringColors.danger),
                     const SizedBox(width: 8),
                     Text(
                       _done
@@ -339,13 +407,14 @@ class _HoldToConfirmState extends State<HoldToConfirm>
                         fontSize: 16,
                         color: _fill.value > 0.4 || _done
                             ? Colors.white
-                            : SpringColors.dangerRed,
+                            : SpringColors.danger,
                       ),
                     ),
                   ],
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -386,10 +455,12 @@ class _MagneticButtonState extends State<MagneticButton> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             gradient: context.springFlood,
+            border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35), width: 0.8),
             boxShadow: [
               BoxShadow(
-                color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
-                blurRadius: 24,
+                color: context.springDeep.withValues(alpha: 0.32),
+                blurRadius: 20,
                 offset: Offset(_lean.dx * 0.6, 12 + _lean.dy * 0.6),
               ),
             ],
@@ -457,26 +528,13 @@ class _ButtonToProgressState extends State<ButtonToProgress>
           animation: _p,
           builder: (context, _) => Column(
             children: [
-              if (_stage == 1)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Preparing your pass…',
-                          style: TextStyle(color: context.springSubInk)),
-                      Text('${(_p.value * 100).round()}%',
-                          style: const TextStyle(fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
               PressScale(
                 onTap: _start,
                 child: AnimatedContainer(
                   duration: Duration(milliseconds: 480),
                   curve: Curves.easeOutCubic,
                   width: double.infinity,
-                  height: _stage == 1 ? 16 : 58,
+                  height: _stage == 1 ? 36 : 58,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     color: context.springSurface,
@@ -490,21 +548,42 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
-                            gradient: _stage == 2 ? null : context.springFlood,
-                            color: _stage == 2 ? SpringColors.successGreen : null,
+                            gradient: _stage == 2
+                                ? LinearGradient(colors: [
+                                    _springLighten(SpringColors.success),
+                                    SpringColors.success,
+                                  ])
+                                : context.springFlood,
                           ),
                         ),
                       ),
-                      if (_stage != 1)
-                        Center(
+                      // Label stays for the whole morph: it rolls to the
+                      // live percentage inside the progress pill.
+                      Center(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 320),
+                          transitionBuilder: (child, animation) =>
+                              SlideTransition(
+                            position: Tween(
+                                    begin: const Offset(0, 0.5),
+                                    end: Offset.zero)
+                                .animate(animation),
+                            child: child,
+                          ),
                           child: Text(
-                            _stage == 2 ? '✓ Deployed' : 'Deploy Build',
-                            style: const TextStyle(
+                            _stage == 2
+                                ? '✓ Deployed'
+                                : _stage == 1
+                                    ? 'Preparing your pass… ${(_p.value * 100).round()}%'
+                                    : 'Deploy Build',
+                            key: ValueKey<int>(_stage),
+                            style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 16,
+                                fontSize: _stage == 1 ? 13 : 16,
                                 fontWeight: FontWeight.w900),
                           ),
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -563,14 +642,23 @@ class _CopyToCheckState extends State<CopyToCheck> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                gradient: _copied ? null : context.springFlood,
-                color: _copied ? SpringColors.successGreen : null,
+                gradient: _copied
+                    ? LinearGradient(colors: [
+                        _springLighten(SpringColors.success),
+                        SpringColors.success,
+                      ])
+                    : context.springFlood,
               ),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
                 transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: animation,
-                  child: FadeTransition(opacity: animation, child: child),
+                  scale: Tween(begin: 0.82, end: 1.0).animate(animation),
+                  child: SlideTransition(
+                    position: Tween(
+                            begin: const Offset(0, 0.35), end: Offset.zero)
+                        .animate(animation),
+                    child: child,
+                  ),
                 ),
                 child: Row(
                   key: ValueKey<bool>(_copied),
@@ -617,17 +705,21 @@ class _MagneticSaveState extends State<MagneticSave> {
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: _saved ? context.springFlood : null,
-              color: _saved ? null : context.springSurface,
+              gradient: _saved
+                  ? context.springFlood
+                  : LinearGradient(colors: [
+                      context.springSurface,
+                      context.springSurface,
+                    ]),
               boxShadow: _saved
                   ? [
                       BoxShadow(
-                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                        color: context.springDeep.withValues(alpha: 0.40),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
                     ]
-                  : null,
+                  : const [BoxShadow(color: Colors.transparent)],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -641,7 +733,7 @@ class _MagneticSaveState extends State<MagneticSave> {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     color: _saved
-                        ? SpringColors.accentYellow
+                        ? context.springAccent
                         : context.springSubInk,
                   ),
                 ),
@@ -667,14 +759,16 @@ class _MagneticSaveState extends State<MagneticSave> {
                       color: context.springSurface,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.circle,
-                            size: 9, color: SpringColors.accentYellow),
-                        SizedBox(width: 7),
+                            size: 9, color: context.springAccent),
+                        const SizedBox(width: 7),
                         Text('Route 4',
-                            style: TextStyle(fontWeight: FontWeight.w800)),
+                            style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: context.springInk)),
                       ],
                     ),
                   ),
@@ -715,7 +809,7 @@ class _SnowCapButtonState extends State<SnowCapButton> {
                 gradient: context.springFlood,
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.38),
+                    color: context.springDeep.withValues(alpha: 0.38),
                     blurRadius: 22,
                     offset: const Offset(0, 11),
                   ),
@@ -730,13 +824,18 @@ class _SnowCapButtonState extends State<SnowCapButton> {
             AnimatedPositioned(
               duration: const Duration(milliseconds: 620),
               curve: Curves.easeOutBack,
-              top: _snow ? -13 : -30,
-              child: AnimatedOpacity(
-                opacity: _snow ? 1 : 0,
-                duration: const Duration(milliseconds: 350),
+              top: _snow ? -13 : -4,
+              child: AnimatedScale(
+                // Melts flat against the pill; never fades away.
+                scaleY: _snow ? 1 : 0.22,
+                scaleX: _snow ? 1 : 0.86,
+                alignment: Alignment.bottomCenter,
+                duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOutCubic,
                 child: CustomPaint(
                   size: const Size(190, 24),
-                  painter: _SnowCapPainter(),
+                  painter: _SnowCapPainter(
+                      rim: context.springPrimary.withValues(alpha: 0.22)),
                 ),
               ),
             ),
@@ -748,6 +847,11 @@ class _SnowCapButtonState extends State<SnowCapButton> {
 }
 
 class _SnowCapPainter extends CustomPainter {
+  const _SnowCapPainter({required this.rim});
+
+  /// Palette-tinted rim colour for the cap edge.
+  final Color rim;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()..moveTo(4, size.height);
@@ -762,14 +866,14 @@ class _SnowCapPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = SpringColors.primaryColor.withValues(alpha: 0.22)
+        ..color = rim
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4,
     );
   }
 
   @override
-  bool shouldRepaint(_SnowCapPainter old) => false;
+  bool shouldRepaint(_SnowCapPainter old) => old.rim != rim;
 }
 
 // 49) SPRING ACTION BUTTON
@@ -805,35 +909,47 @@ class SpringActionButton extends StatelessWidget {
         height: 58,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: state == SpringActionButtonState.success || danger
-              ? null
-              : (enabled ? context.springFlood : null),
-          color: state == SpringActionButtonState.success
-              ? SpringColors.successGreen
-              : (danger
-                  ? SpringColors.dangerRed
-                  : (enabled
-                      ? null
-                      : context.springSubInk.withValues(alpha: 0.18))),
+          gradient: state == SpringActionButtonState.success
+              ? LinearGradient(colors: [
+                  _springLighten(SpringColors.success),
+                  SpringColors.success,
+                ])
+              : danger
+                  ? LinearGradient(colors: [
+                      _springLighten(SpringColors.danger),
+                      SpringColors.danger,
+                    ])
+                  : enabled
+                      ? context.springFlood
+                      : LinearGradient(colors: [
+                          context.springSubInk.withValues(alpha: 0.18),
+                          context.springSubInk.withValues(alpha: 0.18),
+                        ]),
+          border: Border.all(
+              color: Colors.white.withValues(alpha: 0.30), width: 0.8),
           boxShadow: enabled
               ? [
                   BoxShadow(
                     color: (danger
-                            ? SpringColors.dangerRed
-                            : SpringColors.shadeColorTwo)
+                            ? SpringColors.danger
+                            : context.springDeep)
                         .withValues(alpha: 0.38),
                     blurRadius: 22,
                     offset: const Offset(0, 11),
                   ),
                 ]
-              : null,
+              : const [BoxShadow(color: Colors.transparent)],
         ),
         child: Center(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 320),
             transitionBuilder: (child, animation) => ScaleTransition(
               scale: animation,
-              child: FadeTransition(opacity: animation, child: child),
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 0.3), end: Offset.zero)
+                    .animate(animation),
+                child: child,
+              ),
             ),
             child: switch (state) {
               SpringActionButtonState.loading => const SizedBox(
@@ -861,12 +977,18 @@ class SpringActionButton extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (icon != null) ...[
-                      Icon(icon, color: Colors.white, size: 20),
+                      Icon(icon,
+                          color: enabled || danger
+                              ? Colors.white
+                              : context.springMutedIcon,
+                          size: 20),
                       const SizedBox(width: 9),
                     ],
                     Text(label,
-                        style: const TextStyle(
-                            color: Colors.white,
+                        style: TextStyle(
+                            color: enabled || danger
+                                ? Colors.white
+                                : context.springMutedIcon,
                             fontSize: 16,
                             fontWeight: FontWeight.w900)),
                   ],
@@ -897,8 +1019,21 @@ Future<T?> showSpringSheet<T>(
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
         decoration: BoxDecoration(
-          color: context.springCard,
+          color: context.springOpaqueCard,
           borderRadius: BorderRadius.circular(32),
+          border: Border.all(
+              color: context.springIsDark
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : context.springPrimary.withValues(alpha: 0.10),
+              width: 0.8),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black
+                  .withValues(alpha: context.springIsDark ? 0.35 : 0.10),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -917,8 +1052,10 @@ Future<T?> showSpringSheet<T>(
             if (title != null) ...[
               const SizedBox(height: 18),
               Text(title,
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w900)),
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: context.springInk)),
             ],
             const SizedBox(height: 14),
             builder(context),
@@ -1031,10 +1168,14 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
               height: 205,
               decoration: BoxDecoration(
                 gradient: _alt
-                    ? LinearGradient(colors: [
-                        Color(0xFF7C5CFF),
-                        Color(0xFFFF8FA3),
-                      ])
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          context.springAccent,
+                          context.springPrimary,
+                        ],
+                      )
                     : context.springFlood,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(88 + t * 42),
@@ -1044,20 +1185,25 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.42),
+                    color: context.springDeep.withValues(alpha: 0.42),
                     blurRadius: 34,
                     offset: const Offset(0, 18),
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.directions_bus_rounded,
-                        color: Colors.white, size: 46),
-                    SizedBox(height: 9),
-                    Text('Book Trip',
+                    AnimatedRotation(
+                      turns: _alt ? 0.06 : 0,
+                      duration: const Duration(milliseconds: 620),
+                      curve: Curves.easeOutBack,
+                      child: const Icon(Icons.directions_bus_rounded,
+                          color: Colors.white, size: 46),
+                    ),
+                    const SizedBox(height: 9),
+                    const Text('Book Trip',
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 20,
@@ -1104,16 +1250,20 @@ class _AddToCartFlyState extends State<AddToCartFly>
     return GlassBox(
       radius: 28,
       padding: const EdgeInsets.all(20),
-      child: Stack(
+      child: LayoutBuilder(
+        builder: (context, constraints) => Stack(
         clipBehavior: Clip.none,
         children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
           Row(
             children: [
               Container(
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: SpringColors.accentYellow.withValues(alpha: 0.2),
+                  color: context.springAccent.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Center(
@@ -1126,7 +1276,9 @@ class _AddToCartFlyState extends State<AddToCartFly>
                   children: [
                     Text('Wireless Headphones',
                         style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w900)),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: context.springInk)),
                     Text('\$49 · Free delivery',
                         style: TextStyle(color: context.springSubInk)),
                   ],
@@ -1157,7 +1309,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
                         height: 25,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: SpringColors.dangerRed,
+                          color: SpringColors.danger,
                         ),
                         child: Center(
                           child: Text('$_count',
@@ -1173,30 +1325,12 @@ class _AddToCartFlyState extends State<AddToCartFly>
               ),
             ],
           ),
-          AnimatedBuilder(
-            animation: _fly,
-            builder: (context, _) {
-              if (!_fly.isAnimating) return const SizedBox.shrink();
-              final t = Curves.easeInOutCubic.transform(_fly.value);
-              return Positioned(
-                left: 30 + t * 235,
-                top: 16 - math.sin(t * math.pi) * 58,
-                child: Transform.scale(
-                  scale: 1 - t * 0.55,
-                  child: const Text('🎧', style: TextStyle(fontSize: 34)),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 84),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SpringActionButton(
+          const SizedBox(height: 16),
+            SpringActionButton(
               label: 'Add to Cart',
               icon: Icons.add_shopping_cart_rounded,
               onTap: () {
+                setState(() {}); // badge grows while the copy flies
                 _fly.forward(from: 0).whenComplete(() {
                   if (mounted) {
                     HapticFeedback.mediumImpact();
@@ -1205,8 +1339,28 @@ class _AddToCartFlyState extends State<AddToCartFly>
                 });
               },
             ),
+            ],
+          ),
+          // Flying copy arcs from the product tile into the cart badge;
+          // it exists only mid-flight and reserves no layout space.
+          AnimatedBuilder(
+            animation: _fly,
+            builder: (context, _) {
+              if (!_fly.isAnimating) return const SizedBox.shrink();
+              final t = Curves.easeInOutCubic.transform(_fly.value);
+              final endX = constraints.maxWidth - 62;
+              return Positioned(
+                left: 16 + t * (endX - 16),
+                top: 14 - math.sin(t * math.pi) * 44,
+                child: Transform.scale(
+                  scale: 1 - t * 0.5,
+                  child: const Text('🎧', style: TextStyle(fontSize: 34)),
+                ),
+              );
+            },
           ),
         ],
+        ),
       ),
     );
   }
@@ -1241,7 +1395,11 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
         borderRadius: BorderRadius.circular(999),
         child: Container(
           height: 64,
-          decoration: BoxDecoration(gradient: context.springFlood),
+          decoration: BoxDecoration(
+            gradient: context.springFlood,
+            border: Border.all(
+                color: Colors.white.withValues(alpha: 0.30), width: 0.8),
+          ),
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
@@ -1260,7 +1418,7 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
                         decoration: BoxDecoration(
                           gradient: LinearGradient(colors: [
                             Colors.white.withValues(alpha: 0),
-                            Colors.white.withValues(alpha: 0.55),
+                            Colors.white.withValues(alpha: 0.30),
                             Colors.white.withValues(alpha: 0),
                           ]),
                         ),
@@ -1433,13 +1591,13 @@ class _SpringButtonState extends State<SpringButton>
                   end: Alignment.bottomRight,
                   colors: [
                     Colors.white.withValues(alpha: dark ? 0.18 : 0.55),
-                    SpringColors.primary
+                    context.springPrimary
                         .withValues(alpha: dark ? 0.22 : 0.18),
                   ],
                 ),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: dark ? 0.35 : 0.8),
-                  width: 1.2,
+                  color: Colors.white.withValues(alpha: dark ? 0.30 : 0.65),
+                  width: 0.8,
                 ),
               ),
               alignment: Alignment.center,
@@ -1466,17 +1624,17 @@ class _SpringButtonState extends State<SpringButton>
                   colors: [
                     Colors.white.withValues(alpha: dark ? 0.28 : 0.65),
                     Colors.white.withValues(alpha: dark ? 0.06 : 0.25),
-                    SpringColors.primary
+                    context.springPrimary
                         .withValues(alpha: dark ? 0.20 : 0.12),
                   ],
                 ),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: dark ? 0.55 : 0.9),
-                  width: 1.4,
+                  color: Colors.white.withValues(alpha: dark ? 0.42 : 0.75),
+                  width: 0.8,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.primary
+                    color: context.springPrimary
                         .withValues(alpha: dark ? 0.35 : 0.18),
                     blurRadius: 24,
                     offset: const Offset(0, 10),
@@ -1489,17 +1647,17 @@ class _SpringButtonState extends State<SpringButton>
                 children: [
                   // Specular top rim.
                   Positioned(
-                    top: 5,
-                    left: 24,
-                    right: 24,
+                    top: 4,
+                    left: 30,
+                    right: 30,
                     child: Container(
-                      height: 10,
+                      height: 6,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
                         gradient: LinearGradient(
                           colors: [
                             Colors.white.withValues(alpha: 0),
-                            Colors.white.withValues(alpha: 0.85),
+                            Colors.white.withValues(alpha: 0.45),
                             Colors.white.withValues(alpha: 0),
                           ],
                         ),
@@ -1521,7 +1679,7 @@ class _SpringButtonState extends State<SpringButton>
                           gradient: LinearGradient(
                             colors: [
                               Colors.white.withValues(alpha: 0),
-                              Colors.white.withValues(alpha: 0.55),
+                              Colors.white.withValues(alpha: 0.30),
                               Colors.white.withValues(alpha: 0),
                             ],
                           ),
@@ -1536,7 +1694,9 @@ class _SpringButtonState extends State<SpringButton>
           ),
         );
       case SpringButtonStyle.neumorphic:
-        final base = dark ? const Color(0xFF141B2E) : const Color(0xFFE8EDF5);
+        final base = dark
+            ? context.springOpaqueCard
+            : Color.lerp(context.springSurface, context.springPrimary, 0.07)!;
         button = AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
@@ -1558,7 +1718,7 @@ class _SpringButtonState extends State<SpringButton>
                     BoxShadow(
                       color: dark
                           ? Colors.black.withValues(alpha: 0.7)
-                          : const Color(0xFFB9C4D8),
+                          : context.springSubInk.withValues(alpha: 0.28),
                       blurRadius: 6,
                       offset: const Offset(3, 3),
                     ),
@@ -1574,7 +1734,7 @@ class _SpringButtonState extends State<SpringButton>
                     BoxShadow(
                       color: dark
                           ? Colors.black.withValues(alpha: 0.75)
-                          : const Color(0xFFB9C4D8),
+                          : context.springSubInk.withValues(alpha: 0.28),
                       blurRadius: 14,
                       offset: const Offset(7, 7),
                     ),
@@ -1594,12 +1754,12 @@ class _SpringButtonState extends State<SpringButton>
           width: w,
           padding: const EdgeInsets.symmetric(horizontal: 26),
           decoration: BoxDecoration(
-            color: dark ? SpringColors.accent : Colors.white,
+            color: dark ? context.springAccent : Colors.white,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: dark ? Colors.white : Colors.black, width: 2.4),
+            border: Border.all(color: dark ? Colors.white : context.springInk, width: 2.4),
             boxShadow: [
               BoxShadow(
-                color: dark ? Colors.white : Colors.black,
+                color: dark ? Colors.white : context.springInk,
                 offset: Offset(_pressed ? 1 : 6, _pressed ? 1 : 6),
               ),
             ],
@@ -1617,17 +1777,19 @@ class _SpringButtonState extends State<SpringButton>
               width: w,
               padding: const EdgeInsets.symmetric(horizontal: 28),
               decoration: BoxDecoration(
-                color: const Color(0xFF0A1120),
+                color: dark
+                    ? context.springOpaqueCard
+                    : _springDeepen(context.springDeep, 0.22),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: Color.lerp(const Color(0xFF38BDF8),
-                      const Color(0xFF818CF8), t)!,
+                  color: Color.lerp(context.springPrimary,
+                      context.springAccent, t)!,
                   width: 1.6,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Color.lerp(const Color(0xFF2563EB),
-                            const Color(0xFF7C3AED), t)!
+                    color: Color.lerp(context.springDeep,
+                            context.springAccent, t)!
                         .withValues(alpha: 0.35 + 0.30 * t),
                     blurRadius: 22 + 14 * t,
                     spreadRadius: 1,
@@ -1650,20 +1812,23 @@ class _SpringButtonState extends State<SpringButton>
           padding: const EdgeInsets.symmetric(horizontal: 28),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF7FB2FF), SpringColors.primary],
+              colors: [
+                _springLighten(context.springPrimary, 0.18),
+                context.springPrimary,
+              ],
             ),
             boxShadow: [
               BoxShadow(
-                color: SpringColors.deep.withValues(alpha: 0.45),
+                color: context.springDeep.withValues(alpha: 0.45),
                 blurRadius: _pressed ? 10 : 20,
                 offset: Offset(0, _pressed ? 5 : 12),
               ),
               // Inner puffy highlight (top) via inset-like light shadow.
               BoxShadow(
-                color: Colors.white.withValues(alpha: 0.55),
+                color: Colors.white.withValues(alpha: 0.30),
                 blurRadius: 10,
                 offset: const Offset(-4, -6),
               ),
@@ -1686,7 +1851,7 @@ class _SpringButtonState extends State<SpringButton>
                 height: height,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: SpringColors.deep,
+                    color: context.springDeep,
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
@@ -1721,14 +1886,14 @@ class _SpringButtonState extends State<SpringButton>
           decoration: BoxDecoration(
             gradient: _morphed
                 ? LinearGradient(
-                    colors: [Color(0xFF34C759), SpringColors.success])
+                    colors: [_springLighten(SpringColors.success), SpringColors.success])
                 : context.springFlood,
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
                 color: (_morphed
                         ? SpringColors.success
-                        : SpringColors.primary)
+                        : context.springDeep)
                     .withValues(alpha: 0.40),
                 blurRadius: 20,
                 offset: const Offset(0, 9),
@@ -1741,7 +1906,11 @@ class _SpringButtonState extends State<SpringButton>
             transitionBuilder: (child, animation) => ScaleTransition(
               scale: CurvedAnimation(
                   parent: animation, curve: Curves.easeOutBack),
-              child: FadeTransition(opacity: animation, child: child),
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 0.3), end: Offset.zero)
+                    .animate(animation),
+                child: child,
+              ),
             ),
             child: KeyedSubtree(
               key: ValueKey<bool>(_morphed),
@@ -1867,19 +2036,21 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                // Elliptical orbit track, visible only mid-flight.
-                if (_orbit.isAnimating)
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _OrbitTrackPainter(
-                        color: context.springAccent
-                            .withValues(alpha: 0.55 * (1 - t)),
-                      ),
+                // Elliptical orbit track: faint at rest, brighter in
+                // flight, never fully gone.
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _OrbitTrackPainter(
+                      color: context.springAccent.withValues(
+                          alpha: _orbit.isAnimating
+                              ? 0.20 + 0.35 * (1 - t)
+                              : 0.20),
                     ),
                   ),
+                ),
                 child!,
-                if (_orbit.isAnimating)
-                  Positioned(
+                // Satellite dot parks at the top when idle.
+                Positioned(
                     left: 0,
                     right: 0,
                     top: 0,
@@ -1894,17 +2065,19 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
                             Positioned(
                               left: c.maxWidth / 2 + math.cos(angle) * rx - 6,
                               top: c.maxHeight / 2 + math.sin(angle) * ry - 6,
-                              child: Container(
-                                width: 12,
-                                height: 12,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutBack,
+                                width: _orbit.isAnimating ? 12 : 9,
+                                height: _orbit.isAnimating ? 12 : 9,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: context.springAccent,
                                   boxShadow: [
                                     BoxShadow(
                                       color: context.springAccent
-                                          .withValues(alpha: 0.85),
-                                      blurRadius: 14,
+                                          .withValues(alpha: 0.50),
+                                      blurRadius: 10,
                                       spreadRadius: 2,
                                     ),
                                   ],
@@ -1932,10 +2105,10 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
                       end: Alignment.bottomRight,
                       colors: [_springLighten(base), _springDeepen(base)],
                     )
-                  : null,
-              color: enabled
-                  ? null
-                  : context.springSubInk.withValues(alpha: 0.18),
+                  : LinearGradient(colors: [
+                      context.springSubInk.withValues(alpha: 0.18),
+                      context.springSubInk.withValues(alpha: 0.18),
+                    ]),
               boxShadow: enabled
                   ? [
                       BoxShadow(
@@ -1945,7 +2118,7 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
                         offset: const Offset(0, 11),
                       ),
                     ]
-                  : null,
+                  : const [BoxShadow(color: Colors.transparent)],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2091,6 +2264,10 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
                 builder: (context, _) {
                   final t = Curves.easeOutCubic.transform(_fill.value);
                   final filled = t > 0.45;
+                  final fg = Color.lerp(
+                      enabled ? context.springInk : context.springMutedIcon,
+                      Colors.white,
+                      (t * 1.6).clamp(0.0, 1.0))!;
                   return Container(
                     width: width,
                     height: 58,
@@ -2125,11 +2302,7 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
                                 Icon(
                                   widget.icon,
                                   size: 20,
-                                  color: filled
-                                      ? Colors.white
-                                      : (enabled
-                                          ? base
-                                          : context.springMutedIcon),
+                                  color: filled ? fg : (enabled ? base : fg),
                                 ),
                                 const SizedBox(width: 9),
                               ],
@@ -2138,11 +2311,7 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
-                                  color: filled
-                                      ? Colors.white
-                                      : (enabled
-                                          ? context.springInk
-                                          : context.springMutedIcon),
+                                  color: fg,
                                 ),
                               ),
                             ],
@@ -2287,10 +2456,12 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                 child: Container(
                   height: 58,
                   decoration: BoxDecoration(
-                    gradient: enabled ? gradient : null,
-                    color: enabled
-                        ? null
-                        : context.springSubInk.withValues(alpha: 0.18),
+                    gradient: enabled
+                        ? gradient
+                        : LinearGradient(colors: [
+                            context.springSubInk.withValues(alpha: 0.18),
+                            context.springSubInk.withValues(alpha: 0.18),
+                          ]),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(20),
                       bottomLeft: Radius.circular(20),
@@ -2305,7 +2476,7 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                               offset: const Offset(0, 10),
                             ),
                           ]
-                        : null,
+                        : const [BoxShadow(color: Colors.transparent)],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -2341,17 +2512,21 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                   width: 56,
                   height: 58,
                   decoration: BoxDecoration(
-                    gradient: _open ? null : gradient,
-                    color: _open ? context.springSurface : null,
+                    gradient: _open
+                        ? LinearGradient(colors: [
+                            context.springSurface,
+                            context.springSurface,
+                          ])
+                        : gradient,
                     borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(20),
                       bottomRight: Radius.circular(20),
                       topLeft: Radius.circular(6),
                       bottomLeft: Radius.circular(6),
                     ),
-                    border: _open
-                        ? Border.all(color: base.withValues(alpha: 0.4))
-                        : null,
+                    border: Border.all(
+                        color: base.withValues(alpha: _open ? 0.4 : 0),
+                        width: 0.8),
                   ),
                   child: AnimatedRotation(
                     turns: _open ? 0.5 : 0,
@@ -2402,7 +2577,17 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                               color: context.springSubInk
                                   .withValues(alpha: 0.1),
                             ),
-                          PressScale(
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration:
+                                Duration(milliseconds: 340 + i * 70),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, v, child) =>
+                                Transform.translate(
+                              offset: Offset(0, 10 * (1 - v)),
+                              child: child,
+                            ),
+                            child: PressScale(
                             onTap: () {
                               setState(() => _open = false);
                               widget.onSelected
@@ -2439,6 +2624,7 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                                       size: 20),
                                 ],
                               ),
+                            ),
                             ),
                           ),
                         ],
@@ -2513,10 +2699,10 @@ class SpringCountStepperButton extends StatelessWidget {
                     end: Alignment.bottomRight,
                     colors: [_springLighten(base), _springDeepen(base)],
                   )
-                : null,
-            color: enabled
-                ? null
-                : context.springSubInk.withValues(alpha: 0.14),
+                : LinearGradient(colors: [
+                    context.springSubInk.withValues(alpha: 0.14),
+                    context.springSubInk.withValues(alpha: 0.14),
+                  ]),
             boxShadow: enabled
                 ? [
                     BoxShadow(
@@ -2525,7 +2711,7 @@ class SpringCountStepperButton extends StatelessWidget {
                       offset: const Offset(0, 7),
                     ),
                   ]
-                : null,
+                : const [BoxShadow(color: Colors.transparent)],
           ),
           child: Icon(
             icon,
@@ -2602,7 +2788,8 @@ class SpringCountStepperButton extends StatelessWidget {
 /// [onSelected] and the dial closes itself.
 ///
 /// Controlled API: [actions], [onSelected], optional [icon]/[color].
-/// Reserve vertical space above it — actions grow upward only.
+/// Actions grow upward from zero height — no space is reserved while
+/// collapsed, so place it where upward growth is welcome.
 ///
 /// ```dart
 /// SpringExpandFabButton(
@@ -2661,10 +2848,7 @@ class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
                       scale: 1,
                       duration: Duration(milliseconds: 380 + i * 70),
                       curve: Curves.easeOutBack,
-                      child: AnimatedOpacity(
-                        opacity: 1,
-                        duration: Duration(milliseconds: 300 + i * 70),
-                        child: PressScale(
+                      child: PressScale(
                           onTap: () {
                             setState(() => _open = false);
                             widget.onSelected
@@ -2707,9 +2891,13 @@ class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
                                 height: 48,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: base.withValues(alpha: 0.14),
+                                  gradient: LinearGradient(colors: [
+                                    base.withValues(alpha: 0.20),
+                                    base.withValues(alpha: 0.10),
+                                  ]),
                                   border: Border.all(
-                                      color: base.withValues(alpha: 0.35)),
+                                      color: base.withValues(alpha: 0.35),
+                                      width: 0.8),
                                 ),
                                 child: Icon(widget.actions[i].icon,
                                     color: base, size: 22),
@@ -2717,7 +2905,6 @@ class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
                             ],
                           ),
                         ),
-                      ),
                     ),
                   )
                 : const SizedBox(width: 64, height: 0),
@@ -2877,8 +3064,12 @@ class SpringProgressRingButton extends StatelessWidget {
                             scale: CurvedAnimation(
                                 parent: animation,
                                 curve: Curves.easeOutBack),
-                            child: FadeTransition(
-                                opacity: animation, child: child),
+                            child: SlideTransition(
+                                position: Tween(
+                                        begin: const Offset(0, 0.35),
+                                        end: Offset.zero)
+                                    .animate(animation),
+                                child: child),
                           ),
                           child: Icon(
                             done ? Icons.check_rounded : icon,

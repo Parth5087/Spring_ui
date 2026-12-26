@@ -9,6 +9,81 @@ import '../core/glass.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
+// ---------------------------------------------------------------------------
+// Shared polish helpers (private; public APIs unchanged).
+//
+// [_solidGradient] keeps every animated decoration a gradient in both
+// states, so AnimatedContainer never lerps gradient <-> colour through a
+// translucent midpoint where the surface looks like it disappears.
+// [_fadeFloor] keeps switcher content at least 35% opaque while it moves,
+// and [_reveal] grows/clips expanding content instead of cross-fading it
+// through invisible. [_accentInk] is the palette accent that stays
+// readable as text/icon ink on glass in both themes.
+// ---------------------------------------------------------------------------
+LinearGradient _solidGradient(Color color) => LinearGradient(
+      colors: [color, color],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
+Animation<double> _fadeFloor(Animation<double> animation) =>
+    Tween<double>(begin: 0.35, end: 1).animate(animation);
+
+Color _accentInk(BuildContext context) => context.springIsDark
+    ? context.springPalette.shades[4]
+    : context.springDeep;
+
+Widget _reveal({
+  required bool open,
+  required Widget child,
+  Duration duration = const Duration(milliseconds: 460),
+}) {
+  return TweenAnimationBuilder<double>(
+    tween: Tween<double>(end: open ? 1 : 0),
+    duration: duration,
+    curve: Curves.easeOutCubic,
+    builder: (context, value, child) {
+      final v = value.clamp(0.0, 1.0);
+      return ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: v,
+          child: Opacity(
+            opacity: 0.35 + 0.65 * v,
+            child: IgnorePointer(ignoring: v < 0.05, child: child),
+          ),
+        ),
+      );
+    },
+    child: child,
+  );
+}
+
+// Staggered entrance: rises, settles and never starts invisible.
+Widget _riseIn({
+  Key? key,
+  required int index,
+  required Widget child,
+}) {
+  return TweenAnimationBuilder<double>(
+    key: key,
+    tween: Tween<double>(begin: 0, end: 1),
+    duration: Duration(milliseconds: 520 + index * 90),
+    curve: Curves.easeOutBack,
+    builder: (context, value, child) {
+      final v = value.clamp(0.0, 1.0);
+      return Opacity(
+        opacity: 0.35 + 0.65 * v,
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - v)),
+          child: Transform.scale(scale: 0.96 + 0.04 * v, child: child),
+        ),
+      );
+    },
+    child: child,
+  );
+}
+
 // ===========================================================================
 // 9) GUARDIAN PROFILE CARD
 // ===========================================================================
@@ -58,7 +133,9 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                     children: [
                       Text('Jordan Lee',
                           style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w900)),
+                              color: context.springInk,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900)),
                       Text('Member · 2 seats · Route 4',
                           style: TextStyle(
                               color: context.springSubInk, fontSize: 12)),
@@ -75,13 +152,9 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
               ],
             ),
           ),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 420),
-            sizeCurve: Curves.easeOutBack,
-            crossFadeState:
-                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-            firstChild: const SizedBox(width: double.infinity, height: 0),
-            secondChild: Padding(
+          _reveal(
+            open: _open,
+            child: Padding(
               padding: const EdgeInsets.only(top: 18),
               child: Column(
                 children: [
@@ -103,7 +176,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                         gradient: context.springFlood,
                         boxShadow: [
                           BoxShadow(
-                            color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                            color: context.springDeep.withValues(alpha: 0.35),
                             blurRadius: 18,
                             offset: const Offset(0, 8),
                           ),
@@ -146,7 +219,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                 style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: SpringColors.shadeColorTwo)),
+                    color: _accentInk(context))),
             Text(label,
                 style: TextStyle(
                     color: context.springSubInk, fontSize: 11)),
@@ -219,17 +292,33 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
                         value: _progress.value == 0 ? null : _progress.value,
                         strokeWidth: 5,
                         backgroundColor:
-                            SpringColors.primaryColor.withValues(alpha: 0.15),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                            SpringColors.shadeColorTwo),
+                            context.springPrimary.withValues(alpha: 0.15),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                            context.springPrimary),
                       ),
-                      Icon(
-                        done
-                            ? Icons.check_rounded
-                            : Icons.download_rounded,
-                        color: done
-                            ? SpringColors.successGreen
-                            : SpringColors.shadeColorTwo,
+                      AnimatedScale(
+                        scale: done ? 1.18 : 1,
+                        duration: const Duration(milliseconds: 460),
+                        curve: Curves.elasticOut,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 320),
+                          transitionBuilder: (child, anim) =>
+                              ScaleTransition(
+                            scale: Tween<double>(begin: 0.5, end: 1)
+                                .animate(anim),
+                            child: FadeTransition(
+                                opacity: _fadeFloor(anim), child: child),
+                          ),
+                          child: Icon(
+                            done
+                                ? Icons.check_rounded
+                                : Icons.download_rounded,
+                            key: ValueKey<bool>(done),
+                            color: done
+                                ? SpringColors.success
+                                : _accentInk(context),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -247,13 +336,17 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
                     children: [
                       Text(
                         done ? 'Saved ✓' : 'Download your pass',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w900),
+                        style: TextStyle(
+                            color: context.springInk,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900),
                       ),
                       Text(
                         done
                             ? 'December pass saved to your device'
-                            : 'December pass · PDF · 240 KB',
+                            : _progress.value > 0
+                                ? '${(_progress.value * 100).round()}% · December pass · PDF'
+                                : 'December pass · PDF · 240 KB',
                         style: TextStyle(
                             color: context.springSubInk, fontSize: 12),
                       ),
@@ -283,18 +376,15 @@ class StudentAvatarStack extends StatefulWidget {
 class _StudentAvatarStackState extends State<StudentAvatarStack> {
   bool _open = false;
   static const _names = ['Emma', 'Liam', 'Noah', 'Sara', 'Mia', 'Ava', 'Lucas'];
-  static const _shades = [
-    Color(0xFF4584F7),
-    Color(0xFF3570D8),
-    Color(0xFF2862BD),
-    Color(0xFF1D4E96),
-    Color(0xFF143D73),
-    Color(0xFF0B3A5D),
-    Color(0xFF4584F7),
-  ];
 
   @override
   Widget build(BuildContext context) {
+    final shades = [
+      context.springPrimary,
+      context.springDeep,
+      context.springAccent,
+      context.springPalette.shades[2],
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -306,14 +396,14 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
               children: [
                 for (var i = 0; i < 4; i++)
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 460),
-                    curve: Curves.easeOutCubic,
+                    duration: Duration(milliseconds: 420 + i * 70),
+                    curve: Curves.easeOutBack,
                     left: _open ? i * 62.0 : i * 34.0,
-                    child: _avatar(_names[i][0], _shades[i]),
+                    child: _avatar(_names[i][0], shades[i]),
                   ),
                 AnimatedPositioned(
-                  duration: const Duration(milliseconds: 460),
-                  curve: Curves.easeOutCubic,
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutBack,
                   left: _open ? 4 * 62.0 : 4 * 34.0,
                   child: Container(
                     width: 52,
@@ -321,13 +411,13 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: context.springSurface,
-                      border: Border.all(color: Colors.white, width: 3),
+                      border: Border.all(color: context.springOpaqueCard, width: 3),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text('+3',
                           style: TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: SpringColors.shadeColorTwo)),
+                              color: _accentInk(context))),
                     ),
                   ),
                 ),
@@ -337,34 +427,37 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
         ),
         SizedBox(height: 12),
         Text('Route 4 members',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            style: TextStyle(
+                color: context.springInk,
+                fontWeight: FontWeight.w900,
+                fontSize: 15)),
         Text('7 members · everyone is on board',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
-        AnimatedCrossFade(
-          duration: const Duration(milliseconds: 420),
-          sizeCurve: Curves.easeOutBack,
-          crossFadeState:
-              _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-          firstChild: const SizedBox(width: double.infinity, height: 0),
-          secondChild: Padding(
+        _reveal(
+          open: _open,
+          child: Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (var i = 0; i < _names.length; i++)
-                  Container(
+                  _riseIn(
+                    key: ValueKey<String>('chip-$_open-$i'),
+                    index: i,
+                    child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      color: SpringColors.primaryColor.withValues(alpha: 0.12),
+                      color: context.springPrimary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(_names[i],
-                        style: const TextStyle(
-                            color: SpringColors.shadeColorTwo,
+                        style: TextStyle(
+                            color: _accentInk(context),
                             fontWeight: FontWeight.w800,
                             fontSize: 12)),
+                    ),
                   ),
               ],
             ),
@@ -381,10 +474,10 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: color,
-        border: Border.all(color: Colors.white, width: 3),
+        border: Border.all(color: context.springOpaqueCard, width: 3),
         boxShadow: [
           BoxShadow(
-            color: SpringColors.shadeColorTwo.withValues(alpha: 0.25),
+            color: context.springDeep.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
@@ -431,7 +524,7 @@ class _BookingStepperState extends State<BookingStepper> {
               child: Container(
                 height: 5,
                 decoration: BoxDecoration(
-                  color: SpringColors.primaryColor.withValues(alpha: 0.15),
+                  color: context.springPrimary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -441,7 +534,7 @@ class _BookingStepperState extends State<BookingStepper> {
               top: 24,
               child: AnimatedContainer(
                 duration: Duration(milliseconds: 560),
-                curve: Curves.easeOutBack,
+                curve: Curves.easeOutCubic,
                 height: 5,
                 width: _step == 0
                     ? 0
@@ -468,18 +561,19 @@ class _BookingStepperState extends State<BookingStepper> {
                           height: 52,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: i <= _step ? context.springFlood : null,
-                            color: i <= _step ? null : Colors.white,
+                            gradient: i <= _step
+                                ? context.springFlood
+                                : _solidGradient(context.springOpaqueCard),
                             border: Border.all(
                               color: i <= _step
                                   ? Colors.white
-                                  : SpringColors.primaryColor.withValues(alpha: 0.3),
+                                  : context.springPrimary.withValues(alpha: 0.3),
                               width: 2,
                             ),
                             boxShadow: i <= _step
                                 ? [
                                     BoxShadow(
-                                      color: SpringColors.shadeColorTwo
+                                      color: context.springDeep
                                           .withValues(alpha: 0.35),
                                       blurRadius: 16,
                                       offset: const Offset(0, 7),
@@ -488,10 +582,23 @@ class _BookingStepperState extends State<BookingStepper> {
                                 : null,
                           ),
                           child: Center(
-                            child: i < _step || _step == 2
-                                ? const Icon(Icons.check_rounded,
-                                    color: Colors.white)
-                                : Text('${i + 1}',
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 340),
+                              transitionBuilder: (child, anim) =>
+                                  ScaleTransition(
+                                scale: Tween<double>(begin: 0.5, end: 1)
+                                    .animate(CurvedAnimation(
+                                        parent: anim,
+                                        curve: Curves.easeOutBack)),
+                                child: FadeTransition(
+                                    opacity: _fadeFloor(anim), child: child),
+                              ),
+                              child: i < _step || _step == 2
+                                  ? const Icon(Icons.check_rounded,
+                                      key: ValueKey<String>('check'),
+                                      color: Colors.white)
+                                  : Text('${i + 1}',
+                                      key: ValueKey<String>('num-$i'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 17,
@@ -499,6 +606,7 @@ class _BookingStepperState extends State<BookingStepper> {
                                           ? Colors.white
                                           : context.springSubInk,
                                     )),
+                            ),
                           ),
                         ),
                       ),
@@ -507,7 +615,7 @@ class _BookingStepperState extends State<BookingStepper> {
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: i <= _step
-                                ? SpringColors.shadeColorTwo
+                                ? _accentInk(context)
                                 : context.springSubInk.withValues(alpha: 0.6),
                           )),
                     ],
@@ -534,11 +642,12 @@ class _BookingStepperState extends State<BookingStepper> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: _step == 2 ? null : context.springFlood,
-              color: _step == 2 ? SpringColors.successGreen : null,
+              gradient: _step == 2
+                  ? _solidGradient(SpringColors.success)
+                  : context.springFlood,
               boxShadow: [
                 BoxShadow(
-                  color: SpringColors.shadeColorTwo.withValues(alpha: 0.3),
+                  color: context.springDeep.withValues(alpha: 0.3),
                   blurRadius: 18,
                   offset: const Offset(0, 9),
                 ),
@@ -616,11 +725,17 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
             gradient: LinearGradient(
               begin: Alignment(-1 + _shimmer.value * 2, 0),
               end: Alignment(0 + _shimmer.value * 2, 0),
-              colors: const [
-                Color(0xFFE8EEF6),
-                Color(0xFFF7FAFF),
-                Color(0xFFE8EEF6),
-              ],
+              colors: context.springIsDark
+                  ? [
+                      Colors.white.withValues(alpha: 0.08),
+                      Colors.white.withValues(alpha: 0.20),
+                      Colors.white.withValues(alpha: 0.08),
+                    ]
+                  : [
+                      context.springPrimary.withValues(alpha: 0.10),
+                      context.springPrimary.withValues(alpha: 0.22),
+                      context.springPrimary.withValues(alpha: 0.10),
+                    ],
             ),
           ),
         );
@@ -636,9 +751,9 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
           duration: const Duration(milliseconds: 520),
           switchInCurve: Curves.easeOutBack,
           transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
+            opacity: _fadeFloor(animation),
             child: ScaleTransition(
-              scale: Tween<double>(begin: 0.97, end: 1).animate(animation),
+              scale: Tween<double>(begin: 0.96, end: 1).animate(animation),
               child: child,
             ),
           ),
@@ -674,6 +789,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                               children: [
                                 Text('Emma · Route 4',
                                     style: TextStyle(
+                                        color: context.springInk,
                                         fontSize: 16,
                                         fontWeight: FontWeight.w900)),
                                 Text('School to home · Seat 3 reserved',
@@ -723,7 +839,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
                     color: context.springCard,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                        color: SpringColors.primaryColor.withValues(alpha: 0.10)),
+                        color: context.springPrimary.withValues(alpha: 0.10)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -753,15 +869,15 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
         const SizedBox(height: 12),
         PressScale(
           onTap: _load,
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.refresh_rounded,
-                  size: 17, color: SpringColors.shadeColorTwo),
+                  size: 17, color: _accentInk(context)),
               SizedBox(width: 6),
               Text('Replay loading',
                   style: TextStyle(
-                      color: SpringColors.shadeColorTwo,
+                      color: _accentInk(context),
                       fontWeight: FontWeight.w800)),
             ],
           ),
@@ -804,7 +920,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                     gradient: context.springFlood,
                     boxShadow: [
                       BoxShadow(
-                        color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                        color: context.springDeep.withValues(alpha: 0.35),
                         blurRadius: 24,
                         offset: const Offset(0, 12),
                       ),
@@ -828,21 +944,24 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                               fontWeight: FontWeight.w900)),
                       const Text('At your gate · Route 4',
                           style: TextStyle(color: Colors.white, fontSize: 13)),
-                      AnimatedCrossFade(
-                        duration: const Duration(milliseconds: 420),
-                        sizeCurve: Curves.easeOutBack,
-                        crossFadeState: _open
-                            ? CrossFadeState.showSecond
-                            : CrossFadeState.showFirst,
-                        firstChild: const Padding(
-                          padding: EdgeInsets.only(top: 10),
-                          child: Text('Tap for more detail',
-                              style: TextStyle(
-                                  color: SpringColors.accentYellow,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                        secondChild: const Padding(
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topLeft,
+                        child: _open
+                            ? const SizedBox(width: double.infinity)
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text('Tap for more detail',
+                                    style: TextStyle(
+                                        color: context.springAccent,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800)),
+                              ),
+                      ),
+                      _reveal(
+                        open: _open,
+                        child: const Padding(
                           padding: EdgeInsets.only(top: 12),
                           child: Text(
                             'The van departs at 7:32 and reaches your gate at 7:40. Seat 3 stays reserved, with Alex driving.',
@@ -860,9 +979,9 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
               flex: 2,
               child: Column(
                 children: [
-                  _tile('Profile', 'Alex', '4.9 ★ · 12 years of experience'),
+                  _tile('Profile', 'Alex', '4.9 ★ · 12 years of experience', index: 1),
                   const SizedBox(height: 12),
-                  _tile('Seats', '2 protected', 'Emma · Liam'),
+                  _tile('Seats', '2 protected', 'Emma · Liam', index: 2),
                 ],
               ),
             ),
@@ -871,18 +990,23 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _tile('Van', 'SPR-2026', 'White / blue · Live GPS')),
+            Expanded(
+                child: _tile('Van', 'SPR-2026', 'White / blue · Live GPS',
+                    index: 3)),
             const SizedBox(width: 12),
             Expanded(
-                child: _tile('December pass', 'Active ✓', '26 trips remaining')),
+                child: _tile('December pass', 'Active ✓', '26 trips remaining',
+                    index: 4)),
           ],
         ),
       ],
     );
   }
 
-  Widget _tile(String label, String value, String sub) {
-    return Container(
+  Widget _tile(String label, String value, String sub, {int index = 0}) {
+    return _riseIn(
+      index: index,
+      child: Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -901,11 +1025,14 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
           SizedBox(height: 5),
           Text(value,
               style: TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w900)),
+                  color: context.springInk,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900)),
           Text(sub,
               style:
                   TextStyle(color: context.springSubInk, fontSize: 11)),
         ],
+      ),
       ),
     );
   }
@@ -961,10 +1088,10 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: context.springFlood,
-                  border: Border.all(color: Colors.white, width: 3),
+                  border: Border.all(color: context.springOpaqueCard, width: 3),
                   boxShadow: [
                     BoxShadow(
-                      color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                      color: context.springDeep.withValues(alpha: 0.40),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -989,20 +1116,20 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: SpringColors.primaryColor.withValues(alpha: 0.13),
+              color: context.springPrimary.withValues(alpha: 0.13),
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(icon, color: SpringColors.shadeColorTwo),
+            child: Icon(icon, color: _accentInk(context)),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 380),
               transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
+                opacity: _fadeFloor(animation),
                 child: SlideTransition(
                   position: Tween<Offset>(
-                    begin: const Offset(0, 0.25),
+                    begin: Offset(0, _swapped ? -0.25 : 0.25),
                     end: Offset.zero,
                   ).animate(animation),
                   child: child,
@@ -1014,7 +1141,9 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                 children: [
                   Text(title,
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w900)),
+                          color: context.springInk,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900)),
                   Text(sub,
                       style: TextStyle(
                           color: context.springSubInk, fontSize: 12)),
@@ -1029,10 +1158,10 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(tag,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
-                    color: SpringColors.shadeColorTwo)),
+                    color: _accentInk(context))),
           ),
           const SizedBox(width: 44),
         ],
@@ -1078,7 +1207,9 @@ class _SparklineTileState extends State<SparklineTile>
   @override
   Widget build(BuildContext context) {
     final positive = widget.change.startsWith('+');
-    return GlassBox(
+    return PressScale(
+      onTap: () => _draw.forward(from: 0),
+      child: GlassBox(
       radius: 26,
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -1112,26 +1243,45 @@ class _SparklineTileState extends State<SparklineTile>
           ),
           const SizedBox(height: 6),
           Text(widget.value,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+              style: TextStyle(
+                  color: context.springInk,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
           AnimatedBuilder(
             animation: _draw,
             builder: (context, _) => CustomPaint(
               size: const Size(double.infinity, 52),
-              painter: _SparklinePainter(widget.points, _draw.value),
+              painter: _SparklinePainter(
+                widget.points,
+                Curves.easeOutCubic.transform(_draw.value),
+                primary: context.springPrimary,
+                deep: context.springDeep,
+                dot: context.springOpaqueCard,
+              ),
             ),
           ),
         ],
+      ),
       ),
     );
   }
 }
 
 class _SparklinePainter extends CustomPainter {
-  _SparklinePainter(this.points, this.progress);
+  _SparklinePainter(
+    this.points,
+    this.progress, {
+    required this.primary,
+    required this.deep,
+    required this.dot,
+  });
 
   final List<double> points;
   final double progress;
+  final Color primary;
+  final Color deep;
+  final Color dot;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1143,41 +1293,72 @@ class _SparklinePainter extends CustomPainter {
           size.width * i / (points.length - 1),
           size.height - 6 - (points[i] - minV) / range * (size.height - 14),
         );
-    final count = math.max(2, (points.length * progress).ceil());
+    // Fractional head position so the line draws continuously instead of
+    // jumping point to point; at least the first segment is always shown.
+    final head = 1 + (points.length - 2) * progress.clamp(0.0, 1.0);
+    final whole = head.floor().clamp(1, points.length - 1);
+    final frac = head - whole;
+    final headPoint = whole >= points.length - 1
+        ? at(points.length - 1)
+        : Offset.lerp(at(whole), at(whole + 1), frac)!;
     final line = Path()..moveTo(at(0).dx, at(0).dy);
-    for (var i = 1; i < count; i++) {
-      line.lineTo(at(i).dx, at(i).dy);
+    for (var i = 1; i <= whole; i++) {
+      final prev = at(i - 1);
+      final point = i == whole && frac > 0 ? headPoint : at(i);
+      final midX = (prev.dx + point.dx) / 2;
+      line.cubicTo(midX, prev.dy, midX, point.dy, point.dx, point.dy);
+      if (point == headPoint && frac > 0) break;
     }
     final area = Path.from(line)
-      ..lineTo(at(count - 1).dx, size.height)
+      ..lineTo(headPoint.dx, size.height)
       ..lineTo(0, size.height)
       ..close();
     canvas.drawPath(
       area,
-      Paint()..color = SpringColors.primaryColor.withValues(alpha: 0.14),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            primary.withValues(alpha: 0.30),
+            primary.withValues(alpha: 0.03),
+          ],
+        ).createShader(Offset.zero & size),
     );
     canvas.drawPath(
       line,
       Paint()
-        ..color = SpringColors.shadeColorTwo
+        ..shader = LinearGradient(colors: [primary, deep])
+            .createShader(Offset.zero & size)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
+        ..strokeWidth = 2.8
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    for (var i = 0; i < count; i++) {
-      canvas.drawCircle(at(i), 3.2, Paint()..color = Colors.white);
-      canvas.drawCircle(at(i), 3.2,
+    for (var i = 0; i <= whole; i++) {
+      if (i == whole && frac > 0) break;
+      canvas.drawCircle(at(i), 3.2, Paint()..color = dot);
+      canvas.drawCircle(
+          at(i),
+          3.2,
           Paint()
-            ..color = SpringColors.shadeColorTwo
+            ..color = deep
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
     }
+    // Glowing head dot rides the drawing tip.
+    canvas.drawCircle(
+        headPoint, 8, Paint()..color = primary.withValues(alpha: 0.30));
+    canvas.drawCircle(headPoint, 4, Paint()..color = deep);
   }
 
   @override
   bool shouldRepaint(_SparklinePainter old) =>
-      old.progress != progress || old.points != points;
+      old.progress != progress ||
+      old.points != points ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.dot != dot;
 }
 
 // ===========================================================================
@@ -1214,7 +1395,10 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
             children: [
               RollingNumber(
                 value: _tripsLeft,
-                style: TextStyle(fontSize: 46, fontWeight: FontWeight.w900),
+                style: TextStyle(
+                    color: context.springInk,
+                    fontSize: 46,
+                    fontWeight: FontWeight.w900),
               ),
               Padding(
                 padding: EdgeInsets.only(bottom: 9, left: 6),
@@ -1260,8 +1444,10 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
             ),
           ),
           const SizedBox(height: 18),
-          for (final entry in _paid)
-            Padding(
+          for (var i = 0; i < _paid.length; i++)
+            _riseIn(
+              index: i,
+              child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
@@ -1273,24 +1459,29 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                       gradient: context.springFlood,
                     ),
                     child: Center(
-                      child: Text(entry.$1[0],
+                      child: Text(_paid[i].$1[0],
                           style: const TextStyle(
                               color: Colors.white, fontWeight: FontWeight.w900)),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text('${entry.$1} contributed',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text('${_paid[i].$1} contributed',
+                        style: TextStyle(
+                            color: context.springInk,
+                            fontWeight: FontWeight.w700)),
                   ),
-                  Text('+\$${entry.$2}',
-                      style: const TextStyle(
+                  Text('+\$${_paid[i].$2}',
+                      style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: SpringColors.shadeColorTwo)),
+                          color: _accentInk(context))),
                 ],
               ),
+              ),
             ),
-          Divider(height: 22),
+          Divider(
+              height: 22,
+              color: context.springSubInk.withValues(alpha: 0.25)),
           Row(
             children: [
               Icon(Icons.receipt_long_rounded,
@@ -1314,7 +1505,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                 gradient: context.springFlood,
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                    color: context.springDeep.withValues(alpha: 0.35),
                     blurRadius: 18,
                     offset: const Offset(0, 9),
                   ),
@@ -1377,21 +1568,44 @@ class _CountdownRingState extends State<CountdownRing> {
               SizedBox(
                 width: 96,
                 height: 96,
-                child: CircularProgressIndicator(
-                  value: total == 0 ? 0 : _left / total,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                      end: total == 0 ? 0 : _left / total),
+                  duration: const Duration(milliseconds: 950),
+                  curve: Curves.linear,
+                  builder: (context, v, _) => CircularProgressIndicator(
+                  value: v,
                   strokeWidth: 9,
                   strokeCap: StrokeCap.round,
-                  backgroundColor: SpringColors.primaryColor.withValues(alpha: 0.14),
+                  backgroundColor: context.springPrimary.withValues(alpha: 0.14),
                   valueColor:
-                      const AlwaysStoppedAnimation<Color>(SpringColors.shadeColorTwo),
+                      AlwaysStoppedAnimation<Color>(context.springPrimary),
+                  ),
                 ),
               ),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(text,
-                      style: TextStyle(
-                          fontSize: 23, fontWeight: FontWeight.w900)),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 340),
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: _fadeFloor(anim),
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                                begin: const Offset(0, 0.45),
+                                end: Offset.zero)
+                            .animate(CurvedAnimation(
+                                parent: anim, curve: Curves.easeOutBack)),
+                        child: child,
+                      ),
+                    ),
+                    child: Text(text,
+                        key: ValueKey<String>(text),
+                        style: TextStyle(
+                            color: context.springInk,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900)),
+                  ),
                   Text('MIN',
                       style: TextStyle(
                           fontSize: 10,
@@ -1409,7 +1623,10 @@ class _CountdownRingState extends State<CountdownRing> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Time until pickup',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  style: TextStyle(
+                      color: context.springInk,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900)),
               Text('On Route 4 — your stop is two stops away',
                   style: TextStyle(color: context.springSubInk, fontSize: 12)),
             ],
@@ -1476,12 +1693,14 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                             fontWeight: FontWeight.w900)),
                   ),
                   const SizedBox(width: 10),
-                  const Text('Route 4 · Heading home',
-                      style: TextStyle(fontWeight: FontWeight.w900)),
+                  Text('Route 4 · Heading home',
+                      style: TextStyle(
+                          color: context.springInk,
+                          fontWeight: FontWeight.w900)),
                   const Spacer(),
                   Text('${(20 - progress * 20).ceil()} min',
-                      style: const TextStyle(
-                          color: SpringColors.shadeColorTwo,
+                      style: TextStyle(
+                          color: _accentInk(context),
                           fontWeight: FontWeight.w900,
                           fontSize: 17)),
                 ],
@@ -1493,16 +1712,19 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                   children: [
                     Column(
                       children: [
-                        AnimatedContainer(
-                          duration: Duration(milliseconds: 400),
+                        Transform.scale(
+                          scale: i == current
+                              ? 1 + 0.05 * math.sin(progress * math.pi * 8)
+                              : 1,
+                          child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 400),
                           width: i == current ? 34 : 24,
                           height: i == current ? 34 : 24,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: i <= current ? context.springFlood : null,
-                            color: i <= current
-                                ? null
-                                : context.springSurface,
+                            gradient: i <= current
+                                ? context.springFlood
+                                : _solidGradient(context.springSurface),
                           ),
                           child: Icon(
                             i < current
@@ -1515,16 +1737,41 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                                 ? Colors.white
                                 : context.springSubInk.withValues(alpha: 0.5),
                           ),
+                          ),
                         ),
                         if (i < _stops.length - 1)
-                          Container(
+                          SizedBox(
                             width: 3.5,
                             height: 34,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              color: i < current
-                                  ? SpringColors.primaryColor
-                                  : context.springSurface,
+                            child: Stack(
+                              alignment: Alignment.topCenter,
+                              children: [
+                                Container(
+                                  width: 3.5,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    color: context.springSurface,
+                                  ),
+                                ),
+                                FractionallySizedBox(
+                                  heightFactor: i < current
+                                      ? 1
+                                      : i == current
+                                          ? (progress * _stops.length -
+                                                  current)
+                                              .clamp(0.0, 1.0)
+                                          : 0,
+                                  child: Container(
+                                    width: 3.5,
+                                    decoration: BoxDecoration(
+                                      borderRadius:
+                                          BorderRadius.circular(999),
+                                      gradient: context.springFlood,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],
@@ -1599,7 +1846,9 @@ class _FareBreakdownState extends State<FareBreakdown> {
                               color: context.springSubInk, fontSize: 12)),
                       Text('\$236',
                           style: TextStyle(
-                              fontSize: 27, fontWeight: FontWeight.w900)),
+                              color: context.springInk,
+                              fontSize: 27,
+                              fontWeight: FontWeight.w900)),
                     ],
                   ),
                 ),
@@ -1607,47 +1856,52 @@ class _FareBreakdownState extends State<FareBreakdown> {
                   turns: _open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 380),
                   curve: Curves.easeOutBack,
-                  child: const Icon(Icons.keyboard_arrow_down_rounded,
-                      color: SpringColors.shadeColorTwo),
+                  child: Icon(Icons.keyboard_arrow_down_rounded,
+                      color: _accentInk(context)),
                 ),
               ],
             ),
           ),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 460),
-            sizeCurve: Curves.easeOutCubic,
-            crossFadeState:
-                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-            firstChild: const SizedBox(width: double.infinity, height: 0),
-            secondChild: Padding(
+          _reveal(
+            open: _open,
+            child: Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Column(
                 children: [
-                  for (final row in _rows)
-                    Padding(
+                  for (var i = 0; i < _rows.length; i++)
+                    _riseIn(
+                      key: ValueKey<String>('fare-$_open-$i'),
+                      index: i,
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
                           Expanded(
-                              child: Text(row.$1,
+                              child: Text(_rows[i].$1,
                                   style: TextStyle(
                                       color: context.springSubInk))),
-                          Text(row.$2,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(_rows[i].$2,
+                              style: TextStyle(
+                                  color: context.springInk,
+                                  fontWeight: FontWeight.w800)),
                         ],
                       ),
+                      ),
                     ),
-                  const Divider(height: 22),
-                  const Row(
+                  Divider(
+                      height: 22,
+                      color: context.springSubInk.withValues(alpha: 0.25)),
+                  Row(
                     children: [
                       Expanded(
                           child: Text('December pass',
-                              style: TextStyle(fontWeight: FontWeight.w900))),
+                              style: TextStyle(
+                                  color: context.springInk,
+                                  fontWeight: FontWeight.w900))),
                       Text('\$236',
                           style: TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: SpringColors.shadeColorTwo)),
+                              color: _accentInk(context))),
                     ],
                   ),
                 ],
@@ -1683,7 +1937,15 @@ class _SpringGaugeState extends State<SpringGauge> {
             width: 250,
             height: 165,
             child: CustomPaint(
-              painter: _GaugePainter(value, gradient: context.springFlood),
+              painter: _GaugePainter(
+                value,
+                gradient: context.springFlood,
+                track: context.springSurface,
+                tick: context.springSubInk.withValues(alpha: 0.45),
+                needle: context.springAccent,
+                hub: context.springDeep,
+                hubCore: context.springOpaqueCard,
+              ),
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Column(
@@ -1691,7 +1953,9 @@ class _SpringGaugeState extends State<SpringGauge> {
                   children: [
                     Text('${(value * 100).round()}',
                         style: TextStyle(
-                            fontSize: 40, fontWeight: FontWeight.w900)),
+                            color: context.springInk,
+                            fontSize: 40,
+                            fontWeight: FontWeight.w900)),
                     Text('ON-TIME %',
                         style: TextStyle(
                             fontSize: 10,
@@ -1707,8 +1971,8 @@ class _SpringGaugeState extends State<SpringGauge> {
         const SizedBox(height: 12),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: SpringColors.accentYellow,
-            thumbColor: SpringColors.shadeColorTwo,
+            activeTrackColor: context.springAccent,
+            thumbColor: context.springPrimary,
           ),
           child: Slider(
             value: _value,
@@ -1721,23 +1985,37 @@ class _SpringGaugeState extends State<SpringGauge> {
 }
 
 class _GaugePainter extends CustomPainter {
-  _GaugePainter(this.value, {required this.gradient});
+  _GaugePainter(
+    this.value, {
+    required this.gradient,
+    required this.track,
+    required this.tick,
+    required this.needle,
+    required this.hub,
+    required this.hubCore,
+  });
 
   final double value;
   final LinearGradient gradient;
+  final Color track;
+  final Color tick;
+  final Color needle;
+  final Color hub;
+  final Color hubCore;
 
   @override
   void paint(Canvas canvas, Size size) {
     final centre = Offset(size.width / 2, size.height - 12);
     final radius = size.width / 2 - 16;
     final rect = Rect.fromCircle(center: centre, radius: radius);
+    final v = value.clamp(0.0, 1.0);
     canvas.drawArc(
       rect,
       math.pi,
       math.pi,
       false,
       Paint()
-        ..color = SpringColors.listCardBGColor
+        ..color = track
         ..style = PaintingStyle.stroke
         ..strokeWidth = 17
         ..strokeCap = StrokeCap.round,
@@ -1745,7 +2023,7 @@ class _GaugePainter extends CustomPainter {
     canvas.drawArc(
       rect,
       math.pi,
-      math.pi * value.clamp(0.0, 1.0),
+      math.pi * v,
       false,
       Paint()
         ..shader = gradient.createShader(rect)
@@ -1755,9 +2033,10 @@ class _GaugePainter extends CustomPainter {
     );
     for (var i = 0; i <= 10; i++) {
       final angle = math.pi + i / 10 * math.pi;
+      final major = i % 5 == 0;
       final outer = centre +
-          Offset(math.cos(angle) * (radius + 13),
-              math.sin(angle) * (radius + 13));
+          Offset(math.cos(angle) * (radius + (major ? 15 : 12)),
+              math.sin(angle) * (radius + (major ? 15 : 12)));
       final inner = centre +
           Offset(math.cos(angle) * (radius + 5),
               math.sin(angle) * (radius + 5));
@@ -1765,11 +2044,12 @@ class _GaugePainter extends CustomPainter {
         inner,
         outer,
         Paint()
-          ..color = SpringColors.subFontColor.withValues(alpha: 0.4)
-          ..strokeWidth = 2,
+          ..color = tick
+          ..strokeWidth = major ? 2.6 : 1.8
+          ..strokeCap = StrokeCap.round,
       );
     }
-    final needleAngle = math.pi + value.clamp(0.0, 1.0) * math.pi;
+    final needleAngle = math.pi + v * math.pi;
     final tip = centre +
         Offset(math.cos(needleAngle) * (radius - 24),
             math.sin(needleAngle) * (radius - 24));
@@ -1777,17 +2057,22 @@ class _GaugePainter extends CustomPainter {
       centre,
       tip,
       Paint()
-        ..color = SpringColors.accentYellow
+        ..color = needle
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(centre, 11, Paint()..color = SpringColors.subFontColor);
-    canvas.drawCircle(centre, 5, Paint()..color = Colors.white);
+    canvas.drawCircle(centre, 11, Paint()..color = hub);
+    canvas.drawCircle(centre, 5, Paint()..color = hubCore);
   }
 
   @override
   bool shouldRepaint(_GaugePainter old) =>
-      old.value != value || old.gradient != gradient;
+      old.value != value ||
+      old.gradient != gradient ||
+      old.track != track ||
+      old.tick != tick ||
+      old.needle != needle ||
+      old.hub != hub;
 }
 
 /// A flip-clock style MM:SS countdown.
@@ -1828,11 +2113,17 @@ class _FlipClockState extends State<FlipClock> {
             _digit(minutes[0]),
             const SizedBox(width: 8),
             _digit(minutes[1]),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 9),
-              child: Text(':',
-                  style: TextStyle(
-                      fontSize: 38, fontWeight: FontWeight.w900)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              child: AnimatedOpacity(
+                opacity: _seconds.isEven ? 1 : 0.35,
+                duration: const Duration(milliseconds: 320),
+                child: Text(':',
+                    style: TextStyle(
+                        color: _accentInk(context),
+                        fontSize: 38,
+                        fontWeight: FontWeight.w900)),
+              ),
             ),
             _digit(seconds[0]),
             const SizedBox(width: 8),
@@ -1855,11 +2146,15 @@ class _FlipClockState extends State<FlipClock> {
       width: 58,
       height: 76,
       decoration: BoxDecoration(
-        color: context.springSubInk,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [context.springDeep, context.springPrimary],
+        ),
         borderRadius: BorderRadius.circular(17),
         boxShadow: [
           BoxShadow(
-            color: context.springSubInk.withValues(alpha: 0.32),
+            color: context.springDeep.withValues(alpha: 0.35),
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
@@ -1911,7 +2206,9 @@ class RotationXTransition extends StatelessWidget {
         transform: Matrix4.identity()
           ..setEntry(3, 2, 0.004)
           ..rotateX((1 - animation.value) * -math.pi / 2),
-        child: Opacity(opacity: animation.value, child: child),
+        child: Opacity(
+            opacity: 0.35 + 0.65 * animation.value.clamp(0.0, 1.0),
+            child: child),
       ),
       child: child,
     );
@@ -1971,14 +2268,17 @@ class _BatteryChargeState extends State<BatteryCharge>
                               value < 0.3
                                   ? SpringColors.dangerRed
                                   : SpringColors.successGreen,
-                              SpringColors.accentYellow,
+                              context.springAccent,
                             ]),
                           ),
                         ),
                       ),
-                      const Center(
-                        child: Icon(Icons.bolt_rounded,
-                            color: Colors.white, size: 42),
+                      Center(
+                        child: Transform.scale(
+                          scale: 0.9 + 0.25 * value,
+                          child: const Icon(Icons.bolt_rounded,
+                              color: Colors.white, size: 42),
+                        ),
                       ),
                     ],
                   ),
@@ -1996,8 +2296,10 @@ class _BatteryChargeState extends State<BatteryCharge>
             ),
             const SizedBox(height: 14),
             Text('${(value * 100).round()}% Charging',
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w900)),
+                style: TextStyle(
+                    color: context.springInk,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900)),
           ],
         );
       },
@@ -2024,8 +2326,11 @@ class _SlotOdometerState extends State<SlotOdometer> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('\$',
-                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+            Text('\$',
+                style: TextStyle(
+                    color: _accentInk(context),
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900)),
             const SizedBox(width: 8),
             for (var i = 0; i < digits.length; i++)
               SizedBox(
@@ -2040,13 +2345,15 @@ class _SlotOdometerState extends State<SlotOdometer> {
                         end: Offset.zero,
                       ).animate(CurvedAnimation(
                           parent: animation, curve: Curves.easeOutBack)),
-                      child: FadeTransition(opacity: animation, child: child),
+                      child: FadeTransition(opacity: _fadeFloor(animation), child: child),
                     ),
                   ),
                   child: Text(digits[i],
                       key: ValueKey<String>('${digits[i]}-$i-$_value'),
-                      style: const TextStyle(
-                          fontSize: 52, fontWeight: FontWeight.w900)),
+                      style: TextStyle(
+                          color: context.springInk,
+                          fontSize: 52,
+                          fontWeight: FontWeight.w900)),
                 ),
               ),
           ],
@@ -2081,9 +2388,9 @@ class _DonutChartState extends State<DonutChart>
   )..forward();
 
   static const _parts = [
-    ('Trips', 0.46, SpringColors.primaryColor),
-    ('Pass', 0.31, SpringColors.accentYellow),
-    ('Extra', 0.23, Color(0xFF7C5CFF)),
+    ('Trips', 0.46),
+    ('Pass', 0.31),
+    ('Extra', 0.23),
   ];
 
   @override
@@ -2094,6 +2401,11 @@ class _DonutChartState extends State<DonutChart>
 
   @override
   Widget build(BuildContext context) {
+    final colors = [
+      context.springPrimary,
+      context.springAccent,
+      context.springPalette.shades[2],
+    ];
     return PressScale(
       onTap: () => _c.forward(from: 0),
       child: Row(
@@ -2106,14 +2418,16 @@ class _DonutChartState extends State<DonutChart>
               height: 190,
               child: CustomPaint(
                 painter: _DonutPainter(
-                    Curves.easeOutCubic.transform(_c.value), _parts),
+                    Curves.easeOutBack.transform(_c.value), _parts, colors),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('\$842',
                           style: TextStyle(
-                              fontSize: 25, fontWeight: FontWeight.w900)),
+                              color: context.springInk,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w900)),
                       Text('TOTAL',
                           style: TextStyle(
                               fontSize: 10,
@@ -2130,23 +2444,29 @@ class _DonutChartState extends State<DonutChart>
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final part in _parts)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: part.$3,
-                          borderRadius: BorderRadius.circular(5),
+              for (var i = 0; i < _parts.length; i++)
+                _riseIn(
+                  index: i,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: colors[i],
+                            borderRadius: BorderRadius.circular(5),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text('${part.$1}  ${(part.$2 * 100).round()}%',
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                    ],
+                        const SizedBox(width: 10),
+                        Text(
+                            '${_parts[i].$1}  ${(_parts[i].$2 * 100).round()}%',
+                            style: TextStyle(
+                                color: context.springInk,
+                                fontWeight: FontWeight.w800)),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -2158,36 +2478,49 @@ class _DonutChartState extends State<DonutChart>
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.t, this.parts);
+  _DonutPainter(this.t, this.parts, this.colors);
 
   final double t;
-  final List<(String, double, Color)> parts;
+  final List<(String, double)> parts;
+  final List<Color> colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromCircle(
         center: Offset(size.width / 2, size.height / 2),
         radius: size.width / 2 - 17);
+    // Track ring stays visible under the sweep in both themes.
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = colors.first.withValues(alpha: 0.12)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 30,
+    );
     var start = -math.pi / 2;
-    for (final part in parts) {
-      final sweep = part.$2 * math.pi * 2 * t;
+    for (var i = 0; i < parts.length; i++) {
+      final sweep = parts[i].$2 * math.pi * 2 * t.clamp(0.0, 1.0);
       canvas.drawArc(
         rect,
         start + 0.035,
         (sweep - 0.07).clamp(0.0, math.pi * 2),
         false,
         Paint()
-          ..color = part.$3
+          ..color = colors[i % colors.length]
           ..style = PaintingStyle.stroke
           ..strokeWidth = 30
           ..strokeCap = StrokeCap.round,
       );
-      start += part.$2 * math.pi * 2;
+      start += parts[i].$2 * math.pi * 2;
     }
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) => old.t != t;
+  bool shouldRepaint(_DonutPainter old) =>
+      old.t != t || old.parts != parts || old.colors != colors;
 }
 
 /// Bars that grow in stagger, with tap tooltips.
@@ -2212,16 +2545,29 @@ class _BarChartGrowState extends State<BarChartGrow> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text('Trips this week',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    style: TextStyle(
+                        color: context.springInk,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16)),
               ),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: _fadeFloor(anim),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                            begin: const Offset(0, 0.5), end: Offset.zero)
+                        .animate(CurvedAnimation(
+                            parent: anim, curve: Curves.easeOutBack)),
+                    child: child,
+                  ),
+                ),
                 child: Text('${_values[_selected]} trips',
                     key: ValueKey<int>(_selected),
-                    style: const TextStyle(
-                        color: SpringColors.shadeColorTwo,
+                    style: TextStyle(
+                        color: _accentInk(context),
                         fontSize: 17,
                         fontWeight: FontWeight.w900)),
               ),
@@ -2241,20 +2587,25 @@ class _BarChartGrowState extends State<BarChartGrow> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           AnimatedOpacity(
-                            opacity: i == _selected ? 1 : 0,
-                            duration: Duration(milliseconds: 300),
-                            child: Container(
+                            opacity: i == _selected ? 1 : 0.18,
+                            duration: const Duration(milliseconds: 300),
+                            child: AnimatedScale(
+                              scale: i == _selected ? 1 : 0.82,
+                              duration: const Duration(milliseconds: 340),
+                              curve: Curves.easeOutBack,
+                              child: Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 9, vertical: 4),
                               decoration: BoxDecoration(
-                                color: context.springSubInk,
+                                color: context.springDeep,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: Text('${_values[i]}',
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900)),
+                                child: Text('${_values[i]}',
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900)),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -2269,9 +2620,9 @@ class _BarChartGrowState extends State<BarChartGrow> {
                               gradient: i == _selected
                                   ? context.springFlood
                                   : LinearGradient(colors: [
-                                      SpringColors.primaryColor
+                                      context.springPrimary
                                           .withValues(alpha: 0.42),
-                                      SpringColors.primaryColor
+                                      context.springPrimary
                                           .withValues(alpha: 0.22),
                                     ]),
                             ),
@@ -2309,8 +2660,11 @@ class HeatmapCalendar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('December activity',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          Text('December activity',
+              style: TextStyle(
+                  color: context.springInk,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900)),
           const SizedBox(height: 16),
           GridView.builder(
             shrinkWrap: true,
@@ -2327,21 +2681,26 @@ class HeatmapCalendar extends StatelessWidget {
                 tween: Tween<double>(begin: 0, end: 1),
                 duration: Duration(milliseconds: 420 + i * 28),
                 curve: Curves.easeOutBack,
-                builder: (context, value, child) =>
-                    Transform.scale(scale: value, child: child),
+                builder: (context, value, child) => Transform.scale(
+                    scale: 0.35 + 0.65 * value.clamp(0.0, 1.0), child: child),
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    color: i == 24
-                        ? SpringColors.accentYellow
-                        : SpringColors.primaryColor
-                            .withValues(alpha: 0.12 + level * 0.78),
+                    gradient: i == 24
+                        ? context.springFlood
+                        : _solidGradient(context.springPrimary
+                            .withValues(alpha: 0.12 + level * 0.78)),
+                    border: i == 24
+                        ? Border.all(color: context.springAccent, width: 2)
+                        : null,
                   ),
                   child: i == 24
                       ? const Center(
                           child: Text('25',
                               style: TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w900)))
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900)))
                       : null,
                 ),
               );
@@ -2379,7 +2738,7 @@ class _HeatDot extends StatelessWidget {
       height: 14,
       margin: const EdgeInsets.symmetric(horizontal: 2.5),
       decoration: BoxDecoration(
-        color: SpringColors.primaryColor.withValues(alpha: alpha),
+        color: context.springPrimary.withValues(alpha: alpha),
         borderRadius: BorderRadius.circular(4),
       ),
     );
@@ -2572,15 +2931,17 @@ class _AreaChartScrubState extends State<AreaChartScrub> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   for (var i = 0; i < widget.points.length; i++)
-                    Text(
-                      i < widget.labels.length ? widget.labels[i] : '',
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 280),
                       style: TextStyle(
                           fontSize: 10,
                           fontWeight:
                               i == index ? FontWeight.w900 : FontWeight.w600,
                           color: i == index
-                              ? context.springPrimary
+                              ? _accentInk(context)
                               : context.springSubInk),
+                      child: Text(
+                          i < widget.labels.length ? widget.labels[i] : ''),
                     ),
                 ],
               ),
@@ -2713,7 +3074,12 @@ class _AreaScrubPainter extends CustomPainter {
       old.progress != progress ||
       old.active != active ||
       old.points != points ||
-      old.primary != primary;
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent ||
+      old.grid != grid ||
+      old.label != label ||
+      old.valueText != valueText;
 }
 
 /// Three concentric activity rings with tap-to-focus legend.
@@ -2832,15 +3198,33 @@ class _RadialProgressRingsState extends State<RadialProgressRings>
                                     fontWeight: FontWeight.w900),
                               ),
                             ),
-                            Text(
-                              _focus == null
-                                  ? 'AVERAGE'
-                                  : widget.rings[_focus!].label.toUpperCase(),
-                              style: TextStyle(
-                                  color: context.springSubInk,
-                                  fontSize: 9,
-                                  letterSpacing: 1.4,
-                                  fontWeight: FontWeight.w900),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 320),
+                              transitionBuilder: (child, anim) =>
+                                  FadeTransition(
+                                opacity: _fadeFloor(anim),
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                          begin: const Offset(0, 0.6),
+                                          end: Offset.zero)
+                                      .animate(CurvedAnimation(
+                                          parent: anim,
+                                          curve: Curves.easeOutBack)),
+                                  child: child,
+                                ),
+                              ),
+                              child: Text(
+                                _focus == null
+                                    ? 'AVERAGE'
+                                    : widget.rings[_focus!].label
+                                        .toUpperCase(),
+                                key: ValueKey<int?>(_focus),
+                                style: TextStyle(
+                                    color: context.springSubInk,
+                                    fontSize: 9,
+                                    letterSpacing: 1.4,
+                                    fontWeight: FontWeight.w900),
+                              ),
                             ),
                           ],
                         ),
@@ -2977,7 +3361,11 @@ class _RingsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingsPainter old) =>
-      old.progress != progress || old.focus != focus || old.rings != rings;
+      old.progress != progress ||
+      old.focus != focus ||
+      old.rings != rings ||
+      old.colors != colors ||
+      old.track != track;
 }
 
 /// A stacked bar chart whose selected day expands into a breakdown.
@@ -3074,7 +3462,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 320),
                     transitionBuilder: (child, anim) => FadeTransition(
-                      opacity: anim,
+                      opacity: _fadeFloor(anim),
                       child: SlideTransition(
                         position: Tween<Offset>(
                                 begin: const Offset(0, 0.5), end: Offset.zero)
@@ -3086,7 +3474,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
                       '${widget.days[_selected]} · ${total.toStringAsFixed(1)}${widget.unit}',
                       key: ValueKey<int>(_selected),
                       style: TextStyle(
-                          color: context.springDeep,
+                          color: _accentInk(context),
                           fontSize: 15,
                           fontWeight: FontWeight.w900),
                     ),
@@ -3110,10 +3498,10 @@ class _StackedBarChartState extends State<StackedBarChart> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               AnimatedOpacity(
-                                opacity: d == _selected ? 1 : 0,
+                                opacity: d == _selected ? 1 : 0.18,
                                 duration: const Duration(milliseconds: 260),
                                 child: Icon(Icons.arrow_drop_down_rounded,
-                                    size: 20, color: context.springPrimary),
+                                    size: 20, color: _accentInk(context)),
                               ),
                               TweenAnimationBuilder<double>(
                                 tween: Tween<double>(begin: 0, end: 1),
@@ -3167,7 +3555,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
                                           ? FontWeight.w900
                                           : FontWeight.w600,
                                       color: d == _selected
-                                          ? context.springPrimary
+                                          ? _accentInk(context)
                                           : context.springSubInk)),
                             ],
                           ),
@@ -3179,6 +3567,16 @@ class _StackedBarChartState extends State<StackedBarChart> {
               const SizedBox(height: 14),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 380),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: _fadeFloor(anim),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                            begin: const Offset(0, 0.35), end: Offset.zero)
+                        .animate(CurvedAnimation(
+                            parent: anim, curve: Curves.easeOutBack)),
+                    child: child,
+                  ),
+                ),
                 child: Wrap(
                   key: ValueKey<int>(_selected),
                   spacing: 8,
@@ -3320,8 +3718,9 @@ class _RadarChartPulseState extends State<RadarChartPulse> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 7),
                               decoration: BoxDecoration(
-                                gradient:
-                                    _now == now ? context.springFlood : null,
+                                gradient: _now == now
+                                    ? context.springFlood
+                                    : _solidGradient(context.springSurface),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -3521,7 +3920,13 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RadarPainter old) =>
-      old.values != values || old.highlight != highlight;
+      old.values != values ||
+      old.ghost != ghost ||
+      old.highlight != highlight ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent ||
+      old.grid != grid;
 }
 
 /// A big number that counts, steps, and reports its delta.
@@ -3683,8 +4088,9 @@ class _NumberTickerDeltaState extends State<NumberTickerDelta> {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            gradient: filled ? context.springFlood : null,
-            color: filled ? null : context.springSurface,
+            gradient: filled
+                ? context.springFlood
+                : _solidGradient(context.springSurface),
             borderRadius: BorderRadius.circular(18),
             boxShadow: filled
                 ? [
@@ -3892,11 +4298,16 @@ class _CandlestickChartState extends State<CandlestickChart> {
                     letterSpacing: 1.1,
                     fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
-            Text(value.toStringAsFixed(1),
-                style: TextStyle(
-                    color: context.springInk,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900)),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: value),
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => Text(v.toStringAsFixed(1),
+                  style: TextStyle(
+                      color: context.springInk,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900)),
+            ),
           ],
         ),
       ),
@@ -3981,7 +4392,13 @@ class _CandlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CandlePainter old) =>
-      old.selected != selected || old.progress != progress;
+      old.selected != selected ||
+      old.progress != progress ||
+      old.candles != candles ||
+      old.upColor != upColor ||
+      old.downColor != downColor ||
+      old.grid != grid ||
+      old.accent != accent;
 }
 
 // ===========================================================================
@@ -4193,6 +4610,9 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
     required Alignment alignment,
     required VoidCallback onTap,
   }) {
+    final shown = alignment == Alignment.centerLeft
+        ? (_dx / _reveal).clamp(0.0, 1.0)
+        : (-_dx / _reveal).clamp(0.0, 1.0);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -4200,7 +4620,11 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
         color: color,
         alignment: alignment,
         padding: const EdgeInsets.symmetric(horizontal: 22),
-        child: Column(
+        child: Opacity(
+          opacity: 0.35 + 0.65 * shown,
+          child: Transform.scale(
+            scale: 0.72 + 0.28 * shown,
+            child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: Colors.white, size: 24),
@@ -4210,7 +4634,9 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
                     color: Colors.white,
                     fontSize: 11,
                     fontWeight: FontWeight.w900)),
-          ],
+            ],
+            ),
+          ),
         ),
       ),
     );
@@ -4304,7 +4730,9 @@ class _TicketStubCardState extends State<TicketStubCard>
               final t = Curves.easeInOutCubic.transform(_c.value);
               final angle = t * math.pi;
               final showBack = angle > math.pi / 2;
-              return Transform(
+              return Transform.scale(
+                scale: 1 - 0.035 * math.sin(angle),
+                child: Transform(
                 alignment: Alignment.center,
                 transform: Matrix4.identity()
                   ..setEntry(3, 2, 0.0012)
@@ -4316,6 +4744,7 @@ class _TicketStubCardState extends State<TicketStubCard>
                         child: _backFace(context),
                       )
                     : _frontFace(context),
+                ),
               );
             },
           ),
@@ -4620,7 +5049,9 @@ class _CreditCardFlipState extends State<CreditCardFlip>
               final angle =
                   Curves.easeInOutCubic.transform(_c.value) * math.pi;
               final showBack = angle > math.pi / 2;
-              return Transform(
+              return Transform.scale(
+                scale: 1 - 0.035 * math.sin(angle),
+                child: Transform(
                 alignment: Alignment.center,
                 transform: Matrix4.identity()
                   ..setEntry(3, 2, 0.0012)
@@ -4632,6 +5063,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
                         child: _backFace(context),
                       )
                     : _frontFace(context),
+                ),
               );
             },
           ),
@@ -4729,7 +5161,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 380),
                     transitionBuilder: (child, anim) => FadeTransition(
-                      opacity: anim,
+                      opacity: _fadeFloor(anim),
                       child: SlideTransition(
                         position: Tween<Offset>(
                                 begin: const Offset(0, 0.45),
@@ -5074,9 +5506,11 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                           switchInCurve: Curves.easeOutBack,
                           switchOutCurve: Curves.easeInCubic,
                           transitionBuilder: (child, anim) => FadeTransition(
-                            opacity: anim,
+                            opacity: _fadeFloor(anim),
                             child: ScaleTransition(
-                                scale: anim, child: child),
+                                scale: Tween<double>(begin: 0.72, end: 1)
+                                    .animate(anim),
+                                child: child),
                           ),
                           child: _qty == 0
                               ? PressScale(
@@ -5139,7 +5573,7 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                                                     end: Offset.zero)
                                                 .animate(anim),
                                             child: FadeTransition(
-                                                opacity: anim, child: child),
+                                                opacity: _fadeFloor(anim), child: child),
                                           ),
                                           child: Text(
                                             '$_qty',
@@ -5285,7 +5719,7 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
                   }),
                   child: Text('Reset',
                       style: TextStyle(
-                          color: context.springPrimary,
+                          color: _accentInk(context),
                           fontWeight: FontWeight.w900)),
                 ),
               ],
@@ -5410,14 +5844,11 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
                 ],
               ),
             ),
-            AnimatedCrossFade(
+            const SizedBox(height: 6),
+            _reveal(
+              open: _open,
               duration: const Duration(milliseconds: 480),
-              sizeCurve: Curves.easeOutBack,
-              crossFadeState: _open
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              firstChild: const SizedBox(width: double.infinity, height: 6),
-              secondChild: Padding(
+              child: Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Column(
                   children: [
@@ -5448,7 +5879,7 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
                           child: Row(
                             children: [
                               Icon(_items[i].icon,
-                                  color: context.springPrimary, size: 20),
+                                  color: _accentInk(context), size: 20),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(_items[i].title,
@@ -5653,8 +6084,9 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                             curve: Curves.easeOutBack,
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              gradient:
-                                  _yearly == yearly ? context.springFlood : null,
+                              gradient: _yearly == yearly
+                                  ? context.springFlood
+                                  : _solidGradient(context.springSurface),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -5708,7 +6140,7 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                   duration: Duration(milliseconds: 480 + i * 110),
                   curve: Curves.easeOutBack,
                   builder: (context, t, child) => Opacity(
-                    opacity: t.clamp(0.0, 1.0),
+                    opacity: 0.35 + 0.65 * t.clamp(0.0, 1.0),
                     child: Transform.translate(
                         offset: Offset(14 * (1 - t), 0), child: child),
                   ),
@@ -5751,8 +6183,9 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   decoration: BoxDecoration(
-                    gradient: _chosen ? null : context.springFlood,
-                    color: _chosen ? SpringColors.success : null,
+                    gradient: _chosen
+                        ? _solidGradient(SpringColors.success)
+                        : context.springFlood,
                     borderRadius: BorderRadius.circular(999),
                     boxShadow: [
                       BoxShadow(
@@ -5771,7 +6204,10 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 340),
                         transitionBuilder: (child, anim) => ScaleTransition(
-                            scale: anim, child: child),
+                            scale: Tween<double>(begin: 0.5, end: 1)
+                                .animate(anim),
+                            child: FadeTransition(
+                                opacity: _fadeFloor(anim), child: child)),
                         child: Icon(
                           _chosen
                               ? Icons.check_circle_rounded
