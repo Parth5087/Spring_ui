@@ -8,8 +8,8 @@ import '../theme/spring_palettes.dart';
 /// Modern premium input styles — every style has its own layout, shape and
 /// mechanic (no shared shell): floating chip, neon terminal, editorial
 /// underline, expanding search orb, vault dial, OTP circles, PIN keys,
-/// giant amount, country chips, tag bubbles, chat bubble, envelope flap,
-/// arc counter, fanned dropdown, tilting card, map address, voice orb and
+/// giant amount, morphing country code, tag bubbles, chat pill, envelope,
+/// arc counter, fanned dropdown, tilting card, address suggestions, voice orb and
 /// spectrum colour bar.
 enum SpringInputStyle {
   floatingGlass, neonBorder, underlineMorph, searchExpand, passwordVault,
@@ -56,6 +56,57 @@ class _SpringModernInputState extends State<SpringModernInput>
   int _selected = 0;
   double _tapFraction = 0.5;
   int _stepValue = 2;
+  OverlayEntry? _doneBar;
+
+  /// Numeric/phone keyboards on iOS have no return key, so a Done bar is
+  /// floated above the keyboard while one of those fields is focused.
+  bool get _numericKeyboard => const {
+        SpringInputStyle.otpMorph,
+        SpringInputStyle.amountRoll,
+        SpringInputStyle.phoneCountry,
+        SpringInputStyle.cardField,
+        SpringInputStyle.dateMask,
+      }.contains(widget.style);
+
+  void _syncDoneBar() {
+    if (!mounted) return;
+    if (_focus.hasFocus && _numericKeyboard) {
+      if (_doneBar != null) return;
+      final entry = OverlayEntry(builder: (context) {
+        final inset = MediaQuery.viewInsetsOf(context).bottom;
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return Positioned(
+          left: 0, right: 0, bottom: inset,
+          child: Material(
+            color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
+            child: Container(
+              height: 46,
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(
+                    color: dark ? Colors.white12 : Colors.black12)),
+              ),
+              child: Row(children: [
+                const Spacer(),
+                TextButton(
+                  onPressed: () => _focus.unfocus(),
+                  child: Text('Done',
+                      style: TextStyle(
+                          color: context.springPrimary,
+                          fontSize: 16, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 8),
+              ]),
+            ),
+          ),
+        );
+      });
+      _doneBar = entry;
+      Overlay.of(context).insert(entry);
+    } else {
+      _doneBar?.remove();
+      _doneBar = null;
+    }
+  }
   final List<String> _tags = ['Flutter', 'Design', 'Premium'];
   static const _options = ['Personal', 'Work', 'Travel', 'Family'];
   static const _places = [
@@ -72,12 +123,17 @@ class _SpringModernInputState extends State<SpringModernInput>
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() { if (mounted) setState(() {}); });
+    _focus.addListener(() {
+      if (mounted) setState(() {});
+      _syncDoneBar();
+    });
     _controller.addListener(() { if (mounted) setState(() {}); });
   }
 
   @override
   void dispose() {
+    _doneBar?.remove();
+    _doneBar = null;
     _pulse.dispose();
     _controller.dispose();
     _focus.dispose();
@@ -201,12 +257,12 @@ class _SpringModernInputState extends State<SpringModernInput>
                 child: Row(children: [
                   _gradCircle(context, Icons.mail_rounded),
                   const SizedBox(width: 12),
-                  Expanded(child: _field(context, hint: up ? widget.hint : 'Tap to type')),
+                  Expanded(child: _field(context, hint: up ? widget.hint : '')),
                 ]),
               ),
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 350), curve: Curves.easeOutBack,
-                left: 58, top: up ? -12 : 22,
+                left: 62, top: up ? -12 : 21,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   padding: EdgeInsets.symmetric(horizontal: up ? 10 : 0, vertical: up ? 3 : 0),
@@ -523,41 +579,138 @@ class _SpringModernInputState extends State<SpringModernInput>
                 ),
             ]),
           ]);
-        // 09 — country chips row above a segmented number field.
+        // 09 — country code morphs inside the field; glass selector unfolds.
         case SpringInputStyle.phoneCountry:
-          const codes = ['🇮🇳 +91', '🇺🇸 +1', '🇬🇧 +44', '🇦🇪 +971'];
+          const countries = [
+            ('🇮🇳', '+91', 'India', '98765 43210'),
+            ('🇺🇸', '+1', 'United States', '555 010 2030'),
+            ('🇬🇧', '+44', 'United Kingdom', '07123 456789'),
+            ('🇦🇪', '+971', 'UAE', '050 123 4567'),
+          ];
+          final country = countries[_selected];
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-              for (var i = 0; i < codes.length; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+              decoration: BoxDecoration(
+                color: context.springOpaqueCard,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                    color: _focused || _open
+                        ? context.springPrimary
+                        : context.springSubInk.withValues(alpha: 0.22),
+                    width: 1.6),
+                boxShadow: [BoxShadow(
+                    color: context.springPrimary.withValues(alpha: _focused || _open ? 0.28 : 0.06),
+                    blurRadius: 24, offset: const Offset(0, 10))],
+              ),
+              child: Row(children: [
                 GestureDetector(
-                  onTap: () { HapticFeedback.selectionClick(); setState(() => _selected = i); },
-                  child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: EdgeInsets.symmetric(horizontal: i == _selected ? 18 : 13, vertical: 10),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _open = !_open);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                     decoration: BoxDecoration(
-                        gradient: i == _selected ? context.springFlood : null,
-                        color: i == _selected ? null : context.springSurface,
-                        borderRadius: BorderRadius.circular(99)),
-                    child: Text(codes[i], style: TextStyle(
-                        color: i == _selected ? Colors.white : context.springInk,
-                        fontWeight: FontWeight.w900, fontSize: 14)),
+                        gradient: context.springFlood,
+                        borderRadius: BorderRadius.circular(18)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 380),
+                        transitionBuilder: (c, a) => SlideTransition(
+                            position: Tween(begin: const Offset(0, 0.7), end: Offset.zero)
+                                .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                            child: FadeTransition(opacity: a, child: c)),
+                        child: Text('${country.$1} ${country.$2}',
+                            key: ValueKey(_selected),
+                            style: const TextStyle(color: Colors.white,
+                                fontWeight: FontWeight.w900, fontSize: 15)),
+                      ),
+                      const SizedBox(width: 4),
+                      AnimatedRotation(
+                        turns: _open ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 380),
+                        curve: Curves.easeOutCubic,
+                        child: const Icon(Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white, size: 19),
+                      ),
+                    ]),
                   ),
                 ),
-            ])),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(color: context.springOpaqueCard,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22), width: 1.6)),
-              child: Row(children: [
-                Icon(Icons.phone_rounded, color: context.springPrimary),
-                const SizedBox(width: 10),
-                Expanded(child: _field(context, hint: '98765 43210', keyboard: TextInputType.phone, fontSize: 18)),
-                AnimatedOpacity(duration: const Duration(milliseconds: 300),
-                    opacity: _controller.text.length >= 10 ? 1 : 0.25,
-                    child: Icon(Icons.check_circle_rounded, color: context.springPrimary)),
+                const SizedBox(width: 12),
+                Expanded(child: _field(context, hint: country.$4,
+                    keyboard: TextInputType.phone, fontSize: 18)),
+                AnimatedScale(
+                  scale: _controller.text.replaceAll(RegExp(r'[^0-9]'), '').length >= 10 ? 1 : 0.6,
+                  duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
+                  child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 300),
+                      opacity: _controller.text.replaceAll(RegExp(r'[^0-9]'), '').length >= 10 ? 1 : 0.25,
+                      child: Icon(Icons.check_circle_rounded, color: context.springPrimary)),
+                ),
               ]),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 480), curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _open
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: _glassShell(context, Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Column(children: [
+                          for (var i = 0; i < countries.length; i++)
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: 1),
+                              duration: Duration(milliseconds: 300 + i * 80),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, t, child) => Transform.translate(
+                                  offset: Offset((1 - t) * -26, 0),
+                                  child: Opacity(opacity: t.clamp(0, 1), child: child)),
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() { _selected = i; _open = false; });
+                                  _changed('${countries[i].$2} ${_controller.text}');
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 320),
+                                  curve: Curves.easeOutCubic,
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  decoration: BoxDecoration(
+                                      gradient: i == _selected ? context.springFlood : null,
+                                      color: i == _selected ? null : context.springSurface,
+                                      borderRadius: BorderRadius.circular(16)),
+                                  child: Row(children: [
+                                    Text(countries[i].$1, style: const TextStyle(fontSize: 20)),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: Text(countries[i].$3,
+                                        style: TextStyle(
+                                            color: i == _selected ? Colors.white : context.springInk,
+                                            fontWeight: FontWeight.w800))),
+                                    Text(countries[i].$2,
+                                        style: TextStyle(
+                                            color: i == _selected ? Colors.white : context.springSubInk,
+                                            fontWeight: FontWeight.w900)),
+                                    const SizedBox(width: 8),
+                                    AnimatedScale(
+                                      scale: i == _selected ? 1 : 0,
+                                      duration: const Duration(milliseconds: 320),
+                                      curve: Curves.easeOutBack,
+                                      child: const Icon(Icons.check_circle_rounded,
+                                          color: Colors.white, size: 20),
+                                    ),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                        ]),
+                      ), radius: 22),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
           ]);
         // 10 — tag bubbles of different sizes over a dashed input.
@@ -609,76 +762,128 @@ class _SpringModernInputState extends State<SpringModernInput>
               ),
             ]),
           ]);
-        // 11 — chat bubble with tail; mic morphs into a flying send plane.
+        // 11 — clean glass chat pill; mic morphs into a flying send plane.
         case SpringInputStyle.chatGlass:
           final has = _controller.text.trim().isNotEmpty;
-          return Stack(clipBehavior: Clip.none, children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
-              decoration: BoxDecoration(
-                color: context.springOpaqueCard,
-                borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(26), topRight: Radius.circular(26),
-                    bottomRight: Radius.circular(26), bottomLeft: Radius.circular(6)),
-                border: Border.all(color: context.springSubInk.withValues(alpha: 0.2)),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.3 : 0.08),
-                    blurRadius: 18, offset: const Offset(0, 8))],
-              ),
-              child: Row(children: [
-                Icon(Icons.emoji_emotions_rounded, color: context.springMutedIcon),
-                const SizedBox(width: 8),
-                Expanded(child: _field(context, hint: 'Message…', fontSize: 16)),
-                AnimatedContainer(duration: const Duration(milliseconds: 340), curve: Curves.easeOutBack,
-                  width: 46, height: 46,
-                  decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle),
-                  child: AnimatedSwitcher(duration: const Duration(milliseconds: 300),
-                      transitionBuilder: (c, a) => RotationTransition(
-                          turns: Tween(begin: -0.3, end: 0.0).animate(a),
-                          child: ScaleTransition(scale: a, child: c)),
-                      child: Icon(has ? Icons.send_rounded : Icons.mic_rounded,
-                          key: ValueKey(has), color: Colors.white, size: 21))),
-              ]),
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.fromLTRB(18, 7, 7, 7),
+            decoration: BoxDecoration(
+              color: context.springOpaqueCard,
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(
+                  color: _focused
+                      ? context.springPrimary
+                      : context.springSubInk.withValues(alpha: 0.2),
+                  width: 1.6),
+              boxShadow: [BoxShadow(
+                  color: context.springPrimary.withValues(alpha: _focused ? 0.3 : 0.07),
+                  blurRadius: 24, offset: const Offset(0, 10))],
             ),
-            Positioned(left: 2, bottom: -5, child: Transform.rotate(angle: 0.78,
-                child: Container(width: 14, height: 14, color: context.springOpaqueCard))),
-          ]);
-        // 12 — envelope whose flap opens when the email is valid.
+            child: Row(children: [
+              AnimatedScale(
+                scale: _focused ? 1.12 : 1,
+                duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
+                child: Icon(Icons.emoji_emotions_rounded,
+                    color: _focused ? context.springPrimary : context.springMutedIcon),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: _field(context, hint: 'Message…', fontSize: 16)),
+              GestureDetector(
+                onTap: has
+                    ? () {
+                        HapticFeedback.mediumImpact();
+                        _changed(_controller.text.trim());
+                        _controller.clear();
+                      }
+                    : null,
+                child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack,
+                    width: has ? 50 : 46, height: 46,
+                    decoration: BoxDecoration(
+                        gradient: context.springFlood,
+                        borderRadius: BorderRadius.circular(99),
+                        boxShadow: [BoxShadow(
+                            color: context.springPrimary.withValues(alpha: has ? 0.45 : 0.2),
+                            blurRadius: 18, offset: const Offset(0, 7))]),
+                    child: AnimatedSwitcher(duration: const Duration(milliseconds: 320),
+                        transitionBuilder: (c, a) => RotationTransition(
+                            turns: Tween(begin: -0.35, end: 0.0).animate(a),
+                            child: ScaleTransition(scale: a, child: c)),
+                        child: Icon(has ? Icons.send_rounded : Icons.mic_rounded,
+                            key: ValueKey(has), color: Colors.white, size: 21))),
+              ),
+            ]),
+          );
+        // 12 — small envelope: flap flips open, letter rises when valid.
         case SpringInputStyle.emailVerify:
           return Column(children: [
-            Stack(clipBehavior: Clip.none, children: [
-              Container(
-                margin: const EdgeInsets.only(top: 16),
-                padding: const EdgeInsets.fromLTRB(18, 22, 18, 10),
-                decoration: BoxDecoration(
-                  color: context.springOpaqueCard, borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                      color: _validEmail ? context.springPrimary : context.springSubInk.withValues(alpha: 0.25),
-                      width: 1.6),
-                  boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: _validEmail ? 0.3 : 0.06),
-                      blurRadius: 22, offset: const Offset(0, 8))],
-                ),
-                child: Row(children: [
-                  Expanded(child: _field(context, hint: widget.hint, keyboard: TextInputType.emailAddress)),
-                  AnimatedSwitcher(duration: const Duration(milliseconds: 380),
-                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                      child: _validEmail
-                          ? Icon(Icons.mark_email_read_rounded, key: const ValueKey('ok'),
-                              color: context.springPrimary, size: 26)
-                          : Icon(Icons.mail_outline_rounded, key: const ValueKey('no'),
-                              color: context.springMutedIcon, size: 24)),
-                ]),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+              decoration: BoxDecoration(
+                color: context.springOpaqueCard, borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                    color: _validEmail
+                        ? context.springPrimary
+                        : context.springSubInk.withValues(alpha: 0.25),
+                    width: 1.6),
+                boxShadow: [BoxShadow(
+                    color: context.springPrimary.withValues(alpha: _validEmail ? 0.32 : 0.06),
+                    blurRadius: 24, offset: const Offset(0, 10))],
               ),
-              Positioned(left: 14, right: 14, top: 0, child: AnimatedRotation(
-                turns: _validEmail ? -0.5 : 0, duration: const Duration(milliseconds: 550),
-                curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
-                child: ClipPath(clipper: _FlapClipper(),
-                    child: Container(height: 30, decoration: BoxDecoration(gradient: context.springFlood))),
-              )),
-            ]),
+              child: Row(children: [
+                SizedBox(width: 58, height: 46, child: Stack(
+                    clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 560), curve: Curves.easeOutBack,
+                    bottom: _validEmail ? 20 : 8, left: 9, right: 9,
+                    child: Container(
+                      height: 30, alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                          color: Colors.white, borderRadius: BorderRadius.circular(6),
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18),
+                              blurRadius: 8, offset: const Offset(0, 3))]),
+                      child: Icon(Icons.check_rounded,
+                          color: context.springPrimary, size: 18),
+                    ),
+                  ),
+                  Container(
+                    width: 58, height: 38,
+                    decoration: BoxDecoration(
+                        gradient: context.springFlood,
+                        borderRadius: BorderRadius.circular(9)),
+                  ),
+                  Positioned(top: 8, left: 0, right: 0, child: AnimatedRotation(
+                    turns: _validEmail ? -0.5 : 0,
+                    duration: const Duration(milliseconds: 560),
+                    curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
+                    child: ClipPath(clipper: _FlapClipper(),
+                        child: Container(height: 20,
+                            decoration: BoxDecoration(
+                                color: context.springDeep.withValues(alpha: 0.55)))),
+                  )),
+                ])),
+                const SizedBox(width: 14),
+                Expanded(child: _field(context, hint: widget.hint,
+                    keyboard: TextInputType.emailAddress, fontSize: 16)),
+                AnimatedSwitcher(duration: const Duration(milliseconds: 380),
+                    transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                    child: _validEmail
+                        ? Icon(Icons.mark_email_read_rounded, key: const ValueKey('ok'),
+                            color: context.springPrimary, size: 26)
+                        : Icon(Icons.mail_outline_rounded, key: const ValueKey('no'),
+                            color: context.springMutedIcon, size: 24)),
+              ]),
+            ),
             const SizedBox(height: 8),
-            Text(_validEmail ? 'Looks perfect — ready to send' : 'Type a valid email to open the envelope',
-                style: TextStyle(color: _validEmail ? context.springPrimary : context.springSubInk,
-                    fontWeight: FontWeight.w800, fontSize: 13)),
+            AnimatedSwitcher(duration: const Duration(milliseconds: 320),
+              child: Text(
+                  _validEmail ? 'Looks perfect — ready to send' : 'Type a valid email to open the envelope',
+                  key: ValueKey(_validEmail),
+                  style: TextStyle(
+                      color: _validEmail ? context.springPrimary : context.springSubInk,
+                      fontWeight: FontWeight.w800, fontSize: 13))),
           ]);
         // 13 — arc gauge counter beside a borderless writing area.
         case SpringInputStyle.counterRing:
@@ -815,50 +1020,63 @@ class _SpringModernInputState extends State<SpringModernInput>
               ]),
             ),
           ]);
-        // 16 — mini map with route + pins, suggestions drop below.
+        // 16 — address search with staggered suggestion rows (no map).
         case SpringInputStyle.addressSuggest:
           final q = _controller.text.toLowerCase();
           final hits = _places.where((p) => q.isEmpty || p.toLowerCase().contains(q)).toList();
           return Column(children: [
-            Container(
-              height: 104, width: double.infinity,
-              decoration: BoxDecoration(
-                  color: context.springIsDark ? const Color(0xFF12203A) : const Color(0xFFE8F1E4),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: context.springSubInk.withValues(alpha: 0.18))),
-              child: CustomPaint(painter: _MapPainter(context.springPrimary, context.springAccent,
-                  context.springIsDark)),
-            ),
-            const SizedBox(height: 12),
-            Container(
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(color: context.springOpaqueCard, borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22), width: 1.6),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.3 : 0.07),
-                      blurRadius: 16, offset: const Offset(0, 7))]),
+              decoration: BoxDecoration(color: context.springOpaqueCard,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(
+                      color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22),
+                      width: 1.6),
+                  boxShadow: [BoxShadow(
+                      color: context.springPrimary.withValues(alpha: _focused ? 0.28 : 0.06),
+                      blurRadius: 22, offset: const Offset(0, 9))]),
               child: Row(children: [
-                Icon(Icons.location_on_rounded, color: context.springPrimary),
+                AnimatedScale(
+                  scale: _focused ? 1.18 : 1,
+                  duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
+                  child: Icon(Icons.location_on_rounded, color: context.springPrimary)),
                 const SizedBox(width: 8),
                 Expanded(child: _field(context, hint: 'Search address')),
                 Icon(Icons.my_location_rounded, color: context.springMutedIcon, size: 20),
               ]),
             ),
-            AnimatedSize(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+            AnimatedSize(duration: const Duration(milliseconds: 440), curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
               child: _focused
                   ? Padding(padding: const EdgeInsets.only(top: 10), child: Column(children: [
-                      for (final p in hits)
-                        GestureDetector(
-                          onTap: () { _controller.text = p; _focus.unfocus(); _changed(p); },
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(color: context.springSurface, borderRadius: BorderRadius.circular(16)),
-                            child: Row(children: [
-                              _gradCircle(context, Icons.place_rounded, size: 34),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(p, style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800))),
-                              Icon(Icons.arrow_outward_rounded, color: context.springMutedIcon, size: 17),
-                            ]),
+                      for (var i = 0; i < hits.length; i++)
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: Duration(milliseconds: 300 + i * 80),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, t, child) => Transform.translate(
+                              offset: Offset(0, (1 - t) * 14),
+                              child: Opacity(opacity: t.clamp(0, 1), child: child)),
+                          child: GestureDetector(
+                            onTap: () { _controller.text = hits[i]; _focus.unfocus(); _changed(hits[i]); },
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(color: context.springSurface,
+                                  borderRadius: BorderRadius.circular(18)),
+                              child: Row(children: [
+                                _gradCircle(context, Icons.place_rounded, size: 34),
+                                const SizedBox(width: 12),
+                                Expanded(child: Text(hits[i],
+                                    style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800))),
+                                Text('${(i + 1) * 2}.4 km',
+                                    style: TextStyle(color: context.springSubInk,
+                                        fontWeight: FontWeight.w800, fontSize: 12)),
+                                const SizedBox(width: 6),
+                                Icon(Icons.arrow_outward_rounded, color: context.springMutedIcon, size: 17),
+                              ]),
+                            ),
                           ),
                         ),
                     ]))
@@ -1299,56 +1517,4 @@ class _FlapClipper extends CustomClipper<Path> {
     ..close();
   @override
   bool shouldReclip(_FlapClipper old) => false;
-}
-
-/// Mini map: streets, park, glowing route and pins.
-class _MapPainter extends CustomPainter {
-  _MapPainter(this.primary, this.accent, this.dark);
-  final Color primary;
-  final Color accent;
-  final bool dark;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final road = Paint()
-      ..color = dark ? Colors.white.withValues(alpha: 0.14) : Colors.white
-      ..strokeWidth = 11
-      ..strokeCap = StrokeCap.round;
-    for (final y in [0.3, 0.68]) {
-      canvas.drawLine(Offset(0, size.height * y), Offset(size.width, size.height * y), road);
-    }
-    for (final x in [0.24, 0.58, 0.85]) {
-      canvas.drawLine(Offset(size.width * x, 0), Offset(size.width * x, size.height), road);
-    }
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(size.width * 0.62, size.height * 0.08, size.width * 0.3, size.height * 0.34),
-            const Radius.circular(12)),
-        Paint()..color = dark ? const Color(0xFF1D3A2A) : const Color(0xFFC8E6C9));
-    final route = Path()
-      ..moveTo(size.width * 0.1, size.height * 0.82)
-      ..lineTo(size.width * 0.24, size.height * 0.82)
-      ..lineTo(size.width * 0.24, size.height * 0.3)
-      ..lineTo(size.width * 0.58, size.height * 0.3)
-      ..lineTo(size.width * 0.58, size.height * 0.68)
-      ..lineTo(size.width * 0.88, size.height * 0.68);
-    canvas.drawPath(route, Paint()
-      ..color = primary.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round);
-    canvas.drawPath(route, Paint()
-      ..shader = LinearGradient(colors: [primary, accent]).createShader(Offset.zero & size)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round);
-    for (final p in [Offset(size.width * 0.1, size.height * 0.82), Offset(size.width * 0.88, size.height * 0.68)]) {
-      canvas.drawCircle(p, 10, Paint()..color = primary);
-      canvas.drawCircle(p, 4.5, Paint()..color = Colors.white);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MapPainter old) => old.primary != primary || old.dark != dark;
 }

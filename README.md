@@ -224,7 +224,7 @@ swatch picker on its home screen.
 `QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
 `OriginMenu`, `AccordionReveal`
 
-**Inputs** — `SpringModernInput` with 26 modern styles (floating glass, neon border, search expand, password vault, OTP morph, PIN pad, card field, voice wave and more), plus `SpringTextField`.
+**Inputs** — `SpringModernInput` with 24 input demos (26 styles in the library) (floating glass, neon border, search expand, password vault, OTP morph, PIN pad, card field, voice wave and more), plus `SpringTextField`.
 - **Date & Time Pickers** — `SpringDateTimePicker` with 10 styles (range glass, wheel date, clock dial, time wheel, week strip, month/year, duration, quick chips, slot grid, alarm repeat), plus `LiquidGlassCalendar` and `SchedulePicker`.
 **Sliders** — `SpringSlider` (15 styles: aurora, ruler, orb, wave, liquidGlass, gooey, waveTide, magneticSnap, neonGlow, bubblePop, rangeDual, verticalGlass, elasticRope, particleTrail, arcSlider)
 

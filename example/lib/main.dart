@@ -344,6 +344,7 @@ final List<_Category> _categories = [
       _Demo('Quick Presets Stepper', 'Tap a pack size', () => const _QuantityDemo(style: QuantityStepperStyle.quickPresets)),
       _Demo('Stock Selector Stepper', 'Tap the dots', () => const _QuantityDemo(style: QuantityStepperStyle.stockSelector)),
       _Demo('Case Unit Stepper', 'Pieces or cases', () => const _QuantityDemo(style: QuantityStepperStyle.caseUnit)),
+      _Demo('Stepper Glass Stepper', 'Tap − / + · number rolls, no typing', () => SpringModernInput(style:SpringInputStyle.stepperGlass,onChanged:(_ ){})),
     ],
   ),
   _Category(
@@ -416,15 +417,14 @@ final List<_Category> _categories = [
       _Demo('Password Vault Field', 'Type · 4 strength bars fill, eye reveals', () => SpringModernInput(style:SpringInputStyle.passwordVault,onChanged:(_ ){})),
       _Demo('OTP Morph Field', 'Type 6 digits · boxes lift, then Verified', () => SpringModernInput(style:SpringInputStyle.otpMorph,onChanged:(_ ){})),
       _Demo('PIN Glass Pad', 'Tap glass keys · 4 dots grow as PIN fills', () => SpringModernInput(style:SpringInputStyle.pinPad,onChanged:(_ ){})),
-      _Demo('Amount Roll Field', 'Type amount or tap chevrons · steps by 50', () => SpringModernInput(style:SpringInputStyle.amountRoll,onChanged:(_ ){})),
-      _Demo('Phone Country Field', 'Tap country code · cycles +91 / +1 / +44 / +971', () => SpringModernInput(style:SpringInputStyle.phoneCountry,onChanged:(_ ){})),
+      _Demo('Phone Country Field', 'Tap code · glass selector unfolds', () => SpringModernInput(style:SpringInputStyle.phoneCountry,onChanged:(_ ){})),
       _Demo('Tag Cloud Input', 'Type + Add tag · tap a chip to remove it', () => SpringModernInput(style:SpringInputStyle.tagCloud,onChanged:(_ ){})),
       _Demo('Chat Glass Composer', 'Type a message · mic morphs into send', () => SpringModernInput(style:SpringInputStyle.chatGlass,onChanged:(_ ){})),
       _Demo('Email Verify Field', 'Type a valid email · outline morphs to check', () => SpringModernInput(style:SpringInputStyle.emailVerify,onChanged:(_ ){})),
       _Demo('Counter Ring Field', 'Type up to 120 · ring & count fill together', () => SpringModernInput(style:SpringInputStyle.counterRing,onChanged:(_ ){})),
       _Demo('Dropdown Glass Select', 'Tap field · options unfold, chevron flips', () => SpringModernInput(style:SpringInputStyle.dropdownGlass,onChanged:(_ ){})),
       _Demo('Card Field', 'Type number · groups in 4s on the live card', () => SpringModernInput(style:SpringInputStyle.cardField,onChanged:(_ ){})),
-      _Demo('Address Suggest Field', 'Focus & type · suggestions filter, tap a place', () => SpringModernInput(style:SpringInputStyle.addressSuggest,onChanged:(_ ){})),
+      _Demo('Address Suggest Field', 'Focus & type · suggestions stagger in', () => SpringModernInput(style:SpringInputStyle.addressSuggest,onChanged:(_ ){})),
       _Demo('Voice Wave Input', 'Tap mic · waveform dances, stop fills text', () => SpringModernInput(style:SpringInputStyle.voiceWave,onChanged:(_ ){})),
       _Demo('Color Swatch Input', 'Tap a swatch · it grows, hex code updates', () => SpringModernInput(style:SpringInputStyle.colorSwatch,onChanged:(_ ){})),
       _Demo('Floating Label Glass', 'Focus · label rises, hint stays', () => SpringModernInput(style:SpringInputStyle.floatingLabelGlass,onChanged:(_ ){})),
@@ -434,7 +434,6 @@ final List<_Category> _categories = [
       _Demo('Password Reveal Field', 'Tap eye · dots become letters', () => SpringModernInput(style:SpringInputStyle.passwordReveal,onChanged:(_ ){})),
       _Demo('Char Counter Pink', 'Type past 30 · ring turns pink', () => SpringModernInput(style:SpringInputStyle.charCounterPink,onChanged:(_ ){})),
       _Demo('Date Mask Field', 'Type date · slashes appear automatically', () => SpringModernInput(style:SpringInputStyle.dateMask,onChanged:(_ ){})),
-      _Demo('Stepper Glass Field', 'Tap − / + · number rolls, no typing', () => SpringModernInput(style:SpringInputStyle.stepperGlass,onChanged:(_ ){})),
     ],
   ),
   _Category(
@@ -1309,7 +1308,6 @@ const Map<String, String> _demoSnippets = {
   'Password Vault Field': r'''SpringModernInput(style: SpringInputStyle.passwordVault, onChanged: (v) {})''',
   'OTP Morph Field': r'''SpringModernInput(style: SpringInputStyle.otpMorph, onChanged: (v) {})''',
   'PIN Glass Pad': r'''SpringModernInput(style: SpringInputStyle.pinPad, onChanged: (v) {})''',
-  'Amount Roll Field': r'''SpringModernInput(style: SpringInputStyle.amountRoll, onChanged: (v) {})''',
   'Phone Country Field': r'''SpringModernInput(style: SpringInputStyle.phoneCountry, onChanged: (v) {})''',
   'Tag Cloud Input': r'''SpringModernInput(style: SpringInputStyle.tagCloud, onChanged: (v) {})''',
   'Chat Glass Composer': r'''SpringModernInput(style: SpringInputStyle.chatGlass, onChanged: (v) {})''',
@@ -1327,7 +1325,7 @@ const Map<String, String> _demoSnippets = {
   'Password Reveal Field': r'''SpringModernInput(style: SpringInputStyle.passwordReveal, onChanged: (v) {})''',
   'Char Counter Pink': r'''SpringModernInput(style: SpringInputStyle.charCounterPink, onChanged: (v) {})''',
   'Date Mask Field': r'''SpringModernInput(style: SpringInputStyle.dateMask, onChanged: (v) {})''',
-  'Stepper Glass Field': r'''SpringModernInput(style: SpringInputStyle.stepperGlass, onChanged: (v) {})''',
+  'Stepper Glass Stepper': r'''SpringModernInput(style: SpringInputStyle.stepperGlass, onChanged: (v) {})''',
   'Date Range Glass': r'''SpringDateTimePicker(style: SpringDateTimeStyle.rangeGlass, onChanged: (d) {})''',
   'Wheel Date Picker': r'''SpringDateTimePicker(style: SpringDateTimeStyle.wheelDate, onChanged: (d) {})''',
   'Clock Dial Picker': r'''SpringDateTimePicker(style: SpringDateTimeStyle.clockDial, onChanged: (d) {})''',
@@ -2314,25 +2312,35 @@ class _CategoryScreenState extends State<_CategoryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  (index + 1).toString().padLeft(2, '0'),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: context.springPrimary.withValues(alpha: 0.7),
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                    (index + 1).toString().padLeft(2, '0'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: context.springPrimary.withValues(alpha: 0.7),
+                    ),
                   ),
                 ),
                 SizedBox(width: 10),
                 Expanded(
-                  child: Text(demo.title,
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: context.springInk)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(demo.title,
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: context.springInk)),
+                      const SizedBox(height: 2),
+                      Text(demo.hint,
+                          style: TextStyle(
+                              color: context.springSubInk, fontSize: 12)),
+                    ],
+                  ),
                 ),
-                Text(demo.hint,
-                    style: TextStyle(
-                        color: context.springSubInk, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 14),
