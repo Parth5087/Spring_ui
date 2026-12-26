@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Removed the first three Toggles demos (Elastic Toggles, Toggle Squash, Liquid Morph Toggle) from the example app — Toggles category 22 demos, 256 total. Library widgets remain available.
 - Added six Checkbox & Radio styles: `confettiCheck`, `drawPathCheck`, `starBurstCheck`, `liquidDropRadio`, `elasticBandRadio`, `waveRingRadio` — Checkbox & Radio category 22 demos, 259 total.
 
 - Checkbox & Radio dark-mode fixes: Neon Trace keeps a visible border and faint check while unchecked, Magnetic corner dots stay inside the box clear of the label, Radio Bloom unselected rows use the dark opaque surface with readable text.

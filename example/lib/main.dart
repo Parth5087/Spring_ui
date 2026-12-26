@@ -221,12 +221,6 @@ final List<_Category> _categories = [
     blurb: 'Only switches, every style',
     icon: Icons.toggle_on_rounded,
     demos: [
-      _Demo('Elastic Toggles', 'Tap the switches',
-          () => const _TogglesDemo()),
-      _Demo('Toggle Squash', 'Tap it', () => const ToggleSquash()),
-      _Demo('Liquid Morph Toggle', 'Tap it',
-          () => const _SpringToggleDemo(
-              style: SpringToggleStyle.liquidMorph)),
       _Demo('Power Dial Toggle', 'Tap it',
           () => const _SpringToggleDemo(
               style: SpringToggleStyle.powerDial)),
@@ -987,17 +981,6 @@ const Map<String, String> _demoSnippets = {
   'Pagination Pill': r'''PaginationPill(page: _page, total: 8, onChanged: (p) {})''',
   'Accordion Reveal': r'''AccordionReveal()''',
   'Overscroll Cascade': r'''OverscrollCascade()''',
-  'Elastic Toggles': r'''ElasticToggle(
-  value: _on,
-  icon: Icons.wifi_rounded,
-  onChanged: (v) => setState(() => _on = v),
-)''',
-  'Toggle Squash': r'''ToggleSquash()''',
-  'Liquid Morph Toggle': r'''SpringToggle(
-  value: _on,
-  style: SpringToggleStyle.liquidMorph,
-  onChanged: (v) => setState(() => _on = v),
-)''',
   'Power Dial Toggle': r'''SpringToggle(
   value: _on,
   style: SpringToggleStyle.powerDial,
@@ -2238,61 +2221,6 @@ class _NewTabsDemoState extends State<_NewTabsDemo> {
         return LiquidLensTabs(
             labels: _labels, index: _index, onChanged: _set);
     }
-  }
-}
-
-class _TogglesDemo extends StatefulWidget {
-  const _TogglesDemo();
-
-  @override
-  State<_TogglesDemo> createState() => _TogglesDemoState();
-}
-
-class _TogglesDemoState extends State<_TogglesDemo> {
-  final List<bool> _toggles = [true, true, false];
-
-  Widget _row(int i, String title, String sub, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: context.springInk)),
-                Text(sub,
-                    style: TextStyle(
-                        color: context.springSubInk, fontSize: 12)),
-              ],
-            ),
-          ),
-          ElasticToggle(
-            value: _toggles[i],
-            icon: icon,
-            onChanged: (v) => setState(() => _toggles[i] = v),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _row(0, 'Notifications', 'Get notified on arrival',
-            Icons.notifications_rounded),
-        _row(1, 'Location', 'Share your location',
-            Icons.location_on_rounded),
-        _row(2, 'Dark mode', 'Easier on the eyes at night',
-            Icons.dark_mode_rounded),
-      ],
-    );
   }
 }
 
