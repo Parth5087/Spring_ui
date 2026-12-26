@@ -3043,15 +3043,6 @@ class SpringToggle extends StatelessWidget {
                 ? Colors.transparent
                 : context.springSubInk.withValues(alpha: 0.25),
           ),
-          boxShadow: on && style == SpringToggleStyle.powerDial
-              ? [
-                  BoxShadow(
-                    color: SpringColors.primary.withValues(alpha: 0.55),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : null,
         ),
         child: Stack(children: [
           Positioned.fill(child: AnimatedOpacity(duration: const Duration(milliseconds: 300), opacity: on ? 1 : 0, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), gradient: context.springFlood)))),
