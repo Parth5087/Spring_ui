@@ -25,7 +25,7 @@ light themes, and motion that stays smooth on every phone.
   Amber Sunset, Crimson Rose, Blush Pink). Wrap your app in
   `SpringPaletteScope` and widget gradients recolor to match
 - **Type sets** — five checkbox styles (`SpringCheckbox`), three quantity
-  steppers (`QuantityStepper`), twenty-two toggle styles (`SpringToggle`),
+  steppers (`QuantityStepper`), twenty-three toggle styles (`SpringToggle`),
   eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
   neumorphic, brutalist, aurora glow, clay, tactile 3D, morphing),
   seven navigation bars, icon morphs and more

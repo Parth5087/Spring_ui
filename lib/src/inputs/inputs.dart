@@ -2887,9 +2887,12 @@ enum SpringToggleStyle {
 
   /// Confetti pieces burst around the knob while it travels.
   confettiPop,
+
+  /// Moon knob eclipses into a sun mid-travel, corona ring at totality.
+  eclipse,
 }
 
-/// A toggle switch with twenty-two selectable animation styles.
+/// A toggle switch with twenty-three selectable animation styles.
 ///
 /// Real-use API: [value] and [onChanged].
 class SpringToggle extends StatelessWidget {
@@ -3495,6 +3498,17 @@ class _ReelToggle extends StatelessWidget {
             ]);
           },
         );
+      case SpringToggleStyle.eclipse:
+        // Moon eclipses into sun: dark disc crosses the sun mid-travel,
+        // corona ring flares at totality, track shifts bronze night to
+        // silver day.
+        trackBorder = Border.all(color: Colors.white.withValues(alpha: 0.22));
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0), duration: const Duration(milliseconds: 1150), curve: Curves.linear,
+          builder: (context, t, _) => Stack(clipBehavior: Clip.none, children: [
+            Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(999), child: CustomPaint(painter: _EclipsePainter(t)))),
+          ]),
+        );
       default:
         trackChild = const SizedBox.shrink();
     }
@@ -3516,6 +3530,98 @@ class _ReelToggle extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Eclipse painter: bronze night track to silver day, moon disc crossing
+/// the sun with a corona ring at totality, glossy finish.
+class _EclipsePainter extends CustomPainter {
+  _EclipsePainter(this.t);
+  final double t; // 0 = moon/off, 1 = sun/on
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final e = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
+    final rect = Offset.zero & size;
+    // Track: dark bronze night -> light silver day.
+    final trackPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(const Color(0xFF2A1A10), const Color(0xFFF1F5F9), e)!,
+          Color.lerp(const Color(0xFF4A2E1B), const Color(0xFFCBD5E1), e)!,
+        ],
+      ).createShader(rect);
+    canvas.drawRect(rect, trackPaint);
+    // Stars fade out as day comes.
+    if (e < 0.9) {
+      final star = Paint()..color = Colors.white.withValues(alpha: (1 - e) * 0.8);
+      for (final o in const [Offset(44, 9), Offset(54, 26), Offset(38, 28), Offset(60, 12)]) {
+        canvas.drawCircle(o, 1.1, star);
+      }
+    }
+    final cx = 19 + e * (size.width - 38);
+    final cy = size.height / 2;
+    const r = 13.0;
+    // Corona: peaks at totality (mid-travel).
+    final totality = 1 - (e - 0.5).abs() * 2;
+    if (totality > 0.05) {
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi / 6 + e * 0.8;
+        final len = 5 + totality * 7 * (i.isEven ? 1.0 : 0.6);
+        final ray = Paint()
+          ..color = const Color(0xFFFFD766).withValues(alpha: totality * 0.9)
+          ..strokeWidth = 1.8
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(
+          Offset(cx + math.cos(a) * (r + 1), cy + math.sin(a) * (r + 1)),
+          Offset(cx + math.cos(a) * (r + len), cy + math.sin(a) * (r + len)),
+          ray,
+        );
+      }
+      canvas.drawCircle(Offset(cx, cy), r + 2.5,
+          Paint()..color = const Color(0xFFFFE9A8).withValues(alpha: totality * 0.55)..style = PaintingStyle.stroke..strokeWidth = 2.4);
+    }
+    // Sun disc (revealed as moon passes).
+    final sunPaint = Paint()
+      ..shader = const RadialGradient(
+        center: Alignment(-0.4, -0.4),
+        colors: [Color(0xFFFFF3C2), Color(0xFFF5B921), Color(0xFFF59E0B)],
+      ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
+    canvas.drawCircle(Offset(cx, cy), r, sunPaint);
+    // Moon disc slides across: covers fully at mid, exits by on-state.
+    final moonDx = (e - 0.5) * r * 2.6;
+    if (moonDx.abs() < r * 2) {
+      final moonPaint = Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.4, -0.4),
+          colors: [
+            Color.lerp(const Color(0xFFE2E8F0), const Color(0xFF1E293B), totality)!,
+            Color.lerp(const Color(0xFF94A3B8), const Color(0xFF0F172A), totality)!,
+          ],
+        ).createShader(Rect.fromCircle(center: Offset(cx + moonDx, cy), radius: r));
+      canvas.save();
+      canvas.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(999)));
+      canvas.drawCircle(Offset(cx + moonDx, cy), r, moonPaint);
+      // Craters on the moon.
+      final crater = Paint()..color = Colors.black.withValues(alpha: 0.14 * (1 - totality * 0.6));
+      canvas.drawCircle(Offset(cx + moonDx - 4, cy - 3), 2.6, crater);
+      canvas.drawCircle(Offset(cx + moonDx + 3, cy + 4), 1.9, crater);
+      canvas.restore();
+    }
+    // Glossy top sheen over track + knob.
+    final gloss = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0.0)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.55));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.55), gloss);
+  }
+
+  @override
+  bool shouldRepaint(_EclipsePainter old) => old.t != t;
 }
 
 /// Dotted track painter for [SpringToggleStyle.dotMatrix].

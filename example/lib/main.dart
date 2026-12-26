@@ -284,6 +284,9 @@ final List<_Category> _categories = [
       _Demo('Confetti Pop Toggle', 'Party pop',
           () => const _LabelledToggleDemo(
               label: 'Celebrate', style: SpringToggleStyle.confettiPop)),
+      _Demo('Eclipse Toggle', 'Moon eclipses into sun',
+          () => const _LabelledToggleDemo(
+              label: 'Eclipse', style: SpringToggleStyle.eclipse)),
     ],
   ),
   _Category(
@@ -1033,6 +1036,12 @@ const Map<String, String> _demoSnippets = {
   'Confetti Pop Toggle': r'''SpringToggle(
   value: _on,
   style: SpringToggleStyle.confettiPop,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Eclipse Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.eclipse,
   onChanged: (v) => setState(() => _on = v),
   // color: Colors.teal,
 )''',

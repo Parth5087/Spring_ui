@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Added `eclipse` toggle style (23 styles, Toggles 25 demos, 176 total).
 - Customisation pass for Navigation Bars, Tabs and Toggles: optional `color` (recolors one widget via a derived palette), `height` and `iconSize` parameters; `DirectionalTabs` and `ToggleSquash` are now controllable (`index`/`value` + `onChanged`, still work uncontrolled).
 - Renamed `AppButton` → `SpringActionButton`, `AppButtonState` → `SpringActionButtonState`, `AppTextField` → `SpringTextField`, `showAppSheet` → `showSpringSheet`; old names kept as backwards-compatible aliases.
 - Example app: every demo now has an expandable, copyable code snippet.
