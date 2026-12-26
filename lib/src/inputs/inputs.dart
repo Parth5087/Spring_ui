@@ -9936,7 +9936,7 @@ class _ReelRatingState extends State<_ReelRating> {
                           color: pal.primary.withValues(alpha: 0.18 + 0.2 * (1 - hop)))),
                     ]);
                   },
-                  child: Container(width:54,height:54,decoration:BoxDecoration(shape:BoxShape.circle,color:i<=v?pal.primary.withValues(alpha:0.16):context.springSurface,border:Border.all(color:pal.primary.withValues(alpha:i<=v?0.55:0.18))),child:Center(child:starIcon(i <= v, 38)))),
+                  child: Container(width:54,height:54,decoration:BoxDecoration(shape:BoxShape.circle,color:i<=v?pal.primary.withValues(alpha:0.16):context.springSurface,border:Border.all(color:pal.primary.withValues(alpha:i<=v?0.55:0.18))),child:Center(child:starIcon(i <= v, 38))))),
             ],
           ]),
           const SizedBox(height: 10), caption(v == 0 ? 'Tap to rate' : _moods[v - 1]),

@@ -1,4 +1,5 @@
 ## 0.2.0
+- Fix Star Bounce `GestureDetector` closing paren (delimiter balance verified across the package).
 - Rating 14-19 premium polish: glass discs, glowing score pill/badge, tag checks, glass score wheel.
 - Toggle 26 Pass It On: all three knobs now stay fully inside the track (22px knobs, capped pop, light rail, check on the lit knob) — no clipped blue knob at the right edge. Toggle 27 Unfold: clean paper folds — four hinged panels with alternating shade and crease lines, tiled and clipped inside the pill, knob fully inside.
 - Fix Mood Slider `AnimatedPositioned` closing paren (whole-file delimiter balance verified).
