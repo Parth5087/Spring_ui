@@ -24,10 +24,10 @@ light themes, and motion that stays smooth on every phone.
   Emerald Green Luxury, Golden Yellow, Royal Violet, Nordic Blue,
   Amber Sunset, Crimson Rose, Blush Pink). Wrap your app in
   `SpringPaletteScope` and widget gradients recolor to match
-- **Type sets** — fourteen checkbox styles (`SpringCheckbox`) and seven radio styles (`SpringRadio`), seventeen quantity
+- **Type sets** — fourteen checkbox styles (`SpringCheckbox`) and seven radio styles (`SpringRadio`), twenty-one quantity
   steppers (`QuantityStepper`: pill, rolling, expand, dial, swipe, split,
   ticker, elastic mercury, coin stack, stretch drag, blur roll, liquid
-  fill, orbit, hold repeat, morph add, wave number, glass lens), twenty-eight toggle styles (`SpringToggle`),
+  fill, orbit, hold repeat, morph add, wave number, glass lens, scroll picker, quick presets, stock selector, case unit), twenty-eight toggle styles (`SpringToggle`),
   eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
   neumorphic, brutalist, aurora glow, clay, tactile 3D, morphing),
   seven navigation bars, icon morphs and more

@@ -2963,9 +2963,21 @@ enum QuantityStepperStyle {
 
   /// The value sits magnified inside a glass lens between the buttons.
   glassLens,
+
+  /// Swipe vertically through a drum of numbers to pick the quantity.
+  scrollPicker,
+
+  /// Tap a pack-size preset chip (1, 3, 6, 12) or step by one.
+  quickPresets,
+
+  /// Tap stock dots to fill them; the remainder shows what is left.
+  stockSelector,
+
+  /// Switch between pieces and cases; stepping moves by 1 or by 12.
+  caseUnit,
 }
 
-/// A quantity selector with seventeen selectable styles.
+/// A quantity selector with twenty-one selectable styles.
 ///
 /// Real-use API: [value], [onChanged], [min], [max].
 class QuantityStepper extends StatefulWidget {
@@ -3246,6 +3258,26 @@ class _QuantityStepperState extends State<QuantityStepper> {
           max: widget.max,
           color: widget.color,
           onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.scrollPicker:
+        return _QuantityScrollPicker(
+          value: widget.value, min: widget.min, max: widget.max,
+          color: widget.color, onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.quickPresets:
+        return _QuantityQuickPresets(
+          value: widget.value, min: widget.min, max: widget.max,
+          color: widget.color, onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.stockSelector:
+        return _QuantityStock(
+          value: widget.value, min: widget.min, max: widget.max,
+          color: widget.color, onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.caseUnit:
+        return _QuantityCaseUnit(
+          value: widget.value, min: widget.min, max: widget.max,
+          color: widget.color, onChanged: widget.onChanged,
         );
     }
   }
@@ -7411,6 +7443,210 @@ class _QuantityGlassLensState extends State<_QuantityGlassLens>
         ],
       ),
     );
+  }
+}
+
+
+/// [QuantityStepperStyle.scrollPicker]: swipe vertically through a
+/// drum of numbers; neighbours shrink and fade like a real wheel.
+class _QuantityScrollPicker extends StatefulWidget {
+  const _QuantityScrollPicker({required this.value, required this.min,
+    required this.max, required this.color, required this.onChanged});
+  final int value; final int min; final int max;
+  final Color? color; final ValueChanged<int> onChanged;
+  @override State<_QuantityScrollPicker> createState() =>
+      _QuantityScrollPickerState();
+}
+
+class _QuantityScrollPickerState extends State<_QuantityScrollPicker> {
+  double _drag = 0;
+  void _set(int v) {
+    final next = v.clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (d) {
+        _drag += d.delta.dy;
+        while (_drag <= -26) { _drag += 26; _set(widget.value + 1); }
+        while (_drag >= 26) { _drag -= 26; _set(widget.value - 1); }
+      },
+      onVerticalDragEnd: (_) => setState(() => _drag = 0),
+      child: Container(
+        width: 150, height: 132,
+        decoration: BoxDecoration(
+          color: context.springOpaqueCard,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: palette.primary.withValues(alpha: 0.25)),
+        ),
+        child: Stack(alignment: Alignment.center, children: [
+          Container(height: 44, margin: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(gradient: palette.flood,
+              borderRadius: BorderRadius.circular(16))),
+          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final off in const [-2, -1, 0, 1, 2])
+              SizedBox(height: 26, child: Center(child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                  fontSize: off == 0 ? 24 : 16 - off.abs() * 2.0,
+                  fontWeight: FontWeight.w900,
+                  color: off == 0 ? Colors.white
+                      : context.springSubInk.withValues(alpha: 0.75 - off.abs() * 0.25)),
+                child: Text('${(widget.value + off).clamp(widget.min, widget.max)}'),
+              ))),
+          ]),
+          const Positioned(top: 4, child: Icon(Icons.keyboard_arrow_up_rounded, size: 18)),
+          const Positioned(bottom: 4, child: Icon(Icons.keyboard_arrow_down_rounded, size: 18)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.quickPresets]: pack-size chips with a
+/// sliding gradient pill, plus fine +/- stepping.
+class _QuantityQuickPresets extends StatelessWidget {
+  const _QuantityQuickPresets({required this.value, required this.min,
+    required this.max, required this.color, required this.onChanged});
+  final int value; final int min; final int max;
+  final Color? color; final ValueChanged<int> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, color);
+    const presets = [1, 3, 6, 12];
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final n in presets) ...[
+          PressScale(onTap: () => onChanged(n.clamp(min, max)),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              width: 52, height: 44, alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: value == n ? palette.flood : null,
+                color: value == n ? null : context.springOpaqueCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: palette.primary.withValues(alpha: 0.30)),
+              ),
+              child: Text('$n', style: TextStyle(fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: value == n ? Colors.white : context.springInk)),
+            )),
+          if (n != presets.last) const SizedBox(width: 8),
+        ],
+      ]),
+      const SizedBox(height: 10),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        _qtyRoundButton(context, palette, Icons.remove_rounded,
+            value > min ? () => onChanged(value - 1) : null),
+        SizedBox(width: 64, child: Center(child: RollingNumber(value: value,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
+            color: context.springInk)))),
+        _qtyRoundButton(context, palette, Icons.add_rounded,
+            value < max ? () => onChanged(value + 1) : null),
+      ]),
+    ]);
+  }
+}
+
+/// [QuantityStepperStyle.stockSelector]: tap a dot to take that many
+/// from stock; filled dots are yours, the rest stays on the shelf.
+class _QuantityStock extends StatelessWidget {
+  const _QuantityStock({required this.value, required this.min,
+    required this.max, required this.color, required this.onChanged});
+  final int value; final int min; final int max;
+  final Color? color; final ValueChanged<int> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, color);
+    const stock = 24;
+    final taken = value.clamp(0, stock);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(width: 264, child: Wrap(spacing: 7, runSpacing: 7,
+        alignment: WrapAlignment.center, children: [
+          for (var i = 1; i <= stock; i++)
+            PressScale(onTap: () => onChanged(i == taken ? i - 1 : i),
+              child: AnimatedContainer(
+                duration: Duration(milliseconds: 200 + i * 12),
+                curve: Curves.easeOutBack,
+                width: 15, height: 15,
+                decoration: BoxDecoration(shape: BoxShape.circle,
+                  gradient: i <= taken ? palette.flood : null,
+                  color: i <= taken ? null
+                      : palette.primary.withValues(alpha: 0.16),
+                  border: Border.all(
+                    color: palette.primary.withValues(alpha: 0.35))),
+              )),
+        ])),
+      const SizedBox(height: 10),
+      Text('$taken taken · ${stock - taken} left in stock',
+        style: TextStyle(fontWeight: FontWeight.w800,
+          color: context.springSubInk)),
+    ]);
+  }
+}
+
+/// [QuantityStepperStyle.caseUnit]: pieces/cases segmented switch;
+/// stepping moves by one piece or a whole case of twelve.
+class _QuantityCaseUnit extends StatefulWidget {
+  const _QuantityCaseUnit({required this.value, required this.min,
+    required this.max, required this.color, required this.onChanged});
+  final int value; final int min; final int max;
+  final Color? color; final ValueChanged<int> onChanged;
+  @override State<_QuantityCaseUnit> createState() => _QuantityCaseUnitState();
+}
+
+class _QuantityCaseUnitState extends State<_QuantityCaseUnit> {
+  bool _cases = false;
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    final step = _cases ? 12 : 1;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 200, height: 42, padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(color: context.springOpaqueCard,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: palette.primary.withValues(alpha: 0.25))),
+        child: Stack(children: [
+          AnimatedAlign(duration: const Duration(milliseconds: 340),
+            curve: Curves.easeOutCubic,
+            alignment: _cases ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(width: 94, height: 34,
+              decoration: BoxDecoration(gradient: palette.flood,
+                borderRadius: BorderRadius.circular(999)))),
+          Row(children: [
+            for (final c in const [false, true])
+              Expanded(child: PressScale(
+                onTap: () => setState(() => _cases = c),
+                child: Center(child: Text(c ? 'Cases' : 'Pieces',
+                  style: TextStyle(fontWeight: FontWeight.w900,
+                    color: _cases == c ? Colors.white : context.springInk))),
+              )),
+          ]),
+        ])),
+      const SizedBox(height: 12),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        _qtyRoundButton(context, palette, Icons.remove_rounded,
+            widget.value > widget.min ? () => _bump(-step) : null),
+        SizedBox(width: 110, child: Column(children: [
+          RollingNumber(value: widget.value,
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900,
+              color: context.springInk)),
+          Text('${widget.value} pieces · 12 per case',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+              color: context.springSubInk)),
+        ])),
+        _qtyRoundButton(context, palette, Icons.add_rounded,
+            widget.value < widget.max ? () => _bump(step) : null),
+      ]),
+    ]);
   }
 }
 

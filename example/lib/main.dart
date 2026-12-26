@@ -340,6 +340,10 @@ final List<_Category> _categories = [
       _Demo('Morph Add Stepper', 'Tap Add', () => const _QuantityDemo(style: QuantityStepperStyle.morphAdd)),
       _Demo('Wave Number Stepper', 'Watch the wave', () => const _QuantityDemo(style: QuantityStepperStyle.waveNumber)),
       _Demo('Glass Lens Stepper', 'Tap + / −', () => const _QuantityDemo(style: QuantityStepperStyle.glassLens)),
+      _Demo('Scroll Picker Stepper', 'Swipe the drum', () => const _QuantityDemo(style: QuantityStepperStyle.scrollPicker)),
+      _Demo('Quick Presets Stepper', 'Tap a pack size', () => const _QuantityDemo(style: QuantityStepperStyle.quickPresets)),
+      _Demo('Stock Selector Stepper', 'Tap the dots', () => const _QuantityDemo(style: QuantityStepperStyle.stockSelector)),
+      _Demo('Case Unit Stepper', 'Pieces or cases', () => const _QuantityDemo(style: QuantityStepperStyle.caseUnit)),
     ],
   ),
   _Category(
@@ -1491,6 +1495,26 @@ const Map<String, String> _demoSnippets = {
   'Glass Lens Stepper': r'''QuantityStepper(
   value: _qty,
   style: QuantityStepperStyle.glassLens,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Scroll Picker Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.scrollPicker,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Quick Presets Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.quickPresets,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Stock Selector Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.stockSelector,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Case Unit Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.caseUnit,
   onChanged: (v) => setState(() => _qty = v),
 )''',
   'Aurora Slider': r'''_StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Aurora',style:SpringSliderStyle.aurora,onChanged:set)''',
