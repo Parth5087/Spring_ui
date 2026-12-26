@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Confetti Pop toggle: track is now always a solid gradient (gradient-to-gradient, never gradient-to-colour) so it no longer disappears mid-animation, and confetti pieces are clipped inside the pill track.
 - Bouncy Hop toggle: track is now always a solid gradient (gradient-to-gradient, never gradient-to-colour), so it no longer fades through translucent orange mid-animation; the knob stays solid white throughout.
 - Bouncy Hop toggle: hop now stays inside the track so the knob never clips or disappears mid-animation.
 - Power Dial / Day Night toggles: gradient now fills the full track (no white padding ring in light theme), matching the other toggle styles.

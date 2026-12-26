@@ -3584,16 +3584,20 @@ class _ReelToggle extends StatelessWidget {
         );
       case SpringToggleStyle.confettiPop:
         // Ballistic confetti: launch velocity, gravity, flutter, rotation, fade.
-        trackGradient = on ? context.springFlood : null;
-        trackColor = on ? null : context.springSurface;
+        // Track is always a solid gradient (gradient-to-gradient lerp), so
+        // it never fades or disappears mid-animation like the other styles.
+        trackGradient = on
+            ? context.springFlood
+            : LinearGradient(colors: [context.springSurface, context.springSurface]);
+        trackColor = null;
         trackBorder = Border.all(color: on ? Colors.transparent : context.springSubInk.withValues(alpha: 0.25));
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0), duration: const Duration(milliseconds: 1150), curve: Curves.linear,
           builder: (context, t, _) {
             final travel = Curves.easeOutBack.transform(t.clamp(0.0, 1.0));
-            final shown = on ? travel : 1 - travel;
-            return Stack(clipBehavior: Clip.none, children: [
-              Positioned.fill(child: CustomPaint(painter: _ConfettiPainter(t, on))),
+            final shown = (on ? travel : 1 - travel).clamp(0.0, 1.0);
+            return Stack(clipBehavior: Clip.hardEdge, children: [
+              Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(999), child: CustomPaint(painter: _ConfettiPainter(t, on)))),
               Positioned(left: 4 + shown * (w - thumb - 8), top: (h - thumb) / 2, child: Transform.scale(scale: 1 + math.sin(t * math.pi) * 0.10, child: Container(width: thumb, height: thumb, decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFFFE9F3)]), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))]), child: Icon(Icons.celebration_rounded, size: 16, color: context.springPrimary)))),
             ]);
           },
@@ -4258,6 +4262,9 @@ class _ConfettiPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (t <= 0.02 || t >= 0.99) return;
+    // Keep every piece inside the pill track.
+    canvas.clipRRect(RRect.fromRectAndRadius(
+        Offset.zero & size, const Radius.circular(999)));
     final origin = Offset(on ? size.width - 19 : 19, size.height / 2);
     const colors = [Color(0xFFF43F5E), Color(0xFFF5B921), Color(0xFF22D3EE),
       Color(0xFF34D399), Color(0xFF818CF8), Color(0xFFF472B6)];
