@@ -3042,19 +3042,14 @@ class SpringRatingStars extends StatelessWidget {
   /// Number of stars.
   final int max;
 
-  /// Filled-star colour; defaults to the palette accent.
+  /// Filled-star colour; defaults to the active palette.
   final Color? color;
 
   /// Whether to show the caption under the stars.
   final bool showCaption;
 
   static const List<String> _captions = [
-    'Tap to rate',
-    'Poor',
-    'Fair',
-    'Good',
-    'Great',
-    'Excellent',
+    'Tap to rate', 'Poor', 'Fair', 'Good', 'Great', 'Excellent',
   ];
 
   void _pickAt(double dx, double width) {
@@ -3068,81 +3063,118 @@ class SpringRatingStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = color ?? context.springAccent;
+    final palette = color == null
+        ? context.springPalette
+        : SpringPalette.fromColor(color!);
     final caption = value <= 0
         ? _captions.first
         : (value < _captions.length ? _captions[value] : '$value / $max');
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width =
-                constraints.hasBoundedWidth ? constraints.maxWidth : 260.0;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: onChanged == null
-                  ? null
-                  : (d) => _pickAt(d.localPosition.dx, width),
-              onHorizontalDragUpdate: onChanged == null
-                  ? null
-                  : (d) => _pickAt(d.localPosition.dx, width),
-              child: SizedBox(
-                width: width,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (var i = 1; i <= max; i++)
-                      AnimatedScale(
-                        scale: i <= value ? 1.18 : 1,
-                        duration: Duration(milliseconds: 320 + i * 45),
-                        curve: Curves.easeOutBack,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          child: Icon(
-                            i <= value
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            key: ValueKey<bool>(i <= value),
-                            size: 40,
-                            color: i <= value
-                                ? base
-                                : context.springMutedIcon,
-                            shadows: i <= value
-                                ? [
-                                    Shadow(
-                                      color: base.withValues(alpha: 0.55),
-                                      blurRadius: 14,
-                                    ),
-                                  ]
-                                : null,
-                          ),
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      LayoutBuilder(builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth ? constraints.maxWidth : 300.0;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: onChanged == null ? null : (d) => _pickAt(d.localPosition.dx, width),
+          onHorizontalDragUpdate: onChanged == null ? null : (d) => _pickAt(d.localPosition.dx, width),
+          child: Container(
+            width: width, height: 72,
+            decoration: BoxDecoration(
+              color: context.springCard,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: palette.primary.withValues(alpha: 0.28)),
+              boxShadow: [BoxShadow(color: palette.primary.withValues(alpha: 0.16), blurRadius: 20, offset: const Offset(0, 8))],
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (var i = 1; i <= max; i++)
+                TweenAnimationBuilder<double>(
+                  key: ValueKey<bool>(i <= value),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: Duration(milliseconds: 560 + (i - 1) * 60),
+                  curve: Curves.easeOutBack,
+                  builder: (context, t, child) {
+                    final active = i <= value;
+                    return Transform.translate(
+                      offset: Offset(0, active ? -6 * math.sin(t * math.pi) - 2 * t : 0),
+                      child: Transform.rotate(
+                        angle: active ? (1 - t) * 0.35 : 0,
+                        child: Transform.scale(
+                          scale: active ? 0.72 + 0.28 * t + math.sin(t * math.pi) * 0.16 : 1,
+                          child: child,
                         ),
                       ),
-                  ],
+                    );
+                  },
+                  child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    AnimatedContainer(
+                      duration: Duration(milliseconds: 380 + (i - 1) * 60),
+                      curve: Curves.easeOutCubic,
+                      width: 54, height: 54,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i <= value ? palette.primary.withValues(alpha: 0.13) : context.springCard,
+                        border: Border.all(color: i <= value ? palette.primary.withValues(alpha: 0.45) : context.springSubInk.withValues(alpha: 0.14)),
+                        boxShadow: i <= value ? [BoxShadow(color: palette.primary.withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))] : null,
+                      ),
+                    ),
+                    if (i <= value)
+                      for (var k = 0; k < 6; k++)
+                        TweenAnimationBuilder<double>(
+                          key: ValueKey<String>('star-$i-$k'),
+                          tween: Tween(begin: 0, end: 1),
+                          duration: Duration(milliseconds: 640 + (i - 1) * 60),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, t, _) {
+                            final a = k * math.pi / 3 + i * 0.4;
+                            return Transform.translate(
+                              offset: Offset(math.cos(a) * (14 + 18 * t), math.sin(a) * (14 + 18 * t)),
+                              child: Opacity(opacity: (1 - t) * 0.9, child: Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: k.isEven ? palette.primary : palette.deep))),
+                            );
+                          },
+                        ),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      child: i <= value
+                          ? ShaderMask(
+                              key: const ValueKey<bool>(true),
+                              shaderCallback: (bounds) => palette.flood.createShader(bounds),
+                              child: const Icon(Icons.star_rounded, size: 40, color: Colors.white),
+                            )
+                          : Icon(Icons.star_border_rounded, key: const ValueKey<bool>(false), size: 40, color: context.springMutedIcon),
+                    ),
+                  ]),
                 ),
-              ),
-            );
-          },
-        ),
-        if (showCaption) ...[
-          const SizedBox(height: 10),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: Text(
-              value <= 0 ? caption : '$caption · $value / $max',
-              key: ValueKey<int>(value),
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: value <= 0
-                    ? context.springMutedIcon
-                    : context.springSubInk,
-              ),
+            ]),
+          ),
+        );
+      }),
+      if (showCaption) ...[
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 380),
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.45), end: Offset.zero).animate(animation),
+              child: ScaleTransition(scale: animation, child: child),
             ),
           ),
-        ],
+          child: Container(
+            key: ValueKey<int>(value),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: value <= 0 ? null : palette.flood,
+              color: value <= 0 ? context.springSurface : null,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: value <= 0 ? null : [BoxShadow(color: palette.primary.withValues(alpha: 0.32), blurRadius: 16, offset: const Offset(0, 7))],
+            ),
+            child: Text(
+              value <= 0 ? caption : '$caption · $value / $max',
+              style: TextStyle(fontWeight: FontWeight.w900, color: value <= 0 ? context.springMutedIcon : Colors.white),
+            ),
+          ),
+        ),
       ],
-    );
+    ]);
   }
 }
 
