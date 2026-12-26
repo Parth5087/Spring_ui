@@ -1,14 +1,52 @@
 # Spring UI
 
-**100 premium, spring-animated Flutter widgets** — liquid glass navigation,
-buttons, inputs, charts, loaders and effects. Zero dependencies, light theme,
-smooth on every phone.
+**100+ premium, spring-animated Flutter widgets** — liquid glass navigation,
+buttons, inputs, charts, loaders and effects. Zero dependencies, dark and
+light themes, and motion that stays smooth on every phone.
+
+## Features
+
+- **100+ widgets** in one import — navigation, inputs, feedback, charts,
+  loaders and custom-painted effects
+- **Spring physics everywhere** — elastic pills, squash toggles, gooey
+  menus, rubber-band overscroll
+- **Liquid glass surfaces** — clear frosted navigation with a sliding lens
+- **Dark + light themes** — widgets adapt to `Theme` brightness
+  automatically; smoked glass at night, bright frosted glass by day.
+  Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes
+- **36 colour palette presets** — `SpringPalettes` (Spring Blue,
+  Midnight Blue, Rosewood, Sage & Sand, Mocha Earth, Midnight Emerald,
+  Sunset Coral, Arctic Ice, Royal Sapphire, Champagne Gold, Dusty Rose,
+  Cyber Lime, Teal Ocean, Amethyst, Burnt Copper, Mono Noir,
+  Emerald Night, Slate Steel, Teal Abyss, Violet Void, Crimson Velvet,
+  Plum Orchid, Forest Olive, Golden Amber, Lavender Night,
+  Teal Mint Luxury, Modern Neutral, Coral Blush, Azure Blue,
+  Emerald Green Luxury, Golden Yellow, Royal Violet, Nordic Blue,
+  Amber Sunset, Crimson Rose, Blush Pink). Wrap your app in
+  `SpringPaletteScope` and widget gradients recolor to match
+- **Type sets** — fourteen checkbox styles (`SpringCheckbox`) and seven radio styles (`SpringRadio`), twenty-one quantity
+  steppers (`QuantityStepper`: pill, rolling, expand, dial, swipe, split,
+  ticker, elastic mercury, coin stack, stretch drag, blur roll, liquid
+  fill, orbit, hold repeat, morph add, wave number, glass lens, scroll picker, quick presets, stock selector, case unit), twenty-eight toggle styles (`SpringToggle`),
+  eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
+  neumorphic, brutalist, aurora glow, clay, tactile 3D, morphing),
+  seven navigation bars, icon morphs and more
+- **Micro Animations** — `SpringMicroAnimation` with 22 looping scene
+  stories: 11 e-commerce (add to cart, wishlist, checkout, tracking,
+  delivery, discount, price drop, coupon, payment, returns), 10
+  healthcare (heart beat, pill pop, DNA, syringe, temperature, doctor
+  call, lab spin, cross build, breath bloom, step ring) and a receipt
+  that prints and tears off. Tap any scene to replay it
+- **Zero dependencies** — only Flutter itself
+- **Haptics and reduced-motion support** built in
+- **Production widgets included** — text field, button states, bottom
+  sheet, PIN pad, seat map, schedule picker and more
 
 ## Install
 
 ```yaml
 dependencies:
-  spring_ui: ^0.1.0
+  spring_ui: ^0.2.0
 ```
 
 ```dart
@@ -18,8 +56,8 @@ import 'package:spring_ui/spring_ui.dart';
 ## Quick start
 
 ```dart
-// Primary button with loading + success states
-AppButton(label: 'Login', onTap: () {})
+// Primary button with loading and success states
+SpringActionButton(label: 'Log in', onTap: () {})
 
 // Liquid glass bottom navigation — slide your finger across it
 LiquidGlassNavBar(
@@ -35,61 +73,221 @@ LiquidGlassNavBar(
 )
 
 // OTP boxes that fuse into a verified state
-OtpFusion(onCompleted: (code) {})
+OtpFusion(
+  length: 4,
+  onCompleted: (code) {},
+)
 
-// Date range calendar — tap-tap or slide
-LiquidGlassCalendar(onRangeChanged: (start, end) {})
+// Date-range calendar — tap-tap or slide to select
+LiquidGlassCalendar(
+  onRangeChanged: (start, end) {},
+)
+
+// Production text field with floating label and error shake
+SpringTextField(
+  label: 'EMAIL',
+  hint: 'you@example.com',
+  icon: Icons.person_rounded,
+)
+
+// Modal bottom sheet with drag handle
+showSpringSheet(
+  context,
+  title: 'Choose a trip',
+  builder: (context) => const SchedulePicker(),
+);
 ```
 
-## Widgets
+Colours live in one place:
 
-Navigation: `LiquidGlassNavBar`, `LiquidTabs`, `MagneticDock`,
+```dart
+SpringColors.primary // #4584F7
+SpringColors.deep    // #2862BD
+SpringColors.accent  // #F5B921
+```
+
+`AppColor`, `AppButton`, `AppTextField` and `showAppSheet` remain
+available as backwards-compatible aliases for `SpringColors`,
+`SpringActionButton`, `SpringTextField` and `showSpringSheet`.
+
+## Usage by category
+
+Every widget is controlled: you own the value, the widget reports
+changes through `onChanged` / `onTap`, and optional `color`,
+`height` and `iconSize` parameters restyle a single widget without
+touching the app palette. The example app shows a copyable snippet
+under every demo.
+
+### Navigation bars
+
+```dart
+LiquidGlassNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  color: Colors.teal, // optional: recolors this bar only
+  height: 72,         // optional
+  iconSize: 26,       // optional
+)
+```
+
+All eighteen bars (`FloatingPillNavBar`, `WavyNavBar`,
+`DynamicIslandNavBar`, …) share this shape: `items`, `index`,
+`onChanged`, plus `color` / `iconSize` (and `height` where the bar
+does not expand).
+
+### Tabs
+
+```dart
+LiquidLensTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  color: Colors.deepPurple,
+)
+```
+
+All seventeen tab styles take `labels` (or `items` for
+`IconExpandTabs`), `index`, `onChanged`, `color` and `height`.
+`DirectionalTabs` can also run uncontrolled: omit `index` and it
+manages its own selection.
+
+### Toggles
+
+```dart
+SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.magnetSnap, // 22 styles
+  onChanged: (v) => setState(() => _on = v),
+  color: Colors.green,
+)
+
+ElasticToggle(
+  value: _on,
+  icon: Icons.wifi_rounded,
+  onChanged: (v) => setState(() => _on = v),
+)
+```
+
+### Buttons, inputs and the rest
+
+```dart
+SpringActionButton(label: 'Log in', onTap: () {})
+SpringButton(label: 'Get started', style: SpringButtonStyle.liquidGlass, onTap: () {})
+SpringTextField(label: 'EMAIL', hint: 'you@example.com')
+showSpringSheet(context, title: 'Choose', builder: (_) => const SchedulePicker());
+SpringCheckbox(value: _checked, label: 'Accept terms', onChanged: (v) {})
+QuantityStepper(value: _qty, onChanged: (v) {})
+```
+
+## Colour palettes
+
+Pick a preset and the whole widget set recolors — gradients, selected
+states and accents follow the active palette in both themes:
+
+```dart
+SpringPaletteScope(
+  palette: SpringPalettes.midnightEmerald,
+  child: MaterialApp(
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: SpringPalettes.midnightEmerald.primary,
+      ),
+    ),
+    home: const HomeScreen(),
+  ),
+)
+```
+
+Each `SpringPalette` carries six shades (dark to light), `primary`,
+`deep`, `accent`, and `backgroundDark` / `backgroundLight` tints.
+Read the active palette anywhere with `context.springPalette`,
+`context.springPrimary`, `context.springDeep`, `context.springAccent`
+or `context.springFlood` (the signature gradient). Without a scope,
+widgets use the default `SpringPalettes.springBlue` brand blue.
+Browse all thirty-six in `SpringPalettes.all` — the example app has a
+swatch picker on its home screen.
+
+## Widget catalogue
+
+**Navigation** — `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
+`GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
+`MagneticNavBar`, `InkWipeNavBar`, `DynamicIslandNavBar`, `OrbitNavBar`,
+`ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,
+`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `Flip3DTabs`, `ElasticRopeTabs`, `ParticleBurstTabs`, `TextScrambleTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
-`QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`
+`QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
+`OriginMenu`, `AccordionReveal`
 
-Inputs: `AppTextField`, `OtpFusion`, `PinPad`, `LiquidGlassCalendar`,
-`SchedulePicker`, `PasswordStrengthField`, `RadioBloom`, `SeatMap`,
-`ChildSelector`, `ChatComposer`, `DetentScrubber`, `VelocityTiltSlider`
+**Inputs** — `SpringModernInput` with 24 input demos (26 styles in the library) (floating glass, neon border, search expand, password vault, OTP morph, PIN pad, card field, voice wave and more), plus `SpringTextField`.
+- **Date & Time Pickers** — `SpringDateTimePicker` with 10 styles (range glass, wheel date, clock dial, time wheel, week strip, month/year, duration, quick chips, slot grid, alarm repeat), plus `LiquidGlassCalendar` and `SchedulePicker`.
+**Sliders** — `SpringSlider` (15 styles: aurora, ruler, orb, wave, liquidGlass, gooey, waveTide, magneticSnap, neonGlow, bubblePop, rangeDual, verticalGlass, elasticRope, particleTrail, arcSlider)
 
-Buttons & actions: `AppButton`, `SlideToConfirm`, `HoldToConfirm`,
-`MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,
-`ButtonToProgress`, `CopyToCheck`, `AddToCartFly`, `SnowCapButton`
+**Buttons and actions** — `SpringActionButton`, `SlideToConfirm`, `HoldToConfirm`,
+`SpringButton` (8 styles), `MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,
+`ButtonToProgress`, `CopyToCheck`, `AddToCartFly`, `SnowCapButton`,
+`PressScale`
 
-Feedback: `ToastStack`, `UndoCountdown`, `SuccessBadge`, `ConfettiCannon`,
-`ReactionDock`, `BellRing`, `OfflineBanner`, `EmptyErrorState`,
-`PullRefreshOrb`, `FaceIdUnlock`, `MagneticSave`
+**Feedback** — `ToastStack`, `UndoCountdown`, `SuccessBadge`,
+`ConfettiCannon`, `ReactionDock`, `BellRing`, `OfflineBanner`,
+`EmptyErrorState`, `PullRefreshOrb`, `FaceIdUnlock`, `MagneticSave`,
+`SwipeDeleteRow`, `LiveDownloadButton`
 
-Charts & data: `DonutChart`, `BarChartGrow`, `HeatmapCalendar`,
+**Charts and data** — `DonutChart`, `BarChartGrow`, `HeatmapCalendar`,
 `SparklineTile`, `SpringGauge`, `FareBreakdown`, `PassBalanceSplit`,
-`SlotOdometer`, `FlipClock`, `CountdownRing`
+`SlotOdometer`, `FlipClock`, `CountdownRing`, `RollingNumber`,
+`LiveRouteTimeline`, `ReorderStops`, `SwapRouteCard`
 
-Effects: `AuroraMeshCard`, `HoloTiltCard`, `ParticleField`, `StarfieldWarp`,
-`FractalSpiral`, `BreathingOrb`, `AiThinking`, `NeonRoute`,
-`GradientBeamCard`, `SpotlightCard`, `RippleTapSurface`, `MagneticDotGrid`,
-`LiquidHeart`, `DoubleTapHeart`, `TextScramble`, `CircularTextBadge`
+**Effects** — `AuroraMeshCard`, `HoloTiltCard`, `ParticleField`,
+`StarfieldWarp`, `FractalSpiral`, `BreathingOrb`, `AiThinking`,
+`NeonRoute`, `GradientBeamCard`, `SpotlightCard`, `RippleTapSurface`,
+`MagneticDotGrid`, `LiquidHeart`, `DoubleTapHeart`, `TextScramble`,
+`CircularTextBadge`, `LiquidWaveRing`, `GlassBox`
 
-Loaders: `LoaderPack`, `SkeletonTripCard`, `TypingDots`, `PulseRings`,
-`BatteryCharge`, `LiveDownloadButton`, `MicroBoard56`
+**Micro Animations** — `SpringMicroAnimation` (22 scenes: addToCart,
+saveWishlist, secureCheckout, trackOrder, outForDelivery,
+packageDelivered, discountTag, priceDrop, clipCoupon, paymentSuccess,
+easyReturns, heartBeat, pillPop, dnaSpin, syringeFill, tempRise,
+doctorCall, labSpin, crossBuild, breathBloom, stepRing, receiptPrint)
 
-And more: `LiveIsland`, `ElasticToggle`, `ToggleSquash`, `SeatStepper`,
-`SwipeDeleteRow`, `ReorderStops`, `SwapRouteCard`, `LiveRouteTimeline`,
-`StackedCardDeck`, `SharedMorphCard`, `ParallaxHeader`, `OverscrollCascade`,
-`AccordionReveal`, `OriginMenu`, `BentoTripSummary`, `GuardianProfileCard`,
-`StudentAvatarStack`, `BookingStepper`, `ParticleGiftCard`, `DynamicCall`,
+**Loaders** — `LoaderPack`, `SkeletonTripCard`, `TypingDots`,
+`PulseRings`, `BatteryCharge`, `MicroBoard56`
+
+**And more** — `LiveIsland`, `GuardianProfileCard`, `StudentAvatarStack`,
+`BookingStepper`, `BentoTripSummary`, `ParticleGiftCard`, `DynamicCall`,
 `SpringLaunchPin`, `HeavyLimitCard`, `EqualizerVolume`, `StarCascade`,
 `LiquidRating`, `MarqueeTicker`, `OrbitAvatars`, `VoiceWaveform`,
-`GradientAvatarRing`, `LiquidWaveRing`, `GlassBox`, `PressScale`,
-`RollingNumber`
+`GradientAvatarRing`, `StackedCardDeck`, `SharedMorphCard`,
+`ParallaxHeader`, `OverscrollCascade`
 
 ## Example
 
-Run the example app to try every widget:
+Run the example app to try every widget. It opens in dark (night) theme;
+pull the bulb cord in the top-right corner for light theme, and tap a
+palette swatch to recolor the whole app. Widgets are
+grouped in strict per-type categories with search across all of them:
 
 ```bash
 cd example
+flutter pub get
 flutter run
+```
+
+## Project structure
+
+Widgets live in category folders under `lib/src/` — `theme`, `core`,
+`navigation`, `inputs`, `buttons`, `feedback`, `charts`, `effects` and `micro`.
+One import still gives you everything:
+
+```dart
+import 'package:spring_ui/spring_ui.dart';
 ```
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).

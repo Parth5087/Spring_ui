@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spring_ui/spring_ui.dart';
 
 void main() {
-  testWidgets('AppButton renders its label', (tester) async {
+  testWidgets('SpringActionButton renders its label', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: AppButton(label: 'Login', onTap: () {}))),
+      MaterialApp(home: Scaffold(body: SpringActionButton(label: 'Login', onTap: () {}))),
     );
     expect(find.text('Login'), findsOneWidget);
   });
