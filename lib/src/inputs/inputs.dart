@@ -9604,210 +9604,13 @@ class SpringRating extends StatelessWidget {
               index: index, palette: palette, size: picked ? 38 : 34),
         );
       case SpringRatingStyle.starBounce:
-        const words = ['Awful', 'Bad', 'Okay', 'Good', 'Amazing!'];
-        return darkCard(Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(v == 0 ? 'Tap to rate' : words[v - 1],
-              style: const TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 14),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            for (var i = 1; i <= 5; i++)
-              GestureDetector(onTap: () => pick(i),
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey<String>('bounce-$i-${i <= v}-$v'),
-                  tween: Tween(begin: 0, end: 1),
-                  duration: Duration(milliseconds: 620 + i * 110),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, t, child) {
-                    final hop = i <= v ? math.sin(t * math.pi) : 0.0;
-                    final spin = i == 5 && v == 5 ? (1 - t) * 6.28 : 0.0;
-                    return Transform.translate(offset: Offset(0, -16 * hop),
-                      child: Transform.rotate(angle: spin,
-                        child: Transform.scale(scale: 1 + 0.22 * hop, child: child)));
-                  },
-                  child: goldStar(i <= v, 42))),
-          ]),
-        ]));
       case SpringRatingStyle.scorePill:
-        // Reel: 0-10 number cells, sliding pill, mood bubble, Not/Very likely.
-        final score = v * 2;
-        const pillColors = [Color(0xFFEF4444), Color(0xFFF97316), Color(0xFFFACC15), Color(0xFF22C55E), Color(0xFF2EE6A8)];
-        return darkCard(LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth; final cell = (w - 40) / 11;
-          void setScore(double dx) => pick(((dx / w * 10).round() / 2).ceil().clamp(1, 5));
-          return GestureDetector(
-            onTapDown: (d) => setScore(d.localPosition.dx),
-            onHorizontalDragUpdate: (d) => setScore(d.localPosition.dx),
-            child: SizedBox(height: 96, child: Stack(children: [
-              Positioned(right: 0, top: 0, child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xFF241F3D),
-                    borderRadius: BorderRadius.circular(999)),
-                child: Text(v == 0 ? 'Rate' : '${_moods[v - 1]}',
-                    style: TextStyle(color: v == 0 ? Colors.white70 : pillColors[v - 1],
-                        fontSize: 11, fontWeight: FontWeight.w800)))),
-              for (var n = 0; n <= 10; n++)
-                Positioned(left: n * (cell + 4), top: 34, child: Container(
-                  width: cell, height: 30, alignment: Alignment.center,
-                  decoration: BoxDecoration(color: const Color(0xFF241F3D),
-                      borderRadius: BorderRadius.circular(7)),
-                  child: Text('$n', style: const TextStyle(color: Color(0xFFB9B4D6),
-                      fontSize: 11, fontWeight: FontWeight.w700)))),
-              AnimatedPositioned(duration: const Duration(milliseconds: 560),
-                curve: Curves.easeOutBack, top: 31,
-                left: (score * (cell + 4) - 3).clamp(0.0, w - cell - 6),
-                child: Container(width: cell + 6, height: 36, alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                      color: v == 0 ? const Color(0xFF3A3460) : pillColors[v - 1],
-                      borderRadius: BorderRadius.circular(9),
-                      boxShadow: [BoxShadow(color: (v == 0 ? Colors.transparent : pillColors[v - 1]).withValues(alpha: 0.55), blurRadius: 16)]),
-                  child: Text('$score', style: const TextStyle(color: Color(0xFF10101C),
-                      fontSize: 13, fontWeight: FontWeight.w900)))),
-              const Positioned(left: 0, bottom: 0, child: Text('Not likely',
-                  style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 10))),
-              const Positioned(right: 0, bottom: 0, child: Text('Very likely',
-                  style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 10))),
-            ])));
-        }));
       case SpringRatingStyle.moodGauge:
-        return darkCard(Row(children: [
-          Expanded(child: GestureDetector(
-            onTapDown: (d) => pick((d.localPosition.dx / 190 * 5).ceil()),
-            onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / 190 * 5).ceil()),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: v / 5), duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (context, t, _) => SizedBox(width: 190, height: 118,
-                child: Stack(alignment: Alignment.bottomCenter, children: [
-                  CustomPaint(size: const Size(190, 118), painter: _GaugePainter(t, pal, const Color(0xFF241F3D))),
-                  Positioned(bottom: 14, child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 420),
-                    child: _EmojiGlyph(key: ValueKey<int>(v),
-                        emoji: _faces[(v - 1).clamp(0, 4)], size: 40, active: v > 0, picked: v > 0))),
-                ]))))),
-          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(v == 0 ? 'Drag' : _moods[v - 1],
-                style: const TextStyle(color: _gold, fontSize: 16, fontWeight: FontWeight.w900)),
-            const Text('Your mood', style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 11)),
-          ]),
-        ]));
       case SpringRatingStyle.scoreFly:
-        final avg = v == 5 ? '4.3' : '4.2';
-        return darkCard(SizedBox(height: 128, child: Stack(children: [
-          Positioned(left: 0, right: 0, top: 0, child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(color: const Color(0xFF201B36),
-                borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [
-              Container(width: 28, height: 28, alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0xFF6D5DF6),
-                    borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.coffee_rounded, size: 16, color: Colors.white)),
-              const SizedBox(width: 8),
-              const Text('Ceramic Mug', style: TextStyle(color: Colors.white,
-                  fontSize: 13, fontWeight: FontWeight.w800)),
-              const Spacer(),
-              goldStar(true, 16), const SizedBox(width: 4),
-              AnimatedSwitcher(duration: const Duration(milliseconds: 450),
-                transitionBuilder: (child, a) => SlideTransition(
-                    position: Tween<Offset>(begin: const Offset(0, 0.7), end: Offset.zero).animate(a),
-                    child: FadeTransition(opacity: a, child: child)),
-                child: Text(avg, key: ValueKey<String>(avg),
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
-              const SizedBox(width: 6),
-              const Text('(129)', style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 11)),
-            ]))),
-          const Positioned(left: 0, bottom: 18, child: Text('Rate it',
-              style: TextStyle(color: Color(0xFFB9B4D6), fontSize: 12))),
-          Positioned(right: 0, bottom: 4, child: Row(mainAxisSize: MainAxisSize.min, children: [
-            for (var i = 1; i <= 5; i++) ...[
-              if (i > 1) const SizedBox(width: 8),
-              GestureDetector(onTap: () => pick(i), child: goldStar(i <= v, 34)),
-            ]],
-          )),
-          if (v > 0)
-            TweenAnimationBuilder<double>(
-              key: ValueKey<int>(v), tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 780), curve: Curves.easeOutCubic,
-              builder: (context, t, _) {
-                final sx = 92.0 + (v - 1) * 42, sy = 88.0;
-                final x = sx + (238 - sx) * t;
-                final y = sy + (12 - sy) * t - math.sin(t * math.pi) * 30;
-                return Positioned(left: x, top: y,
-                  child: Opacity(opacity: (1 - t * t).clamp(0.0, 1.0),
-                    child: Transform.scale(scale: 1 - 0.6 * t, child: goldStar(true, 30))));
-              }),
-        ])));
       case SpringRatingStyle.ratingTags:
-        const tags = ['Fast', 'Friendly', 'Clean', 'Tasty'];
-        return darkCard(Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var i = 1; i <= 5; i++) ...[
-              if (i > 1) const SizedBox(width: 10),
-              GestureDetector(onTap: () => pick(i), child: goldStar(i <= v, 32)),
-            ]],
-          ),
-          const SizedBox(height: 10),
-          const Text('What went well?', style: TextStyle(color: Color(0xFFB9B4D6), fontSize: 12)),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
-            for (var i = 0; i < tags.length; i++)
-              TweenAnimationBuilder<double>(
-                key: ValueKey<String>('tag-$v-$i'), tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 420 + i * 80), curve: Curves.easeOutBack,
-                builder: (context, t, child) => Transform.scale(
-                    scale: t.clamp(0.0, 1.0), child: Opacity(opacity: t.clamp(0.0, 1.0), child: child)),
-                child: GestureDetector(
-                  onTap: () => setState(() =>
-                      _tags.contains(tags[i]) ? _tags.remove(tags[i]) : _tags.add(tags[i])),
-                  child: AnimatedContainer(duration: const Duration(milliseconds: 280),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                      gradient: _tags.contains(tags[i])
-                          ? const LinearGradient(colors: [Color(0xFF38BDF8), Color(0xFF2563EB)]) : null,
-                      color: _tags.contains(tags[i]) ? null : const Color(0xFF241F3D),
-                      border: Border.all(color: const Color(0xFF3A3460))),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (_tags.contains(tags[i])) ...[
-                        const Icon(Icons.check_rounded, size: 14, color: Colors.white),
-                        const SizedBox(width: 4)],
-                      Text(tags[i], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
-                          color: _tags.contains(tags[i]) ? Colors.white : const Color(0xFFB9B4D6))),
-                    ])))),
-          ]),
-        ]));
       case SpringRatingStyle.scoreWheel:
-        final score = v == 0 ? 3 : (v == 5 ? 9 : v * 2 - 1);
-        final word = score <= 3 ? 'Poor' : score <= 5 ? 'Okay' : score <= 7 ? 'Good' : 'Great!';
-        return darkCard(GestureDetector(
-          onVerticalDragUpdate: (d) {
-            if (d.delta.dy < -4) pick(v + 1);
-            if (d.delta.dy > 4) pick(v - 1);
-          },
-          child: Row(children: [
-            SizedBox(width: 130, height: 150, child: Stack(alignment: Alignment.center, children: [
-              Container(width: 96, height: 46,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
-                    color: const Color(0xFF201B36),
-                    border: Border.all(color: const Color(0xFF2EE6A8), width: 1.4))),
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                for (var d = -2; d <= 2; d++)
-                  Transform(
-                    transform: Matrix4.identity()..setEntry(3, 2, 0.004)..rotateX(d * 0.5),
-                    alignment: Alignment.center,
-                    child: Opacity(opacity: d == 0 ? 1 : 0.4 - d.abs() * 0.12,
-                      child: Text('${(score + d).clamp(0, 10)}',
-                          style: TextStyle(fontSize: d == 0 ? 30 : 20,
-                              fontWeight: FontWeight.w900, height: 1.25,
-                              color: d == 0 ? Colors.white : const Color(0xFF8E8AA8))))),
-              ]),
-            ])),
-            const SizedBox(width: 18),
-            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(word, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900,
-                  color: score <= 3 ? const Color(0xFFF472B6) : const Color(0xFF2EE6A8))),
-              const Text('out of 10', style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 11)),
-            ]),
-          ])));
+        // Whole-layout reel styles are dispatched to _ReelRating in build().
+        return const SizedBox.shrink();
       case SpringRatingStyle.halfStars:
         return TweenAnimationBuilder<double>(
           key: ValueKey<String>('halfStars-$index-$active'),
@@ -10057,178 +9860,209 @@ class _ReelRatingState extends State<_ReelRating> {
   Widget build(BuildContext context) {
     switch (widget.style) {
       case SpringRatingStyle.starBounce:
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            for (var i = 1; i <= 5; i++) ...[
-              if (i > 1) const SizedBox(width: 12),
+        const words = ['Awful', 'Bad', 'Okay', 'Good', 'Amazing!'];
+        return darkCard(Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(v == 0 ? 'Tap to rate' : words[v - 1],
+              style: const TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            for (var i = 1; i <= 5; i++)
               GestureDetector(onTap: () => pick(i),
                 child: TweenAnimationBuilder<double>(
-                  key: ValueKey<String>('bounce-$i-${i <= v}'),
+                  key: ValueKey<String>('bounce-$i-${i <= v}-$v'),
                   tween: Tween(begin: 0, end: 1),
-                  duration: Duration(milliseconds: 700 + i * 90),
+                  duration: Duration(milliseconds: 620 + i * 110),
                   curve: Curves.easeOutCubic,
                   builder: (context, t, child) {
                     final hop = i <= v ? math.sin(t * math.pi) : 0.0;
-                    return Column(mainAxisSize: MainAxisSize.min, children: [
-                      Transform.translate(offset: Offset(0, -18 * hop),
-                        child: Transform.scale(
-                          scaleX: 1 + 0.18 * math.sin(t * math.pi * 2).abs() * (i <= v ? 1 : 0),
-                          scaleY: 1 - 0.14 * hop, child: child)),
-                      const SizedBox(height: 6),
-                      Container(width: 26 - 10 * hop, height: 5,
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                          color: pal.primary.withValues(alpha: 0.18 + 0.2 * (1 - hop)))),
-                    ]);
+                    final spin = i == 5 && v == 5 ? (1 - t) * 6.28 : 0.0;
+                    return Transform.translate(offset: Offset(0, -16 * hop),
+                      child: Transform.rotate(angle: spin,
+                        child: Transform.scale(scale: 1 + 0.22 * hop, child: child)));
                   },
-                  child: Container(width:54,height:54,decoration:BoxDecoration(shape:BoxShape.circle,color:i<=v?pal.primary.withValues(alpha:0.16):context.springSurface,border:Border.all(color:pal.primary.withValues(alpha:i<=v?0.55:0.18))),child:Center(child:starIcon(i <= v, 38))))),
-            ],
+                  child: goldStar(i <= v, 42))),
           ]),
-          const SizedBox(height: 10), caption(v == 0 ? 'Tap to rate' : _moods[v - 1]),
-        ]);
+        ]));
       case SpringRatingStyle.scorePill:
-        return LayoutBuilder(builder: (context, c) {
-          final w = math.min(c.maxWidth, 320.0);
+        // Reel: 0-10 number cells, sliding pill, mood bubble, Not/Very likely.
+        final score = v * 2;
+        const pillColors = [Color(0xFFEF4444), Color(0xFFF97316), Color(0xFFFACC15), Color(0xFF22C55E), Color(0xFF2EE6A8)];
+        return darkCard(LayoutBuilder(builder: (context, c) {
+          final w = c.maxWidth; final cell = (w - 40) / 11;
+          void setScore(double dx) => pick(((dx / w * 10).round() / 2).ceil().clamp(1, 5).toInt());
           return GestureDetector(
-            onTapDown: (d) => pick((d.localPosition.dx / w * 5).ceil()),
-            onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / w * 5).ceil()),
-            child: SizedBox(width: w, height: 92, child: Stack(children: [
-              Positioned(top: 38, left: 0, right: 0, child: Container(height: 14,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                  color: context.springSurface))),
-              Positioned(top: 38, left: 0, child: AnimatedContainer(
-                duration: const Duration(milliseconds: 480), curve: Curves.easeOutCubic,
-                width: w * v / 5, height: 14,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                  gradient: pal.flood))),
-              for (var i = 1; i <= 5; i++)
-                Positioned(left: w * i / 5 - 14, top: 62,
-                  child: Text('$i', style: TextStyle(fontWeight: FontWeight.w800,
-                    color: i <= v ? pal.primary : context.springSubInk))),
-              AnimatedPositioned(duration: const Duration(milliseconds: 520),
-                curve: Curves.easeOutBack,
-                left: (w * (v == 0 ? 0.5 : v) / 5 - 34).clamp(0.0, w - 68), top: 0,
-                child: Container(width: 68, height: 34, alignment: Alignment.center,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                    gradient: pal.flood,boxShadow:[BoxShadow(color:pal.primary.withValues(alpha:0.45),blurRadius:16,offset:Offset(0,6))]),
-                  child: Text(v == 0 ? 'Rate' : '$v · ${_moods[v - 1]}',
-                    style: const TextStyle(color: Colors.white, fontSize: 12,
-                        fontWeight: FontWeight.w900)))),
+            onTapDown: (d) => setScore(d.localPosition.dx),
+            onHorizontalDragUpdate: (d) => setScore(d.localPosition.dx),
+            child: SizedBox(height: 96, child: Stack(children: [
+              Positioned(right: 0, top: 0, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFF241F3D),
+                    borderRadius: BorderRadius.circular(999)),
+                child: Text(v == 0 ? 'Rate' : '${_moods[v - 1]}',
+                    style: TextStyle(color: v == 0 ? Colors.white70 : pillColors[v - 1],
+                        fontSize: 11, fontWeight: FontWeight.w800)))),
+              for (var n = 0; n <= 10; n++)
+                Positioned(left: n * (cell + 4), top: 34, child: Container(
+                  width: cell, height: 30, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: const Color(0xFF241F3D),
+                      borderRadius: BorderRadius.circular(7)),
+                  child: Text('$n', style: const TextStyle(color: Color(0xFFB9B4D6),
+                      fontSize: 11, fontWeight: FontWeight.w700)))),
+              AnimatedPositioned(duration: const Duration(milliseconds: 560),
+                curve: Curves.easeOutBack, top: 31,
+                left: (score * (cell + 4) - 3).clamp(0.0, w - cell - 6),
+                child: Container(width: cell + 6, height: 36, alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: v == 0 ? const Color(0xFF3A3460) : pillColors[v - 1],
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: [BoxShadow(color: (v == 0 ? Colors.transparent : pillColors[v - 1]).withValues(alpha: 0.55), blurRadius: 16)]),
+                  child: Text('$score', style: const TextStyle(color: Color(0xFF10101C),
+                      fontSize: 13, fontWeight: FontWeight.w900)))),
+              const Positioned(left: 0, bottom: 0, child: Text('Not likely',
+                  style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 10))),
+              const Positioned(right: 0, bottom: 0, child: Text('Very likely',
+                  style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 10))),
             ])));
-        });
+        }));
       case SpringRatingStyle.moodGauge:
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          GestureDetector(
-            onTapDown: (d) => pick((d.localPosition.dx / 260 * 5).ceil()),
-            onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / 260 * 5).ceil()),
+        return darkCard(Row(children: [
+          Expanded(child: GestureDetector(
+            onTapDown: (d) => pick((d.localPosition.dx / 190 * 5).ceil()),
+            onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / 190 * 5).ceil()),
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: v / 5), duration: const Duration(milliseconds: 650),
+              tween: Tween(end: v / 5), duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutCubic,
-              builder: (context, t, _) => SizedBox(width: 260, height: 132,
+              builder: (context, t, _) => SizedBox(width: 190, height: 118,
                 child: Stack(alignment: Alignment.bottomCenter, children: [
-                  CustomPaint(size: const Size(260, 132),
-                    painter: _GaugePainter(t, pal, context.springSurface)),
-                  Positioned(bottom: 2, child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 480),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(
-                        scale: Tween<double>(begin: 0.4, end: 1)
-                            .animate(CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeOutBack)),
-                        child: RotationTransition(
-                          turns: Tween<double>(begin: -0.12, end: 0)
-                              .animate(animation),
-                          child: child))),
-                    child: _EmojiGlyph(
-                        key: ValueKey<int>(v),
-                        emoji: _faces[(v - 1).clamp(0, 4)], size: 42,
-                        active: v > 0, picked: v > 0))),
-                ])))),
-          caption(v == 0 ? 'Drag the needle' : _moods[v - 1]),
-        ]);
+                  CustomPaint(size: const Size(190, 118), painter: _GaugePainter(t, pal, const Color(0xFF241F3D))),
+                  Positioned(bottom: 14, child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 420),
+                    child: _EmojiGlyph(key: ValueKey<int>(v),
+                        emoji: _faces[(v - 1).clamp(0, 4)], size: 40, active: v > 0, picked: v > 0))),
+                ]))))),
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(v == 0 ? 'Drag' : _moods[v - 1],
+                style: const TextStyle(color: _gold, fontSize: 16, fontWeight: FontWeight.w900)),
+            const Text('Your mood', style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 11)),
+          ]),
+        ]));
       case SpringRatingStyle.scoreFly:
-        return SizedBox(width: 320, height: 118, child: Stack(children: [
-          Positioned(right: 0, top: 0, child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-              gradient: pal.flood,boxShadow:[BoxShadow(color:pal.primary.withValues(alpha:0.45),blurRadius:18,offset:Offset(0,7))]),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.star_rounded, size: 18, color: Colors.white),
+        final avg = v == 5 ? '4.3' : '4.2';
+        return darkCard(SizedBox(height: 128, child: Stack(children: [
+          Positioned(left: 0, right: 0, top: 0, child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(color: const Color(0xFF201B36),
+                borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Container(width: 28, height: 28, alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0xFF6D5DF6),
+                    borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.coffee_rounded, size: 16, color: Colors.white)),
+              const SizedBox(width: 8),
+              const Text('Ceramic Mug', style: TextStyle(color: Colors.white,
+                  fontSize: 13, fontWeight: FontWeight.w800)),
+              const Spacer(),
+              goldStar(true, 16), const SizedBox(width: 4),
+              AnimatedSwitcher(duration: const Duration(milliseconds: 450),
+                transitionBuilder: (child, a) => SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(0, 0.7), end: Offset.zero).animate(a),
+                    child: FadeTransition(opacity: a, child: child)),
+                child: Text(avg, key: ValueKey<String>(avg),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
               const SizedBox(width: 6),
-              Text(v == 0 ? '—' : '${(3.8 + v * 0.24).toStringAsFixed(1)} avg',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+              const Text('(129)', style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 11)),
             ]))),
-          Positioned(left: 0, top: 6, child: caption('Your rating')),
-          Positioned(left: 0, bottom: 4, child: starsRow(size: 40, gap: 12)),
+          const Positioned(left: 0, bottom: 18, child: Text('Rate it',
+              style: TextStyle(color: Color(0xFFB9B4D6), fontSize: 12))),
+          Positioned(right: 0, bottom: 4, child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 1; i <= 5; i++) ...[
+              if (i > 1) const SizedBox(width: 8),
+              GestureDetector(onTap: () => pick(i), child: goldStar(i <= v, 34)),
+            ]],
+          )),
           if (v > 0)
             TweenAnimationBuilder<double>(
               key: ValueKey<int>(v), tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 750), curve: Curves.easeOutCubic,
+              duration: const Duration(milliseconds: 780), curve: Curves.easeOutCubic,
               builder: (context, t, _) {
-                final sx = (v - 1) * 52.0 + 8, sy = 74.0;
-                final x = sx + (268 - sx) * t;
-                final y = sy + (8 - sy) * t - math.sin(t * math.pi) * 34;
+                final sx = 92.0 + (v - 1) * 42, sy = 88.0;
+                final x = sx + (238 - sx) * t;
+                final y = sy + (12 - sy) * t - math.sin(t * math.pi) * 30;
                 return Positioned(left: x, top: y,
                   child: Opacity(opacity: (1 - t * t).clamp(0.0, 1.0),
-                    child: Transform.scale(scale: 1 - 0.55 * t,
-                      child: starIcon(true, 34))));
+                    child: Transform.scale(scale: 1 - 0.6 * t, child: goldStar(true, 30))));
               }),
-        ]));
+        ])));
       case SpringRatingStyle.ratingTags:
-        const tags = ['Fast', 'Friendly', 'Clean', 'Tasty', 'Value'];
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          starsRow(size: 38, gap: 12),
-          const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+        const tags = ['Fast', 'Friendly', 'Clean', 'Tasty'];
+        return darkCard(Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 1; i <= 5; i++) ...[
+              if (i > 1) const SizedBox(width: 10),
+              GestureDetector(onTap: () => pick(i), child: goldStar(i <= v, 32)),
+            ]],
+          ),
+          const SizedBox(height: 10),
+          const Text('What went well?', style: TextStyle(color: Color(0xFFB9B4D6), fontSize: 12)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
             for (var i = 0; i < tags.length; i++)
               TweenAnimationBuilder<double>(
                 key: ValueKey<String>('tag-$v-$i'), tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 420 + i * 70), curve: Curves.easeOutBack,
-                builder: (context, t, child) => Transform.translate(
-                  offset: Offset(0, 14 * (1 - t.clamp(0.0, 1.0))),
-                  child: Opacity(opacity: t.clamp(0.0, 1.0), child: child)),
+                duration: Duration(milliseconds: 420 + i * 80), curve: Curves.easeOutBack,
+                builder: (context, t, child) => Transform.scale(
+                    scale: t.clamp(0.0, 1.0), child: Opacity(opacity: t.clamp(0.0, 1.0), child: child)),
                 child: GestureDetector(
                   onTap: () => setState(() =>
                       _tags.contains(tags[i]) ? _tags.remove(tags[i]) : _tags.add(tags[i])),
                   child: AnimatedContainer(duration: const Duration(milliseconds: 280),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                      gradient: _tags.contains(tags[i]) ? pal.flood : null,
-                      color: _tags.contains(tags[i]) ? null : context.springSurface,
-                      border: Border.all(color: pal.primary.withValues(alpha: 0.35))),
-                    child: Row(mainAxisSize:MainAxisSize.min,children:[if(_tags.contains(tags[i]))...[const Icon(Icons.check_rounded,size:15,color:Colors.white),const SizedBox(width:5)],Text(tags[i], style: TextStyle(fontWeight: FontWeight.w800,
-                      color: _tags.contains(tags[i]) ? Colors.white : context.springInk))])))),
+                      gradient: _tags.contains(tags[i])
+                          ? const LinearGradient(colors: [Color(0xFF38BDF8), Color(0xFF2563EB)]) : null,
+                      color: _tags.contains(tags[i]) ? null : const Color(0xFF241F3D),
+                      border: Border.all(color: const Color(0xFF3A3460))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (_tags.contains(tags[i])) ...[
+                        const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                        const SizedBox(width: 4)],
+                      Text(tags[i], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                          color: _tags.contains(tags[i]) ? Colors.white : const Color(0xFFB9B4D6))),
+                    ])))),
           ]),
-        ]);
+        ]));
       case SpringRatingStyle.scoreWheel:
-        final score = v * 2;
-        return GestureDetector(
+        final score = v == 0 ? 3 : (v == 5 ? 9 : v * 2 - 1);
+        final word = score <= 3 ? 'Poor' : score <= 5 ? 'Okay' : score <= 7 ? 'Good' : 'Great!';
+        return darkCard(GestureDetector(
           onVerticalDragUpdate: (d) {
             if (d.delta.dy < -4) pick(v + 1);
             if (d.delta.dy > 4) pick(v - 1);
           },
-          child: SizedBox(width: 200, height: 150, child: Stack(
-              alignment: Alignment.center, children: [
-            Container(width: 150, height: 52,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: pal.primary, width: 1.6),
-                gradient: LinearGradient(colors:[pal.primary.withValues(alpha:0.22),pal.deep.withValues(alpha:0.08)]),boxShadow:[BoxShadow(color:pal.primary.withValues(alpha:0.30),blurRadius:20,offset:Offset(0,8))])),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              for (var d = -2; d <= 2; d++)
-                Transform(
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.004)..rotateX(d * 0.55),
-                  alignment: Alignment.center,
-                  child: Opacity(opacity: d == 0 ? 1 : 0.35 - d.abs() * 0.1,
-                    child: Text('${(score + d * 2).clamp(0, 10)}',
-                      style: TextStyle(fontSize: d == 0 ? 34 : 24,
-                        fontWeight: FontWeight.w900,
-                        color: d == 0 ? pal.primary : context.springSubInk,
-                        height: 1.15)))),
+          child: Row(children: [
+            SizedBox(width: 130, height: 150, child: Stack(alignment: Alignment.center, children: [
+              Container(width: 96, height: 46,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+                    color: const Color(0xFF201B36),
+                    border: Border.all(color: const Color(0xFF2EE6A8), width: 1.4))),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                for (var d = -2; d <= 2; d++)
+                  Transform(
+                    transform: Matrix4.identity()..setEntry(3, 2, 0.004)..rotateX(d * 0.5),
+                    alignment: Alignment.center,
+                    child: Opacity(opacity: d == 0 ? 1 : 0.4 - d.abs() * 0.12,
+                      child: Text('${(score + d).clamp(0, 10)}',
+                          style: TextStyle(fontSize: d == 0 ? 30 : 20,
+                              fontWeight: FontWeight.w900, height: 1.25,
+                              color: d == 0 ? Colors.white : const Color(0xFF8E8AA8))))),
+              ]),
+            ])),
+            const SizedBox(width: 18),
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(word, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900,
+                  color: score <= 3 ? const Color(0xFFF472B6) : const Color(0xFF2EE6A8))),
+              const Text('out of 10', style: TextStyle(color: Color(0xFF8E8AA8), fontSize: 11)),
             ]),
-            Positioned(bottom: 0, child: caption(
-                v == 0 ? 'Flick the wheel' : '$score / 10 · ${_moods[v - 1]}')),
           ])));
       case SpringRatingStyle.halfStars:
         return Column(mainAxisSize: MainAxisSize.min, children: [
