@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Glass Lens Stepper: removed the inner specular streak bar from the lens.
 - Added four Quantity Selector styles: `holdRepeat` (press and hold to step faster and faster, speed bar fills), `morphAdd` (the Add button morphs open into the stepper pill and back at zero), `waveNumber` (digits hop in a staggered wave over a rippling line), `glassLens` (value magnified inside a glass lens that leans and pops per step) — Quantity Selectors 16 demos, 264 total.
 
 - Split Stepper: one continuous track behind the centre badge — the 12px gap between the two halves is gone, so the circle sits flush and integrated with no separate background showing around it.

@@ -6808,9 +6808,9 @@ class _WaveLinePainter extends CustomPainter {
 }
 
 /// [QuantityStepperStyle.glassLens]: the value sits magnified inside
-/// a clear glass lens — bright rim, specular streak, tick marks
-/// beneath — and the lens leans toward the tapped side and pops
-/// each time the value changes.
+/// a clear glass lens — bright rim, tick marks beneath — and the
+/// lens leans toward the tapped side and pops each time the value
+/// changes.
 class _QuantityGlassLens extends StatefulWidget {
   const _QuantityGlassLens({
     required this.value,
@@ -6942,31 +6942,14 @@ class _QuantityGlassLensState extends State<_QuantityGlassLens>
                   ),
                 ],
               ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Specular streak across the top of the lens.
-                  Positioned(
-                    top: 7,
-                    child: Container(
-                      width: 30,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: Colors.white
-                            .withValues(alpha: dark ? 0.35 : 0.85),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  RollingNumber(
-                    value: widget.value,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      color: context.springInk,
-                    ),
-                  ),
-                ],
+              alignment: Alignment.center,
+              child: RollingNumber(
+                value: widget.value,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: context.springInk,
+                ),
               ),
             ),
           ),
