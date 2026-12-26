@@ -9936,7 +9936,7 @@ class _ReelRatingState extends State<_ReelRating> {
                           color: pal.primary.withValues(alpha: 0.18 + 0.2 * (1 - hop)))),
                     ]);
                   },
-                  child: starIcon(i <= v, 42))),
+                  child: Container(width:54,height:54,decoration:BoxDecoration(shape:BoxShape.circle,color:i<=v?pal.primary.withValues(alpha:0.16):context.springSurface,border:Border.all(color:pal.primary.withValues(alpha:i<=v?0.55:0.18))),child:Center(child:starIcon(i <= v, 38)))),
             ],
           ]),
           const SizedBox(height: 10), caption(v == 0 ? 'Tap to rate' : _moods[v - 1]),
@@ -9965,7 +9965,7 @@ class _ReelRatingState extends State<_ReelRating> {
                 left: (w * (v == 0 ? 0.5 : v) / 5 - 34).clamp(0.0, w - 68), top: 0,
                 child: Container(width: 68, height: 34, alignment: Alignment.center,
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-                    gradient: pal.flood),
+                    gradient: pal.flood,boxShadow:[BoxShadow(color:pal.primary.withValues(alpha:0.45),blurRadius:16,offset:Offset(0,6))]),
                   child: Text(v == 0 ? 'Rate' : '$v · ${_moods[v - 1]}',
                     style: const TextStyle(color: Colors.white, fontSize: 12,
                         fontWeight: FontWeight.w900)))),
@@ -10008,7 +10008,7 @@ class _ReelRatingState extends State<_ReelRating> {
           Positioned(right: 0, top: 0, child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-              gradient: pal.flood),
+              gradient: pal.flood,boxShadow:[BoxShadow(color:pal.primary.withValues(alpha:0.45),blurRadius:18,offset:Offset(0,7))]),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.star_rounded, size: 18, color: Colors.white),
               const SizedBox(width: 6),
@@ -10053,8 +10053,8 @@ class _ReelRatingState extends State<_ReelRating> {
                       gradient: _tags.contains(tags[i]) ? pal.flood : null,
                       color: _tags.contains(tags[i]) ? null : context.springSurface,
                       border: Border.all(color: pal.primary.withValues(alpha: 0.35))),
-                    child: Text(tags[i], style: TextStyle(fontWeight: FontWeight.w800,
-                      color: _tags.contains(tags[i]) ? Colors.white : context.springInk))))),
+                    child: Row(mainAxisSize:MainAxisSize.min,children:[if(_tags.contains(tags[i]))...[const Icon(Icons.check_rounded,size:15,color:Colors.white),const SizedBox(width:5)],Text(tags[i], style: TextStyle(fontWeight: FontWeight.w800,
+                      color: _tags.contains(tags[i]) ? Colors.white : context.springInk))])))),
           ]),
         ]);
       case SpringRatingStyle.scoreWheel:
@@ -10069,7 +10069,7 @@ class _ReelRatingState extends State<_ReelRating> {
             Container(width: 150, height: 52,
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: pal.primary, width: 1.6),
-                color: pal.primary.withValues(alpha: 0.10))),
+                gradient: LinearGradient(colors:[pal.primary.withValues(alpha:0.22),pal.deep.withValues(alpha:0.08)]),boxShadow:[BoxShadow(color:pal.primary.withValues(alpha:0.30),blurRadius:20,offset:Offset(0,8))])),
             Column(mainAxisSize: MainAxisSize.min, children: [
               for (var d = -2; d <= 2; d++)
                 Transform(
