@@ -10083,7 +10083,7 @@ class _ReelRatingState extends State<_ReelRating> {
                       child: _EmojiGlyph(
                           key: ValueKey<int>(v),
                           emoji: _faces[(v - 1).clamp(0, 4)], size: 32,
-                          active: v > 0, picked: v > 0)))),
+                          active: v > 0, picked: v > 0))))),
               ]))),
             caption(v == 0 ? 'Slide your mood' : _moods[v - 1]),
           ]);
