@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 /// E-commerce micro-animations, drawn entirely with [CustomPainter].
 ///
-/// Reel style: minimalist light-gray `#F4F4F2` ground (painted by the
-/// host), black bold type, flat detailed vector illustration, orange
-/// accent `#F97316` with black / white, and smooth physics timing —
-/// easeOutBack pops, parabolic arcs and squash-and-stretch landings.
+/// Premium realistic style: minimalist light-gray `#F4F4F2` ground
+/// (painted by the host), black bold type and orange accent `#F97316`,
+/// rendered with layered depth shadows, multi-stop gradients, gloss
+/// highlights, rim light, richer materials (cardboard, glass, metal,
+/// fabric), sparkle / confetti particles and physics timing —
+/// damped-spring pops, parabolic arcs and squash-and-stretch landings.
 ///
 /// Canvas is roughly 340 x 168. The bottom ~34 px are reserved for a
 /// status pill drawn by the host, so every scene lives in the top
@@ -51,6 +53,13 @@ class MicroEcommercePainter extends CustomPainter {
     return 1 + (c + 1) * q * q * q + c * q * q;
   }
 
+  /// Damped-spring settle: fast rise, small overshoot, gentle landing.
+  double _spring(double p) {
+    if (p <= 0) return 0;
+    if (p >= 1) return 1;
+    return 1 - math.exp(-5.5 * p) * math.cos(p * math.pi * 2.2);
+  }
+
   double _bounce(double p) {
     if (p < 1 / 2.75) return 7.5625 * p * p;
     if (p < 2 / 2.75) {
@@ -82,12 +91,21 @@ class MicroEcommercePainter extends CustomPainter {
     ..isAntiAlias = true;
 
   void _shadow(Canvas canvas, Rect r, double radius, [double alpha = 0.10]) {
-    canvas.drawRRect(
-      _rr(r.translate(0, 5), radius),
-      Paint()
-        ..color = Colors.black.withValues(alpha: alpha)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
-    );
+    // Three stacked layers: contact, body and ambient occlusion.
+    final List<List<double>> layers = <List<double>>[
+      <double>[1.5, 3, 0.55],
+      <double>[5, 8, 0.80],
+      <double>[10, 16, 0.45],
+    ];
+    for (final List<double> layer in layers) {
+      canvas.drawRRect(
+        _rr(r.translate(0, layer[0]), radius),
+        Paint()
+          ..color = const Color(0xFF3A2410)
+              .withValues(alpha: alpha * layer[2])
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, layer[1]),
+      );
+    }
   }
 
   void _ellipseShadow(Canvas canvas, Offset c, double rx, double ry,
@@ -98,6 +116,183 @@ class MicroEcommercePainter extends CustomPainter {
         ..color = Colors.black.withValues(alpha: alpha)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
+  }
+
+
+  // ------------------------------------------------------ premium material
+  Paint _grad(Rect r, List<Color> colors,
+          {Alignment begin = Alignment.topLeft,
+          Alignment end = Alignment.bottomRight,
+          List<double>? stops}) =>
+      Paint()
+        ..shader = LinearGradient(begin: begin, end: end, colors: colors, stops: stops)
+            .createShader(r)
+        ..isAntiAlias = true;
+
+  Paint _radial(Rect r, List<Color> colors,
+          {Alignment center = Alignment.center}) =>
+      Paint()
+        ..shader = RadialGradient(center: center, colors: colors).createShader(r)
+        ..isAntiAlias = true;
+
+  /// Soft coloured halo behind a hero object.
+  void _ambient(Canvas canvas, Offset c, double r, Color color,
+      [double alpha = 0.16]) {
+    final Rect bounds = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(
+        c,
+        r,
+        _radial(bounds, <Color>[
+          color.withValues(alpha: alpha),
+          color.withValues(alpha: alpha * 0.45),
+          color.withValues(alpha: 0),
+        ]));
+  }
+
+  /// Top sheen + diagonal gloss sweep, clipped to a rounded rect.
+  void _gloss(Canvas canvas, Rect r, double radius, [double alpha = 0.55]) {
+    canvas.save();
+    canvas.clipRRect(_rr(r, radius));
+    final Rect sheen =
+        Rect.fromLTWH(r.left, r.top, r.width, r.height * 0.55);
+    canvas.drawRect(
+        sheen,
+        _grad(
+            sheen,
+            <Color>[
+              Colors.white.withValues(alpha: alpha),
+              Colors.white.withValues(alpha: 0),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter));
+    final Path sweep = Path()
+      ..moveTo(r.left + r.width * 0.12, r.bottom)
+      ..lineTo(r.left + r.width * 0.48, r.top)
+      ..lineTo(r.left + r.width * 0.66, r.top)
+      ..lineTo(r.left + r.width * 0.30, r.bottom)
+      ..close();
+    canvas.drawPath(
+        sweep, _fill(Colors.white.withValues(alpha: alpha * 0.28)));
+    canvas.restore();
+    // Crisp rim light along the top edge.
+    canvas.drawLine(
+        Offset(r.left + radius * 0.7, r.top + 0.8),
+        Offset(r.right - radius * 0.7, r.top + 0.8),
+        _stroke(Colors.white.withValues(alpha: 0.85), 1.2));
+  }
+
+  /// Gloss clipped to an arbitrary path (tag, shield, canopy...).
+  void _glossPath(Canvas canvas, Path path, Rect bounds,
+      [double alpha = 0.45]) {
+    canvas.save();
+    canvas.clipPath(path);
+    final Rect sheen =
+        Rect.fromLTWH(bounds.left, bounds.top, bounds.width, bounds.height * 0.6);
+    canvas.drawRect(
+        sheen,
+        _grad(
+            sheen,
+            <Color>[
+              Colors.white.withValues(alpha: alpha),
+              Colors.white.withValues(alpha: 0),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter));
+    canvas.restore();
+  }
+
+  /// Raised premium surface: gradient, layered shadow, gloss, hairline.
+  void _premiumCard(Canvas canvas, Rect r, double radius,
+      {List<Color> colors = const <Color>[
+        Color(0xFFFFFFFF),
+        Color(0xFFFBF8F2),
+        Color(0xFFF1EAE0),
+      ],
+      double shadowAlpha = 0.11}) {
+    _shadow(canvas, r, radius, shadowAlpha);
+    canvas.drawRRect(_rr(r, radius), _grad(r, colors));
+    _gloss(canvas, r, radius, 0.38);
+    canvas.drawRRect(
+        _rr(r, radius), _stroke(const Color(0xFFE3DCCF), 1.2));
+    canvas.drawRRect(_rr(r.deflate(1.2), radius - 1),
+        _stroke(Colors.white.withValues(alpha: 0.7), 0.8));
+  }
+
+  /// Glossy gradient pill / button surface (text drawn by caller).
+  void _premiumPill(Canvas canvas, Rect r, double radius, List<Color> colors,
+      {double shadowAlpha = 0.16}) {
+    _shadow(canvas, r, radius, shadowAlpha);
+    canvas.drawRRect(_rr(r, radius), _grad(r, colors));
+    _gloss(canvas, r, radius, 0.5);
+    canvas.drawRRect(_rr(r, radius),
+        _stroke(Colors.white.withValues(alpha: 0.35), 1));
+  }
+
+  /// Four-point sparkle star.
+  void _sparkle(Canvas canvas, Offset c, double r, Color color, double alpha) {
+    if (r <= 0.4 || alpha <= 0) return;
+    final Path p = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(p, _fill(color.withValues(alpha: _clamp01(alpha))));
+    canvas.drawCircle(
+        c, r * 0.18, _fill(Colors.white.withValues(alpha: alpha * 0.9)));
+  }
+
+  /// Deterministic twinkling sparkles orbiting [c]; [p] is a 0..1 phase.
+  void _sparkles(Canvas canvas, Offset c, double p, Color color,
+      {int n = 6, double radius = 44, double seed = 0}) {
+    if (p <= 0 || p >= 1) return;
+    for (int i = 0; i < n; i++) {
+      final double phase = (p + i / n + seed) % 1.0;
+      final double twinkle = math.sin(phase * math.pi);
+      final double a = i / n * math.pi * 2 + seed * 3.1;
+      final Offset pos = c +
+          Offset(math.cos(a) * radius * (0.72 + 0.28 * math.sin(i * 2.3)),
+              math.sin(a) * radius * 0.62 - twinkle * 6);
+      _sparkle(canvas, pos, 2.2 + twinkle * 4.6,
+          i.isEven ? color : const Color(0xFFFBBF24), twinkle * 0.95);
+    }
+  }
+
+  /// Falling confetti ribbons + dots bursting from [c].
+  void _confetti(Canvas canvas, Offset c, double p,
+      {int n = 14, double spread = 74}) {
+    if (p <= 0 || p >= 1) return;
+    const List<Color> palette = <Color>[
+      Color(0xFFF97316),
+      Color(0xFFFBBF24),
+      Color(0xFF16A34A),
+      Color(0xFF2563EB),
+      Color(0xFFEF4444),
+    ];
+    final double e = _easeOut(p);
+    for (int i = 0; i < n; i++) {
+      final double a = i / n * math.pi * 2 + 0.35;
+      final double dist = spread * (0.45 + 0.55 * ((i * 37 % 10) / 10)) * e;
+      final Offset pos = c +
+          Offset(math.cos(a) * dist,
+              math.sin(a) * dist * 0.62 + p * p * 34 - e * 12);
+      final Color col =
+          palette[i % palette.length].withValues(alpha: (1 - p) * 0.95);
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.rotate(p * 7 + i * 1.7);
+      if (i % 3 == 0) {
+        canvas.drawCircle(Offset.zero, 2.6, _fill(col));
+      } else {
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                const Rect.fromLTWH(-4, -1.8, 8, 3.6),
+                const Radius.circular(1.8)),
+            _fill(col));
+      }
+      canvas.restore();
+    }
   }
 
   void _text(Canvas canvas, String s, Offset pos, double size, Color color,
@@ -126,12 +321,28 @@ class MicroEcommercePainter extends CustomPainter {
 
   void _check(Canvas canvas, Offset c, double r, double p, Color bg) {
     if (p <= 0) return;
-    final double s = _easeOutBack(_clamp01(p));
+    final double s = _spring(_clamp01(p));
+    _ellipseShadow(canvas, c + Offset(0, r * 0.85), r * 0.9, r * 0.28, 0.16);
+    _ambient(canvas, c, r * 2.1, bg, 0.20);
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(s, s);
-    canvas.drawCircle(Offset.zero, r, _fill(bg));
+    final Rect bounds = Rect.fromCircle(center: Offset.zero, radius: r);
+    canvas.drawCircle(
+        Offset.zero,
+        r,
+        _radial(bounds, <Color>[
+          Color.lerp(bg, Colors.white, 0.38)!,
+          bg,
+          Color.lerp(bg, Colors.black, 0.20)!,
+        ], center: const Alignment(-0.45, -0.55)));
     canvas.drawCircle(Offset.zero, r, _stroke(Colors.white, 2.5));
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: Offset(-r * 0.34, -r * 0.48),
+            width: r * 0.85,
+            height: r * 0.42),
+        _fill(Colors.white.withValues(alpha: 0.38)));
     final Path tick = Path()
       ..moveTo(-r * 0.45, 0)
       ..lineTo(-r * 0.12, r * 0.38)
@@ -154,6 +365,9 @@ class MicroEcommercePainter extends CustomPainter {
           _stroke(color.withValues(alpha: (1 - p) * 0.9), 2.6));
       canvas.drawCircle(
           to, 2.0 * (1 - p) + 0.6, _fill(color.withValues(alpha: 1 - p)));
+      if (i.isEven) {
+        _sparkle(canvas, to, 5.5 * (1 - p) + 1.5, color, (1 - p) * 0.95);
+      }
     }
   }
 
@@ -169,7 +383,24 @@ class MicroEcommercePainter extends CustomPainter {
       ..cubicTo(c.dx + size * 0.95, c.dy - size * 0.95, c.dx + size * 1.25,
           c.dy + size * 0.05, c.dx, c.dy + size * 0.85)
       ..close();
-    canvas.drawPath(p, _fill(fill));
+    final Rect bounds = Rect.fromCenter(
+        center: c, width: size * 2.5, height: size * 1.9);
+    canvas.drawPath(
+        p,
+        _radial(bounds, <Color>[
+          Color.lerp(fill, Colors.white, 0.42)!,
+          fill,
+          Color.lerp(fill, Colors.black, 0.16)!,
+        ], center: const Alignment(-0.4, -0.6)));
+    canvas.save();
+    canvas.clipPath(p);
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: Offset(c.dx - size * 0.42, c.dy - size * 0.52),
+            width: size * 0.85,
+            height: size * 0.5),
+        _fill(Colors.white.withValues(alpha: 0.42)));
+    canvas.restore();
     canvas.drawPath(p, _stroke(edge, 2));
   }
 
@@ -186,7 +417,16 @@ class MicroEcommercePainter extends CustomPainter {
       }
     }
     p.close();
-    canvas.drawPath(p, _fill(color));
+    final Rect bounds = Rect.fromCircle(center: c, radius: r);
+    canvas.drawPath(
+        p,
+        _grad(bounds, <Color>[
+          Color.lerp(color, Colors.white, 0.45)!,
+          color,
+          Color.lerp(color, Colors.black, 0.14)!,
+        ]));
+    canvas.drawCircle(c + Offset(-r * 0.18, -r * 0.30), r * 0.16,
+        _fill(Colors.white.withValues(alpha: 0.75)));
   }
 
   void _dashedLine(Canvas canvas, Offset a, Offset b, Paint paint,
@@ -208,21 +448,53 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.translate(c.dx, c.dy);
     canvas.scale(2 - squash > 1.18 ? 1.18 : 2 - squash, squash);
     final Rect r = Rect.fromCenter(center: Offset.zero, width: w, height: h);
-    canvas.drawRRect(_rr(r, 4), _fill(body));
+    canvas.drawRRect(
+        _rr(r, 4),
+        _grad(r, <Color>[
+          Color.lerp(body, Colors.white, 0.34)!,
+          body,
+          Color.lerp(body, const Color(0xFF7C4A16), 0.34)!,
+        ]));
+    canvas.save();
+    canvas.clipRRect(_rr(r, 4));
+    // Right-face + floor shading and a soft top-left sheen: real cardboard.
+    canvas.drawRect(Rect.fromLTWH(w * 0.20, -h / 2, w * 0.30, h),
+        _fill(const Color(0xFF7C4A16).withValues(alpha: 0.20)));
+    canvas.drawRect(Rect.fromLTWH(-w / 2, h * 0.30, w, h * 0.20),
+        _fill(const Color(0xFF7C4A16).withValues(alpha: 0.16)));
+    for (int i = 0; i < 4; i++) {
+      canvas.drawLine(Offset(-w / 2, -h / 2 + 5 + i * h * 0.24),
+          Offset(w / 2, -h / 2 + 5 + i * h * 0.24),
+          _stroke(Colors.white.withValues(alpha: 0.10), 1.1));
+    }
+    canvas.restore();
     canvas.drawRRect(_rr(r, 4), _stroke(const Color(0xFF9A6B32), 1.6));
+    canvas.drawLine(Offset(-w / 2 + 4, -h / 2 + 1.2),
+        Offset(w / 2 - 4, -h / 2 + 1.2),
+        _stroke(Colors.white.withValues(alpha: 0.65), 1.4));
     // top flaps
     canvas.drawLine(Offset(-w / 2, -h / 2 + h * 0.30),
         Offset(w / 2, -h / 2 + h * 0.30), _stroke(const Color(0xFF9A6B32), 1.6));
     canvas.drawLine(Offset(0, -h / 2), Offset(0, -h / 2 + h * 0.30),
         _stroke(const Color(0xFF9A6B32), 1.6));
     // tape strip
+    final Rect tape = Rect.fromCenter(
+        center: Offset(0, -h / 2 + h * 0.15), width: w * 0.20, height: h * 0.30);
     canvas.drawRect(
-        Rect.fromCenter(
-            center: Offset(0, -h / 2 + h * 0.15), width: w * 0.20, height: h * 0.30),
-        _fill(const Color(0xFFF3D9AE).withValues(alpha: 0.9)));
+        tape,
+        _grad(tape, <Color>[
+          const Color(0xFFFFF3D6).withValues(alpha: 0.95),
+          const Color(0xFFF3D9AE).withValues(alpha: 0.88),
+          const Color(0xFFE3B978).withValues(alpha: 0.92),
+        ], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    canvas.drawLine(Offset(tape.left + 2, tape.top), Offset(tape.left + 2, tape.bottom),
+        _stroke(Colors.white.withValues(alpha: 0.8), 1.6));
     // fragile label + arrow
     final Rect label = Rect.fromLTWH(-w * 0.36, h * 0.02, w * 0.34, h * 0.34);
-    canvas.drawRRect(_rr(label, 2), _fill(Colors.white));
+    _shadow(canvas, label, 2, 0.14);
+    canvas.drawRRect(
+        _rr(label, 2),
+        _grad(label, const <Color>[Colors.white, Color(0xFFF3EDE2)]));
     canvas.drawLine(Offset(label.left + 4, label.top + 6),
         Offset(label.right - 4, label.top + 6), _stroke(_gray, 1.6));
     canvas.drawLine(Offset(label.left + 4, label.top + 11),
@@ -242,9 +514,21 @@ class MicroEcommercePainter extends CustomPainter {
       ..cubicTo(c.dx + r, c.dy - r * 0.25, c.dx + r * 1.05, c.dy + r * 0.55,
           c.dx, c.dy + r * 1.7)
       ..close();
-    canvas.drawPath(p, _fill(color));
+    final Rect bounds =
+        Rect.fromCenter(center: c, width: r * 2.2, height: r * 3.2);
+    _ambient(canvas, c, r * 2.0, color, 0.18);
+    canvas.drawPath(
+        p,
+        _radial(bounds, <Color>[
+          Color.lerp(color, Colors.white, 0.45)!,
+          color,
+          Color.lerp(color, Colors.black, 0.22)!,
+        ], center: const Alignment(-0.45, -0.6)));
+    _glossPath(canvas, p, bounds, 0.5);
     canvas.drawPath(p, _stroke(Colors.white, 2));
-    canvas.drawCircle(Offset(c.dx, c.dy - r * 0.45), r * 0.42, _fill(Colors.white));
+    canvas.drawCircle(Offset(c.dx, c.dy - r * 0.45), r * 0.42,
+        _radial(Rect.fromCircle(center: Offset(c.dx, c.dy - r * 0.45), radius: r * 0.42),
+            const <Color>[Colors.white, Color(0xFFE8E4DC)]));
     canvas.drawCircle(Offset(c.dx, c.dy - r * 0.45), r * 0.20, _fill(color));
   }
 
@@ -302,15 +586,21 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.scale(s, s);
     // case body with gradient
     final Rect body = Rect.fromCenter(center: const Offset(0, 6), width: 62, height: 52);
+    _shadow(canvas, body, 18, 0.10);
     canvas.drawRRect(
         _rr(body, 18),
         Paint()
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: <Color>[Colors.white, Color(0xFFE8E4DC)],
+            colors: <Color>[
+              Colors.white,
+              Color(0xFFF4EFE6),
+              Color(0xFFDDD5C6),
+            ],
           ).createShader(body));
     canvas.drawRRect(_rr(body, 18), _stroke(const Color(0xFFD6D0C4), 1.6));
+    _gloss(canvas, body, 18, 0.5);
     // lid seam
     canvas.drawArc(Rect.fromCenter(center: const Offset(0, -2), width: 62, height: 30),
         0.15, math.pi - 0.3, false, _stroke(const Color(0xFFD6D0C4), 1.6));
@@ -349,7 +639,13 @@ class MicroEcommercePainter extends CustomPainter {
       ..lineTo(25, 14)
       ..lineTo(-20, 14)
       ..close();
-    canvas.drawPath(basket, _fill(_ink));
+    canvas.drawPath(
+        basket,
+        _grad(const Rect.fromLTWH(-32, -20, 66, 36), const <Color>[
+          Color(0xFF3F3F46),
+          _ink,
+          Color(0xFF000000),
+        ]));
     canvas.save();
     canvas.clipPath(basket);
     for (int i = 0; i < 5; i++) {
@@ -362,9 +658,10 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.restore();
     canvas.drawPath(basket, _stroke(_ink, 2));
     // rim + handle
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -24, 70, 9), const Radius.circular(4.5)),
-        _fill(_orange));
+    final Rect rim = Rect.fromLTWH(-34, -24, 70, 9);
+    _premiumPill(canvas, rim, 4.5,
+        const <Color>[Color(0xFFFDBA74), _orange, _orangeDark],
+        shadowAlpha: 0.12);
     canvas.drawLine(const Offset(-34, -20), const Offset(-46, -34), _stroke(_ink, 5));
     canvas.drawCircle(const Offset(-47, -35), 4.5, _fill(_orange));
     // legs + wheels
@@ -380,17 +677,24 @@ class MicroEcommercePainter extends CustomPainter {
   void _addToCart(Canvas canvas, double w, double h) {
     final double cx = w / 2;
     // product card (left)
-    final double cardIn = _easeOutBack(_seg(0, 0.22));
+    _ambient(canvas, Offset(cx - 78, 62), 96, _orange, 0.13);
+    _ambient(canvas, Offset(cx + 108, 66), 78, _orange, 0.10);
+    final double cardIn = _spring(_seg(0, 0.26));
     final Rect card = Rect.fromLTWH(cx - 150, 14, 138, 104);
     canvas.save();
     canvas.translate(card.center.dx, card.center.dy);
     canvas.scale(0.85 + 0.15 * cardIn, 0.85 + 0.15 * cardIn);
     canvas.translate(-card.center.dx, -card.center.dy);
-    _shadow(canvas, card, 16);
-    canvas.drawRRect(_rr(card, 16), _fill(Colors.white));
-    canvas.drawRRect(_rr(card, 16), _stroke(_line, 1.4));
-    canvas.drawRRect(_rr(Rect.fromLTWH(card.left + 10, card.top + 10, 62, 62), 12),
-        _fill(_orangeLight));
+    _premiumCard(canvas, card, 16);
+    final Rect tile = Rect.fromLTWH(card.left + 10, card.top + 10, 62, 62);
+    canvas.drawRRect(
+        _rr(tile, 12),
+        _grad(tile, const <Color>[
+          Color(0xFFFFF7ED),
+          _orangeLight,
+          Color(0xFFFED7AA),
+        ]));
+    _gloss(canvas, tile, 12, 0.45);
     // mini case stays until it flies
     final double fly = _seg(0.34, 0.68);
     if (fly <= 0) _earbudsCase(canvas, Offset(card.left + 41, card.top + 44), 0.72);
@@ -412,7 +716,13 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.translate(btnC.dx, btnC.dy);
     canvas.scale(btnScale, btnScale);
     final Rect btn = Rect.fromCenter(center: Offset.zero, width: 112, height: 24);
-    canvas.drawRRect(_rr(btn, 12), _fill(fly > 0 ? _green : _orange));
+    _premiumPill(
+        canvas,
+        btn,
+        12,
+        fly > 0
+            ? const <Color>[Color(0xFF22C55E), _green, Color(0xFF15803D)]
+            : const <Color>[Color(0xFFFB923C), _orange, _orangeDark]);
     _text(canvas, fly > 0 ? 'Added  ✓' : 'Add to Cart', const Offset(0, -7), 11,
         Colors.white,
         weight: FontWeight.w800, align: TextAlign.center);
@@ -460,13 +770,26 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.save();
       canvas.translate(bc.dx, bc.dy);
       canvas.scale(s, s);
-      canvas.drawCircle(Offset.zero, 13, _fill(_orange));
+      _ambient(canvas, Offset.zero, 26, _orange, 0.30);
+      canvas.drawCircle(
+          Offset.zero,
+          13,
+          _radial(Rect.fromCircle(center: Offset.zero, radius: 13),
+              const <Color>[Color(0xFFFDBA74), _orange, _orangeDark],
+              center: const Alignment(-0.45, -0.55)));
       canvas.drawCircle(Offset.zero, 13, _stroke(Colors.white, 2.5));
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: const Offset(-4, -6), width: 11, height: 6),
+          _fill(Colors.white.withValues(alpha: 0.45)));
       _text(canvas, '1', const Offset(0, -8), 15, Colors.white,
           weight: FontWeight.w900, align: TextAlign.center);
       canvas.restore();
       _burst(canvas, bc, _seg(0.70, 0.95), _orange, 7, 30);
     }
+    _sparkles(canvas, Offset(cartC.dx, 52), _seg(0.70, 0.98), _orange,
+        n: 6, radius: 52, seed: 0.2);
+    _confetti(canvas, Offset(cartC.dx, 46), _seg(0.72, 1), n: 12, spread: 58);
     _check(canvas, Offset(cartC.dx - 42, 34), 13, _seg(0.82, 0.96), _green);
   }
 
@@ -497,7 +820,13 @@ class MicroEcommercePainter extends CustomPainter {
       ..lineTo(23, 38)
       ..quadraticBezierTo(0, 43, -23, 38)
       ..close();
-    canvas.drawPath(body, _fill(fabric));
+    canvas.drawPath(
+        body,
+        _grad(const Rect.fromLTWH(-24, -36, 48, 80), <Color>[
+          Color.lerp(fabric, Colors.white, 0.55)!,
+          fabric,
+          shade,
+        ]));
     canvas.drawPath(body, _stroke(const Color(0xFFC9B995), 1.6));
     // linen weave lines
     canvas.save();
@@ -540,18 +869,24 @@ class MicroEcommercePainter extends CustomPainter {
 
   void _saveWishlist(Canvas canvas, double w, double h) {
     final double cx = w / 2;
-    final double pop = _easeOutBack(_seg(0, 0.24));
+    _ambient(canvas, Offset(cx - 52, 64), 102, const Color(0xFFEF4444), 0.10);
+    _ambient(canvas, Offset(cx + 104, 62), 70, _orange, 0.10);
+    final double pop = _spring(_seg(0, 0.28));
     final Rect card = Rect.fromCenter(center: Offset(cx - 52, 66), width: 168, height: 112);
     canvas.save();
     canvas.translate(card.center.dx, card.center.dy);
     canvas.scale(0.88 + 0.12 * pop, 0.88 + 0.12 * pop);
     canvas.translate(-card.center.dx, -card.center.dy);
-    _shadow(canvas, card, 18);
-    canvas.drawRRect(_rr(card, 18), _fill(Colors.white));
-    canvas.drawRRect(_rr(card, 18), _stroke(_line, 1.4));
+    _premiumCard(canvas, card, 18);
+    final Rect tile = Rect.fromLTWH(card.left + 12, card.top + 12, 78, 88);
     canvas.drawRRect(
-        _rr(Rect.fromLTWH(card.left + 12, card.top + 12, 78, 88), 13),
-        _fill(const Color(0xFFF7F1E3)));
+        _rr(tile, 13),
+        _grad(tile, const <Color>[
+          Color(0xFFFFFBF2),
+          Color(0xFFF7F1E3),
+          Color(0xFFEADFC8),
+        ]));
+    _gloss(canvas, tile, 13, 0.4);
     _shirt(canvas, Offset(card.left + 51, card.top + 60), 0.92);
     _text(canvas, 'Linen', Offset(card.left + 102, card.top + 18), 15, _ink,
         weight: FontWeight.w800);
@@ -569,9 +904,17 @@ class MicroEcommercePainter extends CustomPainter {
     final double beat = fillP > 0 && fillP < 1
         ? 1 + 0.38 * math.sin(fillP * math.pi)
         : 1 + 0.05 * math.sin(_seg(0.6, 1) * math.pi * 2) * _seg(0.6, 0.8);
-    canvas.drawCircle(hc, 21, _fill(Colors.white));
+    _shadow(canvas, Rect.fromCircle(center: hc, radius: 21), 21, 0.12);
+    canvas.drawCircle(
+        hc,
+        21,
+        _radial(Rect.fromCircle(center: hc, radius: 21),
+            const <Color>[Colors.white, Color(0xFFF3EDE2)],
+            center: const Alignment(-0.4, -0.55)));
     canvas.drawCircle(hc, 21, _stroke(_line, 1.6));
-    _shadow(canvas, Rect.fromCircle(center: hc, radius: 21), 21, 0.07);
+    canvas.drawOval(
+        Rect.fromCenter(center: hc + const Offset(-6, -10), width: 18, height: 9),
+        _fill(Colors.white.withValues(alpha: 0.75)));
     canvas.save();
     canvas.translate(hc.dx, hc.dy);
     canvas.scale(beat, beat);
@@ -606,8 +949,8 @@ class MicroEcommercePainter extends CustomPainter {
     // wishlist counter pill (right)
     final double countP = _seg(0.55, 0.75);
     final Rect pill = Rect.fromLTWH(cx + 58, 46, 92, 44);
-    _shadow(canvas, pill, 22);
-    canvas.drawRRect(_rr(pill, 22), _fill(_ink));
+    _premiumPill(canvas, pill, 22,
+        const <Color>[Color(0xFF3F3F46), _ink, Color(0xFF000000)]);
     _heart(canvas, Offset(pill.left + 24, pill.center.dy - 1), 9,
         const Color(0xFFEF4444), const Color(0xFFEF4444));
     final int count = countP < 0.5 ? 12 : 13;
@@ -621,6 +964,8 @@ class MicroEcommercePainter extends CustomPainter {
     _text(canvas, 'saved', Offset(pill.left + 74, pill.center.dy - 6), 10,
         Colors.white.withValues(alpha: 0.75),
         weight: FontWeight.w700);
+    _sparkles(canvas, hc, _seg(0.48, 0.96), const Color(0xFFEF4444),
+        n: 7, radius: 40, seed: 0.45);
     final double saved = _seg(0.72, 0.9);
     if (saved > 0) {
       _text(canvas, 'Saved to wishlist', Offset(pill.center.dx, 102), 11, _green,
@@ -631,15 +976,15 @@ class MicroEcommercePainter extends CustomPainter {
   // ----------------------------------------------------- 2 secureCheckout
   void _secureCheckout(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx - 70, 62), 92, _orange, 0.14);
+    _ambient(canvas, Offset(cx + 96, 44), 66, _green, 0.10);
     final Rect card = Rect.fromCenter(center: Offset(cx, 64), width: 252, height: 112);
-    final double pop = _easeOutBack(_seg(0, 0.2));
+    final double pop = _spring(_seg(0, 0.24));
     canvas.save();
     canvas.translate(card.center.dx, card.center.dy);
     canvas.scale(0.9 + 0.1 * pop, 0.9 + 0.1 * pop);
     canvas.translate(-card.center.dx, -card.center.dy);
-    _shadow(canvas, card, 18);
-    canvas.drawRRect(_rr(card, 18), _fill(Colors.white));
-    canvas.drawRRect(_rr(card, 18), _stroke(_line, 1.4));
+    _premiumCard(canvas, card, 18);
 
     // padlock: shackle rotates / drops closed
     final Offset lockC = Offset(card.left + 52, card.top + 52);
@@ -670,6 +1015,7 @@ class MicroEcommercePainter extends CustomPainter {
             end: Alignment.bottomRight,
             colors: <Color>[Color(0xFFFB923C), _orange, _orangeDark],
           ).createShader(body));
+    _gloss(canvas, body, 11, 0.55);
     canvas.drawRRect(_rr(body, 11), _stroke(_orangeDark, 1.6));
     canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -696,7 +1042,12 @@ class MicroEcommercePainter extends CustomPainter {
     // encrypting progress bar 0 -> 100
     final double prog = _easeInOut(_seg(0.30, 0.82));
     final Rect track = Rect.fromLTWH(card.left + 94, card.top + 56, 132, 12);
-    canvas.drawRRect(_rr(track, 6), _fill(_orangeLight));
+    canvas.drawRRect(
+        _rr(track, 6),
+        _grad(track, const <Color>[Color(0xFFFFF1E0), _orangeLight],
+            begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    canvas.drawRRect(_rr(track, 6),
+        _stroke(const Color(0xFFFED7AA), 1));
     if (prog > 0) {
       final Rect fill = Rect.fromLTWH(track.left, track.top, track.width * prog, 12);
       canvas.save();
@@ -744,7 +1095,15 @@ class MicroEcommercePainter extends CustomPainter {
         ..quadraticBezierTo(-14, 14, -14, 3)
         ..lineTo(-14, -11)
         ..close();
-      canvas.drawPath(shield, _fill(_green));
+      _ambient(canvas, Offset.zero, 34, _green, 0.28);
+      canvas.drawPath(
+          shield,
+          _grad(const Rect.fromLTWH(-15, -18, 30, 38), const <Color>[
+            Color(0xFF4ADE80),
+            _green,
+            Color(0xFF15803D),
+          ]));
+      _glossPath(canvas, shield, const Rect.fromLTWH(-15, -18, 30, 38), 0.55);
       canvas.drawPath(shield, _stroke(Colors.white, 2.5));
       final Path tick = Path()
         ..moveTo(-6, 0)
@@ -753,15 +1112,23 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.drawPath(tick, _stroke(Colors.white, 3.4));
       canvas.restore();
       _burst(canvas, sc, _seg(0.84, 1), _green, 7, 30);
+      _sparkles(canvas, sc, _seg(0.82, 1), _green, n: 6, radius: 36, seed: 0.7);
     }
   }
 
   // -------------------------------------------------------- 3 trackOrder
   void _trackOrder(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx, 62), 130, _green, 0.10);
     final Rect map = Rect.fromCenter(center: Offset(cx, 64), width: 286, height: 112);
-    _shadow(canvas, map, 18);
-    canvas.drawRRect(_rr(map, 18), _fill(const Color(0xFFEEF3E8)));
+    _shadow(canvas, map, 18, 0.13);
+    canvas.drawRRect(
+        _rr(map, 18),
+        _grad(map, const <Color>[
+          Color(0xFFF4F8EC),
+          Color(0xFFEEF3E8),
+          Color(0xFFDFEBD2),
+        ]));
     canvas.save();
     canvas.clipRRect(_rr(map, 18));
     // park + river blobs
@@ -774,7 +1141,10 @@ class MicroEcommercePainter extends CustomPainter {
       ..lineTo(map.right + 10, map.bottom + 10)
       ..lineTo(map.left - 10, map.bottom + 10)
       ..close();
-    canvas.drawPath(river, _fill(const Color(0xFFBFDBFE)));
+    canvas.drawPath(
+        river,
+        _grad(Rect.fromLTWH(map.left, map.bottom - 56, map.width, 66),
+            const <Color>[Color(0xFFDBEAFE), Color(0xFF93C5FD)]));
     // city blocks
     final List<Rect> blocks = <Rect>[
       Rect.fromLTWH(map.left + 96, map.top + 12, 42, 26),
@@ -825,33 +1195,75 @@ class MicroEcommercePainter extends CustomPainter {
     final double draw = _easeInOut(_seg(0.10, 0.72));
     for (final metric in route.computeMetrics()) {
       if (draw > 0) {
+        canvas.drawPath(
+            metric.extractPath(0, metric.length * draw),
+            Paint()
+              ..color = _orange.withValues(alpha: 0.30)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 13
+              ..strokeCap = StrokeCap.round
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
         canvas.drawPath(metric.extractPath(0, metric.length * draw),
             _stroke(Colors.white, 8));
         canvas.drawPath(metric.extractPath(0, metric.length * draw),
             _stroke(_orange, 4.6));
+        canvas.drawPath(
+            metric.extractPath(0, metric.length * draw),
+            _stroke(Colors.white.withValues(alpha: 0.55), 1.6));
       }
       // courier dot rides the tip
       final double ride = _easeInOut(_seg(0.14, 0.78));
       final tangent = metric.getTangentForOffset(metric.length * ride);
       if (tangent != null) {
-        canvas.drawCircle(tangent.position, 10, _fill(Colors.white));
+        final double pulse = 13 + math.sin(t * math.pi * 6) * 2.4;
+        canvas.drawCircle(tangent.position, pulse,
+            _fill(_orange.withValues(alpha: 0.18)));
+        _shadow(
+            canvas,
+            Rect.fromCircle(center: tangent.position, radius: 10),
+            10,
+            0.14);
+        canvas.drawCircle(
+            tangent.position,
+            10,
+            _radial(
+                Rect.fromCircle(center: tangent.position, radius: 10),
+                const <Color>[Colors.white, Color(0xFFFFEDD5)],
+                center: const Alignment(-0.4, -0.55)));
         canvas.drawCircle(tangent.position, 10, _stroke(_orange, 2.6));
-        canvas.drawCircle(tangent.position, 4.4, _fill(_orange));
+        canvas.drawCircle(
+            tangent.position,
+            4.4,
+            _radial(
+                Rect.fromCircle(center: tangent.position, radius: 4.4),
+                const <Color>[Color(0xFFFDBA74), _orangeDark]));
       }
     }
     canvas.restore();
+    _gloss(canvas, map, 18, 0.22);
     canvas.drawRRect(_rr(map, 18), _stroke(_line, 1.4));
 
     // warehouse (start)
     final Offset wh = Offset(map.left + 38, map.top + 82);
+    final Rect whBody = Rect.fromCenter(center: wh, width: 34, height: 26);
+    _shadow(canvas, whBody, 4, 0.14);
     canvas.drawRRect(
-        _rr(Rect.fromCenter(center: wh, width: 34, height: 26), 4), _fill(_ink));
+        _rr(whBody, 4),
+        _grad(whBody, const <Color>[
+          Color(0xFF3F3F46),
+          _ink,
+          Color(0xFF000000),
+        ]));
+    _gloss(canvas, whBody, 4, 0.35);
     final Path roof = Path()
       ..moveTo(wh.dx - 20, wh.dy - 12)
       ..lineTo(wh.dx, wh.dy - 24)
       ..lineTo(wh.dx + 20, wh.dy - 12)
       ..close();
-    canvas.drawPath(roof, _fill(_orange));
+    canvas.drawPath(
+        roof,
+        _grad(Rect.fromLTWH(wh.dx - 20, wh.dy - 24, 40, 14),
+            const <Color>[Color(0xFFFB923C), _orangeDark]));
     canvas.drawRRect(
         _rr(Rect.fromCenter(center: Offset(wh.dx, wh.dy + 5), width: 13, height: 15), 2),
         _fill(Colors.white));
@@ -864,6 +1276,8 @@ class MicroEcommercePainter extends CustomPainter {
     final double pinY = _lerp(-26, 0, _bounce(pinP));
     _ellipseShadow(canvas, Offset(home.dx, home.dy + 24), 13 * pinP + 2, 3.5, 0.14);
     if (pinP > 0) _pin(canvas, Offset(home.dx, home.dy + pinY), 13, _orange);
+    _sparkles(canvas, Offset(home.dx, home.dy - 6), _seg(0.74, 1), _orange,
+        n: 6, radius: 34, seed: 0.15);
     _text(canvas, 'Home', Offset(home.dx, home.dy + 28), 9, _gray,
         weight: FontWeight.w700, align: TextAlign.center);
 
@@ -871,8 +1285,9 @@ class MicroEcommercePainter extends CustomPainter {
     final double etaP = _easeInOut(_seg(0.14, 0.78));
     final int eta = _lerp(12, 5, etaP).round();
     final Rect pill = Rect.fromLTWH(map.left + 12, map.top + 10, 96, 30);
-    _shadow(canvas, pill, 15, 0.08);
-    canvas.drawRRect(_rr(pill, 15), _fill(_ink));
+    _premiumPill(canvas, pill, 15,
+        const <Color>[Color(0xFF3F3F46), _ink, Color(0xFF000000)],
+        shadowAlpha: 0.14);
     canvas.drawCircle(Offset(pill.left + 17, pill.center.dy), 8, _stroke(Colors.white, 2.2));
     canvas.drawLine(Offset(pill.left + 17, pill.center.dy),
         Offset(pill.left + 17, pill.center.dy - 5), _stroke(_orange, 2.2));
@@ -898,6 +1313,7 @@ class MicroEcommercePainter extends CustomPainter {
             end: Alignment.bottomCenter,
             colors: <Color>[Colors.white, Color(0xFFF0EBE0)],
           ).createShader(cargo));
+    _gloss(canvas, cargo, 8, 0.42);
     canvas.drawRRect(_rr(cargo, 8), _stroke(const Color(0xFFD6D0C4), 1.8));
     // orange swoosh + logo text on cargo
     final Path swoosh = Path()
@@ -925,7 +1341,14 @@ class MicroEcommercePainter extends CustomPainter {
       ..lineTo(80, -6)
       ..quadraticBezierTo(86, 2, 84, 14)
       ..close();
-    canvas.drawPath(cab, _fill(_ink));
+    canvas.drawPath(
+        cab,
+        _grad(const Rect.fromLTWH(18, -44, 70, 60), const <Color>[
+          Color(0xFF45454E),
+          _ink,
+          Color(0xFF000000),
+        ]));
+    _glossPath(canvas, cab, const Rect.fromLTWH(18, -44, 70, 60), 0.38);
     // windshield + side window
     final Path glass = Path()
       ..moveTo(52, -36)
@@ -933,9 +1356,22 @@ class MicroEcommercePainter extends CustomPainter {
       ..lineTo(72, -10)
       ..lineTo(52, -10)
       ..close();
-    canvas.drawPath(glass, _fill(const Color(0xFFBFDBFE)));
-    canvas.drawRRect(_rr(const Rect.fromLTWH(26, -36, 20, 26), 4),
-        _fill(const Color(0xFFBFDBFE)));
+    canvas.drawPath(
+        glass,
+        _grad(const Rect.fromLTWH(50, -38, 24, 30), const <Color>[
+          Color(0xFFEFF6FF),
+          Color(0xFFBFDBFE),
+          Color(0xFF60A5FA),
+        ]));
+    final Rect sideGlass = Rect.fromLTWH(26, -36, 20, 26);
+    canvas.drawRRect(
+        _rr(sideGlass, 4),
+        _grad(sideGlass, const <Color>[
+          Color(0xFFEFF6FF),
+          Color(0xFFBFDBFE),
+          Color(0xFF60A5FA),
+        ]));
+    _gloss(canvas, sideGlass, 4, 0.6);
     canvas.drawLine(const Offset(28, -12), const Offset(42, -34),
         _stroke(Colors.white.withValues(alpha: 0.7), 3));
     // driver silhouette
@@ -950,7 +1386,9 @@ class MicroEcommercePainter extends CustomPainter {
         _fill(Colors.white.withValues(alpha: 0.8)));
     canvas.drawRRect(_rr(const Rect.fromLTWH(66, -20, 6, 11), 2), _fill(_ink));
     canvas.drawCircle(const Offset(80, 2), 4.6, _fill(const Color(0xFFFDE68A)));
-    canvas.drawCircle(const Offset(80, 2), 8, _fill(const Color(0xFFFDE68A).withValues(alpha: 0.35)));
+    _ambient(canvas, const Offset(84, 2), 22, const Color(0xFFFDE68A), 0.45);
+    canvas.drawCircle(const Offset(80, 2), 8,
+        _fill(const Color(0xFFFDE68A).withValues(alpha: 0.35)));
     canvas.drawRRect(_rr(const Rect.fromLTWH(72, 10, 14, 7), 3), _fill(_gray));
     canvas.drawRRect(_rr(const Rect.fromLTWH(-82, 10, 10, 7), 3), _fill(_gray));
     // wheel arches + spinning wheels
@@ -959,8 +1397,18 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.save();
       canvas.translate(dx, 18);
       canvas.rotate(wheelSpin);
-      canvas.drawCircle(Offset.zero, 14, _fill(_ink));
-      canvas.drawCircle(Offset.zero, 8.5, _fill(const Color(0xFFE5E7EB)));
+      canvas.drawCircle(
+          Offset.zero,
+          14,
+          _radial(Rect.fromCircle(center: Offset.zero, radius: 14),
+              const <Color>[Color(0xFF3F3F46), Colors.black],
+              center: const Alignment(-0.4, -0.5)));
+      canvas.drawCircle(
+          Offset.zero,
+          8.5,
+          _radial(Rect.fromCircle(center: Offset.zero, radius: 8.5),
+              const <Color>[Colors.white, Color(0xFFC7CCD4)],
+              center: const Alignment(-0.45, -0.55)));
       for (int i = 0; i < 5; i++) {
         final double a = i / 5 * math.pi * 2;
         canvas.drawCircle(Offset(math.cos(a) * 5.4, math.sin(a) * 5.4), 1.9, _fill(_ink));
@@ -973,6 +1421,7 @@ class MicroEcommercePainter extends CustomPainter {
 
   void _outForDelivery(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx, 58), 132, _orange, 0.11);
     // sky dots / distant houses
     for (final Offset d in <Offset>[
       Offset(cx - 140, 22), Offset(cx - 96, 14), Offset(cx + 118, 18), Offset(cx + 146, 30),
@@ -992,7 +1441,18 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.drawRect(Rect.fromLTWH(hx + 12, 68, 10, 16), _fill(_orangeLight));
     }
     // road
-    canvas.drawRRect(_rr(Rect.fromLTWH(cx - 156, 96, 312, 22), 8), _fill(_ink));
+    final Rect road = Rect.fromLTWH(cx - 156, 96, 312, 22);
+    _shadow(canvas, road, 8, 0.14);
+    canvas.drawRRect(
+        _rr(road, 8),
+        _grad(road, const <Color>[
+          Color(0xFF3F3F46),
+          _ink,
+          Color(0xFF000000),
+        ], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    canvas.drawLine(Offset(road.left + 10, road.top + 1.4),
+        Offset(road.right - 10, road.top + 1.4),
+        _stroke(Colors.white.withValues(alpha: 0.35), 1.4));
     final double dashOff = (t * 180) % 44;
     for (double x = cx - 156 - 44 + dashOff; x < cx + 156; x += 44) {
       canvas.drawRRect(
@@ -1039,32 +1499,71 @@ class MicroEcommercePainter extends CustomPainter {
           ..lineTo(x + 3.8, y - 3);
         canvas.drawPath(tick, _stroke(Colors.white, 2));
       }
-      if (current) canvas.drawCircle(Offset(x, y), 3, _fill(Colors.white));
+      if (current) {
+        _ambient(canvas, Offset(x, y), 20, _orange, 0.35);
+        canvas.drawCircle(Offset(x, y), 3, _fill(Colors.white));
+      }
     }
   }
 
   // --------------------------------------------------- 5 packageDelivered
   void _packageDelivered(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx - 26, 62), 104, _orange, 0.12);
     // clouds
     for (int i = 0; i < 3; i++) {
       final double x = cx - 128 + i * 118.0 + math.sin(t * math.pi * 2 + i) * 5;
       final double y = 20 + (i % 2) * 14.0;
-      canvas.drawCircle(Offset(x, y), 11, _fill(Colors.white));
-      canvas.drawCircle(Offset(x + 13, y + 2), 8.5, _fill(Colors.white));
-      canvas.drawCircle(Offset(x - 13, y + 3), 8, _fill(Colors.white));
+      _ellipseShadow(canvas, Offset(x, y + 9), 22, 4, 0.07);
+      for (final List<double> puff in <List<double>>[
+        <double>[0, 0, 11],
+        <double>[13, 2, 8.5],
+        <double>[-13, 3, 8],
+      ]) {
+        final Offset pc = Offset(x + puff[0], y + puff[1]);
+        canvas.drawCircle(
+            pc,
+            puff[2],
+            _radial(Rect.fromCircle(center: pc, radius: puff[2]),
+                const <Color>[Colors.white, Color(0xFFE9E2D6)],
+                center: const Alignment(-0.35, -0.6)));
+      }
     }
     // doorstep / ground
-    canvas.drawRRect(_rr(Rect.fromLTWH(cx - 118, 108, 236, 12), 6),
-        _fill(const Color(0xFFE7DFD2)));
-    canvas.drawRRect(_rr(Rect.fromLTWH(cx - 62, 100, 124, 10), 5), _fill(_orangeLight));
+    final Rect step = Rect.fromLTWH(cx - 118, 108, 236, 12);
+    _shadow(canvas, step, 6, 0.10);
+    canvas.drawRRect(
+        _rr(step, 6),
+        _grad(step, const <Color>[Color(0xFFF6EFE2), Color(0xFFD9CBB2)],
+            begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    final Rect mat = Rect.fromLTWH(cx - 62, 100, 124, 10);
+    canvas.drawRRect(
+        _rr(mat, 5),
+        _grad(mat, const <Color>[Color(0xFFFFF1E0), Color(0xFFFDBA74)],
+            begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    _gloss(canvas, mat, 5, 0.4);
     _text(canvas, 'WELCOME', Offset(cx, 101.5), 7, _orangeDark,
         weight: FontWeight.w800, align: TextAlign.center, spacing: 2.2);
     // door hint at right
     final Rect door = Rect.fromLTWH(cx + 96, 34, 44, 76);
-    canvas.drawRRect(_rr(door, 6), _fill(_ink));
-    canvas.drawRRect(_rr(Rect.fromLTWH(door.left + 7, door.top + 8, 30, 26), 4),
-        _fill(const Color(0xFFBFDBFE)));
+    _shadow(canvas, door, 6, 0.14);
+    canvas.drawRRect(
+        _rr(door, 6),
+        _grad(door, const <Color>[
+          Color(0xFF45454E),
+          _ink,
+          Color(0xFF000000),
+        ]));
+    _gloss(canvas, door, 6, 0.32);
+    final Rect doorGlass = Rect.fromLTWH(door.left + 7, door.top + 8, 30, 26);
+    canvas.drawRRect(
+        _rr(doorGlass, 4),
+        _grad(doorGlass, const <Color>[
+          Color(0xFFEFF6FF),
+          Color(0xFFBFDBFE),
+          Color(0xFF60A5FA),
+        ]));
+    _gloss(canvas, doorGlass, 4, 0.6);
     canvas.drawCircle(Offset(door.right - 9, door.center.dy + 8), 3.4, _fill(_orange));
     canvas.drawRect(Rect.fromLTWH(door.left + 7, door.top + 44, 30, 22),
         _stroke(Colors.white.withValues(alpha: 0.25), 1.6));
@@ -1098,9 +1597,17 @@ class MicroEcommercePainter extends CustomPainter {
         ..close();
       canvas.clipPath(domePath);
       for (int i = 0; i < 6; i++) {
+        final Rect stripe =
+            Rect.fromLTWH(dome.left + i * 104 / 6, dome.top, 104 / 6, 34);
         canvas.drawRect(
-            Rect.fromLTWH(dome.left + i * 104 / 6, dome.top, 104 / 6, 34),
-            _fill(i.isEven ? _orange : Colors.white));
+            stripe,
+            _grad(
+                stripe,
+                i.isEven
+                    ? const <Color>[Color(0xFFFB923C), _orangeDark]
+                    : const <Color>[Colors.white, Color(0xFFE9E2D6)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter));
       }
       canvas.drawRect(Rect.fromLTWH(dome.left, canopyC.dy - 7, 104, 7),
           _fill(_ink.withValues(alpha: 0.10)));
@@ -1146,6 +1653,9 @@ class MicroEcommercePainter extends CustomPainter {
             _fill(const Color(0xFFD8CDB8).withValues(alpha: (1 - land) * 0.8)));
       }
     }
+    _confetti(canvas, Offset(boxX, boxY - 18), _seg(0.72, 1), n: 14, spread: 66);
+    _sparkles(canvas, Offset(boxX, boxY - 16), _seg(0.74, 1), _orange,
+        n: 7, radius: 52, seed: 0.3);
     _check(canvas, Offset(boxX + 40, boxY - 30), 14, _seg(0.78, 0.95), _green);
     if (_seg(0.82, 0.95) > 0) {
       _text(canvas, 'Delivered', Offset(cx - 26, 14), 13, _ink,
@@ -1156,6 +1666,7 @@ class MicroEcommercePainter extends CustomPainter {
   // ------------------------------------------------------- 6 discountTag
   void _discountTag(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx + 34, 62), 104, _orange, 0.15);
     // peg / nail the string hangs from
     final Offset peg = Offset(cx, 12);
     canvas.drawCircle(peg, 6, _fill(_ink));
@@ -1208,6 +1719,7 @@ class MicroEcommercePainter extends CustomPainter {
               Color.lerp(_orangeLight, _orangeDark, glow)!,
             ],
           ).createShader(const Rect.fromLTWH(-16, -38, 118, 82)));
+    _glossPath(canvas, tag, const Rect.fromLTWH(-16, -38, 118, 82), 0.5);
     canvas.drawPath(tag, _stroke(_orangeDark, 2));
     // dashed inner border
     canvas.save();
@@ -1244,6 +1756,7 @@ class MicroEcommercePainter extends CustomPainter {
         weight: FontWeight.w700, align: TextAlign.center);
     canvas.restore();
 
+    _confetti(canvas, Offset(cx + 34, 58), _seg(0.58, 0.98), n: 12, spread: 82);
     // sparkles once lit
     _burst(canvas, Offset(cx + 86, 46), _seg(0.6, 0.92), _orange, 6, 24);
     _burst(canvas, Offset(cx - 82, 78), _seg(0.68, 1), _orange, 5, 20);
@@ -1255,8 +1768,7 @@ class MicroEcommercePainter extends CustomPainter {
     }
     // old / new price chips at sides
     final Rect oldChip = Rect.fromLTWH(cx - 152, 92, 62, 28);
-    canvas.drawRRect(_rr(oldChip, 14), _fill(Colors.white));
-    canvas.drawRRect(_rr(oldChip, 14), _stroke(_line, 1.4));
+    _premiumCard(canvas, oldChip, 14, shadowAlpha: 0.09);
     _text(canvas, '\$100', Offset(oldChip.center.dx, oldChip.top + 7), 13, _gray,
         weight: FontWeight.w800, align: TextAlign.center);
     final double strike = _easeOut(_seg(0.45, 0.65));
@@ -1269,7 +1781,8 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.translate(cx + 120, 106);
       canvas.scale(newPop, newPop);
       final Rect chip = Rect.fromCenter(center: Offset.zero, width: 64, height: 30);
-      canvas.drawRRect(_rr(chip, 15), _fill(_ink));
+      _premiumPill(canvas, chip, 15,
+          const <Color>[Color(0xFF3F3F46), _ink, Color(0xFF000000)]);
       _text(canvas, '\$60', const Offset(0, -9), 15, Colors.white,
           weight: FontWeight.w900, align: TextAlign.center);
       canvas.restore();
@@ -1281,11 +1794,18 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(s, s);
-    // strap top + bottom with holes
+    // strap top + bottom with holes (stitched leather gradient)
     for (final double dir in <double>[-1, 1]) {
       final Rect strap = Rect.fromCenter(
           center: Offset(0, dir * 44), width: 34, height: 34);
-      canvas.drawRRect(_rr(strap, 9), _fill(_ink));
+      canvas.drawRRect(
+          _rr(strap, 9),
+          _grad(strap, const <Color>[
+            Color(0xFF45454E),
+            _ink,
+            Color(0xFF000000),
+          ], begin: Alignment.centerLeft, end: Alignment.centerRight));
+      _gloss(canvas, strap, 9, 0.30);
       canvas.drawRRect(_rr(strap, 9), _stroke(Colors.black, 1.4));
       for (int i = 0; i < 3; i++) {
         canvas.drawCircle(Offset(0, dir * (34 + i * 10.0)), 2.4,
@@ -1297,8 +1817,17 @@ class MicroEcommercePainter extends CustomPainter {
           _stroke(_orange.withValues(alpha: 0.8), 1.8));
     }
     // case + crown + side button
-    canvas.drawRRect(_rr(Rect.fromCenter(center: Offset.zero, width: 66, height: 76), 20),
-        _fill(const Color(0xFF2A2A2A)));
+    final Rect watchCase =
+        Rect.fromCenter(center: Offset.zero, width: 66, height: 76);
+    _shadow(canvas, watchCase, 20, 0.18);
+    canvas.drawRRect(
+        _rr(watchCase, 20),
+        _grad(watchCase, const <Color>[
+          Color(0xFF52525B),
+          Color(0xFF2A2A2A),
+          Color(0xFF09090B),
+        ]));
+    _gloss(canvas, watchCase, 20, 0.42);
     canvas.drawRRect(_rr(Rect.fromCenter(center: Offset.zero, width: 66, height: 76), 20),
         _stroke(Colors.black, 1.6));
     canvas.drawRRect(_rr(const Rect.fromLTWH(33, -14, 7, 16), 3), _fill(_orange));
@@ -1333,12 +1862,19 @@ class MicroEcommercePainter extends CustomPainter {
 
   void _priceDrop(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx - 78, 64), 92, _blue, 0.10);
+    _ambient(canvas, Offset(cx + 82, 70), 84, _orange, 0.12);
     final Rect card = Rect.fromCenter(center: Offset(cx, 64), width: 272, height: 112);
-    _shadow(canvas, card, 18);
-    canvas.drawRRect(_rr(card, 18), _fill(Colors.white));
-    canvas.drawRRect(_rr(card, 18), _stroke(_line, 1.4));
-    canvas.drawRRect(_rr(Rect.fromLTWH(card.left + 12, card.top + 10, 92, 92), 14),
-        _fill(const Color(0xFFF3F4F6)));
+    _premiumCard(canvas, card, 18);
+    final Rect tile = Rect.fromLTWH(card.left + 12, card.top + 10, 92, 92);
+    canvas.drawRRect(
+        _rr(tile, 14),
+        _grad(tile, const <Color>[
+          Color(0xFFFFFFFF),
+          Color(0xFFF3F4F6),
+          Color(0xFFE2E6EC),
+        ]));
+    _gloss(canvas, tile, 14, 0.42);
     final double watchIn = _easeOutBack(_seg(0, 0.26));
     canvas.save();
     canvas.translate(card.left + 58, card.center.dy);
@@ -1363,7 +1899,13 @@ class MicroEcommercePainter extends CustomPainter {
       ..quadraticBezierTo(bell.dx - 8, bell.dy - 9, bell.dx, bell.dy - 10)
       ..quadraticBezierTo(bell.dx + 8, bell.dy - 9, bell.dx + 8, bell.dy + 7)
       ..close();
-    canvas.drawPath(bellPath, _fill(_orange));
+    _ambient(canvas, bell, 22, _orange, 0.28);
+    canvas.drawPath(
+        bellPath,
+        _grad(Rect.fromLTWH(bell.dx - 9, bell.dy - 11, 18, 20),
+            const <Color>[Color(0xFFFDBA74), _orange, _orangeDark]));
+    _glossPath(canvas, bellPath,
+        Rect.fromLTWH(bell.dx - 9, bell.dy - 11, 18, 20), 0.55);
     canvas.drawCircle(Offset(bell.dx, bell.dy + 11), 3.2, _fill(_ink));
     canvas.restore();
 
@@ -1400,12 +1942,15 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.rotate(-0.16);
       canvas.scale(badge, badge);
       final Rect chip = Rect.fromCenter(center: Offset.zero, width: 66, height: 30);
-      canvas.drawRRect(_rr(chip, 15), _fill(_green));
+      _premiumPill(canvas, chip, 15,
+          const <Color>[Color(0xFF4ADE80), _green, Color(0xFF15803D)]);
       canvas.drawRRect(_rr(chip, 15), _stroke(Colors.white, 2.2));
       _text(canvas, '-20%', const Offset(0, -9), 15, Colors.white,
           weight: FontWeight.w900, align: TextAlign.center);
       canvas.restore();
     }
+    _sparkles(canvas, Offset(card.left + 150, card.top + 86),
+        _seg(0.74, 1), _orange, n: 6, radius: 46, seed: 0.55);
     // down arrow trail
     final double arrowP = _seg(0.42, 0.66);
     if (arrowP > 0) {
@@ -1434,7 +1979,15 @@ class MicroEcommercePainter extends CustomPainter {
         ..lineTo(38, dir * 0.5)
         ..lineTo(2, dir * -3.4)
         ..close();
-      canvas.drawPath(blade, _fill(const Color(0xFFD1D5DB)));
+      canvas.drawPath(
+          blade,
+          _grad(const Rect.fromLTWH(0, -5, 38, 10), const <Color>[
+            Color(0xFFF9FAFB),
+            Color(0xFFD1D5DB),
+            Color(0xFF9CA3AF),
+          ], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+      canvas.drawLine(const Offset(3, 0), const Offset(34, 0),
+          _stroke(Colors.white.withValues(alpha: 0.85), 1.2));
       canvas.drawPath(blade, _stroke(_gray, 1.2));
       // handle loop
       canvas.drawOval(
@@ -1450,6 +2003,7 @@ class MicroEcommercePainter extends CustomPainter {
 
   void _clipCoupon(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx, 60), 126, _orange, 0.12);
     final double split = _easeOutBack(_seg(0.62, 0.86));
     final double gap = 14 * _clamp01(split);
     final double tiltL = -0.05 * _clamp01(split);
@@ -1462,8 +2016,23 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.translate(r.center.dx + dx, r.center.dy);
       canvas.rotate(tilt);
       canvas.translate(-r.center.dx, -r.center.dy);
-      _shadow(canvas, r, 14, 0.09);
-      canvas.drawRRect(_rr(r, 14), _fill(leftHalf ? Colors.white : _ink));
+      _shadow(canvas, r, 14, 0.12);
+      canvas.drawRRect(
+          _rr(r, 14),
+          _grad(
+              r,
+              leftHalf
+                  ? const <Color>[
+                      Colors.white,
+                      Color(0xFFFBF8F2),
+                      Color(0xFFF0E7D8),
+                    ]
+                  : const <Color>[
+                      Color(0xFF45454E),
+                      _ink,
+                      Color(0xFF000000),
+                    ]));
+      _gloss(canvas, r, 14, leftHalf ? 0.38 : 0.34);
       canvas.drawRRect(_rr(r, 14), _stroke(leftHalf ? _line : _ink, 1.5));
       canvas.restore();
     }
@@ -1478,7 +2047,15 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.translate(leftRect.center.dx - gap, leftRect.center.dy);
     canvas.rotate(tiltL);
     canvas.translate(-leftRect.center.dx, -leftRect.center.dy);
-    canvas.drawCircle(Offset(leftRect.left + 30, leftRect.center.dy), 19, _fill(_orangeLight));
+    final Offset pctC = Offset(leftRect.left + 30, leftRect.center.dy);
+    _ambient(canvas, pctC, 32, _orange, 0.22);
+    canvas.drawCircle(
+        pctC,
+        19,
+        _radial(Rect.fromCircle(center: pctC, radius: 19),
+            const <Color>[Color(0xFFFFF7ED), _orangeLight, Color(0xFFFED7AA)],
+            center: const Alignment(-0.4, -0.55)));
+    canvas.drawCircle(pctC, 19, _stroke(const Color(0xFFFED7AA), 1.4));
     _text(canvas, '%', Offset(leftRect.left + 30, leftRect.center.dy - 11), 21, _orangeDark,
         weight: FontWeight.w900, align: TextAlign.center);
     _text(canvas, '\$10 OFF', Offset(leftRect.left + 58, leftRect.top + 16), 21, _ink,
@@ -1546,19 +2123,25 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.rotate(-0.06);
       canvas.scale(applied, applied);
       final Rect chip = Rect.fromCenter(center: Offset.zero, width: 132, height: 28);
-      canvas.drawRRect(_rr(chip, 14), _fill(_green));
+      _premiumPill(canvas, chip, 14,
+          const <Color>[Color(0xFF4ADE80), _green, Color(0xFF15803D)]);
       _text(canvas, '✓  Coupon applied', const Offset(0, -8), 12, Colors.white,
           weight: FontWeight.w800, align: TextAlign.center);
       canvas.restore();
       _burst(canvas, Offset(cx + 34, 112), _seg(0.84, 1), _green, 6, 24);
+      _confetti(canvas, Offset(cx - 20, 104), _seg(0.82, 1), n: 12, spread: 72);
+      _sparkles(canvas, Offset(cx - 58, 108), _seg(0.82, 1), _green,
+          n: 6, radius: 58, seed: 0.8);
     }
   }
 
   // ---------------------------------------------------- 9 paymentSuccess
   void _paymentSuccess(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx - 34, 62), 116, _orange, 0.14);
+    _ambient(canvas, Offset(cx + 112, 84), 66, _green, 0.12);
     // card slides in from left, settles with slight tilt
-    final double slide = _easeOutBack(_seg(0.02, 0.40));
+    final double slide = _spring(_seg(0.02, 0.46));
     final double cardX = _lerp(cx - 240, cx - 34, _clamp01(slide));
     final double tilt = _lerp(-0.14, -0.045, _clamp01(slide)) +
         math.sin(_seg(0.4, 0.8) * math.pi) * 0.02;
@@ -1576,7 +2159,10 @@ class MicroEcommercePainter extends CustomPainter {
             end: Alignment.bottomRight,
             colors: <Color>[Color(0xFF2B2B2B), _ink, Color(0xFF3A2410)],
           ).createShader(card));
+    _gloss(canvas, card, 18, 0.30);
     canvas.drawRRect(_rr(card, 18), _stroke(Colors.black, 1.4));
+    canvas.drawRRect(_rr(card.deflate(1.2), 17),
+        _stroke(Colors.white.withValues(alpha: 0.22), 0.9));
     // orange glow blob + rings decoration
     canvas.save();
     canvas.clipRRect(_rr(card, 18));
@@ -1598,7 +2184,15 @@ class MicroEcommercePainter extends CustomPainter {
         weight: FontWeight.w900, align: TextAlign.right, spacing: 1.4);
     // chip
     final Rect chip = Rect.fromLTWH(card.left + 18, card.top + 18, 34, 26);
-    canvas.drawRRect(_rr(chip, 6), _fill(const Color(0xFFF5C86B)));
+    _shadow(canvas, chip, 6, 0.18);
+    canvas.drawRRect(
+        _rr(chip, 6),
+        _grad(chip, const <Color>[
+          Color(0xFFFFE9B0),
+          Color(0xFFF5C86B),
+          Color(0xFFD9A441),
+        ]));
+    _gloss(canvas, chip, 6, 0.55);
     canvas.drawRRect(_rr(chip, 6), _stroke(const Color(0xFFC99A3C), 1.4));
     canvas.drawLine(Offset(chip.left, chip.center.dy), Offset(chip.right, chip.center.dy),
         _stroke(const Color(0xFFC99A3C), 1.4));
@@ -1610,7 +2204,9 @@ class MicroEcommercePainter extends CustomPainter {
     for (int i = 0; i < 3; i++) {
       canvas.drawArc(
           Rect.fromCenter(
-              center: Offset(card.left + 66, card.top + 31), width: 12 + i * 10.0, height: 12 + i * 10.0),
+              center: Offset(card.left + 66, card.top + 31),
+              width: 12 + i * 10.0,
+              height: 12 + i * 10.0),
           -0.9, 1.8, false, _stroke(Colors.white.withValues(alpha: 0.85), 2.4));
     }
     _text(canvas, '••••  ••••  ••••  4242', Offset(card.left + 18, card.top + 56), 14,
@@ -1636,7 +2232,14 @@ class MicroEcommercePainter extends CustomPainter {
     final Offset cc = Offset(cx + 112, 98);
     final double circleP = _easeInOut(_seg(0.58, 0.84));
     if (circleP > 0) {
-      canvas.drawCircle(cc, 21, _fill(_greenLight.withValues(alpha: circleP)));
+      _ambient(canvas, cc, 42, _green, 0.22 * circleP);
+      canvas.drawCircle(
+          cc,
+          21,
+          _radial(Rect.fromCircle(center: cc, radius: 21), <Color>[
+            Colors.white.withValues(alpha: circleP),
+            _greenLight.withValues(alpha: circleP),
+          ], center: const Alignment(-0.4, -0.55)));
       canvas.drawArc(Rect.fromCircle(center: cc, radius: 21), -math.pi / 2,
           math.pi * 2 * circleP, false, _stroke(_green, 4.2));
     }
@@ -1651,23 +2254,34 @@ class MicroEcommercePainter extends CustomPainter {
             _stroke(_green, 4.6));
       }
       _burst(canvas, cc, _seg(0.86, 1), _green, 7, 34);
+      _confetti(canvas, cc, _seg(0.84, 1), n: 16, spread: 62);
+      _sparkles(canvas, cc, _seg(0.82, 1), _green, n: 7, radius: 42, seed: 0.1);
     }
   }
 
   // ------------------------------------------------------- 10 easyReturns
   void _easyReturns(Canvas canvas, double w, double h) {
     final double cx = w / 2;
+    _ambient(canvas, Offset(cx + 108, 72), 84, _orange, 0.12);
+    _ambient(canvas, Offset(cx - 96, 72), 72, _blue, 0.08);
     // store (right)
     final Rect store = Rect.fromLTWH(cx + 62, 40, 92, 74);
-    _shadow(canvas, store, 10, 0.08);
-    canvas.drawRRect(_rr(store, 8), _fill(Colors.white));
-    canvas.drawRRect(_rr(store, 8), _stroke(_line, 1.5));
+    _premiumCard(canvas, store, 8, shadowAlpha: 0.10);
     // awning stripes
     canvas.save();
     canvas.clipRRect(_rr(Rect.fromLTWH(store.left - 4, store.top - 14, 100, 24), 8));
     for (int i = 0; i < 6; i++) {
-      canvas.drawRect(Rect.fromLTWH(store.left - 4 + i * 17.0, store.top - 14, 17, 24),
-          _fill(i.isEven ? _orange : Colors.white));
+      final Rect stripe =
+          Rect.fromLTWH(store.left - 4 + i * 17.0, store.top - 14, 17, 24);
+      canvas.drawRect(
+          stripe,
+          _grad(
+              stripe,
+              i.isEven
+                  ? const <Color>[Color(0xFFFB923C), _orangeDark]
+                  : const <Color>[Colors.white, Color(0xFFE9E2D6)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter));
     }
     canvas.restore();
     for (int i = 0; i < 6; i++) {
@@ -1679,12 +2293,26 @@ class MicroEcommercePainter extends CustomPainter {
     _text(canvas, 'STORE', Offset(store.center.dx, store.top + 16), 12, _ink,
         weight: FontWeight.w900, align: TextAlign.center, spacing: 2.4);
     // door + window
-    canvas.drawRRect(_rr(Rect.fromLTWH(store.left + 12, store.top + 36, 30, 38), 4),
-        _fill(const Color(0xFFBFDBFE)));
+    final Rect shopGlass = Rect.fromLTWH(store.left + 12, store.top + 36, 30, 38);
+    canvas.drawRRect(
+        _rr(shopGlass, 4),
+        _grad(shopGlass, const <Color>[
+          Color(0xFFEFF6FF),
+          Color(0xFFBFDBFE),
+          Color(0xFF60A5FA),
+        ]));
+    _gloss(canvas, shopGlass, 4, 0.55);
     canvas.drawLine(Offset(store.left + 27, store.top + 36), Offset(store.left + 27, store.bottom),
         _stroke(Colors.white, 2.4));
-    canvas.drawRRect(_rr(Rect.fromLTWH(store.right - 36, store.top + 36, 26, 38), 4),
-        _fill(_ink));
+    final Rect shopDoor = Rect.fromLTWH(store.right - 36, store.top + 36, 26, 38);
+    canvas.drawRRect(
+        _rr(shopDoor, 4),
+        _grad(shopDoor, const <Color>[
+          Color(0xFF45454E),
+          _ink,
+          Color(0xFF000000),
+        ]));
+    _gloss(canvas, shopDoor, 4, 0.32);
     canvas.drawCircle(Offset(store.right - 30, store.top + 56), 3, _fill(_orange));
     canvas.drawRRect(_rr(Rect.fromLTWH(cx + 46, 112, 124, 8), 4),
         _fill(const Color(0xFFE7DFD2)));
@@ -1693,9 +2321,25 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(_rr(Rect.fromLTWH(cx - 156, 112, 104, 8), 4),
         _fill(const Color(0xFFE7DFD2)));
     final Rect homeDoor = Rect.fromLTWH(cx - 148, 52, 40, 62);
-    canvas.drawRRect(_rr(homeDoor, 6), _fill(_ink));
-    canvas.drawRRect(_rr(Rect.fromLTWH(homeDoor.left + 6, homeDoor.top + 7, 28, 22), 4),
-        _fill(const Color(0xFFBFDBFE)));
+    _shadow(canvas, homeDoor, 6, 0.13);
+    canvas.drawRRect(
+        _rr(homeDoor, 6),
+        _grad(homeDoor, const <Color>[
+          Color(0xFF45454E),
+          _ink,
+          Color(0xFF000000),
+        ]));
+    _gloss(canvas, homeDoor, 6, 0.32);
+    final Rect homeGlass =
+        Rect.fromLTWH(homeDoor.left + 6, homeDoor.top + 7, 28, 22);
+    canvas.drawRRect(
+        _rr(homeGlass, 4),
+        _grad(homeGlass, const <Color>[
+          Color(0xFFEFF6FF),
+          Color(0xFFBFDBFE),
+          Color(0xFF60A5FA),
+        ]));
+    _gloss(canvas, homeGlass, 4, 0.55);
     canvas.drawCircle(Offset(homeDoor.right - 8, homeDoor.center.dy + 10), 3.2, _fill(_orange));
     _text(canvas, 'You', Offset(homeDoor.center.dx, 118), 9.5, _gray,
         weight: FontWeight.w700, align: TextAlign.center);
@@ -1706,7 +2350,16 @@ class MicroEcommercePainter extends CustomPainter {
     final Path arc = Path()
       ..moveTo(from.dx, from.dy)
       ..quadraticBezierTo(cx - 6, 2, to.dx, to.dy);
-    _dashedLinePath(canvas, arc, _stroke(_orange.withValues(alpha: 0.55), 2.6));
+    _dashedLinePath(
+        canvas,
+        arc,
+        Paint()
+          ..color = _orange.withValues(alpha: 0.22)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+    _dashedLinePath(canvas, arc, _stroke(_orange.withValues(alpha: 0.75), 2.6));
     // arrowhead at store end
     final double arrowIn = _easeOutBack(_seg(0.55, 0.72));
     if (arrowIn > 0) {
@@ -1756,6 +2409,10 @@ class MicroEcommercePainter extends CustomPainter {
     _text(canvas, '30-day returns', Offset(cx - 6, 12), 11, _gray,
         weight: FontWeight.w800, align: TextAlign.center);
 
+    _sparkles(canvas, Offset(store.center.dx, store.top + 18),
+        _seg(0.70, 0.98), _orange, n: 6, radius: 52, seed: 0.6);
+    _confetti(canvas, Offset(store.center.dx, 62), _seg(0.74, 1),
+        n: 12, spread: 60);
     _check(canvas, Offset(store.right - 4, store.top - 16), 13, _seg(0.72, 0.88), _green);
 
     // refund pill slides up
@@ -1766,9 +2423,14 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.translate(cx - 66, 104 + y);
       canvas.scale(refund, refund);
       final Rect pill = Rect.fromCenter(center: Offset.zero, width: 142, height: 32);
-      _shadow(canvas, pill, 16, 0.12);
-      canvas.drawRRect(_rr(pill, 16), _fill(_ink));
-      canvas.drawCircle(const Offset(-52, 0), 10, _fill(_green));
+      _premiumPill(canvas, pill, 16,
+          const <Color>[Color(0xFF3F3F46), _ink, Color(0xFF000000)]);
+      canvas.drawCircle(
+          const Offset(-52, 0),
+          10,
+          _radial(Rect.fromCircle(center: const Offset(-52, 0), radius: 10),
+              const <Color>[Color(0xFF4ADE80), Color(0xFF15803D)],
+              center: const Alignment(-0.45, -0.55)));
       _text(canvas, '\$', const Offset(-52, -8), 13, Colors.white,
           weight: FontWeight.w900, align: TextAlign.center);
       _text(canvas, 'Refund  \$79', const Offset(12, -8), 13.5, Colors.white,

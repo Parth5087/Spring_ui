@@ -1,6 +1,6 @@
 ## 0.2.0
 
-- Micro Animations redone exact reel style: minimalist light stage, black header + counter, detailed custom-painted scenes (e-commerce, healthcare, receipt print/tear) with physics timing.
+- Micro Animations premium redo (all 22 scenes): layered mesh-gradient stage with ambient glow, dot grid, floating particles, moving glass sheen and vignette; illustrations upgraded with gradients, gloss highlights, depth shadows, richer materials and spring/squash physics (e-commerce, healthcare, receipt print/tear).
 - New **Micro Animations** category (22 demos, 301 total): `SpringMicroAnimation` scene stories — 11 e-commerce (add to cart, save wishlist, secure checkout, track order, out for delivery, package delivered, discount tag, price drop, clip coupon, payment success, easy returns), 10 healthcare (heart beat, pill pop, DNA spin, syringe fill, temp rise, doctor call, lab spin, cross build, breath bloom, step ring) and receipt print/tear. Tap a scene to replay; palette-aware, both themes, optional `color:`.
 - Added five Toggle styles from the reference reel: `halfTurn` (NO spins to ON), `squeeze` (track hugs the knob), `rollOut` (knob unrolls its track), `passItOn` (knobs pass the light), `unfold` (paper folds open) — `SpringToggle` now has 28 styles, Toggles 27 demos.
 

@@ -1,7 +1,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-/// Minimalist healthcare micro-scenes, drawn as flat detailed vectors.
+/// Premium healthcare micro-scenes: layered gradients, gloss, soft
+/// depth shadows, glow and drifting particles over detailed vectors.
 ///
 /// The host draws the black header and the status pill in the bottom
 /// 34 logical pixels, so every scene keeps its artwork above that strip.
@@ -60,6 +61,18 @@ class MicroHealthcarePainter extends CustomPainter {
     return 1.0 + (c + 1.0) * u * u * u + c * u * u;
   }
 
+  /// Damped-spring easing: overshoots slightly, then settles.
+  double spring(double x) {
+    final double v = clamp01(x);
+    if (v <= 0.0) {
+      return 0.0;
+    }
+    if (v >= 1.0) {
+      return 1.0;
+    }
+    return 1.0 - exp(-5.2 * v) * cos(v * pi * 2.6);
+  }
+
   double lerp(double a, double b, double x) {
     return a + (b - a) * clamp01(x);
   }
@@ -98,6 +111,111 @@ class MicroHealthcarePainter extends CustomPainter {
       ).createShader(rect)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
+  }
+
+  Paint diagGradient(Rect rect, List<Color> colors) {
+    return Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: colors,
+      ).createShader(rect)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+  }
+
+  Paint radialPaint(Rect rect, List<Color> colors) {
+    return Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.35, -0.45),
+        radius: 1.05,
+        colors: colors,
+      ).createShader(rect)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+  }
+
+  Paint blurred(Color color, double sigma) {
+    return fill(color)..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma);
+  }
+
+  /// Soft coloured halo fading to transparent.
+  void radialGlow(Canvas canvas, Offset center, double radius, Color color, double alpha) {
+    final Rect rect = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[color.withOpacity(alpha), color.withOpacity(0.0)],
+        ).createShader(rect)
+        ..isAntiAlias = true,
+    );
+  }
+
+  /// Diagonal glass sheen clipped to a rounded rect.
+  void gloss(Canvas canvas, Rect rect, double radius, double alpha) {
+    canvas.save();
+    canvas.clipRRect(rr(rect, radius));
+    final Path sheen = Path();
+    sheen.moveTo(rect.left + rect.width * 0.08, rect.bottom);
+    sheen.lineTo(rect.left + rect.width * 0.52, rect.top);
+    sheen.lineTo(rect.left + rect.width * 0.78, rect.top);
+    sheen.lineTo(rect.left + rect.width * 0.34, rect.bottom);
+    sheen.close();
+    canvas.drawPath(sheen, fill(Colors.white.withOpacity(alpha)));
+    final Path thin = Path();
+    thin.moveTo(rect.left + rect.width * 0.84, rect.bottom);
+    thin.lineTo(rect.left + rect.width * 1.02, rect.top);
+    thin.lineTo(rect.left + rect.width * 1.10, rect.top);
+    thin.lineTo(rect.left + rect.width * 0.92, rect.bottom);
+    thin.close();
+    canvas.drawPath(thin, fill(Colors.white.withOpacity(alpha * 0.55)));
+    canvas.drawRRect(
+      rr(Rect.fromLTWH(rect.left + 5, rect.top + 4, rect.width - 10, rect.height * 0.22), radius),
+      fill(Colors.white.withOpacity(alpha * 0.8)),
+    );
+    canvas.restore();
+  }
+
+  /// Deterministic drifting motes with a gentle sinusoidal float.
+  void particles(
+    Canvas canvas,
+    Offset center,
+    int count,
+    double radiusX,
+    double radiusY,
+    Color color,
+    double seed,
+  ) {
+    for (int i = 0; i < count; i++) {
+      final double a = seed + i * 2.39996;
+      final double drift = sin(t * pi * 2.0 + i * 1.37 + seed) * 4.0;
+      final double rise = cos(t * pi * 1.6 + i * 0.91) * 3.0;
+      final Offset at = Offset(
+        center.dx + cos(a) * radiusX * (0.45 + (i % 4) * 0.18) + drift,
+        center.dy + sin(a) * radiusY * (0.45 + (i % 3) * 0.24) + rise,
+      );
+      final double twinkle = 0.35 + 0.65 * pulse(1.4, i * 0.17 + seed);
+      final double r = 1.1 + (i % 3) * 0.7;
+      circle(canvas, at, r * 2.6, color.withOpacity(0.10 * twinkle));
+      circle(canvas, at, r, color.withOpacity(0.55 * twinkle));
+      circle(canvas, at, r * 0.45, Colors.white.withOpacity(0.75 * twinkle));
+    }
+  }
+
+  /// Glossy sphere: radial shading, specular dot and rim light.
+  void orb(Canvas canvas, Offset center, double radius, List<Color> colors) {
+    final Rect rect = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawCircle(center + Offset(0, radius * 0.16), radius * 0.94,
+        blurred(ink.withOpacity(0.16), radius * 0.28));
+    canvas.drawCircle(center, radius, radialPaint(rect, colors));
+    canvas.drawArc(rect.deflate(radius * 0.10), pi * 0.55, pi * 0.85, false,
+        stroke(Colors.white.withOpacity(0.35), radius * 0.10));
+    circle(canvas, center + Offset(-radius * 0.34, -radius * 0.40),
+        radius * 0.24, Colors.white.withOpacity(0.85));
+    circle(canvas, center + Offset(radius * 0.30, radius * 0.42),
+        radius * 0.12, Colors.white.withOpacity(0.28));
   }
 
   void txt(
@@ -141,13 +259,14 @@ class MicroHealthcarePainter extends CustomPainter {
       width: rx * 2.0,
       height: ry * 2.0,
     );
-    canvas.drawOval(rect, fill(ink.withOpacity(alpha)));
+    canvas.drawOval(rect.inflate(6), blurred(ink.withOpacity(alpha * 0.55), 7));
+    canvas.drawOval(rect, blurred(ink.withOpacity(alpha), 4));
     final Rect soft = Rect.fromCenter(
       center: center,
-      width: rx * 1.55,
-      height: ry * 1.45,
+      width: rx * 1.30,
+      height: ry * 1.30,
     );
-    canvas.drawOval(soft, fill(ink.withOpacity(alpha * 0.55)));
+    canvas.drawOval(soft, blurred(ink.withOpacity(alpha * 0.8), 2.5));
   }
 
   void circle(Canvas canvas, Offset center, double radius, Color color) {
@@ -163,25 +282,32 @@ class MicroHealthcarePainter extends CustomPainter {
   }
 
   void card(Canvas canvas, Rect rect, double radius, Color color) {
-    final Rect shifted = rect.shift(const Offset(0, 3));
-    canvas.drawRRect(rr(shifted, radius), fill(ink.withOpacity(0.07)));
-    canvas.drawRRect(rr(rect, radius), fill(color));
-    canvas.drawRRect(rr(rect, radius), stroke(lineGrey, 1.0));
+    canvas.drawRRect(rr(rect.shift(const Offset(0, 7)), radius),
+        blurred(ink.withOpacity(0.10), 8));
+    canvas.drawRRect(rr(rect.shift(const Offset(0, 3)), radius),
+        blurred(ink.withOpacity(0.08), 3.5));
+    canvas.drawRRect(
+      rr(rect, radius),
+      diagGradient(rect, <Color>[Colors.white, color, silverLight]),
+    );
+    gloss(canvas, rect, radius, 0.10);
+    canvas.drawRRect(rr(rect, radius), stroke(Colors.white.withOpacity(0.85), 1.0));
+    canvas.drawRRect(rr(rect.deflate(0.7), radius), stroke(lineGrey.withOpacity(0.65), 0.7));
   }
 
   void sparkle(Canvas canvas, Offset center, double size, Color color, double alpha) {
-    final Paint paint = stroke(color.withOpacity(alpha), 1.6);
-    canvas.drawLine(
-      Offset(center.dx - size, center.dy),
-      Offset(center.dx + size, center.dy),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(center.dx, center.dy - size),
-      Offset(center.dx, center.dy + size),
-      paint,
-    );
-    canvas.drawCircle(center, 1.5, fill(color.withOpacity(alpha)));
+    final double a = clamp01(alpha);
+    radialGlow(canvas, center, size * 2.4, color, 0.28 * a);
+    final double waist = size * 0.20;
+    final Path star = Path();
+    star.moveTo(center.dx, center.dy - size);
+    star.quadraticBezierTo(center.dx + waist, center.dy - waist, center.dx + size, center.dy);
+    star.quadraticBezierTo(center.dx + waist, center.dy + waist, center.dx, center.dy + size);
+    star.quadraticBezierTo(center.dx - waist, center.dy + waist, center.dx - size, center.dy);
+    star.quadraticBezierTo(center.dx - waist, center.dy - waist, center.dx, center.dy - size);
+    star.close();
+    canvas.drawPath(star, fill(color.withOpacity(a)));
+    canvas.drawCircle(center, size * 0.20, fill(Colors.white.withOpacity(a)));
   }
 
   Path heartPath(Offset center, double size) {
@@ -226,14 +352,36 @@ class MicroHealthcarePainter extends CustomPainter {
   void drawHeart(Canvas canvas, Offset center, double size, Color color) {
     final Path path = heartPath(center, size);
     final Rect bounds = path.getBounds();
+    radialGlow(canvas, center, size * 1.85, color, 0.30);
     canvas.drawPath(
-      path.shift(const Offset(0, 2.5)),
-      fill(ink.withOpacity(0.10)),
+      path.shift(const Offset(0, 3.5)),
+      blurred(ink.withOpacity(0.18), 4),
     );
     canvas.drawPath(
       path,
-      gradient(bounds, <Color>[rose, color, orangeDeep], true),
+      radialPaint(bounds, <Color>[
+        const Color(0xFFFFC9D2),
+        rose,
+        color,
+        orangeDeep,
+      ]),
     );
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + Offset(-size * 0.34, -size * 0.42),
+        width: size * 0.85,
+        height: size * 0.52,
+      ),
+      fill(Colors.white.withOpacity(0.38)),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(bounds.left, center.dy + size * 0.18, bounds.width, bounds.height),
+      fill(orangeDeep.withOpacity(0.20)),
+    );
+    canvas.restore();
+    canvas.drawPath(path, stroke(Colors.white.withOpacity(0.45), 1.0));
     final Path shine = Path();
     shine.moveTo(center.dx - size * 0.48, center.dy - size * 0.34);
     shine.quadraticBezierTo(
@@ -263,8 +411,8 @@ class MicroHealthcarePainter extends CustomPainter {
       height: radius * 2.0,
     );
     canvas.drawRRect(
-      rr(body.shift(const Offset(0, 2)), radius),
-      fill(ink.withOpacity(0.12)),
+      rr(body.shift(const Offset(0, 3)), radius),
+      blurred(ink.withOpacity(0.20), 3),
     );
     canvas.save();
     canvas.clipRRect(rr(body, radius));
@@ -276,10 +424,16 @@ class MicroHealthcarePainter extends CustomPainter {
       Rect.fromLTWH(0, -radius, length / 2.0, radius * 2.0),
       gradient(body, <Color>[Colors.white, rightColor], true),
     );
-    canvas.drawRect(
-      Rect.fromLTWH(-length * 0.38, -radius * 0.62, length * 0.62, radius * 0.34),
-      fill(Colors.white.withOpacity(0.55)),
+    canvas.drawRRect(
+      rr(Rect.fromLTWH(-length * 0.40, -radius * 0.66, length * 0.68, radius * 0.38), radius * 0.2),
+      fill(Colors.white.withOpacity(0.60)),
     );
+    canvas.drawRect(
+      Rect.fromLTWH(-length / 2.0, radius * 0.42, length, radius * 0.58),
+      fill(ink.withOpacity(0.10)),
+    );
+    circle(canvas, Offset(-length * 0.34, -radius * 0.30), radius * 0.20,
+        Colors.white.withOpacity(0.85));
     canvas.restore();
     canvas.drawRRect(rr(body, radius), stroke(ink.withOpacity(0.10), 0.8));
     line(canvas, Offset(0, -radius), Offset(0, radius), ink.withOpacity(0.10), 0.8);
@@ -291,6 +445,10 @@ class MicroHealthcarePainter extends CustomPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(angle);
     canvas.scale(scale, scale);
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0.8, 5), width: 12, height: 18),
+      blurred(ink.withOpacity(0.14), 2.2),
+    );
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(0, 3), width: 11, height: 17),
       fill(color),
@@ -311,13 +469,25 @@ class MicroHealthcarePainter extends CustomPainter {
     final double w = size.width;
     final double h = size.height;
     final Rect full = Rect.fromLTWH(0, 0, w, h);
-    canvas.drawRect(full, gradient(full, const <Color>[cream, Color(0xFFFFF7ED)], true));
+    canvas.drawRect(
+      full,
+      diagGradient(full, const <Color>[
+        Color(0xFFFFFBF5),
+        Color(0xFFFFF3E2),
+        Color(0xFFF0FDF9),
+      ]),
+    );
+    radialGlow(canvas, Offset(w * 0.16, h * 0.10), 150, amber, 0.20);
+    radialGlow(canvas, Offset(w * 0.88, h * 0.92), 150, teal, 0.12);
+    radialGlow(canvas, Offset(w * 0.62, h * 0.02), 110, rose, 0.10);
     for (int i = 0; i < 9; i++) {
       for (int j = 0; j < 4; j++) {
         final Offset dot = Offset(18.0 + i * 38.0, 14.0 + j * 30.0);
-        circle(canvas, dot, 1.1, orange.withOpacity(0.07));
+        final double tw = 0.5 + 0.5 * sin(t * pi * 2.0 + i * 0.8 + j * 1.3);
+        circle(canvas, dot, 1.1, orange.withOpacity(0.045 + tw * 0.05));
       }
     }
+    particles(canvas, Offset(w / 2.0, h * 0.42), 7, w * 0.46, 52, amber, 1.7);
     switch (scene) {
       case 0:
         sceneHeartBeat(canvas, w, h);
@@ -412,13 +582,18 @@ class MicroHealthcarePainter extends CustomPainter {
     for (int i = 1; i < points.length; i++) {
       ecg.lineTo(points[i].dx, points[i].dy);
     }
+    canvas.drawPath(ecg, stroke(orange.withOpacity(0.16), 7.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5));
     canvas.drawPath(ecg, stroke(orange.withOpacity(0.14), 5.5));
     final double drawP = easeInOut(seg(0.06, 0.78));
     Offset glowAt = points.first;
     for (final PathMetric metric in ecg.computeMetrics()) {
       final double len = metric.length * drawP;
       final Path part = metric.extractPath(0, len);
+      canvas.drawPath(part, stroke(orangeDark.withOpacity(0.35), 4.6)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2));
       canvas.drawPath(part, stroke(orange, 2.8));
+      canvas.drawPath(part, stroke(Colors.white.withOpacity(0.55), 1.0));
       final Tangent? tangent = metric.getTangentForOffset(len);
       if (tangent != null) {
         glowAt = tangent.position;
@@ -438,6 +613,13 @@ class MicroHealthcarePainter extends CustomPainter {
     txt(canvas, bpm.toString(), const Offset(282, 94), 27, ink, center: true, weight: FontWeight.w900);
     txt(canvas, 'BPM', const Offset(282, 114), 9, orangeDark, center: true, weight: FontWeight.w900);
     txt(canvas, 'Resting', const Offset(282, 126), 8.5, muted, center: true, weight: FontWeight.w600);
+    for (int i = 0; i < 2; i++) {
+      final double ringP = clamp01((t * 1.25 + i * 0.5) % 1.0);
+      ring(canvas, heartAt, lerp(30, 52, ringP),
+          red.withOpacity((1.0 - ringP) * 0.28), 1.8);
+    }
+    gloss(canvas, panel, 16, 0.07);
+    particles(canvas, heartAt, 6, 46, 40, rose, 0.4);
     sparkle(canvas, const Offset(248, 24), 4, amber, 0.5 + blink * 0.5);
     sparkle(canvas, const Offset(318, 76), 3.5, orange, 0.45);
   }
@@ -581,6 +763,10 @@ class MicroHealthcarePainter extends CustomPainter {
       final double spin = lerp(-0.7, 2.4, p) + i * 0.35;
       drawCapsule(canvas, pos, 24, spin, i.isEven ? orange : teal, peach);
     }
+    radialGlow(canvas, const Offset(271, 82), 58, amber, 0.22);
+    gloss(canvas, bottle, 13, 0.14);
+    gloss(canvas, cap, 6, 0.20);
+    particles(canvas, const Offset(190, 58), 8, 118, 42, amber, 2.9);
     txt(canvas, '2x daily', const Offset(271, 132), 8.5, slate, center: true, weight: FontWeight.w700);
   }
 
@@ -711,6 +897,9 @@ class MicroHealthcarePainter extends CustomPainter {
         1.0,
       );
     }
+    radialGlow(canvas, center, 74, orange, 0.16);
+    particles(canvas, center, 10, 86, 56, teal, 4.1);
+    sparkle(canvas, Offset(center.dx - 62, 96), 3.4, amber, 0.4 + pulse(1.6, 0.2) * 0.6);
     txt(canvas, 'DNA', Offset(center.dx, 132), 8.5, slate, center: true, weight: FontWeight.w900);
     sparkle(canvas, const Offset(104, 22), 4, amber, 0.65);
     sparkle(canvas, const Offset(238, 108), 3.5, teal, 0.55);
@@ -850,6 +1039,10 @@ class MicroHealthcarePainter extends CustomPainter {
     canvas.drawRRect(rr(dosePill, 12), fill(ink));
     circle(canvas, Offset(dosePill.left + 13, dosePill.center.dy), 3, orange);
     txt(canvas, doseText, Offset(dosePill.center.dx + 6, dosePill.center.dy), 10, Colors.white, center: true, weight: FontWeight.w900);
+    radialGlow(canvas, const Offset(52, 88), 52, teal, 0.18);
+    gloss(canvas, vial, 9, 0.16);
+    gloss(canvas, dosePill, 12, 0.22);
+    particles(canvas, const Offset(190, 52), 8, 126, 40, amber, 5.3);
     sparkle(canvas, const Offset(300, 28), 4, amber, 0.6);
     sparkle(canvas, const Offset(96, 24), 3.2, orange, 0.5);
   }
@@ -937,7 +1130,7 @@ class MicroHealthcarePainter extends CustomPainter {
       weight: FontWeight.w900,
     );
     final Rect status = Rect.fromLTWH(206, 80, 88, 26);
-    final double pop = easeBack(seg(0.62, 0.86));
+    final double pop = spring(seg(0.62, 0.90));
     canvas.save();
     canvas.translate(status.center.dx, status.center.dy);
     canvas.scale(max(0.01, pop), max(0.01, pop));
@@ -953,6 +1146,15 @@ class MicroHealthcarePainter extends CustomPainter {
     txt(canvas, 'Normal', Offset(status.center.dx + 10, status.center.dy), 11, green, center: true, weight: FontWeight.w900);
     canvas.restore();
     txt(canvas, 'Healthy range', const Offset(250, 120), 8.5, muted, center: true, weight: FontWeight.w600);
+    radialGlow(canvas, bulb, 46, orange, 0.26);
+    gloss(canvas, tube, 12, 0.18);
+    for (int i = 0; i < 5; i++) {
+      final double bp = clamp01((t * 0.9 + i * 0.21) % 1.0);
+      final double by = lerp(104, columnTop + 6, bp);
+      circle(canvas, Offset(112 + sin(i * 2.1 + t * pi * 3.0) * 2.6, by),
+          1.4 + (i % 3) * 0.7, Colors.white.withOpacity((1.0 - bp) * 0.65));
+    }
+    particles(canvas, const Offset(250, 62), 6, 58, 44, amber, 6.2);
     sparkle(canvas, const Offset(306, 24), 3.6, amber, 0.55);
   }
 
@@ -1077,7 +1279,7 @@ class MicroHealthcarePainter extends CustomPainter {
     }
     final Rect info = Rect.fromLTWH(204, 24, 112, 88);
     card(canvas, info, 16, Colors.white);
-    final double connected = easeBack(seg(0.30, 0.52));
+    final double connected = spring(seg(0.30, 0.56));
     circle(canvas, Offset(info.left + 17, info.top + 19), 5.0 * max(0.01, connected), green);
     circle(canvas, Offset(info.left + 17, info.top + 19), 9.0 * max(0.01, connected), green.withOpacity(0.14));
     txt(canvas, 'Connected', Offset(info.left + 29, info.top + 19), 11, ink, weight: FontWeight.w900);
@@ -1095,6 +1297,10 @@ class MicroHealthcarePainter extends CustomPainter {
       );
     }
     txt(canvas, 'Video visit', Offset(info.left + 16, info.bottom - 11), 8.5, muted, weight: FontWeight.w700);
+    radialGlow(canvas, phoneCenter, 78, orange, 0.16);
+    gloss(canvas, screen, 16, 0.13);
+    gloss(canvas, info, 16, 0.08);
+    particles(canvas, const Offset(190, 60), 7, 128, 48, teal, 7.4);
   }
 
   // 6 ---------------------------------------------------------------------
@@ -1196,8 +1402,7 @@ class MicroHealthcarePainter extends CustomPainter {
     }
     circle(canvas, hub, 11, silverLight);
     ring(canvas, hub, 11, silver, 1.4);
-    circle(canvas, hub, 6, orange);
-    circle(canvas, hub + const Offset(-2, -2), 2, Colors.white.withOpacity(0.75));
+    orb(canvas, hub, 6.5, const <Color>[Color(0xFFFDE68A), amber, orangeDeep]);
     final Rect panel = Rect.fromLTWH(202, 52, 62, 54);
     canvas.drawRRect(rr(panel, 12), fill(ink));
     canvas.drawRRect(rr(panel, 12), stroke(slate, 1.0));
@@ -1212,6 +1417,10 @@ class MicroHealthcarePainter extends CustomPainter {
     txt(canvas, 'LAB', Offset(body.right - 24, body.top + 16), 8, muted, center: true, weight: FontWeight.w900);
     canvas.drawRRect(rr(Rect.fromLTWH(82, 122, 28, 7), 3.5), fill(slate));
     canvas.drawRRect(rr(Rect.fromLTWH(230, 122, 28, 7), 3.5), fill(slate));
+    radialGlow(canvas, hub, 62, orange, 0.20);
+    gloss(canvas, body, 20, 0.10);
+    gloss(canvas, panel, 12, 0.18);
+    particles(canvas, hub, 9, 88, 50, amber, 8.6);
     sparkle(canvas, const Offset(292, 28), 3.8, amber, 0.55);
   }
 
@@ -1283,7 +1492,7 @@ class MicroHealthcarePainter extends CustomPainter {
       orangeDark,
     ];
     for (int i = 0; i < finals.length; i++) {
-      final double p = easeBack(seg(0.06 + i * 0.09, 0.46 + i * 0.09));
+      final double p = spring(seg(0.06 + i * 0.09, 0.50 + i * 0.09));
       final double travel = clamp01(p);
       final Offset at = Offset(
         center.dx + lerp(starts[i].dx, finals[i].dx, travel),
@@ -1338,6 +1547,9 @@ class MicroHealthcarePainter extends CustomPainter {
     }
     sparkle(canvas, const Offset(42, 24), 4, amber, 0.65);
     sparkle(canvas, const Offset(164, 112), 3.4, orange, 0.55);
+    radialGlow(canvas, center, 72, orange, 0.20);
+    gloss(canvas, record, 14, 0.08);
+    particles(canvas, center, 8, 76, 54, amber, 9.8);
     txt(canvas, 'Care ready', const Offset(104, 132), 8.5, slate, center: true, weight: FontWeight.w800);
   }
 
@@ -1433,6 +1645,8 @@ class MicroHealthcarePainter extends CustomPainter {
       rr(Rect.fromLTWH(track.left, track.top, track.width * phaseP, 4), 2),
       fill(orange),
     );
+    radialGlow(canvas, center, 78.0 * breath, rose, 0.20);
+    particles(canvas, center, 10, 92, 54, rose, 11.1);
     sparkle(canvas, const Offset(88, 28), 3.8, amber, 0.55);
     sparkle(canvas, const Offset(254, 96), 3.4, rose, 0.50);
   }
@@ -1572,7 +1786,7 @@ class MicroHealthcarePainter extends CustomPainter {
       weight: FontWeight.w900,
     );
     for (int i = 0; i < 5; i++) {
-      final double appear = easeBack(seg(0.18 + i * 0.13, 0.38 + i * 0.13));
+      final double appear = spring(seg(0.18 + i * 0.13, 0.42 + i * 0.13));
       if (appear <= 0.0) {
         continue;
       }
@@ -1589,6 +1803,10 @@ class MicroHealthcarePainter extends CustomPainter {
         max(0.01, appear) * 0.82,
       );
     }
+    radialGlow(canvas, watchCenter, 72, orange, 0.18);
+    gloss(canvas, face, 21, 0.16);
+    gloss(canvas, info, 16, 0.08);
+    particles(canvas, const Offset(200, 58), 7, 118, 46, amber, 12.3);
     sparkle(canvas, const Offset(306, 20), 3.6, amber, 0.55);
   }
 

@@ -84,12 +84,11 @@ enum SpringMicroScene {
 }
 
 
-/// A looping micro-animation scene card, drawn like the reference
-/// reels: minimalist light stage, bold black header with a counter,
-/// one detailed flat-vector story in the middle and a status pill.
+/// A looping premium micro-animation scene card.
 ///
-/// Tap to replay from the start. The stage keeps the reel look in
-/// both themes; [color] is accepted for API consistency.
+/// Layered mesh-gradient stage, ambient accent glow, floating
+/// particles, a moving glass sheen and a detailed illustrated story
+/// with depth shadows and spring physics. Tap to replay.
 class SpringMicroAnimation extends StatefulWidget {
   const SpringMicroAnimation({
     super.key,
@@ -101,8 +100,7 @@ class SpringMicroAnimation extends StatefulWidget {
   /// Which scene to play.
   final SpringMicroScene scene;
 
-  /// Accepted for consistency with other widgets; the reel stage
-  /// keeps its own black / orange / light palette.
+  /// Optional accent override for the ambient glow and status pill.
   final Color? color;
 
   /// Card height.
@@ -146,12 +144,33 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
         child: Container(
           height: widget.height,
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F4F2),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFE3E3DE)),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFFFFFFF),
+                Color(0xFFEEF3FF),
+                Color(0xFFFFF3E6),
+              ],
+              stops: [0, 0.55, 1],
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white, width: 1.4),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x2B1E3A8A),
+                blurRadius: 34,
+                offset: Offset(0, 18),
+              ),
+              BoxShadow(
+                color: Color(0x1AF97316),
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
+            ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(28),
             child: AnimatedBuilder(
               animation: _c,
               builder: (context, _) {
@@ -163,11 +182,31 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                     children: [
                       Positioned.fill(
                         child: CustomPaint(
-                          painter: i < 11
-                              ? MicroEcommercePainter(i, t)
-                              : (i < 21
-                                  ? MicroHealthcarePainter(i - 11, t)
-                                  : MicroReceiptPainter(t)),
+                          painter: _PremiumBackdropPainter(i, t, widget.color),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Transform.translate(
+                          offset: Offset(0, math.sin(t * math.pi * 2) * 1.6),
+                          child: Transform.scale(
+                            scale: 1.012 +
+                                0.008 * math.sin(t * math.pi * 2 + 0.7),
+                            child: CustomPaint(
+                              painter: i < 11
+                                  ? MicroEcommercePainter(i, t)
+                                  : (i < 21
+                                      ? MicroHealthcarePainter(i - 11, t)
+                                      : MicroReceiptPainter(t)),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter:
+                                _PremiumGlassPainter(i, t, widget.color),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -208,11 +247,27 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                                 horizontal: 13, vertical: 6),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
-                              color: t > 0.72
-                                  ? const Color(0xFF111111)
-                                  : Colors.white,
+                              gradient: LinearGradient(
+                                colors: t > 0.72
+                                    ? const [
+                                        Color(0xFF1F2937),
+                                        Color(0xFF030712),
+                                      ]
+                                    : const [
+                                        Color(0xF2FFFFFF),
+                                        Color(0xD9EEF3FF),
+                                      ],
+                              ),
                               border: Border.all(
-                                  color: const Color(0xFFE0E0DA)),
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x2E111827),
+                                  blurRadius: 18,
+                                  offset: Offset(0, 8),
+                                ),
+                              ],
                             ),
                             child: Text(
                               _status(i, t),
@@ -316,4 +371,142 @@ String _status(int i, double t) {
           ? 'Receipt torn · print again'
           : (done ? 'Total \$18.50 · thank you' : 'Printing…');
   }
+}
+
+
+Color _microAccent(int scene, Color? override) {
+  if (override != null) return override;
+  if (scene < 11) return const Color(0xFFF97316);
+  if (scene < 21) return const Color(0xFF0EA5A4);
+  return const Color(0xFF7C3AED);
+}
+
+/// Ambient mesh glow, dot grid and floor light behind every scene.
+class _PremiumBackdropPainter extends CustomPainter {
+  const _PremiumBackdropPainter(this.scene, this.t, this.color);
+  final int scene;
+  final double t;
+  final Color? color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final accent = _microAccent(scene, color);
+    final drift = math.sin(t * math.pi * 2) * 10;
+    void orb(Offset c, double r, Color col, double a) {
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [col.withValues(alpha: a), col.withValues(alpha: 0)],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
+      );
+    }
+
+    orb(Offset(size.width * 0.88 + drift, size.height * 0.08), 118, accent, 0.30);
+    orb(Offset(size.width * 0.06 - drift, size.height * 0.92), 132,
+        const Color(0xFF60A5FA), 0.24);
+    orb(Offset(size.width * 0.52, size.height * 1.05), 150,
+        const Color(0xFFFACC15), 0.14);
+    final dot = Paint()..color = const Color(0xFF1E3A8A).withValues(alpha: 0.055);
+    for (var x = 14.0; x < size.width; x += 22) {
+      for (var y = 12.0; y < size.height; y += 22) {
+        canvas.drawCircle(Offset(x, y), 1.15, dot);
+      }
+    }
+    final floor = Rect.fromLTWH(0, size.height * 0.72, size.width, size.height * 0.28);
+    canvas.drawRect(
+      floor,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: 0), accent.withValues(alpha: 0.10)],
+        ).createShader(floor),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PremiumBackdropPainter old) =>
+      old.t != t || old.scene != scene || old.color != color;
+}
+
+/// Glass sheen, vignette and deterministic floating particles above
+/// the illustration — the light layer that gives the card depth.
+class _PremiumGlassPainter extends CustomPainter {
+  const _PremiumGlassPainter(this.scene, this.t, this.color);
+  final int scene;
+  final double t;
+  final Color? color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final accent = _microAccent(scene, color);
+    final rect = Offset.zero & size;
+    // Moving diagonal sheen.
+    final sx = -size.width * 0.45 + (size.width * 1.9) * ((t * 0.55) % 1);
+    final sheen = Path()
+      ..moveTo(sx, size.height)
+      ..lineTo(sx + size.width * 0.30, 0)
+      ..lineTo(sx + size.width * 0.48, 0)
+      ..lineTo(sx + size.width * 0.18, size.height)
+      ..close();
+    canvas.drawPath(
+      sheen,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0),
+            Colors.white.withValues(alpha: 0.20),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(rect),
+    );
+    // Top glass highlight + soft vignette.
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height * 0.42),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: 0.34), Colors.white.withValues(alpha: 0)],
+        ).createShader(rect),
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          radius: 1.05,
+          colors: [Colors.transparent, const Color(0xFF0F172A).withValues(alpha: 0.10)],
+          stops: const [0.68, 1],
+        ).createShader(rect),
+    );
+    // Floating particles with parallax depth.
+    for (var i = 0; i < 22; i++) {
+      final seed = (i * 37.7) % 1;
+      final depth = 0.35 + ((i * 13) % 10) / 14;
+      final x = ((seed * 1.37 + t * 0.018 * depth) % 1) * size.width;
+      final y = ((seed * 2.11 - t * 0.035 * depth) % 1) * size.height;
+      final twinkle = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * math.pi * 4 + i));
+      canvas.drawCircle(
+        Offset(x, y < 0 ? y + size.height : y),
+        0.9 + depth * 1.7,
+        Paint()
+          ..color = (i.isEven ? accent : Colors.white)
+              .withValues(alpha: 0.16 + 0.30 * twinkle * depth),
+      );
+    }
+    // Inner rim light.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(0.8), const Radius.circular(27)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = Colors.white.withValues(alpha: 0.75),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PremiumGlassPainter old) =>
+      old.t != t || old.scene != scene || old.color != color;
 }
