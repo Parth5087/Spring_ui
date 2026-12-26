@@ -1072,6 +1072,8 @@ class DetentScrubber extends StatefulWidget {
 class _DetentScrubberState extends State<DetentScrubber> {
   double _value = 0.33;
   int _chapter = 1;
+  bool _dragging = false;
+  bool _nearStop = false;
   static const _chapters = ['Intro', 'Hook', 'Demo', 'Outro'];
   static const _stops = [0.0, 0.33, 0.66, 1.0];
 
@@ -1084,17 +1086,38 @@ class _DetentScrubberState extends State<DetentScrubber> {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: SpringColors.primaryColor.withValues(alpha: 0.14),
+                  gradient: _nearStop ? context.springFlood : null,
+                  color: _nearStop
+                      ? null
+                      : context.springPrimary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text('Ch. ${_chapter + 1} · ${_chapters[_chapter]}',
-                    style: const TextStyle(
-                        color: SpringColors.shadeColorTwo,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12)),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                              begin: const Offset(0, 0.35), end: Offset.zero)
+                          .animate(anim),
+                      child: child,
+                    ),
+                  ),
+                  child: Text(
+                      'Ch. ${_chapter + 1} · ${_chapters[_chapter]}',
+                      key: ValueKey(_chapter),
+                      style: TextStyle(
+                          color:
+                              _nearStop ? Colors.white : context.springDeep,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12)),
+                ),
               ),
               const Spacer(),
               Text('2:${(58 - (_value * 40).round()).toString().padLeft(2, '0')}',
@@ -1104,79 +1127,146 @@ class _DetentScrubberState extends State<DetentScrubber> {
           const SizedBox(height: 18),
           LayoutBuilder(
             builder: (context, c) {
-              final x = (c.maxWidth - 28) * _value;
+              final trackW = c.maxWidth - 36;
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (d) {
+                  setState(() => _dragging = true);
+                },
                 onHorizontalDragUpdate: (d) {
-                  var v = (_value + d.delta.dx / (c.maxWidth - 28))
-                      .clamp(0.0, 1.0);
+                  var v = (_value + d.delta.dx / trackW).clamp(0.0, 1.0);
+                  var near = false;
                   for (var i = 0; i < _stops.length; i++) {
-                    if ((v - _stops[i]).abs() < 0.045) {
-                      if (_chapter != i) HapticFeedback.selectionClick();
-                      v = _stops[i];
+                    final dist = (v - _stops[i]).abs();
+                    if (dist < 0.09) {
+                      near = true;
+                      // Magnetic pull: ease toward the stop instead of
+                      // jumping straight onto it, so motion stays smooth.
+                      final pull = 1 - dist / 0.09;
+                      v = v + (_stops[i] - v) * pull * 0.55;
+                      if (dist < 0.03) {
+                        if (_chapter != i) HapticFeedback.selectionClick();
+                        _chapter = i;
+                      }
+                    }
+                  }
+                  setState(() {
+                    _value = v;
+                    _nearStop = near;
+                  });
+                },
+                onHorizontalDragEnd: (_) {
+                  // Glide onto the nearest chapter when released close to it.
+                  var best = _stops.first;
+                  var bestDist = 1.0;
+                  for (var i = 0; i < _stops.length; i++) {
+                    final dist = (_value - _stops[i]).abs();
+                    if (dist < bestDist) {
+                      bestDist = dist;
+                      best = _stops[i];
                       _chapter = i;
                     }
                   }
-                  setState(() => _value = v);
+                  setState(() {
+                    _dragging = false;
+                    if (bestDist < 0.14) _value = best;
+                    _nearStop = bestDist < 0.14;
+                  });
                 },
-                child: SizedBox(
-                  height: 34,
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      Container(
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: context.springSurface,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: _value,
-                        child: Container(
-                          height: 7,
-                          decoration: BoxDecoration(
-                            gradient: context.springFlood,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
-                      for (final stop in _stops)
-                        Positioned(
-                          left: (c.maxWidth - 28) * stop + 12,
-                          child: Container(
-                            width: 3,
-                            height: 14,
-                            color: context.springSubInk.withValues(alpha: 0.4),
-                          ),
-                        ),
-                      Positioned(
-                        left: x,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white,
-                            border: Border.all(
-                                color: SpringColors.shadeColorTwo, width: 3),
-                            boxShadow: [
-                              BoxShadow(
-                                color: SpringColors.shadeColorTwo
-                                    .withValues(alpha: 0.35),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
+                onHorizontalDragCancel: () =>
+                    setState(() => _dragging = false),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: _value),
+                  duration: Duration(milliseconds: _dragging ? 90 : 420),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, shown, _) {
+                    final x = trackW * shown;
+                    final thumb = _dragging ? 36.0 : 30.0;
+                    return SizedBox(
+                      height: 44,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.centerLeft,
+                        children: [
+                          Positioned(
+                            left: 18,
+                            right: 18,
+                            child: Container(
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: context.springSurface,
+                                borderRadius: BorderRadius.circular(999),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
+                          Positioned(
+                            left: 18,
+                            width: trackW * shown,
+                            child: Container(
+                              height: 8,
+                              decoration: BoxDecoration(
+                                gradient: context.springFlood,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                          for (var i = 0; i < _stops.length; i++)
+                            Positioned(
+                              left: 18 + trackW * _stops[i] - 2,
+                              child: AnimatedContainer(
+                                duration:
+                                    const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                width: 4,
+                                height: _chapter == i && _nearStop ? 20 : 14,
+                                decoration: BoxDecoration(
+                                  color: _chapter == i
+                                      ? context.springPrimary
+                                      : context.springSubInk
+                                          .withValues(alpha: 0.4),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                          Positioned(
+                            left: 18 + x - thumb / 2,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              width: thumb,
+                              height: thumb,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: context.springFlood,
+                                border: Border.all(
+                                    color: Colors.white, width: 3),
+                              ),
+                              child: Center(
+                                child: AnimatedScale(
+                                  scale: _nearStop ? 1.25 : 1,
+                                  duration:
+                                      const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutBack,
+                                  child: Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               );
             },
           ),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -7543,6 +7633,80 @@ class _SpringSliderState extends State<SpringSlider> {
     );
   }
 
+
+  /// Unique premium glass lens thumb: palette gradient rim, frosted clear
+  /// centre with an inner hairline ring, a floating value chip and grip
+  /// dots. No shadow, no specular streak.
+  Widget _glassLensThumb(SpringPalette palette,
+      {required double width, required double height, bool vertical = false}) {
+    final radius = BorderRadius.circular(999);
+    Widget dot() => Container(
+          width: 4,
+          height: 4,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: palette.deep.withValues(alpha: 0.75),
+          ),
+        );
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      width: width,
+      height: height,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(gradient: palette.flood, borderRadius: radius),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.22),
+              borderRadius: radius,
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.85), width: 1.2),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: radius,
+                        border: Border.all(
+                            color: palette.primary.withValues(alpha: 0.35)),
+                      ),
+                    ),
+                  ),
+                ),
+                if (vertical) ...[
+                  Positioned(top: 5, child: dot()),
+                  Positioned(bottom: 5, child: dot()),
+                ] else ...[
+                  Positioned(left: 6, child: dot()),
+                  Positioned(right: 6, child: dot()),
+                ],
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                      gradient: palette.flood, borderRadius: radius),
+                  child: Text(_valueText,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _track(BuildContext context, SpringPalette palette, double width) {
     const inset = 20.0;
     final f = _fraction;
@@ -7692,11 +7856,12 @@ class _SpringSliderState extends State<SpringSlider> {
         return SizedBox(
           height: 62,
           child: Stack(
-            alignment: Alignment.centerLeft,
+            clipBehavior: Clip.none,
             children: [
               Positioned(
                 left: inset,
                 right: inset,
+                top: 28,
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
@@ -7707,6 +7872,7 @@ class _SpringSliderState extends State<SpringSlider> {
               ),
               Positioned(
                 left: inset,
+                top: 28,
                 width: (width - inset * 2) * f,
                 child: Container(
                   height: 6,
@@ -7717,7 +7883,8 @@ class _SpringSliderState extends State<SpringSlider> {
                 ),
               ),
               Positioned(
-                left: thumbX - size / 2,
+                left: (thumbX - size / 2).clamp(2.0, width - size - 2).toDouble(),
+                top: (62 - size) / 2,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutBack,
@@ -7729,12 +7896,6 @@ class _SpringSliderState extends State<SpringSlider> {
                     border: Border.all(
                         color: Colors.white.withValues(alpha: 0.65),
                         width: 1.6),
-                    boxShadow: [
-                      BoxShadow(
-                          color: palette.deep.withValues(alpha: 0.5),
-                          blurRadius: _dragging ? 24 : 14,
-                          offset: const Offset(0, 7)),
-                    ],
                   ),
                   child: Center(
                     child: Text(_valueText,
@@ -7794,34 +7955,12 @@ class _SpringSliderState extends State<SpringSlider> {
                 ),
               ),
               Positioned(
-                left: (thumbX - 28).clamp(2.0, width - 58).toDouble(),
-                top: 6,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  width: _dragging ? 62 : 56,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.28),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.75),
-                        width: 1.6),
-                    boxShadow: [
-                      BoxShadow(
-                          color: palette.deep.withValues(alpha: 0.35),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5))
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(_valueText,
-                        style: TextStyle(
-                            color: context.springInk,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900)),
-                  ),
-                ),
+                left: (thumbX - (_dragging ? 34 : 31))
+                    .clamp(2.0, width - (_dragging ? 70 : 64))
+                    .toDouble(),
+                top: 4,
+                child: _glassLensThumb(palette,
+                    width: _dragging ? 68 : 62, height: 48),
               ),
             ],
           ),
@@ -8071,33 +8210,10 @@ class _SpringSliderState extends State<SpringSlider> {
                     ),
                   ),
                   Positioned(
-                    left: 4,
-                    top: (thumbY - 22).clamp(2.0, height - 46).toDouble(),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 68,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            width: 1.6),
-                        boxShadow: [
-                          BoxShadow(
-                              color: palette.deep.withValues(alpha: 0.4),
-                              blurRadius: 14,
-                              offset: const Offset(0, 5))
-                        ],
-                      ),
-                      child: Center(
-                        child: Text(_valueText,
-                            style: TextStyle(
-                                color: context.springInk,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w900)),
-                      ),
-                    ),
+                    left: 1,
+                    top: (thumbY - 27).clamp(2.0, height - 56).toDouble(),
+                    child: _glassLensThumb(palette,
+                        width: 74, height: 54, vertical: true),
                   ),
                 ],
               ),
