@@ -4,7 +4,12 @@ import 'package:flutter/services.dart';
 import '../core/glass.dart';
 import '../theme/spring_palettes.dart';
 
-/// Modern premium input styles. Every style is mechanically distinct.
+/// Modern premium input styles — every style has its own layout, shape and
+/// mechanic (no shared shell): floating chip, neon terminal, editorial
+/// underline, expanding search orb, vault dial, OTP circles, PIN keys,
+/// giant amount, country chips, tag bubbles, chat bubble, envelope flap,
+/// arc counter, fanned dropdown, tilting card, map address, voice orb and
+/// spectrum colour bar.
 enum SpringInputStyle {
   floatingGlass, neonBorder, underlineMorph, searchExpand, passwordVault,
   otpMorph, pinPad, amountRoll, phoneCountry, tagCloud, chatGlass,
@@ -40,16 +45,24 @@ class _SpringModernInputState extends State<SpringModernInput>
   final _controller = TextEditingController();
   final _focus = FocusNode();
   late final AnimationController _pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1400))
+      vsync: this, duration: const Duration(milliseconds: 1600))
     ..repeat(reverse: true);
   bool _obscure = true;
   bool _open = false;
   bool _listening = false;
   int _selected = 0;
-  final List<String> _tags = ['Flutter', 'Design'];
+  final List<String> _tags = ['Flutter', 'Design', 'Premium'];
   static const _options = ['Personal', 'Work', 'Travel', 'Family'];
-  static const _places = ['MG Road, Bengaluru', 'Marine Drive, Mumbai', 'Connaught Place, Delhi'];
-  static const _swatches = [Color(0xFF4584F7), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFF111827)];
+  static const _places = [
+    'MG Road, Bengaluru',
+    'Marine Drive, Mumbai',
+    'Connaught Place, Delhi',
+    'Hitech City, Hyderabad',
+  ];
+  static const _swatches = [
+    Color(0xFF4584F7), Color(0xFF8B5CF6), Color(0xFFEC4899),
+    Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFF06B6D4),
+  ];
 
   @override
   void initState() {
@@ -68,7 +81,8 @@ class _SpringModernInputState extends State<SpringModernInput>
 
   void _changed(String v) => widget.onChanged?.call(v);
   bool get _focused => _focus.hasFocus;
-  bool get _validEmail => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_controller.text.trim());
+  bool get _validEmail =>
+      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_controller.text.trim());
   int get _strength {
     final t = _controller.text;
     var s = 0;
@@ -79,24 +93,11 @@ class _SpringModernInputState extends State<SpringModernInput>
     return s;
   }
 
-  BoxDecoration _box(BuildContext context, {double radius = 20, bool gradientBorder = false}) {
-    return BoxDecoration(
-      color: context.springOpaqueCard,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22),
-        width: _focused ? 1.6 : 1,
-      ),
-      boxShadow: _focused
-          ? [BoxShadow(color: context.springPrimary.withValues(alpha: 0.28), blurRadius: 22, offset: const Offset(0, 8))]
-          : [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.25 : 0.06), blurRadius: 14, offset: const Offset(0, 6))],
-    );
-  }
-
   Widget _field(BuildContext context, {
-    IconData? icon, String? hint, bool obscure = false, Widget? suffix,
-    TextInputType? keyboard, int maxLines = 1, int? maxLength,
-    ValueChanged<String>? onChanged,
+    String? hint, bool obscure = false, TextInputType? keyboard,
+    int maxLines = 1, int? maxLength, ValueChanged<String>? onChanged,
+    double fontSize = 16, Color? textColor, TextAlign align = TextAlign.start,
+    FontWeight weight = FontWeight.w600, String? fontFamily,
   }) {
     return TextField(
       controller: _controller,
@@ -105,45 +106,33 @@ class _SpringModernInputState extends State<SpringModernInput>
       keyboardType: keyboard,
       maxLines: maxLines,
       maxLength: maxLength,
+      textAlign: align,
       onChanged: onChanged ?? _changed,
       onSubmitted: widget.onSubmitted,
-      style: TextStyle(color: context.springInk, fontSize: 16, fontWeight: FontWeight.w600),
+      style: TextStyle(
+          color: textColor ?? context.springInk,
+          fontSize: fontSize, fontWeight: weight, fontFamily: fontFamily),
       cursorColor: context.springPrimary,
       decoration: InputDecoration(
         isDense: true,
         counterText: '',
         border: InputBorder.none,
         hintText: hint ?? widget.hint,
-        hintStyle: TextStyle(color: context.springSubInk.withValues(alpha: 0.65)),
-        prefixIcon: icon == null ? null : Icon(icon, color: _focused ? context.springPrimary : context.springMutedIcon),
-        suffixIcon: suffix,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        hintStyle: TextStyle(
+            color: (textColor ?? context.springSubInk).withValues(alpha: 0.55),
+            fontSize: fontSize, fontWeight: weight, fontFamily: fontFamily),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       ),
     );
   }
 
-  Widget _shell(BuildContext context, Widget child, {double radius = 20}) =>
-      AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic,
-          decoration: _box(context, radius: radius), child: child);
-
-  Widget _chip(BuildContext context, String text, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: () { HapticFeedback.selectionClick(); onTap(); },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: selected ? context.springFlood : null,
-          color: selected ? null : context.springSurface,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: selected ? Colors.transparent : context.springSubInk.withValues(alpha: 0.2)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (selected) const Icon(Icons.check_rounded, size: 14, color: Colors.white),
-          if (selected) const SizedBox(width: 4),
-          Text(text, style: TextStyle(color: selected ? Colors.white : context.springInk, fontWeight: FontWeight.w700, fontSize: 13)),
-        ]),
-      ),
+  Widget _gradCircle(BuildContext context, IconData icon, {double size = 42}) {
+    return Container(
+      width: size, height: size,
+      decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.4),
+              blurRadius: 16, offset: const Offset(0, 6))]),
+      child: Icon(icon, color: Colors.white, size: size * 0.48),
     );
   }
 
@@ -151,295 +140,935 @@ class _SpringModernInputState extends State<SpringModernInput>
   Widget build(BuildContext context) {
     return springCustomize(color: widget.color, child: Builder(builder: (context) {
       switch (widget.style) {
+        // 01 — gradient pill, label chip floats above the rim.
         case SpringInputStyle.floatingGlass:
           final up = _focused || _controller.text.isNotEmpty;
-          return _shell(context, Stack(children: [
-            Padding(padding: const EdgeInsets.only(top: 14), child: _field(context, icon: Icons.mail_rounded, hint: up ? widget.hint : '')),
-            AnimatedPositioned(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic,
-              left: 52, top: up ? 8 : 24,
-              child: AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 300),
-                style: TextStyle(color: up ? context.springPrimary : context.springSubInk, fontSize: up ? 11 : 15, fontWeight: FontWeight.w800, letterSpacing: up ? 1.2 : 0),
-                child: Text(up ? widget.label.toUpperCase() : widget.label))),
-          ]), radius: 22);
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Stack(clipBehavior: Clip.none, children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.fromLTRB(8, 6, 18, 6),
+                decoration: BoxDecoration(
+                  color: context.springOpaqueCard,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(
+                      color: up ? context.springPrimary : context.springSubInk.withValues(alpha: 0.25),
+                      width: up ? 1.8 : 1),
+                  boxShadow: [BoxShadow(
+                      color: context.springPrimary.withValues(alpha: up ? 0.3 : 0.08),
+                      blurRadius: 24, offset: const Offset(0, 10))],
+                ),
+                child: Row(children: [
+                  _gradCircle(context, Icons.mail_rounded),
+                  const SizedBox(width: 12),
+                  Expanded(child: _field(context, hint: up ? widget.hint : 'Tap to type')),
+                ]),
+              ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 350), curve: Curves.easeOutBack,
+                left: 58, top: up ? -12 : 22,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  padding: EdgeInsets.symmetric(horizontal: up ? 10 : 0, vertical: up ? 3 : 0),
+                  decoration: BoxDecoration(
+                      gradient: up ? context.springFlood : null,
+                      borderRadius: BorderRadius.circular(99)),
+                  child: Text(up ? widget.label.toUpperCase() : widget.label,
+                      style: TextStyle(
+                          color: up ? Colors.white : context.springSubInk,
+                          fontSize: up ? 10 : 15, fontWeight: FontWeight.w900,
+                          letterSpacing: up ? 1.4 : 0)),
+                ),
+              ),
+            ]),
+          );
+        // 02 — dark neon terminal with prompt and flowing border.
         case SpringInputStyle.neonBorder:
           return AnimatedBuilder(animation: _pulse, builder: (context, child) {
-            final t = _focused ? _pulse.value : 0.25;
+            final t = _pulse.value;
             return Container(
-              padding: const EdgeInsets.all(1.8),
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                gradient: LinearGradient(colors: [context.springPrimary, context.springAccent, context.springDeep],
-                    begin: Alignment(-1 + t * 2, -1), end: Alignment(1, 1 - t)),
-                boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: _focused ? 0.45 : 0.15), blurRadius: 24)],
+                borderRadius: BorderRadius.circular(14),
+                gradient: LinearGradient(
+                    colors: [context.springPrimary, context.springAccent, context.springDeep, context.springPrimary],
+                    begin: Alignment(-1 + t * 2, -1), end: Alignment(1, 1 - t * 2)),
+                boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: _focused ? 0.55 : 0.25), blurRadius: 28)],
               ),
-              child: Container(decoration: BoxDecoration(color: context.springOpaqueCard, borderRadius: BorderRadius.circular(20)),
-                  child: _field(context, icon: Icons.bolt_rounded)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(color: const Color(0xFF070B16), borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [
+                  Text('>_', style: TextStyle(color: context.springAccent, fontFamily: 'monospace',
+                      fontSize: 18, fontWeight: FontWeight.w900)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _field(context, hint: 'type_here', textColor: Colors.white,
+                      fontFamily: 'monospace', fontSize: 17)),
+                  AnimatedOpacity(duration: const Duration(milliseconds: 200),
+                      opacity: _focused ? (t > 0.5 ? 1 : 0.15) : 0.4,
+                      child: Container(width: 9, height: 20, color: context.springAccent)),
+                ]),
+              ),
             );
           });
+        // 03 — editorial: huge text, travelling dot on a morphing line.
         case SpringInputStyle.underlineMorph:
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.label.toUpperCase(), style: TextStyle(color: context.springPrimary, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-            _field(context),
-            LayoutBuilder(builder: (context, c) => Stack(children: [
-              Container(height: 2, color: context.springSubInk.withValues(alpha: 0.2)),
-              AnimatedContainer(duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic,
-                  height: 3, width: _focused ? c.maxWidth : 42,
+            Row(children: [
+              Container(width: 26, height: 4, decoration: BoxDecoration(
+                  gradient: context.springFlood, borderRadius: BorderRadius.circular(99))),
+              const SizedBox(width: 8),
+              Text(widget.label.toUpperCase(), style: TextStyle(color: context.springPrimary,
+                  fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2.2)),
+            ]),
+            _field(context, hint: 'Your name', fontSize: 28, weight: FontWeight.w900),
+            LayoutBuilder(builder: (context, c) => Stack(clipBehavior: Clip.none, children: [
+              Container(height: 2, color: context.springSubInk.withValues(alpha: 0.18)),
+              AnimatedContainer(duration: const Duration(milliseconds: 550), curve: Curves.easeOutCubic,
+                  height: 4, width: _focused || _controller.text.isNotEmpty ? c.maxWidth : 56,
                   decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99))),
+              AnimatedPositioned(duration: const Duration(milliseconds: 550), curve: Curves.easeOutCubic,
+                  left: (_focused || _controller.text.isNotEmpty ? c.maxWidth : 56) - 7, top: -4,
+                  child: Container(width: 12, height: 12, decoration: BoxDecoration(
+                      gradient: context.springFlood, shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2)))),
             ])),
           ]);
+        // 04 — search orb expands into a bar, suggestion rows unfold.
         case SpringInputStyle.searchExpand:
+          final wide = _open || _focused || _controller.text.isNotEmpty;
           return Column(children: [
-            AnimatedContainer(duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic,
-              width: _open || _focused ? double.infinity : 190,
-              child: _shell(context, _field(context, icon: Icons.search_rounded, hint: 'Search',
-                suffix: IconButton(onPressed: () => setState(() => _open = !_open),
-                    icon: AnimatedRotation(turns: _open ? 0.125 : 0, duration: const Duration(milliseconds: 300),
-                        child: Icon(Icons.tune_rounded, color: context.springPrimary)))) , radius: 99)),
-            AnimatedSize(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic,
-              child: (_open || _controller.text.isNotEmpty)
-                  ? Padding(padding: const EdgeInsets.only(top: 12), child: Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final s in ['Widgets', 'Liquid glass', 'Animation', 'Premium'])
-                        _chip(context, s, _controller.text == s, () { _controller.text = s; _changed(s); }),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic,
+                width: wide ? double.infinity : 64, height: 64,
+                decoration: BoxDecoration(
+                  color: context.springOpaqueCard, borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: context.springPrimary.withValues(alpha: wide ? 0.7 : 0.25), width: 1.6),
+                  boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 8))],
+                ),
+                child: Row(children: [
+                  GestureDetector(
+                    onTap: () { setState(() => _open = true); _focus.requestFocus(); },
+                    child: Padding(padding: const EdgeInsets.all(9),
+                        child: _gradCircle(context, Icons.search_rounded, size: 46))),
+                  if (wide) Expanded(child: _field(context, hint: 'Search widgets…', fontSize: 17)),
+                  if (wide)
+                    IconButton(
+                        onPressed: () { setState(() => _open = !_open); },
+                        icon: AnimatedRotation(turns: _open ? 0.125 : 0,
+                            duration: const Duration(milliseconds: 320),
+                            child: Icon(Icons.tune_rounded, color: context.springPrimary))),
+                ]),
+              ),
+            ),
+            AnimatedSize(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+              child: _open
+                  ? Padding(padding: const EdgeInsets.only(top: 10), child: Column(children: [
+                      for (final s in ['Liquid glass', 'Premium animation', 'Spring physics'])
+                        GestureDetector(
+                          onTap: () { _controller.text = s; _changed(s); },
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            decoration: BoxDecoration(color: context.springSurface,
+                                borderRadius: BorderRadius.circular(16)),
+                            child: Row(children: [
+                              Icon(Icons.trending_up_rounded, color: context.springPrimary, size: 19),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(s, style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800))),
+                              Icon(Icons.north_west_rounded, color: context.springMutedIcon, size: 16),
+                            ]),
+                          ),
+                        ),
                     ]))
                   : const SizedBox(width: double.infinity)),
           ]);
+        // 05 — vault: dark safe panel, dial ring rotates with strength.
         case SpringInputStyle.passwordVault:
-          return Column(children: [
-            _shell(context, _field(context, icon: Icons.lock_rounded, hint: 'Create password', obscure: _obscure,
-              suffix: IconButton(onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: AnimatedSwitcher(duration: const Duration(milliseconds: 280),
-                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                      child: Icon(_obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                          key: ValueKey(_obscure), color: context.springPrimary))))),
-            const SizedBox(height: 10),
-            Row(children: [
-              for (var i = 0; i < 4; i++) Expanded(child: AnimatedContainer(
-                duration: const Duration(milliseconds: 350), height: 6,
-                margin: EdgeInsets.only(right: i == 3 ? 0 : 6),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
-                    gradient: i < _strength ? context.springFlood : null,
-                    color: i < _strength ? null : context.springSurface))),
-              const SizedBox(width: 10),
-              Text(['Weak', 'Fair', 'Good', 'Strong', 'Vault'][_strength],
-                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w800, fontSize: 12)),
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF10182B), borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 26, offset: const Offset(0, 12))],
+            ),
+            child: Row(children: [
+              SizedBox(width: 74, height: 74, child: Stack(alignment: Alignment.center, children: [
+                AnimatedRotation(
+                  turns: _strength / 8, duration: const Duration(milliseconds: 600), curve: Curves.easeOutBack,
+                  child: CustomPaint(size: const Size(74, 74),
+                      painter: _DialPainter(_strength / 4, context.springPrimary, context.springAccent)),
+                ),
+                Icon(_strength == 4 ? Icons.lock_rounded : Icons.lock_open_rounded,
+                    color: Colors.white, size: 24),
+              ])),
+              const SizedBox(width: 16),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(['WEAK', 'FAIR', 'GOOD', 'STRONG', 'VAULT SECURE'][_strength],
+                    style: TextStyle(color: context.springAccent, fontSize: 11,
+                        fontWeight: FontWeight.w900, letterSpacing: 1.8)),
+                Row(children: [
+                  Expanded(child: _field(context, hint: 'Create password',
+                      obscure: _obscure, textColor: Colors.white, fontSize: 17)),
+                  IconButton(
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                      icon: AnimatedSwitcher(duration: const Duration(milliseconds: 280),
+                          transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                          child: Icon(_obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                              key: ValueKey(_obscure), color: Colors.white70))),
+                ]),
+                Row(children: [
+                  for (var i = 0; i < 4; i++)
+                    Expanded(child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 380), height: 5,
+                      margin: EdgeInsets.only(right: i == 3 ? 0 : 6),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
+                          gradient: i < _strength ? context.springFlood : null,
+                          color: i < _strength ? null : Colors.white.withValues(alpha: 0.14)),
+                    )),
+                ]),
+              ])),
             ]),
-          ]);
+          );
+        // 06 — OTP circles pop up, then merge into a verified pill.
         case SpringInputStyle.otpMorph:
           final code = _controller.text;
           final done = code.length >= 6;
           return Column(children: [
-            GestureDetector(onTap: () => _focus.requestFocus(), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (var i = 0; i < 6; i++) AnimatedContainer(
-                duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
-                width: 44, height: 56, margin: const EdgeInsets.symmetric(horizontal: 4),
-                transform: Matrix4.translationValues(0, i < code.length ? -4 : 0, 0),
+            GestureDetector(
+              onTap: () => _focus.requestFocus(),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(horizontal: done ? 22 : 6, vertical: 10),
                 decoration: BoxDecoration(
                   gradient: done ? context.springFlood : null,
-                  color: done ? null : context.springOpaqueCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: i == code.length ? context.springPrimary : context.springSubInk.withValues(alpha: 0.25), width: i == code.length ? 2 : 1)),
-                alignment: Alignment.center,
-                child: Text(i < code.length ? code[i] : '•',
-                    style: TextStyle(color: done ? Colors.white : context.springInk, fontSize: 22, fontWeight: FontWeight.w900)),
+                  color: done ? null : Colors.transparent,
+                  borderRadius: BorderRadius.circular(99),
+                  boxShadow: done
+                      ? [BoxShadow(color: context.springPrimary.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 8))]
+                      : const [],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var i = 0; i < 6; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 340), curve: Curves.easeOutBack,
+                      width: done ? 26 : 46, height: 52,
+                      margin: EdgeInsets.symmetric(horizontal: done ? 1 : 4),
+                      transform: Matrix4.translationValues(0, i < code.length && !done ? -6 : 0, 0),
+                      decoration: BoxDecoration(
+                        color: done ? Colors.transparent : context.springOpaqueCard,
+                        shape: BoxShape.circle,
+                        border: done ? null : Border.all(
+                            color: i == code.length ? context.springPrimary
+                                : context.springSubInk.withValues(alpha: 0.3),
+                            width: i == code.length ? 2.4 : 1.2),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(i < code.length ? code[i] : '·',
+                          style: TextStyle(color: done ? Colors.white : context.springInk,
+                              fontSize: 21, fontWeight: FontWeight.w900)),
+                    ),
+                  AnimatedSize(duration: const Duration(milliseconds: 400), curve: Curves.easeOutBack,
+                      child: done
+                          ? const Padding(padding: EdgeInsets.only(left: 8),
+                              child: Icon(Icons.verified_rounded, color: Colors.white, size: 26))
+                          : const SizedBox()),
+                ]),
               ),
-            ])),
-            SizedBox(height: 1, child: Opacity(opacity: 0, child: _field(context, keyboard: TextInputType.number, maxLength: 6,
-                onChanged: (v) { final d = v.replaceAll(RegExp(r'[^0-9]'), ''); if (d != v) _controller.text = d; _changed(d); }))),
-            AnimatedSize(duration: const Duration(milliseconds: 350), child: done
-                ? Padding(padding: const EdgeInsets.only(top: 10), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.verified_rounded, color: context.springPrimary, size: 18),
-                    const SizedBox(width: 6),
-                    Text('Verified', style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)),
-                  ]))
-                : const SizedBox(width: double.infinity)),
+            ),
+            SizedBox(height: 1, child: Opacity(opacity: 0, child: _field(context,
+                keyboard: TextInputType.number, maxLength: 6,
+                onChanged: (v) {
+                  final d = v.replaceAll(RegExp(r'[^0-9]'), '');
+                  if (d != v) _controller.text = d;
+                  _changed(d);
+                }))),
+            Text(done ? 'Verified — welcome back' : 'Tap the circles, type 6 digits',
+                style: TextStyle(color: done ? context.springPrimary : context.springSubInk,
+                    fontWeight: FontWeight.w800, fontSize: 13)),
           ]);
+        // 07 — PIN: glass keys, dots grow and connect.
         case SpringInputStyle.pinPad:
           final pin = _controller.text;
           return Column(children: [
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (var i = 0; i < 4; i++) AnimatedContainer(duration: const Duration(milliseconds: 280), curve: Curves.easeOutBack,
-                width: i < pin.length ? 18 : 13, height: i < pin.length ? 18 : 13,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(shape: BoxShape.circle,
-                    gradient: i < pin.length ? context.springFlood : null,
-                    color: i < pin.length ? null : context.springSurface,
-                    border: Border.all(color: context.springSubInk.withValues(alpha: 0.3)))),
-            ]),
-            const SizedBox(height: 16),
+            SizedBox(height: 34, child: Stack(alignment: Alignment.center, children: [
+              AnimatedContainer(duration: const Duration(milliseconds: 400),
+                  width: pin.isEmpty ? 0 : (pin.length - 1) * 44.0, height: 3,
+                  decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99))),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var i = 0; i < 4; i++)
+                  AnimatedContainer(duration: const Duration(milliseconds: 300), curve: Curves.easeOutBack,
+                    width: i < pin.length ? 22 : 14, height: i < pin.length ? 22 : 14,
+                    margin: const EdgeInsets.symmetric(horizontal: 11),
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                        gradient: i < pin.length ? context.springFlood : null,
+                        color: i < pin.length ? null : context.springOpaqueCard,
+                        border: Border.all(color: context.springPrimary.withValues(alpha: 0.5), width: 1.6)),
+                    child: i < pin.length
+                        ? const Icon(Icons.check_rounded, color: Colors.white, size: 13) : null),
+              ]),
+            ])),
+            const SizedBox(height: 14),
             for (final row in const [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']])
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (final k in row) Padding(padding: const EdgeInsets.all(5), child: GestureDetector(
-                  onTap: k.isEmpty ? null : () {
-                    HapticFeedback.selectionClick();
-                    var v = _controller.text;
-                    if (k == '⌫') { if (v.isNotEmpty) v = v.substring(0, v.length - 1); }
-                    else if (v.length < 4) v += k;
-                    _controller.text = v; _changed(v);
-                  },
-                  child: Container(width: 62, height: 52, alignment: Alignment.center,
-                    decoration: BoxDecoration(color: k.isEmpty ? Colors.transparent : context.springSurface, borderRadius: BorderRadius.circular(18)),
-                    child: Text(k, style: TextStyle(color: context.springInk, fontSize: 20, fontWeight: FontWeight.w800))),
-                )),
+                for (final k in row)
+                  Padding(padding: const EdgeInsets.all(5), child: GestureDetector(
+                    onTap: k.isEmpty ? null : () {
+                      HapticFeedback.selectionClick();
+                      var v = _controller.text;
+                      if (k == '⌫') {
+                        if (v.isNotEmpty) v = v.substring(0, v.length - 1);
+                      } else if (v.length < 4) {
+                        v += k;
+                      }
+                      _controller.text = v;
+                      _changed(v);
+                    },
+                    child: AnimatedContainer(duration: const Duration(milliseconds: 220),
+                      width: 66, height: 56, alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: k.isEmpty ? Colors.transparent : context.springOpaqueCard,
+                        borderRadius: BorderRadius.circular(20),
+                        border: k.isEmpty ? null : Border.all(color: context.springSubInk.withValues(alpha: 0.18)),
+                        boxShadow: k.isEmpty ? const [] : [BoxShadow(
+                            color: Colors.black.withValues(alpha: context.springIsDark ? 0.3 : 0.07),
+                            blurRadius: 12, offset: const Offset(0, 5))],
+                      ),
+                      child: Text(k, style: TextStyle(color: context.springInk, fontSize: 21, fontWeight: FontWeight.w800))),
+                  )),
               ]),
           ]);
+        // 08 — giant centred amount, step pills on both sides.
         case SpringInputStyle.amountRoll:
           final amount = int.tryParse(_controller.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-          return _shell(context, Row(children: [
-            Padding(padding: const EdgeInsets.only(left: 18), child: Text(r'$', style: TextStyle(color: context.springPrimary, fontSize: 26, fontWeight: FontWeight.w900))),
-            Expanded(child: _field(context, hint: '0', keyboard: TextInputType.number)),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(visualDensity: VisualDensity.compact, onPressed: () { _controller.text = '${amount + 50}'; _changed(_controller.text); }, icon: Icon(Icons.keyboard_arrow_up_rounded, color: context.springPrimary)),
-              IconButton(visualDensity: VisualDensity.compact, onPressed: () { _controller.text = '${math.max(0, amount - 50)}'; _changed(_controller.text); }, icon: Icon(Icons.keyboard_arrow_down_rounded, color: context.springPrimary)),
-            ]),
-          ]), radius: 24);
-        case SpringInputStyle.phoneCountry:
-          const codes = ['+91', '+1', '+44', '+971'];
+          Widget step(IconData icon, int delta) => GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _controller.text = '${math.max(0, amount + delta)}';
+                  _changed(_controller.text);
+                },
+                child: Container(width: 52, height: 52,
+                    decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))]),
+                    child: Icon(icon, color: Colors.white, size: 26)),
+              );
           return Column(children: [
-            _shell(context, Row(children: [
-              GestureDetector(onTap: () => setState(() => _selected = (_selected + 1) % codes.length),
-                child: AnimatedContainer(duration: const Duration(milliseconds: 300), margin: const EdgeInsets.all(8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(14)),
-                  child: Text(codes[_selected], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)))),
-              Expanded(child: _field(context, hint: 'Phone number', keyboard: TextInputType.phone)),
-            ])),
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text('Tap the code to change country',
-                style: TextStyle(color: context.springSubInk, fontSize: 12))),
-          ]);
-        case SpringInputStyle.tagCloud:
-          return _shell(context, Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final t in _tags) GestureDetector(onTap: () => setState(() => _tags.remove(t)),
-                child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-                    const SizedBox(width: 5), const Icon(Icons.close_rounded, size: 14, color: Colors.white),
-                  ]))),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              step(Icons.remove_rounded, -50),
+              const SizedBox(width: 14),
+              SizedBox(width: 170, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(r'$', style: TextStyle(color: context.springPrimary, fontSize: 34, fontWeight: FontWeight.w900)),
+                Flexible(child: _field(context, hint: '0', keyboard: TextInputType.number,
+                    fontSize: 44, weight: FontWeight.w900, align: TextAlign.center)),
+              ])),
+              const SizedBox(width: 14),
+              step(Icons.add_rounded, 50),
             ]),
-            _field(context, hint: 'Add a tag and press enter', onChanged: _changed),
-            Align(alignment: Alignment.centerRight, child: TextButton(
-              onPressed: () { final t = _controller.text.trim(); if (t.isNotEmpty) { setState(() => _tags.add(t)); _controller.clear(); _changed(_tags.join(',')); } },
-              child: Text('Add tag', style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)))),
-          ])));
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
+              for (final v in [100, 250, 500, 1000])
+                GestureDetector(
+                  onTap: () { _controller.text = '$v'; _changed('$v'); },
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 280),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                        gradient: amount == v ? context.springFlood : null,
+                        color: amount == v ? null : context.springSurface,
+                        borderRadius: BorderRadius.circular(99)),
+                    child: Text('\$$v', style: TextStyle(
+                        color: amount == v ? Colors.white : context.springInk, fontWeight: FontWeight.w900)),
+                  ),
+                ),
+            ]),
+          ]);
+        // 09 — country chips row above a segmented number field.
+        case SpringInputStyle.phoneCountry:
+          const codes = ['🇮🇳 +91', '🇺🇸 +1', '🇬🇧 +44', '🇦🇪 +971'];
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+              for (var i = 0; i < codes.length; i++)
+                GestureDetector(
+                  onTap: () { HapticFeedback.selectionClick(); setState(() => _selected = i); },
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.symmetric(horizontal: i == _selected ? 18 : 13, vertical: 10),
+                    decoration: BoxDecoration(
+                        gradient: i == _selected ? context.springFlood : null,
+                        color: i == _selected ? null : context.springSurface,
+                        borderRadius: BorderRadius.circular(99)),
+                    child: Text(codes[i], style: TextStyle(
+                        color: i == _selected ? Colors.white : context.springInk,
+                        fontWeight: FontWeight.w900, fontSize: 14)),
+                  ),
+                ),
+            ])),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(color: context.springOpaqueCard,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22), width: 1.6)),
+              child: Row(children: [
+                Icon(Icons.phone_rounded, color: context.springPrimary),
+                const SizedBox(width: 10),
+                Expanded(child: _field(context, hint: '98765 43210', keyboard: TextInputType.phone, fontSize: 18)),
+                AnimatedOpacity(duration: const Duration(milliseconds: 300),
+                    opacity: _controller.text.length >= 10 ? 1 : 0.25,
+                    child: Icon(Icons.check_circle_rounded, color: context.springPrimary)),
+              ]),
+            ),
+          ]);
+        // 10 — tag bubbles of different sizes over a dashed input.
+        case SpringInputStyle.tagCloud:
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Wrap(spacing: 9, runSpacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              for (var i = 0; i < _tags.length; i++)
+                GestureDetector(
+                  onTap: () => setState(() => _tags.removeAt(i)),
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
+                    padding: EdgeInsets.symmetric(horizontal: 14 + (i % 3) * 3, vertical: 9 + (i % 2) * 3),
+                    decoration: BoxDecoration(
+                        gradient: i.isEven ? context.springFlood : null,
+                        color: i.isEven ? null : context.springSurface,
+                        borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(99), topRight: const Radius.circular(99),
+                            bottomRight: const Radius.circular(99),
+                            bottomLeft: Radius.circular(i.isEven ? 6 : 99))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(_tags[i], style: TextStyle(
+                          color: i.isEven ? Colors.white : context.springInk,
+                          fontWeight: FontWeight.w900, fontSize: 13 + (i % 3))),
+                      const SizedBox(width: 6),
+                      Icon(Icons.close_rounded, size: 14,
+                          color: i.isEven ? Colors.white : context.springMutedIcon),
+                    ]),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: context.springPrimary.withValues(alpha: 0.55), width: 1.4)),
+                child: _field(context, hint: 'Add a tag…'),
+              )),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: () {
+                  final t = _controller.text.trim();
+                  if (t.isNotEmpty) {
+                    setState(() => _tags.add(t));
+                    _controller.clear();
+                    _changed(_tags.join(','));
+                  }
+                },
+                child: _gradCircle(context, Icons.add_rounded, size: 48),
+              ),
+            ]),
+          ]);
+        // 11 — chat bubble with tail; mic morphs into a flying send plane.
         case SpringInputStyle.chatGlass:
           final has = _controller.text.trim().isNotEmpty;
-          return _shell(context, Row(children: [
-            IconButton(onPressed: () {}, icon: Icon(Icons.add_circle_rounded, color: context.springPrimary)),
-            Expanded(child: _field(context, hint: 'Message…')),
-            Padding(padding: const EdgeInsets.all(6), child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
-              width: 44, height: 44, decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle),
-              child: AnimatedSwitcher(duration: const Duration(milliseconds: 260),
-                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                child: Icon(has ? Icons.send_rounded : Icons.mic_rounded, key: ValueKey(has), color: Colors.white, size: 20)))),
-          ]), radius: 99);
+          return Stack(clipBehavior: Clip.none, children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
+              decoration: BoxDecoration(
+                color: context.springOpaqueCard,
+                borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(26), topRight: Radius.circular(26),
+                    bottomRight: Radius.circular(26), bottomLeft: Radius.circular(6)),
+                border: Border.all(color: context.springSubInk.withValues(alpha: 0.2)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.3 : 0.08),
+                    blurRadius: 18, offset: const Offset(0, 8))],
+              ),
+              child: Row(children: [
+                Icon(Icons.emoji_emotions_rounded, color: context.springMutedIcon),
+                const SizedBox(width: 8),
+                Expanded(child: _field(context, hint: 'Message…', fontSize: 16)),
+                AnimatedContainer(duration: const Duration(milliseconds: 340), curve: Curves.easeOutBack,
+                  width: 46, height: 46,
+                  decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle),
+                  child: AnimatedSwitcher(duration: const Duration(milliseconds: 300),
+                      transitionBuilder: (c, a) => RotationTransition(
+                          turns: Tween(begin: -0.3, end: 0.0).animate(a),
+                          child: ScaleTransition(scale: a, child: c)),
+                      child: Icon(has ? Icons.send_rounded : Icons.mic_rounded,
+                          key: ValueKey(has), color: Colors.white, size: 21))),
+              ]),
+            ),
+            Positioned(left: 2, bottom: -5, child: Transform.rotate(angle: 0.78,
+                child: Container(width: 14, height: 14, color: context.springOpaqueCard))),
+          ]);
+        // 12 — envelope whose flap opens when the email is valid.
         case SpringInputStyle.emailVerify:
-          return _shell(context, _field(context, icon: Icons.alternate_email_rounded, keyboard: TextInputType.emailAddress,
-            suffix: AnimatedSwitcher(duration: const Duration(milliseconds: 350),
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-              child: _validEmail
-                  ? Icon(Icons.check_circle_rounded, key: const ValueKey('ok'), color: context.springPrimary)
-                  : Icon(Icons.circle_outlined, key: const ValueKey('no'), color: context.springMutedIcon))));
+          return Column(children: [
+            Stack(clipBehavior: Clip.none, children: [
+              Container(
+                margin: const EdgeInsets.only(top: 16),
+                padding: const EdgeInsets.fromLTRB(18, 22, 18, 10),
+                decoration: BoxDecoration(
+                  color: context.springOpaqueCard, borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                      color: _validEmail ? context.springPrimary : context.springSubInk.withValues(alpha: 0.25),
+                      width: 1.6),
+                  boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: _validEmail ? 0.3 : 0.06),
+                      blurRadius: 22, offset: const Offset(0, 8))],
+                ),
+                child: Row(children: [
+                  Expanded(child: _field(context, hint: widget.hint, keyboard: TextInputType.emailAddress)),
+                  AnimatedSwitcher(duration: const Duration(milliseconds: 380),
+                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                      child: _validEmail
+                          ? Icon(Icons.mark_email_read_rounded, key: const ValueKey('ok'),
+                              color: context.springPrimary, size: 26)
+                          : Icon(Icons.mail_outline_rounded, key: const ValueKey('no'),
+                              color: context.springMutedIcon, size: 24)),
+                ]),
+              ),
+              Positioned(left: 14, right: 14, top: 0, child: AnimatedRotation(
+                turns: _validEmail ? -0.5 : 0, duration: const Duration(milliseconds: 550),
+                curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
+                child: ClipPath(clipper: _FlapClipper(),
+                    child: Container(height: 30, decoration: BoxDecoration(gradient: context.springFlood))),
+              )),
+            ]),
+            const SizedBox(height: 8),
+            Text(_validEmail ? 'Looks perfect — ready to send' : 'Type a valid email to open the envelope',
+                style: TextStyle(color: _validEmail ? context.springPrimary : context.springSubInk,
+                    fontWeight: FontWeight.w800, fontSize: 13)),
+          ]);
+        // 13 — arc gauge counter beside a borderless writing area.
         case SpringInputStyle.counterRing:
           final len = _controller.text.length;
-          return _shell(context, Stack(children: [
-            _field(context, hint: 'Write something premium…', maxLines: 3, maxLength: 120),
-            Positioned(right: 12, bottom: 10, child: SizedBox(width: 38, height: 38, child: Stack(alignment: Alignment.center, children: [
-              CircularProgressIndicator(value: len / 120, strokeWidth: 3.5, color: context.springPrimary,
-                  backgroundColor: context.springSurface),
-              Text('$len', style: TextStyle(color: context.springInk, fontSize: 10, fontWeight: FontWeight.w900)),
-            ]))),
-          ]), radius: 24);
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 92, height: 92, child: Stack(alignment: Alignment.center, children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: len / 120), duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) => CustomPaint(size: const Size(92, 92),
+                    painter: _ArcPainter(t, context.springPrimary, context.springAccent,
+                        context.springSurface)),
+              ),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('$len', style: TextStyle(color: context.springInk, fontSize: 22, fontWeight: FontWeight.w900)),
+                Text('/ 120', style: TextStyle(color: context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800)),
+              ]),
+            ])),
+            const SizedBox(width: 14),
+            Expanded(child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(color: context.springSurface, borderRadius: BorderRadius.circular(22)),
+              child: _field(context, hint: 'Write something premium…', maxLines: 4, maxLength: 120),
+            )),
+          ]);
+        // 14 — dropdown fans out as stacked rotated cards.
         case SpringInputStyle.dropdownGlass:
           return Column(children: [
-            GestureDetector(onTap: () => setState(() => _open = !_open),
-              child: _shell(context, Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+            GestureDetector(
+              onTap: () { HapticFeedback.selectionClick(); setState(() => _open = !_open); },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(20),
+                    boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 9))]),
                 child: Row(children: [
-                  Icon(Icons.layers_rounded, color: context.springPrimary),
+                  const Icon(Icons.layers_rounded, color: Colors.white),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(_options[_selected], style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800, fontSize: 16))),
-                  AnimatedRotation(turns: _open ? 0.5 : 0, duration: const Duration(milliseconds: 320),
-                      child: Icon(Icons.keyboard_arrow_down_rounded, color: context.springPrimary)),
-                ])))),
-            AnimatedSize(duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic,
-              child: _open ? Padding(padding: const EdgeInsets.only(top: 8), child: _shell(context, Column(children: [
-                for (var i = 0; i < _options.length; i++) ListTile(
-                  dense: true, title: Text(_options[i], style: TextStyle(color: context.springInk, fontWeight: i == _selected ? FontWeight.w900 : FontWeight.w600)),
-                  trailing: i == _selected ? Icon(Icons.check_rounded, color: context.springPrimary) : null,
-                  onTap: () { setState(() { _selected = i; _open = false; }); _changed(_options[i]); }),
-              ]))) : const SizedBox(width: double.infinity)),
+                  Expanded(child: AnimatedSwitcher(duration: const Duration(milliseconds: 320),
+                      transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                      child: Text(_options[_selected], key: ValueKey(_selected),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)))),
+                  AnimatedRotation(turns: _open ? 0.5 : 0, duration: const Duration(milliseconds: 380),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white)),
+                ]),
+              ),
+            ),
+            AnimatedSize(duration: const Duration(milliseconds: 480), curve: Curves.easeOutCubic,
+              child: _open
+                  ? Padding(padding: const EdgeInsets.only(top: 12), child: Column(children: [
+                      for (var i = 0; i < _options.length; i++)
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: Duration(milliseconds: 320 + i * 90), curve: Curves.easeOutBack,
+                          builder: (context, t, child) => Transform.translate(
+                              offset: Offset((1 - t) * (i.isEven ? -36 : 36), 0),
+                              child: Opacity(opacity: t.clamp(0, 1), child: child)),
+                          child: GestureDetector(
+                            onTap: () { setState(() { _selected = i; _open = false; }); _changed(_options[i]); },
+                            child: Container(
+                              margin: EdgeInsets.only(bottom: 8, left: i * 10.0, right: (3 - i) * 10.0),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              decoration: BoxDecoration(
+                                  color: context.springOpaqueCard, borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: i == _selected
+                                      ? context.springPrimary : context.springSubInk.withValues(alpha: 0.18), width: 1.5)),
+                              child: Row(children: [
+                                Icon([Icons.person_rounded, Icons.work_rounded, Icons.flight_rounded, Icons.family_restroom_rounded][i],
+                                    color: context.springPrimary),
+                                const SizedBox(width: 12),
+                                Expanded(child: Text(_options[i],
+                                    style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800))),
+                                if (i == _selected) Icon(Icons.check_circle_rounded, color: context.springPrimary),
+                              ]),
+                            ),
+                          ),
+                        ),
+                    ]))
+                  : const SizedBox(width: double.infinity)),
           ]);
+        // 15 — tilting live card above the number field.
         case SpringInputStyle.cardField:
           String fmt(String v) {
             final d = v.replaceAll(RegExp(r'[^0-9]'), '');
             final b = StringBuffer();
-            for (var i = 0; i < d.length && i < 16; i++) { if (i > 0 && i % 4 == 0) b.write(' '); b.write(d[i]); }
+            for (var i = 0; i < d.length && i < 16; i++) {
+              if (i > 0 && i % 4 == 0) b.write('  ');
+              b.write(d[i]);
+            }
             return b.toString();
           }
+          final tilt = _focused ? -0.06 : 0.03;
           return Column(children: [
-            AnimatedContainer(duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic,
-              height: 92, width: double.infinity, padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(22),
-                  boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10))]),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateX(tilt)
+                ..rotateZ(_focused ? -0.012 : 0.012),
+              transformAlignment: Alignment.center,
+              height: 118, width: double.infinity, padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(24),
+                  boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.45), blurRadius: 30, offset: const Offset(0, 14))]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.credit_card_rounded, color: Colors.white),
+                Row(children: [
+                  Container(width: 38, height: 27, decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(6))),
+                  const Spacer(),
+                  const Icon(Icons.contactless_rounded, color: Colors.white, size: 26),
+                ]),
                 const Spacer(),
-                Text(_controller.text.isEmpty ? '•••• •••• •••• ••••' : _controller.text,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-              ])),
-            const SizedBox(height: 12),
-            _shell(context, _field(context, icon: Icons.credit_card_rounded, hint: 'Card number', keyboard: TextInputType.number,
-                onChanged: (v) { final f = fmt(v); _controller.value = TextEditingValue(text: f, selection: TextSelection.collapsed(offset: f.length)); _changed(f); })),
+                Text(_controller.text.isEmpty ? '••••  ••••  ••••  ••••' : _controller.text,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900,
+                        fontSize: 17, letterSpacing: 1.6)),
+                const SizedBox(height: 4),
+                const Text('SPRING BANK', style: TextStyle(color: Colors.white70,
+                    fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 2.4)),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(color: context.springOpaqueCard, borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22), width: 1.6)),
+              child: Row(children: [
+                Icon(Icons.credit_card_rounded, color: context.springPrimary),
+                const SizedBox(width: 10),
+                Expanded(child: _field(context, hint: 'Card number', keyboard: TextInputType.number,
+                    onChanged: (v) {
+                      final f = fmt(v);
+                      _controller.value = TextEditingValue(
+                          text: f, selection: TextSelection.collapsed(offset: f.length));
+                      _changed(f);
+                    })),
+              ]),
+            ),
           ]);
+        // 16 — mini map with route + pins, suggestions drop below.
         case SpringInputStyle.addressSuggest:
           final q = _controller.text.toLowerCase();
           final hits = _places.where((p) => q.isEmpty || p.toLowerCase().contains(q)).toList();
           return Column(children: [
-            _shell(context, _field(context, icon: Icons.location_on_rounded, hint: 'Search address')),
-            AnimatedSize(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic,
-              child: _focused ? Padding(padding: const EdgeInsets.only(top: 8), child: _shell(context, Column(children: [
-                for (final p in hits) ListTile(dense: true,
-                  leading: Icon(Icons.place_rounded, color: context.springPrimary),
-                  title: Text(p, style: TextStyle(color: context.springInk, fontWeight: FontWeight.w700)),
-                  onTap: () { _controller.text = p; _focus.unfocus(); _changed(p); }),
-              ]))) : const SizedBox(width: double.infinity)),
-          ]);
-        case SpringInputStyle.voiceWave:
-          return _shell(context, Row(children: [
-            Expanded(child: _listening
-                ? AnimatedBuilder(animation: _pulse, builder: (context, _) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    for (var i = 0; i < 18; i++) Container(
-                      width: 4, margin: const EdgeInsets.symmetric(horizontal: 2),
-                      height: 10 + 26 * (0.5 + 0.5 * math.sin(_pulse.value * math.pi * 2 + i * 0.7)).abs(),
-                      decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99))),
-                  ]))
-                : _field(context, hint: 'Tap mic and speak')),
-            Padding(padding: const EdgeInsets.all(6), child: GestureDetector(
-              onTap: () { setState(() => _listening = !_listening); if (!_listening) { _controller.text = 'Premium animation'; _changed(_controller.text); } },
-              child: AnimatedContainer(duration: const Duration(milliseconds: 320), width: 46, height: 46,
-                decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle),
-                child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white)))),
-          ]), radius: 99);
-        case SpringInputStyle.colorSwatch:
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _shell(context, Row(children: [
-              AnimatedContainer(duration: const Duration(milliseconds: 350), width: 42, height: 42, margin: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: _swatches[_selected], borderRadius: BorderRadius.circular(14))),
-              Expanded(child: Text('#${_swatches[_selected].value.toRadixString(16).substring(2).toUpperCase()}',
-                  style: TextStyle(color: context.springInk, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-            ])),
+            Container(
+              height: 104, width: double.infinity,
+              decoration: BoxDecoration(
+                  color: context.springIsDark ? const Color(0xFF12203A) : const Color(0xFFE8F1E4),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: context.springSubInk.withValues(alpha: 0.18))),
+              child: CustomPaint(painter: _MapPainter(context.springPrimary, context.springAccent,
+                  context.springIsDark)),
+            ),
             const SizedBox(height: 12),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              for (var i = 0; i < _swatches.length; i++) GestureDetector(
-                onTap: () { setState(() => _selected = i); _changed(_swatches[i].toString()); },
-                child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
-                  width: i == _selected ? 46 : 38, height: i == _selected ? 46 : 38,
-                  decoration: BoxDecoration(color: _swatches[i], shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: i == _selected ? 3 : 1)),
-                  child: i == _selected ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(color: context.springOpaqueCard, borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22), width: 1.6),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.3 : 0.07),
+                      blurRadius: 16, offset: const Offset(0, 7))]),
+              child: Row(children: [
+                Icon(Icons.location_on_rounded, color: context.springPrimary),
+                const SizedBox(width: 8),
+                Expanded(child: _field(context, hint: 'Search address')),
+                Icon(Icons.my_location_rounded, color: context.springMutedIcon, size: 20),
+              ]),
+            ),
+            AnimatedSize(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+              child: _focused
+                  ? Padding(padding: const EdgeInsets.only(top: 10), child: Column(children: [
+                      for (final p in hits)
+                        GestureDetector(
+                          onTap: () { _controller.text = p; _focus.unfocus(); _changed(p); },
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(color: context.springSurface, borderRadius: BorderRadius.circular(16)),
+                            child: Row(children: [
+                              _gradCircle(context, Icons.place_rounded, size: 34),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(p, style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800))),
+                              Icon(Icons.arrow_outward_rounded, color: context.springMutedIcon, size: 17),
+                            ]),
+                          ),
+                        ),
+                    ]))
+                  : const SizedBox(width: double.infinity)),
+          ]);
+        // 17 — voice orb with expanding rings and orbiting bars.
+        case SpringInputStyle.voiceWave:
+          return Column(children: [
+            SizedBox(height: 132, child: AnimatedBuilder(animation: _pulse, builder: (context, _) {
+              final t = _pulse.value;
+              return Stack(alignment: Alignment.center, children: [
+                if (_listening)
+                  for (var r = 0; r < 3; r++)
+                    Container(
+                      width: 84 + r * 34 + t * 16, height: 84 + r * 34 + t * 16,
+                      decoration: BoxDecoration(shape: BoxShape.circle,
+                          border: Border.all(
+                              color: context.springPrimary.withValues(alpha: 0.35 - r * 0.1), width: 2)),
+                    ),
+                if (_listening)
+                  for (var i = 0; i < 24; i++)
+                    Transform.rotate(
+                      angle: i * math.pi / 12,
+                      child: Transform.translate(
+                        offset: const Offset(0, -58),
+                        child: Container(width: 4,
+                            height: 8 + 20 * (0.5 + 0.5 * math.sin(t * math.pi * 2 + i * 0.8)).abs(),
+                            decoration: BoxDecoration(gradient: context.springFlood,
+                                borderRadius: BorderRadius.circular(99))),
+                      ),
+                    ),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.mediumImpact();
+                    setState(() => _listening = !_listening);
+                    if (!_listening) {
+                      _controller.text = 'Premium animation';
+                      _changed(_controller.text);
+                    }
+                  },
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack,
+                    width: _listening ? 76 : 66, height: _listening ? 76 : 66,
+                    decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.5),
+                            blurRadius: 28, offset: const Offset(0, 10))]),
+                    child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded,
+                        color: Colors.white, size: 32)),
+                ),
+              ]);
+            })),
+            Text(_listening ? 'Listening… tap to stop' : 'Tap the orb and speak',
+                style: TextStyle(color: _listening ? context.springPrimary : context.springSubInk,
+                    fontWeight: FontWeight.w900)),
+            if (_controller.text.isNotEmpty && !_listening)
+              Padding(padding: const EdgeInsets.only(top: 8),
+                  child: Text('“${_controller.text}”',
+                      style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800, fontSize: 16))),
+          ]);
+        // 18 — spectrum bar, morphing colour blob preview.
+        case SpringInputStyle.colorSwatch:
+          final picked = _swatches[_selected];
+          return Column(children: [
+            Row(children: [
+              AnimatedContainer(duration: const Duration(milliseconds: 550), curve: Curves.easeOutBack,
+                width: 74, height: 74,
+                decoration: BoxDecoration(color: picked,
+                    borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(20 + _selected * 6.0),
+                        topRight: Radius.circular(44 - _selected * 5.0),
+                        bottomRight: Radius.circular(20 + _selected * 6.0),
+                        bottomLeft: Radius.circular(44 - _selected * 5.0)),
+                    boxShadow: [BoxShadow(color: picked.withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 10))]),
+                child: const Icon(Icons.palette_rounded, color: Colors.white, size: 30)),
+              const SizedBox(width: 16),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                AnimatedSwitcher(duration: const Duration(milliseconds: 320),
+                    transitionBuilder: (c, a) => FadeTransition(opacity: a, child: c),
+                    child: Text('#${picked.value.toRadixString(16).substring(2).toUpperCase()}',
+                        key: ValueKey(_selected),
+                        style: TextStyle(color: context.springInk, fontSize: 24,
+                            fontWeight: FontWeight.w900, letterSpacing: 1.4))),
+                Text('Tap the spectrum to pick', style: TextStyle(color: context.springSubInk, fontSize: 13)),
+              ])),
             ]),
+            const SizedBox(height: 16),
+            LayoutBuilder(builder: (context, c) {
+              final seg = c.maxWidth / _swatches.length;
+              return GestureDetector(
+                onTapDown: (d) {
+                  final i = (d.localPosition.dx / seg).floor().clamp(0, _swatches.length - 1);
+                  HapticFeedback.selectionClick();
+                  setState(() => _selected = i);
+                  _changed(_swatches[i].toString());
+                },
+                onHorizontalDragUpdate: (d) {
+                  final i = (d.localPosition.dx / seg).floor().clamp(0, _swatches.length - 1);
+                  if (i != _selected) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selected = i);
+                    _changed(_swatches[i].toString());
+                  }
+                },
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Container(height: 34,
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: _swatches),
+                          borderRadius: BorderRadius.circular(99))),
+                  AnimatedPositioned(duration: const Duration(milliseconds: 420), curve: Curves.easeOutBack,
+                    left: _selected * seg + seg / 2 - 23, top: -7,
+                    child: Container(width: 46, height: 46,
+                        decoration: BoxDecoration(color: picked, shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3.5),
+                            boxShadow: [BoxShadow(color: picked.withValues(alpha: 0.55), blurRadius: 18, offset: const Offset(0, 6))]),
+                        child: const Icon(Icons.check_rounded, color: Colors.white, size: 20))),
+                ]),
+              );
+            }),
           ]);
       }
     }));
   }
+}
+
+/// Vault dial: tick ring with a strength arc.
+class _DialPainter extends CustomPainter {
+  _DialPainter(this.t, this.primary, this.accent);
+  final double t;
+  final Color primary;
+  final Color accent;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2 - 4;
+    for (var i = 0; i < 24; i++) {
+      final a = i * math.pi / 12;
+      final on = i / 24 <= t;
+      canvas.drawLine(
+        c + Offset(math.cos(a) * (r - 7), math.sin(a) * (r - 7)),
+        c + Offset(math.cos(a) * r, math.sin(a) * r),
+        Paint()
+          ..color = on ? accent : Colors.white.withValues(alpha: 0.22)
+          ..strokeWidth = on ? 3 : 2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r - 13), -math.pi / 2,
+        t * math.pi * 2, false,
+        Paint()
+          ..color = primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) => old.t != t || old.primary != primary;
+}
+
+/// Counter arc gauge.
+class _ArcPainter extends CustomPainter {
+  _ArcPainter(this.t, this.primary, this.accent, this.track);
+  final double t;
+  final Color primary;
+  final Color accent;
+  final Color track;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCircle(
+        center: Offset(size.width / 2, size.height / 2), radius: size.width / 2 - 7);
+    canvas.drawArc(rect, math.pi * 0.75, math.pi * 1.5, false,
+        Paint()
+          ..color = track
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9
+          ..strokeCap = StrokeCap.round);
+    if (t > 0) {
+      canvas.drawArc(rect, math.pi * 0.75, math.pi * 1.5 * t.clamp(0, 1), false,
+          Paint()
+            ..shader = LinearGradient(colors: [primary, accent]).createShader(rect)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 9
+            ..strokeCap = StrokeCap.round);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) => old.t != t || old.primary != primary;
+}
+
+/// Envelope flap triangle.
+class _FlapClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(0, 0)
+    ..lineTo(size.width, 0)
+    ..lineTo(size.width / 2, size.height)
+    ..close();
+  @override
+  bool shouldReclip(_FlapClipper old) => false;
+}
+
+/// Mini map: streets, park, glowing route and pins.
+class _MapPainter extends CustomPainter {
+  _MapPainter(this.primary, this.accent, this.dark);
+  final Color primary;
+  final Color accent;
+  final bool dark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final road = Paint()
+      ..color = dark ? Colors.white.withValues(alpha: 0.14) : Colors.white
+      ..strokeWidth = 11
+      ..strokeCap = StrokeCap.round;
+    for (final y in [0.3, 0.68]) {
+      canvas.drawLine(Offset(0, size.height * y), Offset(size.width, size.height * y), road);
+    }
+    for (final x in [0.24, 0.58, 0.85]) {
+      canvas.drawLine(Offset(size.width * x, 0), Offset(size.width * x, size.height), road);
+    }
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(size.width * 0.62, size.height * 0.08, size.width * 0.3, size.height * 0.34),
+            const Radius.circular(12)),
+        Paint()..color = dark ? const Color(0xFF1D3A2A) : const Color(0xFFC8E6C9));
+    final route = Path()
+      ..moveTo(size.width * 0.1, size.height * 0.82)
+      ..lineTo(size.width * 0.24, size.height * 0.82)
+      ..lineTo(size.width * 0.24, size.height * 0.3)
+      ..lineTo(size.width * 0.58, size.height * 0.3)
+      ..lineTo(size.width * 0.58, size.height * 0.68)
+      ..lineTo(size.width * 0.88, size.height * 0.68);
+    canvas.drawPath(route, Paint()
+      ..color = primary.withValues(alpha: 0.25)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round);
+    canvas.drawPath(route, Paint()
+      ..shader = LinearGradient(colors: [primary, accent]).createShader(Offset.zero & size)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round);
+    for (final p in [Offset(size.width * 0.1, size.height * 0.82), Offset(size.width * 0.88, size.height * 0.68)]) {
+      canvas.drawCircle(p, 10, Paint()..color = primary);
+      canvas.drawCircle(p, 4.5, Paint()..color = Colors.white);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MapPainter old) => old.primary != primary || old.dark != dark;
 }
