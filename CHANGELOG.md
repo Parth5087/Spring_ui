@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Quantity Selectors: removed the Seat Stepper demo (Quantity 7 demos, 255 total; library `SeatStepper` remains available), quantity demos no longer stop at a fixed 10 (max 99), and the Dial Stepper ring is premium — glass disc, tick ring, glowing gradient arc with a bright cap dot, square-root scale so the ring sweeps visibly even with max 99.
 - Checkbox & Radio premium polish (all 22 demos): unified 48px checkbox / 50x46 radio stages so labels never shift, contained bursts (confetti, star, stamp, ripple, sonar), t-driven solid fills (no gradient-to-colour fade/disappear), liquid wave fill, border-chase arc, elastic squash, opaque surfaces readable in both themes, palette-aware Radio Bloom with animated check, animated label weight.
 - Example home categories reordered for step-by-step testing: Navigation Bars, Tabs, Toggles, Checkbox & Radio, Quantity Selectors, Sliders, Rating, Inputs, Buttons, Icons, Dock & Toolbar, Lists & Rows, Feedback, Charts & Numbers, Cards, Loaders, Effects.
 - Magnet Snap and Liquid Blob toggles: switching them off no longer sends the knob/blob back to the on side — the off direction now uses travel progress correctly instead of inverting the animation value a second time.

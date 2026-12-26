@@ -294,7 +294,6 @@ final List<_Category> _categories = [
     blurb: 'Only steppers and counters',
     icon: Icons.exposure_rounded,
     demos: [
-      _Demo('Seat Stepper', 'Tap + / −', () => const _SeatsDemo()),
       _Demo('Pill Stepper', 'Tap + / −',
           () => const _QuantityDemo(style: QuantityStepperStyle.pill)),
       _Demo('Rolling Stepper', 'Watch it roll',
@@ -1142,7 +1141,6 @@ const Map<String, String> _demoSnippets = {
   onChanged: (v) => setState(() => _checked = v),
 )''',
   'Radio Bloom': r'''RadioBloom()''',
-  'Seat Stepper': r'''SeatMap(onChanged: (seats) {})''',
   'Pill Stepper': r'''QuantityStepper(
   value: _qty,
   style: QuantityStepperStyle.pill,
@@ -2271,7 +2269,7 @@ class _QuantityDemoState extends State<_QuantityDemo> {
         value: _value,
         style: widget.style,
         min: 0,
-        max: 10,
+        max: 99,
         onChanged: (v) => setState(() => _value = v),
       ),
     );
@@ -2350,27 +2348,6 @@ class _BulbDemoState extends State<_BulbDemo> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SeatsDemo extends StatefulWidget {
-  const _SeatsDemo();
-
-  @override
-  State<_SeatsDemo> createState() => _SeatsDemoState();
-}
-
-class _SeatsDemoState extends State<_SeatsDemo> {
-  int _seats = 2;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SeatStepper(
-        value: _seats,
-        onChanged: (v) => setState(() => _seats = v),
-      ),
     );
   }
 }

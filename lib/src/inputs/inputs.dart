@@ -4878,16 +4878,32 @@ class _QuantityDial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context, color);
-    final fraction =
+    final rawFraction =
         max == min ? 0.0 : ((value - min) / (max - min)).clamp(0.0, 1.0);
+    // Square-root scale keeps the ring lively even with a large max (99):
+    // early steps sweep visibly instead of barely moving.
+    final fraction = math.sqrt(rawFraction);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _qtyRoundButton(context, palette, Icons.remove_rounded, onMinus),
         const SizedBox(width: 10),
-        SizedBox(
-          width: 64,
-          height: 64,
+        Container(
+          width: 78,
+          height: 78,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: context.springOpaqueCard,
+            border: Border.all(
+                color: palette.primary.withValues(alpha: 0.22)),
+            boxShadow: [
+              BoxShadow(
+                color: palette.deep.withValues(alpha: 0.28),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: fraction),
             duration: const Duration(milliseconds: 460),
@@ -4914,7 +4930,8 @@ class _QuantityDial extends StatelessWidget {
   }
 }
 
-/// Arc gauge painter for [QuantityStepperStyle.dial].
+/// Arc gauge painter for [QuantityStepperStyle.dial]: tick ring, glowing
+/// gradient arc and a bright cap dot at the arc tip.
 class _DialArcPainter extends CustomPainter {
   _DialArcPainter(this.fraction, this.primary, this.accent, this.track);
 
@@ -4925,42 +4942,88 @@ class _DialArcPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromCircle(
-        center: Offset(size.width / 2, size.height / 2),
-        radius: size.width / 2 - 5);
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 7;
+    final rect = Rect.fromCircle(center: center, radius: radius);
     const start = math.pi * 0.75;
     const sweep = math.pi * 1.5;
+
+    // Tick ring: 25 fine ticks around the gauge, lit up to the fraction.
+    for (var i = 0; i <= 24; i++) {
+      final angle = start + sweep * i / 24;
+      final lit = i / 24 <= fraction;
+      final inner = center +
+          Offset(math.cos(angle), math.sin(angle)) * (radius - 9);
+      final outer = center +
+          Offset(math.cos(angle), math.sin(angle)) * (radius - 4);
+      canvas.drawLine(
+        inner,
+        outer,
+        Paint()
+          ..color = lit
+              ? Color.lerp(primary, accent, i / 24)!.withValues(alpha: 0.9)
+              : track.withValues(alpha: 0.55)
+          ..strokeWidth = i % 6 == 0 ? 2.2 : 1.4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    // Track arc.
     canvas.drawArc(
         rect,
         start,
         sweep,
         false,
         Paint()
-          ..color = track
-          ..strokeWidth = 6
+          ..color = track.withValues(alpha: 0.65)
+          ..strokeWidth = 7
           ..strokeCap = StrokeCap.round
           ..style = PaintingStyle.stroke);
+
     if (fraction > 0) {
+      final shader = SweepGradient(
+        startAngle: start,
+        endAngle: start + sweep,
+        colors: [primary, accent],
+      ).createShader(rect);
+      // Soft glow under the arc.
       canvas.drawArc(
           rect,
           start,
           sweep * fraction,
           false,
           Paint()
-            ..shader = SweepGradient(
-              startAngle: start,
-              endAngle: start + sweep,
-              colors: [primary, accent],
-            ).createShader(rect)
-            ..strokeWidth = 6
+            ..shader = shader
+            ..strokeWidth = 11
+            ..strokeCap = StrokeCap.round
+            ..style = PaintingStyle.stroke
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      // Crisp gradient arc.
+      canvas.drawArc(
+          rect,
+          start,
+          sweep * fraction,
+          false,
+          Paint()
+            ..shader = shader
+            ..strokeWidth = 7
             ..strokeCap = StrokeCap.round
             ..style = PaintingStyle.stroke);
+      // Bright cap dot at the tip.
+      final tipAngle = start + sweep * fraction;
+      final tip = center +
+          Offset(math.cos(tipAngle), math.sin(tipAngle)) * radius;
+      canvas.drawCircle(tip, 6.5, Paint()..color = accent);
+      canvas.drawCircle(tip, 3, Paint()..color = Colors.white);
     }
   }
 
   @override
   bool shouldRepaint(_DialArcPainter old) =>
-      old.fraction != fraction || old.primary != primary;
+      old.fraction != fraction ||
+      old.primary != primary ||
+      old.accent != accent ||
+      old.track != track;
 }
 
 /// [QuantityStepperStyle.swipe]: drag across the pill to step.
