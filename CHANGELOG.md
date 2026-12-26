@@ -1,4 +1,5 @@
 ## 0.2.0
+- Rating 14-19 exact reel recording: dark card, gold stars with Amazing!, 0-10 score pill with mood bubble, mood gauge needle + face, Ceramic Mug score fly 4.2 to 4.3, rating tags, score wheel 3 Poor / 9 Great.
 - Fix Star Bounce `GestureDetector` closing paren (delimiter balance verified across the package).
 - Rating 14-19 premium polish: glass discs, glowing score pill/badge, tag checks, glass score wheel.
 - Toggle 26 Pass It On: all three knobs now stay fully inside the track (22px knobs, capped pop, light rail, check on the lit knob) — no clipped blue knob at the right edge. Toggle 27 Unfold: clean paper folds — four hinged panels with alternating shade and crease lines, tiled and clipped inside the pill, knob fully inside.
