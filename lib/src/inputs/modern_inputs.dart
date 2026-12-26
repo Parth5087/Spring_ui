@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/glass.dart';
@@ -15,6 +16,8 @@ enum SpringInputStyle {
   otpMorph, pinPad, amountRoll, phoneCountry, tagCloud, chatGlass,
   emailVerify, counterRing, dropdownGlass, cardField, addressSuggest,
   voiceWave, colorSwatch,
+  floatingLabelGlass, underlineGrow, glowBorder, liveValidation,
+  passwordReveal, charCounterPink, dateMask, stepperGlass,
 }
 
 /// A modern animated input. Palette-aware, both themes, optional [color]
@@ -51,6 +54,8 @@ class _SpringModernInputState extends State<SpringModernInput>
   bool _open = false;
   bool _listening = false;
   int _selected = 0;
+  double _tapFraction = 0.5;
+  int _stepValue = 2;
   final List<String> _tags = ['Flutter', 'Design', 'Premium'];
   static const _options = ['Personal', 'Work', 'Travel', 'Family'];
   static const _places = [
@@ -133,6 +138,40 @@ class _SpringModernInputState extends State<SpringModernInput>
           boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.4),
               blurRadius: 16, offset: const Offset(0, 6))]),
       child: Icon(icon, color: Colors.white, size: size * 0.48),
+    );
+  }
+
+
+  Widget _glassShell(BuildContext context, Widget child,
+      {double radius = 22, Color? border, double glow = 0}) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [BoxShadow(
+            color: (border ?? context.springPrimary).withValues(alpha: glow),
+            blurRadius: 30, spreadRadius: 2)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: context.springIsDark
+                      ? [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0.05)]
+                      : [Colors.white.withValues(alpha: 0.82), Colors.white.withValues(alpha: 0.55)]),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(
+                  color: border ?? Colors.white.withValues(alpha: context.springIsDark ? 0.28 : 0.9),
+                  width: border == null ? 1 : 1.7),
+            ),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 
@@ -938,6 +977,247 @@ class _SpringModernInputState extends State<SpringModernInput>
               );
             }),
           ]);
+        // 19 — reel floating label: label rises + shrinks, hint stays visible.
+        case SpringInputStyle.floatingLabelGlass:
+          final up = _focused || _controller.text.isNotEmpty;
+          return _glassShell(context, Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic,
+                style: TextStyle(color: up ? context.springPrimary : context.springSubInk,
+                    fontSize: up ? 11 : 15, fontWeight: FontWeight.w900,
+                    letterSpacing: up ? 1.6 : 0),
+                child: Text(up ? 'FULL NAME' : 'Full name')),
+              _field(context, hint: 'Mia Park', fontSize: 18),
+            ]),
+          ), border: up ? context.springPrimary : null, glow: up ? 0.22 : 0);
+        // 20 — reel underline grow: gradient grows both ways from tap point.
+        case SpringInputStyle.underlineGrow:
+          final active = _focused || _controller.text.isNotEmpty;
+          return Listener(
+            onPointerDown: (e) {
+              final box = context.findRenderObject() as RenderBox?;
+              if (box != null && box.size.width > 0) {
+                setState(() => _tapFraction =
+                    (e.localPosition.dx / box.size.width).clamp(0.0, 1.0).toDouble());
+              }
+            },
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('YOUR NAME', style: TextStyle(color: context.springPrimary,
+                  fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 2)),
+              _field(context, hint: 'Mia Park', fontSize: 22, weight: FontWeight.w800),
+              LayoutBuilder(builder: (context, c) {
+                final origin = c.maxWidth * _tapFraction;
+                return Stack(children: [
+                  Container(height: 2, color: context.springSubInk.withValues(alpha: 0.2)),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 560), curve: Curves.easeOutCubic,
+                    left: active ? 0 : origin, width: active ? c.maxWidth : 0, top: 0,
+                    child: Container(height: 3.5, decoration: BoxDecoration(
+                        gradient: context.springFlood, borderRadius: BorderRadius.circular(99)))),
+                ]);
+              }),
+            ]),
+          );
+        // 21 — reel glow border: focus light blooms around frosted glass.
+        case SpringInputStyle.glowBorder:
+          return AnimatedBuilder(animation: _pulse, builder: (context, _) {
+            final glow = _focused ? 0.38 + _pulse.value * 0.18 : 0.05;
+            return _glassShell(context, Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Row(children: [
+                Icon(Icons.auto_awesome_rounded, color: context.springPrimary),
+                const SizedBox(width: 10),
+                Expanded(child: _field(context, hint: 'SPRING25', fontSize: 18)),
+                AnimatedScale(scale: _focused ? 1 : 0.6,
+                    duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
+                    child: Icon(Icons.bolt_rounded, color: context.springAccent)),
+              ]),
+            ), border: _focused ? context.springPrimary : null, glow: glow);
+          });
+        // 22 — reel live validation: red hint until valid, then check pops.
+        case SpringInputStyle.liveValidation:
+          final typed = _controller.text.isNotEmpty;
+          final ok = _validEmail;
+          final stateColor = !typed ? null : (ok ? const Color(0xFF22A35B) : const Color(0xFFE5484D));
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _glassShell(context, Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Row(children: [
+                Icon(Icons.alternate_email_rounded,
+                    color: stateColor ?? context.springMutedIcon),
+                const SizedBox(width: 10),
+                Expanded(child: _field(context, hint: 'mia@email.com',
+                    keyboard: TextInputType.emailAddress, fontSize: 17)),
+                AnimatedSwitcher(duration: const Duration(milliseconds: 380),
+                    transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                    child: ok
+                        ? const Icon(Icons.check_circle_rounded,
+                            key: ValueKey('ok'), color: Color(0xFF22A35B), size: 26)
+                        : typed
+                            ? const Icon(Icons.error_rounded,
+                                key: ValueKey('bad'), color: Color(0xFFE5484D), size: 24)
+                            : const SizedBox(key: ValueKey('none'), width: 24)),
+              ]),
+            ), border: stateColor, glow: typed ? 0.16 : 0),
+            AnimatedSize(duration: const Duration(milliseconds: 360), curve: Curves.easeOutCubic,
+              child: typed
+                  ? Padding(padding: const EdgeInsets.only(top: 8, left: 6),
+                      child: Text(ok ? 'Perfect — email looks valid' : 'Add an @ and a domain, e.g. mia@email.com',
+                          style: TextStyle(color: stateColor, fontWeight: FontWeight.w800, fontSize: 13)))
+                  : const SizedBox(width: double.infinity)),
+          ]);
+        // 23 — reel password reveal: eye morphs, dots become letters.
+        case SpringInputStyle.passwordReveal:
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _glassShell(context, Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Row(children: [
+                Icon(Icons.lock_rounded, color: context.springPrimary),
+                const SizedBox(width: 10),
+                Expanded(child: _field(context, hint: 'Password', obscure: _obscure, fontSize: 18)),
+                GestureDetector(
+                  onTap: () { HapticFeedback.selectionClick(); setState(() => _obscure = !_obscure); },
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 360),
+                      curve: Curves.easeOutBack, width: 44, height: 44,
+                      decoration: BoxDecoration(
+                          gradient: _obscure ? null : context.springFlood,
+                          color: _obscure ? context.springSurface : null,
+                          shape: BoxShape.circle),
+                      child: AnimatedSwitcher(duration: const Duration(milliseconds: 320),
+                          transitionBuilder: (c, a) => RotationTransition(
+                              turns: Tween(begin: -0.25, end: 0.0).animate(a),
+                              child: ScaleTransition(scale: a, child: c)),
+                          child: Icon(_obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                              key: ValueKey(_obscure),
+                              color: _obscure ? context.springMutedIcon : Colors.white)))),
+              ]),
+            ), border: _focused ? context.springPrimary : null, glow: _focused ? 0.2 : 0),
+            const SizedBox(height: 10),
+            Row(children: [
+              for (var i = 0; i < 4; i++)
+                Expanded(child: AnimatedContainer(duration: const Duration(milliseconds: 380),
+                    height: 6, margin: EdgeInsets.only(right: i == 3 ? 0 : 6),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
+                        gradient: i < _strength ? context.springFlood : null,
+                        color: i < _strength ? null : context.springSurface))),
+              const SizedBox(width: 10),
+              Text(['Weak', 'Fair', 'Good', 'Strong', 'Excellent'][_strength],
+                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 12)),
+            ]),
+          ]);
+        // 24 — reel char counter: ring turns pink past the 30 limit.
+        case SpringInputStyle.charCounterPink:
+          const limit = 30;
+          final len = _controller.text.length;
+          final over = len > limit;
+          const pink = Color(0xFFEC4899);
+          return _glassShell(context, Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: _field(context, hint: 'Coffee first, then code, always!',
+                  maxLines: 2, fontSize: 16)),
+              const SizedBox(width: 10),
+              SizedBox(width: 52, height: 52, child: Stack(alignment: Alignment.center, children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: (len / limit).clamp(0.0, 1.0).toDouble()),
+                  duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+                  builder: (context, t, _) => CustomPaint(size: const Size(52, 52),
+                      painter: _ArcPainter(t, over ? pink : context.springPrimary,
+                          over ? pink : context.springAccent, context.springSurface))),
+                Text('${limit - len}', style: TextStyle(
+                    color: over ? pink : context.springInk,
+                    fontWeight: FontWeight.w900, fontSize: 14)),
+              ])),
+            ]),
+          ), border: over ? pink : (_focused ? context.springPrimary : null),
+              glow: over ? 0.3 : (_focused ? 0.16 : 0));
+        // 25 — reel date mask: slashes appear, active segment lights up.
+        case SpringInputStyle.dateMask:
+          final digits = _controller.text.replaceAll(RegExp(r'[^0-9]'), '');
+          final seg = digits.length < 2 ? 0 : (digits.length < 4 ? 1 : 2);
+          String part(int a, int b, String ph) =>
+              digits.length > a ? digits.substring(a, math.min(b, digits.length)).padRight(ph.length, '–') : ph;
+          Widget segment(String text, int i) => AnimatedContainer(
+                duration: const Duration(milliseconds: 360), curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                    gradient: _focused && seg == i ? context.springFlood : null,
+                    color: _focused && seg == i ? null : context.springSurface,
+                    borderRadius: BorderRadius.circular(16)),
+                child: Text(text, style: TextStyle(
+                    color: _focused && seg == i ? Colors.white : context.springInk,
+                    fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 2)));
+          return Column(children: [
+            Stack(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                segment(part(0, 2, 'DD'), 0),
+                Text(' / ', style: TextStyle(color: context.springMutedIcon,
+                    fontSize: 22, fontWeight: FontWeight.w900)),
+                segment(part(2, 4, 'MM'), 1),
+                Text(' / ', style: TextStyle(color: context.springMutedIcon,
+                    fontSize: 22, fontWeight: FontWeight.w900)),
+                segment(part(4, 8, 'YYYY'), 2),
+              ]),
+              Positioned.fill(child: Opacity(opacity: 0, child: _field(context,
+                  keyboard: TextInputType.number, maxLength: 10,
+                  onChanged: (v) {
+                    final d = v.replaceAll(RegExp(r'[^0-9]'), '');
+                    final cut = d.length > 8 ? d.substring(0, 8) : d;
+                    final masked = [
+                      if (cut.isNotEmpty) cut.substring(0, math.min(2, cut.length)),
+                      if (cut.length > 2) cut.substring(2, math.min(4, cut.length)),
+                      if (cut.length > 4) cut.substring(4),
+                    ].join('/');
+                    _controller.value = TextEditingValue(text: masked,
+                        selection: TextSelection.collapsed(offset: masked.length));
+                    _changed(masked);
+                  }))),
+            ]),
+            const SizedBox(height: 8),
+            Text(digits.length == 8 ? 'Date complete' : 'Type the date — slashes are automatic',
+                style: TextStyle(color: digits.length == 8 ? context.springPrimary : context.springSubInk,
+                    fontWeight: FontWeight.w800, fontSize: 13)),
+          ]);
+        // 26 — reel stepper: numbers without typing, rolling glass stepper.
+        case SpringInputStyle.stepperGlass:
+          Widget stepBtn(IconData icon, int delta) => GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _stepValue = (_stepValue + delta).clamp(0, 10).toInt());
+                  _changed('$_stepValue');
+                },
+                child: AnimatedContainer(duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutBack, width: 54, height: 54,
+                    decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.38),
+                            blurRadius: 18, offset: const Offset(0, 7))]),
+                    child: Icon(icon, color: Colors.white, size: 27)));
+          return _glassShell(context, Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              stepBtn(Icons.remove_rounded, -1),
+              Expanded(child: Column(children: [
+                RollingNumber(value: _stepValue, style: TextStyle(
+                    color: context.springInk, fontSize: 34, fontWeight: FontWeight.w900)),
+                Text('GUESTS', style: TextStyle(color: context.springSubInk,
+                    fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                const SizedBox(height: 8),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var i = 0; i < 10; i++)
+                    AnimatedContainer(duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutCubic,
+                        width: i < _stepValue ? 14 : 6, height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
+                            gradient: i < _stepValue ? context.springFlood : null,
+                            color: i < _stepValue ? null : context.springSurface)),
+                ]),
+              ])),
+              stepBtn(Icons.add_rounded, 1),
+            ]),
+          ), border: context.springPrimary.withValues(alpha: 0.45), glow: 0.14);
       }
     }));
   }
