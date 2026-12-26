@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Checkbox & Radio premium polish (all 22 demos): unified 48px checkbox / 50x46 radio stages so labels never shift, contained bursts (confetti, star, stamp, ripple, sonar), t-driven solid fills (no gradient-to-colour fade/disappear), liquid wave fill, border-chase arc, elastic squash, opaque surfaces readable in both themes, palette-aware Radio Bloom with animated check, animated label weight.
 - Example home categories reordered for step-by-step testing: Navigation Bars, Tabs, Toggles, Checkbox & Radio, Quantity Selectors, Sliders, Rating, Inputs, Buttons, Icons, Dock & Toolbar, Lists & Rows, Feedback, Charts & Numbers, Cards, Loaders, Effects.
 - Magnet Snap and Liquid Blob toggles: switching them off no longer sends the knob/blob back to the on side — the off direction now uses travel progress correctly instead of inverting the animation value a second time.
 - Confetti Pop toggle: switching it off no longer sends the knob back to the on side — the knob position now follows the animation value directly (0 = off, 1 = on) instead of being inverted a second time for the off direction.

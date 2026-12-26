@@ -2226,11 +2226,11 @@ class _RadioBloomState extends State<RadioBloom> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   color: i == _index
-                      ? SpringColors.primaryColor.withValues(alpha: 0.14)
+                      ? context.springPrimary.withValues(alpha: 0.14)
                       : context.springOpaqueCard,
                   border: Border.all(
                     color: i == _index
-                        ? SpringColors.shadeColorTwo
+                        ? context.springPrimary
                         : context.springSubInk.withValues(alpha: 0.22),
                     width: i == _index ? 1.8 : 1.2,
                   ),
@@ -2252,7 +2252,7 @@ class _RadioBloomState extends State<RadioBloom> {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: i == _index
-                                    ? SpringColors.shadeColorTwo
+                                    ? context.springPrimary
                                     : context.springSubInk
                                         .withValues(alpha: 0.35),
                                 width: 2.2,
@@ -2286,9 +2286,13 @@ class _RadioBloomState extends State<RadioBloom> {
                                 ? context.springInk
                                 : context.springSubInk)),
                     const Spacer(),
-                    if (i == _index)
-                      const Icon(Icons.check_circle_rounded,
+                    AnimatedScale(
+                      scale: i == _index ? 1 : 0,
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutBack,
+                      child: const Icon(Icons.check_circle_rounded,
                           color: SpringColors.successGreen),
+                    ),
                   ],
                 ),
               ),
@@ -2546,7 +2550,7 @@ class _SpringCheckboxState extends State<SpringCheckbox>
     with SingleTickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 520),
+    duration: const Duration(milliseconds: 640),
     value: widget.value ? 1 : 0,
   );
 
@@ -2592,94 +2596,133 @@ class _SpringCheckboxState extends State<SpringCheckbox>
                   return _premiumCheckboxBox(
                       context, widget.style, t, palette);
                 }
-                return Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (widget.style == SpringCheckboxStyle.rippleSelect &&
-                        t > 0 &&
-                        t < 1)
-                      Container(
-                        width: 28 + 26 * t,
-                        height: 28 + 26 * t,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: palette.primary
-                                .withValues(alpha: 0.55 * (1 - t)),
-                            width: 2,
+                final e = Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
+                final pop = Curves.easeOutBack.transform(t.clamp(0.0, 1.0));
+                return SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      // Ripple: two contained rings, box never fades.
+                      if (widget.style == SpringCheckboxStyle.rippleSelect)
+                        for (var i = 0; i < 2; i++)
+                          Container(
+                            width: 30 + 16 * ((e + i * 0.35) % 1),
+                            height: 30 + 16 * ((e + i * 0.35) % 1),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: palette.primary.withValues(
+                                    alpha: e == 0 || e == 1
+                                        ? 0
+                                        : 0.5 *
+                                            (1 - ((e + i * 0.35) % 1))),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                      Transform.scale(
+                        // Elastic squash: wide then tall, never gone.
+                        scaleX: widget.style ==
+                                SpringCheckboxStyle.elasticSnap
+                            ? 1 + 0.22 * math.sin(e * math.pi)
+                            : 1,
+                        scaleY: widget.style ==
+                                SpringCheckboxStyle.elasticSnap
+                            ? 1 - 0.16 * math.sin(e * math.pi)
+                            : 1,
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: context.springOpaqueCard,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Color.lerp(
+                                  context.springSubInk
+                                      .withValues(alpha: 0.45),
+                                  palette.primary,
+                                  e)!,
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                  color: palette.deep
+                                      .withValues(alpha: 0.30 * e),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 5)),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // Solid gradient fill driven by t (never
+                                // gradient<->colour, so no fade-out).
+                                if (widget.style !=
+                                    SpringCheckboxStyle.liquidFill)
+                                  Positioned.fill(
+                                    child: Opacity(
+                                      opacity: e,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                            gradient: palette.flood),
+                                      ),
+                                    ),
+                                  ),
+                                // Liquid fill: rising wave surface.
+                                if (widget.style ==
+                                    SpringCheckboxStyle.liquidFill)
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter: _CheckWavePainter(
+                                          e, palette.primary, palette.deep),
+                                    ),
+                                  ),
+                                // Border chase: bright arc sweeps round.
+                                if (widget.style ==
+                                    SpringCheckboxStyle.borderChase)
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter: _BorderChasePainter(
+                                          e, palette.accent),
+                                    ),
+                                  ),
+                                Transform.scale(
+                                  scale: pop.clamp(0.0, 1.25),
+                                  child: Icon(
+                                    Icons.check_rounded,
+                                    size: 19,
+                                    color: Colors.white
+                                        .withValues(alpha: t.clamp(0.0, 1.0)),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: widget.style ==
-                                      SpringCheckboxStyle.borderChase &&
-                                  on
-                              ? SpringColors.accent
-                              : on
-                                  ? palette.primary
-                                  : context.springSubInk
-                                      .withValues(alpha: 0.45),
-                          width: 2,
-                        ),
-                        gradient: on &&
-                                widget.style !=
-                                    SpringCheckboxStyle.liquidFill
-                            ? palette.flood
-                            : null,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(7),
-                        child: Stack(
-                          alignment: Alignment.bottomCenter,
-                          children: [
-                            if (widget.style ==
-                                SpringCheckboxStyle.liquidFill)
-                              FractionallySizedBox(
-                                heightFactor: t,
-                                widthFactor: 1,
-                                child: DecoratedBox(
-                                  decoration:
-                                      BoxDecoration(gradient: palette.flood),
-                                ),
-                              ),
-                            Center(
-                              child: Transform.scale(
-                                scale: widget.style ==
-                                        SpringCheckboxStyle.elasticSnap
-                                    ? Curves.elasticOut.transform(t)
-                                    : Curves.easeOutBack.transform(t),
-                                child: Icon(
-                                  Icons.check_rounded,
-                                  size: 18,
-                                  color: Colors.white.withValues(alpha: t),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
             if (widget.label != null) ...[
               SizedBox(width: 12),
-              Text(
-                widget.label!,
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 320),
                 style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: context.springInk,
+                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                  color: on ? context.springInk : context.springSubInk,
                   decoration:
                       widget.style == SpringCheckboxStyle.taskComplete && on
                           ? TextDecoration.lineThrough
                           : null,
                 ),
+                child: Text(widget.label!),
               ),
             ],
           ],
@@ -4347,6 +4390,82 @@ BoxDecoration _inputCard(BuildContext context, SpringPalette palette,
 /// Renders the six premium [SpringCheckboxStyle]s added after
 /// [SpringCheckboxStyle.taskComplete]. [t] runs 0 (unchecked) to
 /// 1 (checked) and reverses when unchecked.
+
+/// Rising wave fill for [SpringCheckboxStyle.liquidFill].
+class _CheckWavePainter extends CustomPainter {
+  _CheckWavePainter(this.t, this.primary, this.deep);
+  final double t;
+  final Color primary;
+  final Color deep;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    final level = size.height * (1 - t);
+    final path = Path()..moveTo(0, size.height);
+    for (double x = 0; x <= size.width; x += 2) {
+      final y = level +
+          math.sin(x / size.width * math.pi * 2 + t * 7) *
+              2.4 *
+              math.sin(t * math.pi);
+      path.lineTo(x, y.clamp(0.0, size.height));
+    }
+    path
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [primary, deep],
+          ).createShader(Offset.zero & size));
+  }
+
+  @override
+  bool shouldRepaint(_CheckWavePainter old) =>
+      old.t != t || old.primary != primary || old.deep != deep;
+}
+
+/// Bright arc chasing the border for [SpringCheckboxStyle.borderChase].
+class _BorderChasePainter extends CustomPainter {
+  _BorderChasePainter(this.t, this.color);
+  final double t;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 1) return;
+    final rect = Rect.fromLTWH(1.5, 1.5, size.width - 3, size.height - 3);
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(9)));
+    for (final metric in path.computeMetrics()) {
+      final start = metric.length * t;
+      final seg = metric.length * 0.32;
+      final end = math.min(start + seg, metric.length);
+      canvas.drawPath(
+          metric.extractPath(start, end),
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..strokeCap = StrokeCap.round);
+      if (start + seg > metric.length) {
+        canvas.drawPath(
+            metric.extractPath(0, start + seg - metric.length),
+            Paint()
+              ..color = color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..strokeCap = StrokeCap.round);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BorderChasePainter old) =>
+      old.t != t || old.color != color;
+}
+
 Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
     double t, SpringPalette palette) {
   final e = Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
@@ -4355,7 +4474,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
   Widget check({double scale = 1, double opacity = 1}) => Transform.scale(
         scale: scale,
         child: Icon(Icons.check_rounded,
-            size: 18, color: Colors.white.withValues(alpha: opacity)),
+            size: 18, color: Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0))),
       );
   Widget filledBox({double size = 28, double radius = 9}) => Container(
         width: size,
@@ -4363,6 +4482,8 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         decoration: BoxDecoration(
           gradient: palette.flood,
           borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+              color: Colors.white.withValues(alpha: 0.35), width: 1),
           boxShadow: [
             BoxShadow(
                 color: palette.deep.withValues(alpha: 0.35 * e),
@@ -4376,7 +4497,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: context.springSurface,
+          color: context.springOpaqueCard,
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
               color: context.springSubInk.withValues(alpha: 0.45), width: 2),
@@ -4387,10 +4508,10 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
     case SpringCheckboxStyle.magnetic:
       // Corner dots are pulled toward the box; the check snaps in
       // from the left as if attracted by a magnet.
-      final dist = 17 - 5 * e;
+      final dist = 19 - 6 * e;
       return SizedBox(
-        width: 42,
-        height: 42,
+        width: 48,
+        height: 48,
         child: Stack(
           alignment: Alignment.center,
           clipBehavior: Clip.hardEdge,
@@ -4415,7 +4536,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: Color.lerp(context.springSurface, primary, e),
+                color: Color.lerp(context.springOpaqueCard, primary, e),
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(
                     color: Color.lerp(
@@ -4438,25 +4559,38 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
       // A coin-flip around the vertical axis: outline face out,
       // filled face in (counter-mirrored so the check reads true).
       final filled = e >= 0.5;
-      return Transform(
+      return SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Transform.scale(
+            scale: 1 + 0.14 * math.sin(e * math.pi),
+            child: Transform(
         alignment: Alignment.center,
         transform: Matrix4.identity()
           ..setEntry(3, 2, 0.0014)
           ..rotateY(e * math.pi),
-        child: filled
-            ? Transform.scale(scaleX: -1, child: filledBox())
-            : outlineBox(),
+              child: filled
+                  ? Transform.scale(scaleX: -1, child: filledBox())
+                  : outlineBox(),
+            ),
+          ),
+        ),
       );
     case SpringCheckboxStyle.shapeShift:
       // Square rounds off and rotates into a diamond; the check
       // counter-rotates so it stays upright.
-      return Transform.rotate(
-        angle: e * math.pi / 4,
+      return SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Transform.rotate(
+            angle: e * math.pi / 4,
         child: Container(
           width: 27,
           height: 27,
           decoration: BoxDecoration(
-            color: Color.lerp(context.springSurface, primary, e),
+            color: Color.lerp(context.springOpaqueCard, primary, e),
             borderRadius: BorderRadius.circular(8 + 6 * e),
             border: Border.all(
                 color: Color.lerp(
@@ -4466,10 +4600,12 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
                 width: 2),
           ),
           child: Center(
-            child: Transform.rotate(
-              angle: -e * math.pi / 4,
-              child: check(scale: back, opacity: t),
+              child: Transform.rotate(
+                angle: -e * math.pi / 4,
+                child: check(scale: back, opacity: t),
+              ),
             ),
+          ),
           ),
         ),
       );
@@ -4477,13 +4613,13 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
       // A droplet falls in and merges while the blob squashes.
       final squash = math.sin(e * math.pi);
       return SizedBox(
-        width: 44,
-        height: 46,
+        width: 48,
+        height: 48,
         child: Stack(
           alignment: Alignment.center,
           children: [
             Transform.translate(
-              offset: Offset(0, -20 * (1 - e)),
+              offset: Offset(0, -17 * (1 - e)),
               child: Opacity(
                 opacity: (squash * 1.4).clamp(0.0, 1.0),
                 child: Container(
@@ -4505,7 +4641,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
               width: 28 + 9 * squash,
               height: 28 - 6 * squash,
               decoration: BoxDecoration(
-                color: Color.lerp(context.springSurface, primary, e),
+                color: Color.lerp(context.springOpaqueCard, primary, e),
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(9 + 7 * squash),
                   topRight: Radius.circular(9 + 3 * squash),
@@ -4527,13 +4663,15 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
     case SpringCheckboxStyle.neonTrace:
       // Dark glass box; a glowing stroke traces the border, then
       // draws the check.
-      return Container(
+      return SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Container(
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: context.springIsDark
-              ? context.springOpaqueCard
-              : SpringColors.navy,
+          color: context.springOpaqueCard,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
               color: primary.withValues(alpha: 0.45 + 0.55 * e),
@@ -4548,16 +4686,19 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         child: CustomPaint(
           painter: _NeonTracePainter(t, primary, palette.accent),
         ),
+          ),
+        ),
       );
     case SpringCheckboxStyle.stamp:
       // Slams down oversized and rotated, settling with a bounce,
       // inside a dashed-feel accent ring.
-      final scale = 1 + 0.85 * (1 - e) - 0.07 * math.sin(e * math.pi);
+      final scale = 1 + 0.45 * (1 - e) - 0.07 * math.sin(e * math.pi);
       return SizedBox(
-        width: 44,
-        height: 44,
+        width: 48,
+        height: 48,
         child: Stack(
           alignment: Alignment.center,
+          clipBehavior: Clip.hardEdge,
           children: [
             Opacity(
               opacity: e,
@@ -4585,17 +4726,17 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
 
     case SpringCheckboxStyle.confettiCheck:
       final burst = math.sin(e * math.pi);
-      return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.none,children:[
+      return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.hardEdge,children:[
         for(var i=0;i<12;i++)
           Transform.translate(offset:Offset(math.cos(i*math.pi/6)*(14+13*burst),math.sin(i*math.pi/6)*(14+13*burst)-6*burst),child:Transform.rotate(angle:i+e*2,child:Opacity(opacity:burst,child:Container(width:i.isEven?6:4,height:3,decoration:BoxDecoration(color:[primary,palette.accent,Colors.pinkAccent,Colors.amber][i%4],borderRadius:BorderRadius.circular(2)))))),
         e<0.04?outlineBox():filledBox(),
       ]));
     case SpringCheckboxStyle.drawPathCheck:
-      return Container(width:32,height:32,decoration:BoxDecoration(color:context.springSurface,borderRadius:BorderRadius.circular(10),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.45),primary,e)!,width:2)),child:CustomPaint(painter:_DrawPathCheckPainter(t,primary)));
+      return SizedBox(width:48,height:48,child:Center(child:Container(width:32,height:32,decoration:BoxDecoration(color:context.springOpaqueCard,borderRadius:BorderRadius.circular(10),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.45),primary,e)!,width:2)),child:CustomPaint(painter:_DrawPathCheckPainter(t,primary)))));
     case SpringCheckboxStyle.starBurstCheck:
       final burst=math.sin(e*math.pi);
-      return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.none,children:[
-        Transform.scale(scale:.4+.9*burst,child:Opacity(opacity:burst,child:Icon(Icons.star_rounded,size:46,color:palette.accent.withValues(alpha:.85)))),
+      return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.hardEdge,children:[
+        Transform.scale(scale:.4+.75*burst,child:Opacity(opacity:burst,child:Icon(Icons.star_rounded,size:46,color:palette.accent.withValues(alpha:.85)))),
         for(var i=0;i<8;i++) Transform.translate(offset:Offset(math.cos(i*math.pi/4)*(16+8*burst),math.sin(i*math.pi/4)*(16+8*burst)),child:Opacity(opacity:burst,child:Container(width:3,height:3,decoration:BoxDecoration(shape:BoxShape.circle,color:primary)))),
         e<0.04?outlineBox():filledBox(),
       ]));
@@ -4611,6 +4752,7 @@ class _DrawPathCheckPainter extends CustomPainter {
   final double t; final Color color;
   @override void paint(Canvas canvas, Size size){
     final p=Path()..moveTo(size.width*.24,size.height*.54)..lineTo(size.width*.43,size.height*.72)..lineTo(size.width*.78,size.height*.30);
+    canvas.drawPath(p,Paint()..color=color.withValues(alpha:.18)..style=PaintingStyle.stroke..strokeWidth=3.4..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round);
     final metric=p.computeMetrics().first;
     canvas.drawPath(metric.extractPath(0,metric.length*t.clamp(0.0,1.0)),Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=3.4..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round);
   }
@@ -5115,7 +5257,7 @@ class _WaveRingPainter extends CustomPainter {
       final path=Path(); final base=11.0+ring*7;
       for(var i=0;i<=72;i++){final a=i/72*math.pi*2; final r=base+math.sin(a*6+t*math.pi*4)*(1+2*t)*(ring==0?1:.6); final pt=c+Offset(math.cos(a)*r,math.sin(a)*r); i==0?path.moveTo(pt.dx,pt.dy):path.lineTo(pt.dx,pt.dy);}
       path.close();
-      canvas.drawPath(path,Paint()..color=color.withValues(alpha:(ring == 0 ? .35 : .85)*t+.12)..style=PaintingStyle.stroke..strokeWidth=2);
+      canvas.drawPath(path,Paint()..color=color.withValues(alpha:(ring == 0 ? .35 : .85)*t+.28)..style=PaintingStyle.stroke..strokeWidth=2);
     }
   }
   @override bool shouldRepaint(_WaveRingPainter old)=>old.t!=t||old.color!=color;
@@ -5234,6 +5376,7 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
       height: 30,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
+        color: context.springOpaqueCard,
         border: Border.all(
           color: Color.lerp(context.springSubInk.withValues(alpha: 0.4),
               palette.primary, e)!,
@@ -5246,10 +5389,11 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
         final angle = -math.pi / 2 + (1 - e) * math.pi * 1.6;
         final radius = 15 * (1 - e);
         return SizedBox(
-          width: 42,
-          height: 42,
+          width: 50,
+          height: 46,
           child: Stack(
             alignment: Alignment.center,
+            clipBehavior: Clip.hardEdge,
             children: [
               ring,
               Transform.translate(
@@ -5274,8 +5418,8 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
         );
       case SpringRadioStyle.eclipse:
         return SizedBox(
-          width: 36,
-          height: 36,
+          width: 50,
+          height: 46,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -5306,10 +5450,11 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
         );
       case SpringRadioStyle.sonar:
         return SizedBox(
-          width: 46,
+          width: 50,
           height: 46,
           child: Stack(
             alignment: Alignment.center,
+            clipBehavior: Clip.hardEdge,
             children: [
               if (t > 0 && t < 1)
                 for (var i = 0; i < 2; i++)
@@ -5339,12 +5484,16 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
           ),
         );
       case SpringRadioStyle.morphPill:
-        return Container(
+        return SizedBox(
+          width: 50,
+          height: 46,
+          child: Center(
+            child: Container(
           width: 30 + 18 * e,
           height: 30,
           decoration: BoxDecoration(
             gradient: e > 0.02 ? palette.flood : null,
-            color: e > 0.02 ? null : context.springSurface,
+            color: e > 0.02 ? null : context.springOpaqueCard,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: Color.lerp(context.springSubInk.withValues(alpha: 0.4),
@@ -5356,18 +5505,21 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
             child: Transform.scale(
               scale: back,
               child: Icon(Icons.check_rounded,
-                  size: 17, color: Colors.white.withValues(alpha: t)),
+                  size: 17,
+                  color: Colors.white.withValues(alpha: t.clamp(0.0, 1.0))),
+            ),
+          ),
             ),
           ),
         );
       case SpringRadioStyle.liquidDropRadio:
         final squash=math.sin(e*math.pi);
-        return SizedBox(width:42,height:42,child:Stack(alignment:Alignment.center,children:[ring,Transform.translate(offset:Offset(0,-8*(1-e)),child:Transform.scale(scaleX:back*(1+.25*squash),scaleY:back*(1-.18*squash),child:Container(width:19,height:23,decoration:BoxDecoration(gradient:palette.flood,borderRadius:const BorderRadius.only(topLeft:Radius.circular(19),topRight:Radius.circular(19),bottomLeft:Radius.circular(19),bottomRight:Radius.circular(4))),child:Align(alignment:const Alignment(-.35,-.35),child:Container(width:5,height:5,decoration:const BoxDecoration(shape:BoxShape.circle,color:Colors.white))))))]));
+        return SizedBox(width:50,height:46,child:Stack(alignment:Alignment.center,clipBehavior:Clip.hardEdge,children:[ring,Transform.translate(offset:Offset(0,-6*(1-e)),child:Transform.scale(scaleX:back*(1+.25*squash),scaleY:back*(1-.18*squash),child:Container(width:19,height:23,decoration:BoxDecoration(gradient:palette.flood,borderRadius:const BorderRadius.only(topLeft:Radius.circular(19),topRight:Radius.circular(19),bottomLeft:Radius.circular(19),bottomRight:Radius.circular(4))),child:Align(alignment:const Alignment(-.35,-.35),child:Container(width:5,height:5,decoration:const BoxDecoration(shape:BoxShape.circle,color:Colors.white))))))]));
       case SpringRadioStyle.elasticBandRadio:
         final stretch=math.sin(e*math.pi);
-        return SizedBox(width:50,height:42,child:Stack(alignment:Alignment.center,children:[Container(width:30+18*stretch,height:30-7*stretch,decoration:BoxDecoration(borderRadius:BorderRadius.circular(999),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.4),palette.primary,e)!,width:2.4))),Transform.scale(scale:back.clamp(0.0,1.2),child:Container(width:15,height:15,decoration:BoxDecoration(shape:BoxShape.circle,gradient:palette.flood)))]));
+        return SizedBox(width:50,height:46,child:Stack(alignment:Alignment.center,children:[Container(width:30+18*stretch,height:30-7*stretch,decoration:BoxDecoration(borderRadius:BorderRadius.circular(999),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.4),palette.primary,e)!,width:2.4))),Transform.scale(scale:back.clamp(0.0,1.2),child:Container(width:15,height:15,decoration:BoxDecoration(shape:BoxShape.circle,gradient:palette.flood)))]));
       case SpringRadioStyle.waveRingRadio:
-        return SizedBox(width:46,height:46,child:Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(42,42),painter:_WaveRingPainter(t,palette.primary)),Transform.scale(scale:back.clamp(0.0,1.2),child:Container(width:14,height:14,decoration:BoxDecoration(shape:BoxShape.circle,gradient:palette.flood)))]));
+        return SizedBox(width:50,height:46,child:Stack(alignment:Alignment.center,clipBehavior:Clip.hardEdge,children:[CustomPaint(size:const Size(42,42),painter:_WaveRingPainter(t,palette.primary)),Transform.scale(scale:back.clamp(0.0,1.2),child:Container(width:14,height:14,decoration:BoxDecoration(shape:BoxShape.circle,gradient:palette.flood)))]));
 
     }
   }
@@ -5405,10 +5557,16 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(widget.label!,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: context.springInk)),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 320),
+                      style: TextStyle(
+                          fontWeight:
+                              _selected ? FontWeight.w800 : FontWeight.w600,
+                          color: _selected
+                              ? context.springInk
+                              : context.springSubInk),
+                      child: Text(widget.label!),
+                    ),
                     if (widget.subtitle != null)
                       Text(widget.subtitle!,
                           style: TextStyle(
