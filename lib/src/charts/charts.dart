@@ -2054,7 +2054,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
         const SizedBox(height: 15),
         SizedBox(
           width: 220,
-          child: AppButton(
+          child: SpringActionButton(
             label: '+ Add \$25',
             icon: Icons.add_rounded,
             onTap: () => setState(() => _value += 1250),

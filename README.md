@@ -25,7 +25,7 @@ light themes, and motion that stays smooth on every phone.
   Amber Sunset, Crimson Rose, Blush Pink). Wrap your app in
   `SpringPaletteScope` and widget gradients recolor to match
 - **Type sets** — five checkbox styles (`SpringCheckbox`), three quantity
-  steppers (`QuantityStepper`), eight toggle styles (`SpringToggle`),
+  steppers (`QuantityStepper`), twenty-two toggle styles (`SpringToggle`),
   eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
   neumorphic, brutalist, aurora glow, clay, tactile 3D, morphing),
   seven navigation bars, icon morphs and more
@@ -49,7 +49,7 @@ import 'package:spring_ui/spring_ui.dart';
 
 ```dart
 // Primary button with loading and success states
-AppButton(label: 'Log in', onTap: () {})
+SpringActionButton(label: 'Log in', onTap: () {})
 
 // Liquid glass bottom navigation — slide your finger across it
 LiquidGlassNavBar(
@@ -76,14 +76,14 @@ LiquidGlassCalendar(
 )
 
 // Production text field with floating label and error shake
-AppTextField(
+SpringTextField(
   label: 'EMAIL',
   hint: 'you@example.com',
   icon: Icons.person_rounded,
 )
 
 // Modal bottom sheet with drag handle
-showAppSheet(
+showSpringSheet(
   context,
   title: 'Choose a trip',
   builder: (context) => const SchedulePicker(),
@@ -98,7 +98,84 @@ SpringColors.deep    // #2862BD
 SpringColors.accent  // #F5B921
 ```
 
-`AppColor` remains available as a backwards-compatible alias.
+`AppColor`, `AppButton`, `AppTextField` and `showAppSheet` remain
+available as backwards-compatible aliases for `SpringColors`,
+`SpringActionButton`, `SpringTextField` and `showSpringSheet`.
+
+## Usage by category
+
+Every widget is controlled: you own the value, the widget reports
+changes through `onChanged` / `onTap`, and optional `color`,
+`height` and `iconSize` parameters restyle a single widget without
+touching the app palette. The example app shows a copyable snippet
+under every demo.
+
+### Navigation bars
+
+```dart
+LiquidGlassNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  color: Colors.teal, // optional: recolors this bar only
+  height: 72,         // optional
+  iconSize: 26,       // optional
+)
+```
+
+All eighteen bars (`FloatingPillNavBar`, `WavyNavBar`,
+`DynamicIslandNavBar`, …) share this shape: `items`, `index`,
+`onChanged`, plus `color` / `iconSize` (and `height` where the bar
+does not expand).
+
+### Tabs
+
+```dart
+LiquidLensTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  color: Colors.deepPurple,
+)
+```
+
+All seventeen tab styles take `labels` (or `items` for
+`IconExpandTabs`), `index`, `onChanged`, `color` and `height`.
+`DirectionalTabs` can also run uncontrolled: omit `index` and it
+manages its own selection.
+
+### Toggles
+
+```dart
+SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.magnetSnap, // 22 styles
+  onChanged: (v) => setState(() => _on = v),
+  color: Colors.green,
+)
+
+ElasticToggle(
+  value: _on,
+  icon: Icons.wifi_rounded,
+  onChanged: (v) => setState(() => _on = v),
+)
+```
+
+### Buttons, inputs and the rest
+
+```dart
+SpringActionButton(label: 'Log in', onTap: () {})
+SpringButton(label: 'Get started', style: SpringButtonStyle.liquidGlass, onTap: () {})
+SpringTextField(label: 'EMAIL', hint: 'you@example.com')
+showSpringSheet(context, title: 'Choose', builder: (_) => const SchedulePicker());
+SpringCheckbox(value: _checked, label: 'Accept terms', onChanged: (v) {})
+QuantityStepper(value: _qty, onChanged: (v) {})
+```
 
 ## Colour palettes
 
@@ -139,12 +216,12 @@ swatch picker on its home screen.
 `QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
 `OriginMenu`, `AccordionReveal`
 
-**Inputs** — `AppTextField`, `OtpFusion`, `PinPad`, `LiquidGlassCalendar`,
+**Inputs** — `SpringTextField`, `OtpFusion`, `PinPad`, `LiquidGlassCalendar`,
 `SchedulePicker`, `PasswordStrengthField`, `RadioBloom`, `SeatMap`,
 `ChildSelector`, `ChatComposer`, `DetentScrubber`, `VelocityTiltSlider`,
 `ElasticToggle`, `ToggleSquash`, `SeatStepper`
 
-**Buttons and actions** — `AppButton`, `SlideToConfirm`, `HoldToConfirm`,
+**Buttons and actions** — `SpringActionButton`, `SlideToConfirm`, `HoldToConfirm`,
 `SpringButton` (8 styles), `MagneticButton`, `ShineSweepButton`, `MorphBlobButton`, `SplitConfirm`,
 `ButtonToProgress`, `CopyToCheck`, `AddToCartFly`, `SnowCapButton`,
 `PressScale`

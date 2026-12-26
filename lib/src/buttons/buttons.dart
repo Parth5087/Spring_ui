@@ -772,30 +772,30 @@ class _SnowCapPainter extends CustomPainter {
   bool shouldRepaint(_SnowCapPainter old) => false;
 }
 
-// 49) APP BUTTON
-/// Visual state of an [AppButton].
-enum AppButtonState { idle, loading, success }
+// 49) SPRING ACTION BUTTON
+/// Visual state of an [SpringActionButton].
+enum SpringActionButtonState { idle, loading, success }
 
 /// A production primary button with loading and success states.
-class AppButton extends StatelessWidget {
-  const AppButton({
+class SpringActionButton extends StatelessWidget {
+  const SpringActionButton({
     super.key,
     required this.label,
     this.onTap,
-    this.state = AppButtonState.idle,
+    this.state = SpringActionButtonState.idle,
     this.icon,
     this.danger = false,
   });
 
   final String label;
   final VoidCallback? onTap;
-  final AppButtonState state;
+  final SpringActionButtonState state;
   final IconData? icon;
   final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onTap != null && state == AppButtonState.idle;
+    final enabled = onTap != null && state == SpringActionButtonState.idle;
     return PressScale(
       onTap: enabled ? onTap : null,
       child: AnimatedContainer(
@@ -805,10 +805,10 @@ class AppButton extends StatelessWidget {
         height: 58,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: state == AppButtonState.success || danger
+          gradient: state == SpringActionButtonState.success || danger
               ? null
               : (enabled ? context.springFlood : null),
-          color: state == AppButtonState.success
+          color: state == SpringActionButtonState.success
               ? SpringColors.successGreen
               : (danger
                   ? SpringColors.dangerRed
@@ -836,14 +836,14 @@ class AppButton extends StatelessWidget {
               child: FadeTransition(opacity: animation, child: child),
             ),
             child: switch (state) {
-              AppButtonState.loading => const SizedBox(
+              SpringActionButtonState.loading => const SizedBox(
                   key: ValueKey<String>('loading'),
                   width: 26,
                   height: 26,
                   child: CircularProgressIndicator(
                       strokeWidth: 3, color: Colors.white),
                 ),
-              AppButtonState.success => const Row(
+              SpringActionButtonState.success => const Row(
                   key: ValueKey<String>('success'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -856,7 +856,7 @@ class AppButton extends StatelessWidget {
                             fontWeight: FontWeight.w900)),
                   ],
                 ),
-              AppButtonState.idle => Row(
+              SpringActionButtonState.idle => Row(
                   key: const ValueKey<String>('idle'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -879,9 +879,9 @@ class AppButton extends StatelessWidget {
   }
 }
 
-// 50) APP BOTTOM SHEET
+// 50) SPRING BOTTOM SHEET
 /// Shows a modal bottom sheet with drag handle and spring motion.
-Future<T?> showAppSheet<T>(
+Future<T?> showSpringSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   String? title,
@@ -929,7 +929,21 @@ Future<T?> showAppSheet<T>(
   );
 }
 
-/// Demo of [AppButton] cycling through its states.
+/// Backwards-compatible alias for [SpringActionButton].
+typedef AppButton = SpringActionButton;
+
+/// Backwards-compatible alias for [SpringActionButtonState].
+typedef AppButtonState = SpringActionButtonState;
+
+/// Backwards-compatible alias for [showSpringSheet].
+Future<T?> showAppSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  String? title,
+}) =>
+    showSpringSheet<T>(context, builder: builder, title: title);
+
+/// Demo of [SpringActionButton] cycling through its states.
 class ButtonDemo extends StatefulWidget {
   const ButtonDemo();
 
@@ -939,15 +953,15 @@ class ButtonDemo extends StatefulWidget {
 
 /// State for [ButtonDemo].
 class ButtonDemoState extends State<ButtonDemo> {
-  AppButtonState _state = AppButtonState.idle;
+  SpringActionButtonState _state = SpringActionButtonState.idle;
 
   void _run() {
-    setState(() => _state = AppButtonState.loading);
+    setState(() => _state = SpringActionButtonState.loading);
     Future.delayed(const Duration(milliseconds: 1600), () {
       if (!mounted) return;
-      setState(() => _state = AppButtonState.success);
+      setState(() => _state = SpringActionButtonState.success);
       Future.delayed(const Duration(milliseconds: 1500), () {
-        if (mounted) setState(() => _state = AppButtonState.idle);
+        if (mounted) setState(() => _state = SpringActionButtonState.idle);
       });
     });
   }
@@ -956,15 +970,15 @@ class ButtonDemoState extends State<ButtonDemo> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        AppButton(
+        SpringActionButton(
             label: 'Log in',
             icon: Icons.login_rounded,
             state: _state,
             onTap: _run),
         const SizedBox(height: 12),
-        const AppButton(label: 'Disabled button'),
+        const SpringActionButton(label: 'Disabled button'),
         const SizedBox(height: 12),
-        AppButton(
+        SpringActionButton(
             label: 'Cancel trip',
             icon: Icons.cancel_rounded,
             danger: true,
@@ -1179,7 +1193,7 @@ class _AddToCartFlyState extends State<AddToCartFly>
             left: 0,
             right: 0,
             bottom: 0,
-            child: AppButton(
+            child: SpringActionButton(
               label: 'Add to Cart',
               icon: Icons.add_shopping_cart_rounded,
               onTap: () {

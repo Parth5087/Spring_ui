@@ -54,6 +54,32 @@ class SpringPalette {
   /// Background tint for light (day) theme.
   Color get backgroundLight => shades.last;
 
+  /// Builds a palette from a single brand [color]: it becomes
+  /// [primary], a darker shade becomes [deep], and the six [shades]
+  /// step from near-black to near-white through [color]. This powers
+  /// the per-widget `color:` parameter on navigation bars, tabs and
+  /// toggles, so one colour recolors a widget completely.
+  factory SpringPalette.fromColor(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    Color at(double lightness) =>
+        hsl.withLightness(lightness.clamp(0.0, 1.0)).toColor();
+    return SpringPalette(
+      name: 'Custom',
+      description: 'Derived from a single colour',
+      shades: [
+        at(0.06),
+        at(0.14),
+        at(0.28),
+        color,
+        at(0.78),
+        at(0.95),
+      ],
+      primary: color,
+      deep: at((hsl.lightness - 0.16).clamp(0.04, 1.0)),
+      accent: SpringColors.accent,
+    );
+  }
+
   /// The signature gradient, [primary] flowing into [deep].
   LinearGradient get flood => LinearGradient(
         colors: [primary, deep],
@@ -645,4 +671,36 @@ extension SpringPaletteColors on BuildContext {
 
   /// Active palette signature gradient (primary into deep).
   LinearGradient get springFlood => springPalette.flood;
+}
+
+/// Applies per-widget customisation around [child].
+///
+/// When [color] is given, the subtree gets a [SpringPaletteScope]
+/// derived from it (see [SpringPalette.fromColor]), so gradients and
+/// selected states recolor. [iconSize] sets the default icon size for
+/// icons that do not carry their own, and [height] fixes the overall
+/// height. Null values leave the widget exactly as designed.
+Widget springCustomize({
+  Color? color,
+  double? height,
+  double? iconSize,
+  required Widget child,
+}) {
+  var result = child;
+  if (iconSize != null) {
+    result = IconTheme.merge(
+      data: IconThemeData(size: iconSize),
+      child: result,
+    );
+  }
+  if (height != null) {
+    result = SizedBox(height: height, child: result);
+  }
+  if (color != null) {
+    result = SpringPaletteScope(
+      palette: SpringPalette.fromColor(color),
+      child: result,
+    );
+  }
+  return result;
 }

@@ -1339,7 +1339,7 @@ class _EmptyErrorStateState extends State<EmptyErrorState>
           const SizedBox(height: 20),
           SizedBox(
             width: 210,
-            child: AppButton(
+            child: SpringActionButton(
               label: _error ? 'Try again' : 'View schedule',
               icon: _error ? Icons.refresh_rounded : Icons.calendar_month_rounded,
               onTap: () => setState(() => _error = !_error),
@@ -1395,7 +1395,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
           ),
         ),
         const SizedBox(height: 14),
-        AppButton(
+        SpringActionButton(
           label: _online ? 'Go offline' : 'Go online',
           onTap: () => setState(() => _online = !_online),
         ),
@@ -1777,7 +1777,7 @@ class _ConfettiCannonState extends State<ConfettiCannon>
               painter: _ConfettiPainter(_c.value),
             ),
           ),
-          AppButton(
+          SpringActionButton(
             label: '🎉 Celebrate',
             onTap: () {
               HapticFeedback.mediumImpact();

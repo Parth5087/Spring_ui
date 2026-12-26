@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:spring_ui/spring_ui.dart';
 
 void main() => runApp(const SpringUiExampleApp());
@@ -241,6 +242,48 @@ final List<_Category> _categories = [
           () => const _LabelledToggleDemo(
               label: 'Round-up savings',
               style: SpringToggleStyle.coinRoll)),
+      _Demo('Orbit Knob Toggle', 'Satellite orbit',
+          () => const _LabelledToggleDemo(
+              label: 'Orbit mode', style: SpringToggleStyle.orbitKnob)),
+      _Demo('Neon Glow Toggle', 'Neon tube',
+          () => const _LabelledToggleDemo(
+              label: 'Neon lights', style: SpringToggleStyle.neonGlow)),
+      _Demo('Skeu Metal Toggle', 'Brushed metal',
+          () => const _LabelledToggleDemo(
+              label: 'Metal finish', style: SpringToggleStyle.skeuMetal)),
+      _Demo('Emoji Face Toggle', 'Wake up',
+          () => const _LabelledToggleDemo(
+              label: 'Wake up', style: SpringToggleStyle.emojiFace)),
+      _Demo('Stretch Pill Toggle', 'Stretches mid-flight',
+          () => const _LabelledToggleDemo(
+              label: 'Stretch', style: SpringToggleStyle.stretchPill)),
+      _Demo('Check Morph Toggle', 'Check draws in',
+          () => const _LabelledToggleDemo(
+              label: 'Verified', style: SpringToggleStyle.checkMorph)),
+      _Demo('Aurora Ring Toggle', 'Aurora ring',
+          () => const _LabelledToggleDemo(
+              label: 'Aurora', style: SpringToggleStyle.auroraRing)),
+      _Demo('Heartbeat Toggle', 'ECG line',
+          () => const _LabelledToggleDemo(
+              label: 'Heart rate', style: SpringToggleStyle.heartbeatPulse)),
+      _Demo('Magnet Snap Toggle', 'Snaps to the magnet',
+          () => const _LabelledToggleDemo(
+              label: 'Magnet', style: SpringToggleStyle.magnetSnap)),
+      _Demo('Liquid Blob Toggle', 'Splits and merges',
+          () => const _LabelledToggleDemo(
+              label: 'Liquid', style: SpringToggleStyle.liquidBlobSplit)),
+      _Demo('Day Arc Toggle', 'Sun arcs across',
+          () => const _LabelledToggleDemo(
+              label: 'Day mode', style: SpringToggleStyle.dayArc)),
+      _Demo('Lock Toggle', 'Locks when on',
+          () => const _LabelledToggleDemo(
+              label: 'Locked', style: SpringToggleStyle.lockUnlock)),
+      _Demo('Volume Bars Toggle', 'Bars rise',
+          () => const _LabelledToggleDemo(
+              label: 'Sound', style: SpringToggleStyle.volumeBars)),
+      _Demo('Confetti Pop Toggle', 'Party pop',
+          () => const _LabelledToggleDemo(
+              label: 'Celebrate', style: SpringToggleStyle.confettiPop)),
     ],
   ),
   _Category(
@@ -315,17 +358,17 @@ final List<_Category> _categories = [
     demos: [
       _Demo('App Text Field', 'For login & registration',
           () => const Column(children: [
-                AppTextField(
+                SpringTextField(
                     label: 'EMAIL / USER ID',
                     hint: 'you@example.com',
                     icon: Icons.person_rounded),
                 SizedBox(height: 6),
-                AppTextField(
+                SpringTextField(
                     label: 'PASSWORD',
                     icon: Icons.lock_rounded,
                     obscure: true),
                 SizedBox(height: 6),
-                AppTextField(
+                SpringTextField(
                     label: 'PHONE',
                     icon: Icons.phone_rounded,
                     keyboardType: TextInputType.phone,
@@ -364,10 +407,10 @@ final List<_Category> _categories = [
       _Demo('Copy to Check', 'Tap it', () => const CopyToCheck()),
       _Demo('Bottom Sheet', 'Open it',
           () => Builder(
-                builder: (context) => AppButton(
+                builder: (context) => SpringActionButton(
                   label: 'Open sheet',
                   icon: Icons.keyboard_arrow_up_rounded,
-                  onTap: () => showAppSheet(
+                  onTap: () => showSpringSheet(
                     context,
                     title: 'Choose a trip',
                     builder: (context) => const SchedulePicker(),
@@ -547,6 +590,709 @@ final List<_Category> _categories = [
     ],
   ),
 ];
+
+/// Copyable usage snippet for every demo, keyed by demo title.
+const Map<String, String> _demoSnippets = {
+  'Liquid Glass Nav Bar': r'''LiquidGlassNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Floating Pill Nav': r'''FloatingPillNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Dot Indicator Nav': r'''DotIndicatorNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Center FAB Nav': r'''CenterFabNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  onCenterTap: () {},
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Label Nav Bar': r'''LabelNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Side Rail Nav': r'''SideRailNav(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Scroll Shrink Nav': r'''ScrollShrinkNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  minimized: false,
+  onSearchTap: () {},
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Gooey Center Nav': r'''GooeyCenterNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  actions: const [NavAction(Icons.camera_alt_rounded, 'Camera')],
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Sagging Ball Nav': r'''SaggingBallNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Wavy Nav Bar': r'''WavyNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Pogo Nav Bar': r'''PogoNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Magnetic Nav Bar': r'''MagneticNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Ink Wipe Nav Bar': r'''InkWipeNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Dynamic Island Nav': r'''DynamicIslandNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Orbit Nav': r'''OrbitNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Elastic Rope Nav': r'''ElasticRopeNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Liquid Split Nav': r'''LiquidSplitNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Particle Trail Nav': r'''ParticleTrailNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 72, iconSize: 26,
+)''',
+  'Liquid Tabs': r'''LiquidTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+)''',
+  'Directional Tabs': r'''DirectionalTabs()''',
+  'Top Segment': r'''TopSegmentNav(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+)''',
+  'Tap Pill Glide': r'''TapPillGlide()''',
+  'Liquid Lens Tabs': r'''LiquidLensTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Gooey Tabs': r'''GooeyTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Underline Morph Tabs': r'''UnderlineMorphTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Icon Expand Tabs': r'''IconExpandTabs(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.route_rounded, 'Route'),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+)''',
+  'Pill Slide Tabs': r'''PillSlideTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Segmented Glass Tabs': r'''SegmentedGlassTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Magnetic Snap Tabs': r'''MagneticSnapTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Wave Fill Tabs': r'''WaveFillTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Orbit Dot Tabs': r'''OrbitDotTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Flip 3D Tabs': r'''Flip3DTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Elastic Rope Tabs': r'''ElasticRopeTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Particle Burst Tabs': r'''ParticleBurstTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Text Scramble Tabs': r'''TextScrambleTabs(
+  labels: const ['Overview', 'Activity', 'Profile'],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 56,
+)''',
+  'Magnetic Dock': r'''MagneticDock()''',
+  'Expanding Action Bar': r'''ExpandingActionBar()''',
+  'Radial Menu': r'''RadialMenu()''',
+  'Gooey FAB Menu': r'''GooeyFabMenu()''',
+  'Quick Search': r'''QuickSearchExpand()''',
+  'Origin Menu': r'''OriginMenu()''',
+  'Spring Launch Pin': r'''SpringLaunchPin()''',
+  'Elastic Drawer': r'''ElasticDrawer()''',
+  'Swipe Delete Row': r'''SwipeDeleteRow( title: 'Saturday extra trip', subtitle: 'Dec 19 · 8:00 AM · Route 4', trailing: '2h', )''',
+  'Reorder Stops': r'''ReorderStops()''',
+  'Pagination Pill': r'''PaginationPill(page: _page, total: 8, onChanged: (p) {})''',
+  'Accordion Reveal': r'''AccordionReveal()''',
+  'Overscroll Cascade': r'''OverscrollCascade()''',
+  'Elastic Toggles': r'''ElasticToggle(
+  value: _on,
+  icon: Icons.wifi_rounded,
+  onChanged: (v) => setState(() => _on = v),
+)''',
+  'Toggle Squash': r'''ToggleSquash()''',
+  'Liquid Morph Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.liquidMorph,
+  onChanged: (v) => setState(() => _on = v),
+)''',
+  'Power Dial Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.powerDial,
+  onChanged: (v) => setState(() => _on = v),
+)''',
+  'Day / Night Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.dayNight,
+  onChanged: (v) => setState(() => _on = v),
+)''',
+  'Liquid Fill Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.liquidFill,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Page Flip Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.pageFlip,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Bouncy Hop Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.bouncyHop,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Dot Matrix Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.dotMatrix,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Coin Roll Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.coinRoll,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Orbit Knob Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.orbitKnob,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Neon Glow Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.neonGlow,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Skeu Metal Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.skeuMetal,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Emoji Face Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.emojiFace,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Stretch Pill Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.stretchPill,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Check Morph Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.checkMorph,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Aurora Ring Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.auroraRing,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Heartbeat Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.heartbeatPulse,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Magnet Snap Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.magnetSnap,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Liquid Blob Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.liquidBlobSplit,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Day Arc Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.dayArc,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Lock Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.lockUnlock,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Volume Bars Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.volumeBars,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Confetti Pop Toggle': r'''SpringToggle(
+  value: _on,
+  style: SpringToggleStyle.confettiPop,
+  onChanged: (v) => setState(() => _on = v),
+  // color: Colors.teal,
+)''',
+  'Liquid Fill Checkbox': r'''SpringCheckbox(
+  value: _checked,
+  style: SpringCheckboxStyle.liquidFill,
+  label: 'Accept terms',
+  onChanged: (v) => setState(() => _checked = v),
+)''',
+  'Elastic Snap Checkbox': r'''SpringCheckbox(
+  value: _checked,
+  style: SpringCheckboxStyle.elasticSnap,
+  label: 'Accept terms',
+  onChanged: (v) => setState(() => _checked = v),
+)''',
+  'Ripple Select Checkbox': r'''SpringCheckbox(
+  value: _checked,
+  style: SpringCheckboxStyle.rippleSelect,
+  label: 'Accept terms',
+  onChanged: (v) => setState(() => _checked = v),
+)''',
+  'Border Chase Checkbox': r'''SpringCheckbox(
+  value: _checked,
+  style: SpringCheckboxStyle.borderChase,
+  label: 'Accept terms',
+  onChanged: (v) => setState(() => _checked = v),
+)''',
+  'Task Complete Checkbox': r'''SpringCheckbox(
+  value: _checked,
+  style: SpringCheckboxStyle.taskComplete,
+  label: 'Accept terms',
+  onChanged: (v) => setState(() => _checked = v),
+)''',
+  'Radio Bloom': r'''RadioBloom()''',
+  'Seat Stepper': r'''SeatMap(onChanged: (seats) {})''',
+  'Pill Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.pill,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Rolling Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.rolling,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Expand Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.expand,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Velocity Tilt Slider': r'''VelocityTiltSlider()''',
+  'Detent Scrubber': r'''DetentScrubber()''',
+  'Equalizer Volume': r'''EqualizerVolume()''',
+  'Heavy Limit': r'''HeavyLimitCard()''',
+  'Liquid Rating': r'''LiquidRating()''',
+  'Star Cascade': r'''StarCascade()''',
+  'App Text Field': r'''Column(children: [ SpringTextField( label: 'EMAIL / USER ID', hint: 'you@example.com', icon: Icons.person_rounded), SizedBox(height: 6), SpringTextField( label: 'PASSWORD', icon: Icons.lock_rounded, obscure: true), …)''',
+  'OTP Fusion': r'''OtpFusion()''',
+  'PIN Pad': r'''PinPad()''',
+  'Password Strength': r'''PasswordStrengthField()''',
+  'Liquid Glass Calendar': r'''LiquidGlassCalendar()''',
+  'Schedule Picker': r'''SchedulePicker()''',
+  'Profile Selector': r'''ChildSelector()''',
+  'Seat Map': r'''SeatMap()''',
+  'Chat Composer': r'''ChatComposer()''',
+  'Button Styles 2026': r'''SpringButton(
+  label: 'Get started',
+  style: SpringButtonStyle.liquidGlass,
+  onTap: () {},
+)''',
+  'App Button': r'''ButtonDemo()''',
+  'Split Confirm': r'''SplitConfirm()''',
+  'Slide to Confirm': r'''SlideToConfirm()''',
+  'Hold to Confirm': r'''HoldToConfirm()''',
+  'Magnetic Button': r'''MagneticButton()''',
+  'Button to Progress': r'''ButtonToProgress()''',
+  'Copy to Check': r'''CopyToCheck()''',
+  'Bottom Sheet': r'''Builder( builder: (context) => SpringActionButton( label: 'Open sheet', icon: Icons.keyboard_arrow_up_rounded, onTap: () => showSpringSheet( context, title: 'Choose a trip', builder: (context) => const SchedulePicker(), …)''',
+  'Morph Blob Button': r'''MorphBlobButton()''',
+  'Add to Cart Fly': r'''AddToCartFly()''',
+  'Shine Sweep Button': r'''ShineSweepButton()''',
+  'Snow Cap Button': r'''Padding( padding: EdgeInsets.only(top: 16), child: SnowCapButton(), )''',
+  'Bell Ring': r'''BellRing()''',
+  'Bookmark Morph': r'''BookmarkMorph(saved: _saved, onTap: () {})''',
+  'Share Morph': r'''ShareMorph()''',
+  'Play / Pause Morph': r'''PlayPauseMorph(playing: _playing, onTap: () {})''',
+  'Double Tap Heart': r'''DoubleTapHeart()''',
+  'Liquid Heart': r'''LiquidHeart()''',
+  'Magnetic Save': r'''MagneticSave()''',
+  'Pull-Cord Bulb': r'''PullCordThemeSwitch(isDark: _dark, onToggle: () {})''',
+  'Live Island': r'''LiveIsland()''',
+  'Reaction Dock': r'''ReactionDock()''',
+  'Toast Stack': r'''ToastStack()''',
+  'Undo Countdown': r'''UndoCountdown()''',
+  'Face ID Unlock': r'''FaceIdUnlock()''',
+  'Dynamic Call': r'''DynamicCall()''',
+  'Empty / Error State': r'''EmptyErrorState()''',
+  'Offline Banner': r'''OfflineBanner()''',
+  'Success Badge': r'''SuccessBadge()''',
+  'Confetti Cannon': r'''ConfettiCannon()''',
+  'Donut Chart': r'''DonutChart()''',
+  'Bar Chart Grow': r'''BarChartGrow()''',
+  'Heatmap Calendar': r'''HeatmapCalendar()''',
+  'Sparkline Tile': r'''Row( children: [ Expanded( child: SparklineTile( title: 'Trips this week', value: '18', change: '+12%', points: [8, 11, 9, 13, 12, 16, 18], ), ), SizedBox(width: 12), Expanded( child: SparklineTile( title: 'On-time …)''',
+  'Spring Gauge': r'''SpringGauge()''',
+  'Booking Stepper': r'''BookingStepper()''',
+  'Live Download': r'''LiveDownloadButton()''',
+  'Balance + Family Split': r'''PassBalanceSplit()''',
+  'Price Breakdown': r'''FareBreakdown()''',
+  'Countdown Ring': r'''CountdownRing()''',
+  'Live Route Timeline': r'''LiveRouteTimeline()''',
+  'Flip Clock': r'''FlipClock()''',
+  'Battery Charge': r'''BatteryCharge()''',
+  'Slot Odometer': r'''SlotOdometer()''',
+  'Profile Card': r'''GuardianProfileCard()''',
+  'Avatar Stack': r'''StudentAvatarStack()''',
+  'Bento Summary': r'''BentoTripSummary()''',
+  'Swap Route Card': r'''SwapRouteCard()''',
+  'Stacked Card Deck': r'''StackedCardDeck()''',
+  'Holographic Tilt': r'''HoloTiltCard()''',
+  'Aurora Mesh Card': r'''AuroraMeshCard()''',
+  'Spotlight Card': r'''SpotlightCard()''',
+  'Gradient Beam Card': r'''GradientBeamCard()''',
+  'Shared Morph Card': r'''SharedMorphCard()''',
+  'Parallax Header': r'''ParallaxHeader()''',
+  'Particle Gift Card': r'''ParticleGiftCard()''',
+  'Skeleton → Card': r'''SkeletonTripCard()''',
+  'Loader Pack': r'''LoaderPack()''',
+  'Typing Dots': r'''TypingDots()''',
+  'Pulse Rings': r'''PulseRings()''',
+  'Breathing AI Orb': r'''BreathingOrb()''',
+  'AI Thinking': r'''AiThinking()''',
+  'Pull Refresh Orb': r'''PullRefreshOrb()''',
+  'Micro Board 56': r'''MicroBoard56()''',
+  'Particle Field': r'''ParticleField()''',
+  'Liquid Wave Ring': r'''LiquidWaveRing()''',
+  'Text Scramble': r'''TextScramble()''',
+  'Marquee Ticker': r'''MarqueeTicker()''',
+  'Orbit Avatars': r'''OrbitAvatars()''',
+  'Ripple Tap': r'''RippleTapSurface()''',
+  'Starfield Warp': r'''StarfieldWarp()''',
+  'Fractal Spiral': r'''FractalSpiral()''',
+  'Voice Waveform': r'''VoiceWaveform()''',
+  'Circular Text': r'''CircularTextBadge()''',
+  'Magnetic Dot Grid': r'''MagneticDotGrid()''',
+  'Gradient Avatar Ring': r'''GradientAvatarRing()''',
+  'Neon Route': r'''NeonRoute()''',
+};
+
+
+/// Expandable, copyable usage code shown under every demo.
+class _CodeSnippet extends StatefulWidget {
+  const _CodeSnippet({required this.code});
+
+  final String code;
+
+  @override
+  State<_CodeSnippet> createState() => _CodeSnippetState();
+}
+
+class _CodeSnippetState extends State<_CodeSnippet> {
+  bool _open = false;
+  bool _copied = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.code.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            PressScale(
+              onTap: () => setState(() => _open = !_open),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.code_rounded,
+                      size: 16, color: context.springPrimary),
+                  const SizedBox(width: 6),
+                  Text(_open ? 'Hide code' : 'Show code',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: context.springPrimary)),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 240),
+                    child: Icon(Icons.keyboard_arrow_down_rounded,
+                        size: 16, color: context.springPrimary),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            if (_open)
+              PressScale(
+                onTap: () async {
+                  await Clipboard.setData(
+                      ClipboardData(text: widget.code));
+                  if (!mounted) return;
+                  setState(() => _copied = true);
+                  Future.delayed(const Duration(seconds: 2), () {
+                    if (mounted) setState(() => _copied = false);
+                  });
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                        _copied
+                            ? Icons.check_rounded
+                            : Icons.copy_rounded,
+                        size: 15,
+                        color: context.springSubInk),
+                    const SizedBox(width: 5),
+                    Text(_copied ? 'Copied' : 'Copy',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: context.springSubInk)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: context.springIsDark
+                        ? Colors.black.withValues(alpha: 0.35)
+                        : Colors.white.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                        color:
+                            context.springPrimary.withValues(alpha: 0.18)),
+                  ),
+                  child: SelectableText(
+                    widget.code,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                      height: 1.45,
+                      color: context.springInk,
+                    ),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+}
 
 class _HomeScreen extends StatefulWidget {
   const _HomeScreen({
@@ -1005,6 +1751,8 @@ class _CategoryScreenState extends State<_CategoryScreen> {
             ),
             const SizedBox(height: 14),
             demo.builder(),
+            const SizedBox(height: 10),
+            _CodeSnippet(code: _demoSnippets[demo.title] ?? ''),
           ],
         ),
       ),

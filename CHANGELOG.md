@@ -1,5 +1,14 @@
 ## 0.2.0
 
+- Customisation pass for Navigation Bars, Tabs and Toggles: optional `color` (recolors one widget via a derived palette), `height` and `iconSize` parameters; `DirectionalTabs` and `ToggleSquash` are now controllable (`index`/`value` + `onChanged`, still work uncontrolled).
+- Renamed `AppButton` → `SpringActionButton`, `AppButtonState` → `SpringActionButtonState`, `AppTextField` → `SpringTextField`, `showAppSheet` → `showSpringSheet`; old names kept as backwards-compatible aliases.
+- Example app: every demo now has an expandable, copyable code snippet.
+- README: usage examples per category.
+
+- Added six more toggle styles: `magnetSnap`, `liquidBlobSplit`, `dayArc`, `lockUnlock`, `volumeBars`, `confettiPop` — `SpringToggle` now has 22 styles, Toggles category 24 demos, 175 total.
+
+- Added eight toggle styles: `orbitKnob`, `neonGlow`, `skeuMetal`, `emojiFace`, `stretchPill`, `checkMorph`, `auroraRing`, `heartbeatPulse` — `SpringToggle` now has 16 styles, Toggles category 18 demos, 169 total.
+
 - Added four more tab variants: `Flip3DTabs` (selected label flips in 3D), `ElasticRopeTabs` (dot on a stretchy rope), `ParticleBurstTabs` (palette particle burst on select), `TextScrambleTabs` (label scrambles in) — Tabs category now has 17 demos, 161 total.
 
 - Palettes now 36 presets: Blush Pink added.

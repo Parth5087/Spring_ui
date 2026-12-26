@@ -16,11 +16,18 @@ class LiquidTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   final List<String> labels;
   final int index;
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<LiquidTabs> createState() => _LiquidTabsState();
@@ -39,7 +46,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassBox(
+    return springCustomize(color: widget.color, height: widget.height, child: GlassBox(
       radius: 999,
       padding: const EdgeInsets.all(5),
       child: LayoutBuilder(
@@ -123,7 +130,7 @@ class _LiquidTabsState extends State<LiquidTabs> {
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -146,12 +153,22 @@ class LiquidGlassNavBar extends StatefulWidget {
     required this.index,
     required this.onChanged,
     this.compact = false,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   final List<NavItem> items; // 5 item recommended
   final int index;
   final ValueChanged<int> onChanged;
   final bool compact;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<LiquidGlassNavBar> createState() => _LiquidGlassNavBarState();
@@ -234,7 +251,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
   Widget build(BuildContext context) {
     final height = widget.compact ? 60.0 : 68.0;
     final dark = context.springIsDark;
-    return Padding(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: Padding(
       // Room for the sliding lens overflowing top/bottom.
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Container(
@@ -381,7 +398,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                                             children: [
                                               Icon(
                                                 widget.items[i].icon,
-                                                size: 24,
+                                                size: (widget.iconSize ?? 24),
                                                 color: dark
                                                     ? Colors.white
                                                     : Colors.black,
@@ -449,7 +466,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
           },
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -1329,7 +1346,30 @@ class _AccordionRevealState extends State<AccordionReveal> {
 // ===========================================================================
 /// Tabs whose content slides in the direction of travel.
 class DirectionalTabs extends StatefulWidget {
-  const DirectionalTabs({super.key});
+  const DirectionalTabs({
+    super.key,
+    this.labels = const ['Overview', 'Metrics', 'Config'],
+    this.index,
+    this.onChanged,
+    this.color,
+    this.height,
+  });
+
+  /// Tab labels.
+  final List<String> labels;
+
+  /// Selected tab; null lets the widget manage its own selection.
+  final int? index;
+
+  /// Called with the new index when a tab is tapped.
+  final ValueChanged<int>? onChanged;
+
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<DirectionalTabs> createState() => _DirectionalTabsState();
@@ -1338,11 +1378,21 @@ class DirectionalTabs extends StatefulWidget {
 class _DirectionalTabsState extends State<DirectionalTabs> {
   int _index = 0;
   bool _forward = true;
-  static const _labels = ['Overview', 'Metrics', 'Config'];
+
+  int get _selected => widget.index ?? _index;
+  List<String> get _labels => widget.labels;
+
+  @override
+  void didUpdateWidget(DirectionalTabs old) {
+    super.didUpdateWidget(old);
+    if (widget.index != null && old.index != widget.index) {
+      _forward = widget.index! > (old.index ?? _index);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GlassBox(
+    return springCustomize(color: widget.color, height: widget.height, child: GlassBox(
       radius: 28,
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -1352,16 +1402,19 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
               for (var i = 0; i < _labels.length; i++)
                 Expanded(
                   child: PressScale(
-                    onTap: () => setState(() {
-                      _forward = i > _index;
-                      _index = i;
-                    }),
+                    onTap: () {
+                      setState(() {
+                        _forward = i > _selected;
+                        _index = i;
+                      });
+                      widget.onChanged?.call(i);
+                    },
                     child: Column(
                       children: [
                         Text(_labels[i],
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: i == _index
+                              color: i == _selected
                                   ? SpringColors.shadeColorTwo
                                   : context.springSubInk.withValues(alpha: 0.6),
                             )),
@@ -1370,7 +1423,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
                           duration: Duration(milliseconds: 380),
                           curve: Curves.easeOutCubic,
                           height: 3.5,
-                          width: i == _index ? 54 : 0,
+                          width: i == _selected ? 54 : 0,
                           decoration: BoxDecoration(
                             gradient: context.springFlood,
                             borderRadius: BorderRadius.circular(999),
@@ -1397,9 +1450,9 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
               );
             },
             child: SizedBox(
-              key: ValueKey<int>(_index),
+              key: ValueKey<int>(_selected),
               width: double.infinity,
-              child: switch (_index) {
+              child: switch (_selected) {
                 0 => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1435,7 +1488,7 @@ class _DirectionalTabsState extends State<DirectionalTabs> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -2109,6 +2162,9 @@ class FloatingPillNavBar extends StatelessWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -2119,10 +2175,17 @@ class FloatingPillNavBar extends StatelessWidget {
 
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return springCustomize(color: color, height: height, iconSize: iconSize, child: Center(
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
@@ -2160,7 +2223,7 @@ class FloatingPillNavBar extends StatelessWidget {
                         clipBehavior: Clip.none,
                         children: [
                           Icon(items[i].icon,
-                              size: 22,
+                              size: (iconSize ?? 22),
                               color: i == index
                                   ? Colors.white
                                   : context.springMutedIcon),
@@ -2187,7 +2250,7 @@ class FloatingPillNavBar extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -2200,6 +2263,9 @@ class DotIndicatorNavBar extends StatelessWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -2213,7 +2279,7 @@ class DotIndicatorNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return springCustomize(color: color, height: height, iconSize: iconSize, child: Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: context.springCard,
@@ -2231,6 +2297,13 @@ class DotIndicatorNavBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final slot = constraints.maxWidth / items.length;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
           return Stack(
             children: [
               AnimatedPositioned(
@@ -2264,7 +2337,7 @@ class DotIndicatorNavBar extends StatelessWidget {
                                   duration: const Duration(milliseconds: 300),
                                   curve: Curves.easeOutBack,
                                   child: Icon(items[i].icon,
-                                      size: 24,
+                                      size: (iconSize ?? 24),
                                       color: i == index
                                           ? context.springPrimary
                                           : context.springMutedIcon),
@@ -2282,7 +2355,7 @@ class DotIndicatorNavBar extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -2298,6 +2371,9 @@ class CenterFabNavBar extends StatefulWidget {
     required this.onChanged,
     required this.onCenterTap,
     this.centerIcon = Icons.add_rounded,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The four destinations shown around the centre button.
@@ -2314,6 +2390,13 @@ class CenterFabNavBar extends StatefulWidget {
 
   /// Icon shown in the centre button.
   final IconData centerIcon;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<CenterFabNavBar> createState() => _CenterFabNavBarState();
@@ -2340,7 +2423,7 @@ class _CenterFabNavBarState extends State<CenterFabNavBar> {
                     duration: const Duration(milliseconds: 300),
                     curve: Curves.easeOutBack,
                     child: Icon(items[i].icon,
-                        size: 25,
+                        size: (widget.iconSize ?? 25),
                         color: i == index
                             ? context.springPrimary
                             : context.springMutedIcon),
@@ -2351,7 +2434,7 @@ class _CenterFabNavBarState extends State<CenterFabNavBar> {
             ),
           ),
         );
-    return Stack(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.center,
       children: [
@@ -2412,13 +2495,13 @@ class _CenterFabNavBarState extends State<CenterFabNavBar> {
                 turns: _open ? 0.125 : 0,
                 duration: const Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
-                child: Icon(centerIcon, color: Colors.white, size: 28),
+                child: Icon(centerIcon, color: Colors.white, size: (widget.iconSize ?? 28)),
               ),
             ),
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -2431,6 +2514,9 @@ class LabelNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -2441,6 +2527,13 @@ class LabelNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is chosen.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<LabelNavBar> createState() => _LabelNavBarState();
@@ -2452,7 +2545,7 @@ class _LabelNavBarState extends State<LabelNavBar> {
   @override
   Widget build(BuildContext context) {
     final active = _dragIndex ?? widget.index;
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: context.springSurface,
@@ -2517,7 +2610,7 @@ class _LabelNavBarState extends State<LabelNavBar> {
                                   clipBehavior: Clip.none,
                                   children: [
                                     Icon(widget.items[i].icon,
-                                        size: 22,
+                                        size: (widget.iconSize ?? 22),
                                         color: i == active
                                             ? context.springPrimary
                                             : context.springMutedIcon),
@@ -2546,7 +2639,7 @@ class _LabelNavBarState extends State<LabelNavBar> {
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -2559,6 +2652,8 @@ class TopSegmentNav extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Segment labels.
@@ -2569,6 +2664,11 @@ class TopSegmentNav extends StatefulWidget {
 
   /// Called with the new index when a segment is chosen.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<TopSegmentNav> createState() => _TopSegmentNavState();
@@ -2580,7 +2680,7 @@ class _TopSegmentNavState extends State<TopSegmentNav> {
   @override
   Widget build(BuildContext context) {
     final active = _dragIndex ?? widget.index;
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, child: Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: context.springSurface,
@@ -2662,7 +2762,7 @@ class _TopSegmentNavState extends State<TopSegmentNav> {
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -2675,6 +2775,8 @@ class SideRailNav extends StatelessWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.iconSize,
   });
 
   /// The destinations shown in the rail.
@@ -2685,11 +2787,16 @@ class SideRailNav extends StatelessWidget {
 
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
     const slotHeight = 64.0;
-    return Container(
+    return springCustomize(color: color, iconSize: iconSize, child: Container(
       width: 76,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
@@ -2738,7 +2845,7 @@ class SideRailNav extends StatelessWidget {
                             duration: const Duration(milliseconds: 300),
                             curve: Curves.easeOutBack,
                             child: Icon(items[i].icon,
-                                size: 24,
+                                size: (iconSize ?? 24),
                                 color: i == index
                                     ? Colors.white
                                     : context.springMutedIcon),
@@ -2753,7 +2860,7 @@ class SideRailNav extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -2807,6 +2914,9 @@ class ScrollShrinkNavBar extends StatefulWidget {
     required this.onChanged,
     this.minimized = false,
     this.onSearchTap,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -2823,6 +2933,13 @@ class ScrollShrinkNavBar extends StatefulWidget {
 
   /// Called when the search orb is tapped.
   final VoidCallback? onSearchTap;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<ScrollShrinkNavBar> createState() => _ScrollShrinkNavBarState();
@@ -2837,7 +2954,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
     final index = widget.index;
     final onChanged = widget.onChanged;
     final minimized = widget.minimized;
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, c) {
         final width = c.maxWidth;
         return TweenAnimationBuilder<double>(
@@ -2875,7 +2992,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   _navIcon(context, items[i], i == index,
-                                      size: 23 - 2 * t),
+                                      size: (widget.iconSize ?? 23) - 2 * t),
                                   ClipRect(
                                     child: SizedBox(
                                       height: 15 * (1 - t),
@@ -2945,7 +3062,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
                           ],
                         ),
                         child: Icon(Icons.search_rounded,
-                            color: Colors.white, size: 26 - 2 * t),
+                            color: Colors.white, size: (widget.iconSize ?? 26) - 2 * t),
                         ),
                       ),
                       ),
@@ -2957,7 +3074,7 @@ class _ScrollShrinkNavBarState extends State<ScrollShrinkNavBar> {
           },
         );
       },
-    );
+    ));
   }
 }
 
@@ -2990,6 +3107,8 @@ class GooeyCenterNavBar extends StatefulWidget {
     required this.onChanged,
     required this.actions,
     this.centerIcon = Icons.add_rounded,
+    this.color,
+    this.iconSize,
   });
 
   /// Destinations, split into two halves around the centre button.
@@ -3006,6 +3125,11 @@ class GooeyCenterNavBar extends StatefulWidget {
 
   /// Icon of the centre button when closed.
   final IconData centerIcon;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<GooeyCenterNavBar> createState() => _GooeyCenterNavBarState();
@@ -3017,7 +3141,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
   @override
   Widget build(BuildContext context) {
     final half = (widget.items.length / 2).ceil();
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, c) {
         final width = c.maxWidth;
         final centreX = width / 2;
@@ -3132,7 +3256,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                         duration: const Duration(milliseconds: 420),
                         curve: Curves.easeOutBack,
                         child: Icon(widget.centerIcon,
-                            color: Colors.white, size: 30),
+                            color: Colors.white, size: (widget.iconSize ?? 30)),
                       ),
                     ),
                   ),
@@ -3142,7 +3266,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
           ),
         );
       },
-    );
+    ));
   }
 
   Widget _bubble(BuildContext context, int i, Offset target, double centreX) {
@@ -3180,7 +3304,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                     border: Border.all(
                         color: Colors.white.withValues(alpha: 0.35)),
                   ),
-                  child: Icon(action.icon, color: Colors.white, size: 25),
+                  child: Icon(action.icon, color: Colors.white, size: (widget.iconSize ?? 25)),
                 ),
                 const SizedBox(height: 5),
                 Container(
@@ -3254,6 +3378,9 @@ class SaggingBallNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -3264,6 +3391,13 @@ class SaggingBallNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is tapped or released.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<SaggingBallNavBar> createState() => _SaggingBallNavBarState();
@@ -3274,7 +3408,7 @@ class _SaggingBallNavBarState extends State<SaggingBallNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, c) {
         final width = c.maxWidth;
         final slot = width / widget.items.length;
@@ -3357,7 +3491,7 @@ class _SaggingBallNavBarState extends State<SaggingBallNavBar> {
                       alignment: Alignment.center,
                       children: [
                         Icon(widget.items[nearest].icon,
-                            color: Colors.white, size: 25),
+                            color: Colors.white, size: (widget.iconSize ?? 25)),
                         _navBadge(widget.items[nearest].badge),
                       ],
                     ),
@@ -3368,7 +3502,7 @@ class _SaggingBallNavBarState extends State<SaggingBallNavBar> {
           ),
         );
       },
-    );
+    ));
   }
 
   void _select(double x, double slot) {
@@ -3438,6 +3572,9 @@ class WavyNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -3448,6 +3585,13 @@ class WavyNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is tapped or dragged to.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<WavyNavBar> createState() => _WavyNavBarState();
@@ -3458,7 +3602,7 @@ class _WavyNavBarState extends State<WavyNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, c) {
         final width = c.maxWidth;
         final slot = width / widget.items.length;
@@ -3565,7 +3709,7 @@ class _WavyNavBarState extends State<WavyNavBar> {
                       alignment: Alignment.center,
                       children: [
                         Icon(widget.items[animNearest].icon,
-                            color: Colors.white, size: 25),
+                            color: Colors.white, size: (widget.iconSize ?? 25)),
                         _navBadge(widget.items[animNearest].badge),
                       ],
                     ),
@@ -3578,7 +3722,7 @@ class _WavyNavBarState extends State<WavyNavBar> {
           ),
         );
       },
-    );
+    ));
   }
 
   void _select(double x, double slot) {
@@ -3649,6 +3793,9 @@ class PogoNavBar extends StatelessWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -3662,7 +3809,7 @@ class PogoNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return springCustomize(color: color, height: height, iconSize: iconSize, child: Container(
       height: 70,
       decoration: _navBarDecoration(context, radius: 28),
       child: Row(
@@ -3686,6 +3833,13 @@ class PogoNavBar extends StatelessWidget {
                         final hop = i == index
                             ? math.sin(math.pi * t) * 11 * (1 - t * 0.35)
                             : 0.0;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
                         return Transform.translate(
                           offset: Offset(0, -hop),
                           child: Transform.scale(
@@ -3724,7 +3878,7 @@ class PogoNavBar extends StatelessWidget {
             ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -3737,6 +3891,9 @@ class MagneticNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -3747,6 +3904,13 @@ class MagneticNavBar extends StatefulWidget {
 
   /// Called with the new index when selection changes.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<MagneticNavBar> createState() => _MagneticNavBarState();
@@ -3757,7 +3921,7 @@ class _MagneticNavBarState extends State<MagneticNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, c) {
         final slot = c.maxWidth / widget.items.length;
         return GestureDetector(
@@ -3783,7 +3947,7 @@ class _MagneticNavBarState extends State<MagneticNavBar> {
           ),
         );
       },
-    );
+    ));
   }
 
   Widget _item(BuildContext context, int i, double slot) {
@@ -3806,7 +3970,7 @@ class _MagneticNavBarState extends State<MagneticNavBar> {
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOutCubic,
             child: _navIcon(context, widget.items[i], i == widget.index,
-                size: 24),
+                size: (widget.iconSize ?? 24)),
           ),
         ),
         const SizedBox(height: 3),
@@ -3841,6 +4005,9 @@ class InkWipeNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// The destinations shown in the bar.
@@ -3851,6 +4018,13 @@ class InkWipeNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is tapped or dragged to.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<InkWipeNavBar> createState() => _InkWipeNavBarState();
@@ -3867,7 +4041,7 @@ class _InkWipeNavBarState extends State<InkWipeNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, c) {
         final slot = c.maxWidth / widget.items.length;
         return GestureDetector(
@@ -3922,7 +4096,7 @@ class _InkWipeNavBarState extends State<InkWipeNavBar> {
           ),
         );
       },
-    );
+    ));
   }
 
   Widget _row(BuildContext context, {required bool inverted}) {
@@ -3937,7 +4111,7 @@ class _InkWipeNavBarState extends State<InkWipeNavBar> {
                   clipBehavior: Clip.none,
                   children: [
                     Icon(widget.items[i].icon,
-                        size: 23,
+                        size: (widget.iconSize ?? 23),
                         color: inverted
                             ? Colors.white
                             : (i == widget.index
@@ -4024,6 +4198,8 @@ class DynamicIslandNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.iconSize,
   });
 
   /// Destinations shown when the island expands.
@@ -4034,6 +4210,11 @@ class DynamicIslandNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is chosen.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<DynamicIslandNavBar> createState() => _DynamicIslandNavBarState();
@@ -4060,7 +4241,7 @@ class _DynamicIslandNavBarState extends State<DynamicIslandNavBar> {
   @override
   Widget build(BuildContext context) {
     final selected = widget.items[widget.index];
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
         return TweenAnimationBuilder<double>(
@@ -4141,7 +4322,7 @@ class _DynamicIslandNavBarState extends State<DynamicIslandNavBar> {
                                                 ),
                                                 child: Icon(
                                                     widget.items[i].icon,
-                                                    size: 22,
+                                                    size: (widget.iconSize ?? 22),
                                                     color: active
                                                         ? Colors.white
                                                         : Colors.white
@@ -4178,7 +4359,7 @@ class _DynamicIslandNavBarState extends State<DynamicIslandNavBar> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(selected.icon,
-                                  size: 21, color: context.springPrimary),
+                                  size: (widget.iconSize ?? 21), color: context.springPrimary),
                               const SizedBox(width: 8),
                               Text(selected.label,
                                   style: const TextStyle(
@@ -4203,7 +4384,7 @@ class _DynamicIslandNavBarState extends State<DynamicIslandNavBar> {
                               ],
                               const SizedBox(width: 8),
                               Icon(Icons.unfold_more_rounded,
-                                  size: 16,
+                                  size: (widget.iconSize ?? 16),
                                   color: Colors.white.withValues(alpha: 0.55)),
                             ],
                           ),
@@ -4217,7 +4398,7 @@ class _DynamicIslandNavBarState extends State<DynamicIslandNavBar> {
           },
         );
       },
-    );
+    ));
   }
 }
 
@@ -4236,6 +4417,8 @@ class OrbitNavBar extends StatefulWidget {
     required this.index,
     required this.onChanged,
     this.centerIcon = Icons.add_rounded,
+    this.color,
+    this.iconSize,
   });
 
   /// Destinations that orbit out around the centre button.
@@ -4249,6 +4432,11 @@ class OrbitNavBar extends StatefulWidget {
 
   /// Icon shown in the centre button.
   final IconData centerIcon;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<OrbitNavBar> createState() => _OrbitNavBarState();
@@ -4290,7 +4478,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
   @override
   Widget build(BuildContext context) {
     final selected = widget.items[widget.index];
-    return AnimatedBuilder(
+    return springCustomize(color: widget.color, iconSize: widget.iconSize, child: AnimatedBuilder(
       animation: _curve,
       builder: (context, child) {
         final t = _curve.value;
@@ -4331,7 +4519,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                       child: Row(
                         children: [
                           Icon(selected.icon,
-                              size: 22, color: context.springPrimary),
+                              size: (widget.iconSize ?? 22), color: context.springPrimary),
                           const SizedBox(width: 8),
                           Text(selected.label,
                               style: TextStyle(
@@ -4416,7 +4604,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                                                   MainAxisAlignment.center,
                                               children: [
                                                 Icon(widget.items[i].icon,
-                                                    size: 21,
+                                                    size: (widget.iconSize ?? 21),
                                                     color: active
                                                         ? Colors.white
                                                         : context.springInk),
@@ -4473,7 +4661,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                           duration: const Duration(milliseconds: 420),
                           curve: Curves.easeOutBack,
                           child: Icon(widget.centerIcon,
-                              color: Colors.white, size: 28),
+                              color: Colors.white, size: (widget.iconSize ?? 28)),
                         ),
                       ),
                     ),
@@ -4484,7 +4672,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
           },
         );
       },
-    );
+    ));
   }
 }
 
@@ -4545,6 +4733,9 @@ class ElasticRopeNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// Destinations shown in the bar.
@@ -4555,6 +4746,13 @@ class ElasticRopeNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is tapped.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<ElasticRopeNavBar> createState() => _ElasticRopeNavBarState();
@@ -4591,7 +4789,7 @@ class _ElasticRopeNavBarState extends State<ElasticRopeNavBar>
   @override
   Widget build(BuildContext context) {
     const height = 112.0;
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, constraints) {
         final slot = constraints.maxWidth / widget.items.length;
         final targetX = widget.index * slot + slot / 2;
@@ -4637,7 +4835,7 @@ class _ElasticRopeNavBarState extends State<ElasticRopeNavBar>
                                         Opacity(
                                           opacity: i == widget.index ? 0 : 1,
                                           child: Icon(widget.items[i].icon,
-                                              size: 23,
+                                              size: (widget.iconSize ?? 23),
                                               color: context.springMutedIcon),
                                         ),
                                         if (i != widget.index)
@@ -4725,7 +4923,7 @@ class _ElasticRopeNavBarState extends State<ElasticRopeNavBar>
                           alignment: Alignment.center,
                           children: [
                             Icon(widget.items[widget.index].icon,
-                                color: Colors.white, size: 25),
+                                color: Colors.white, size: (widget.iconSize ?? 25)),
                             _navBadge(widget.items[widget.index].badge),
                           ],
                         ),
@@ -4738,7 +4936,7 @@ class _ElasticRopeNavBarState extends State<ElasticRopeNavBar>
           },
         );
       },
-    );
+    ));
   }
 }
 
@@ -4800,6 +4998,9 @@ class LiquidSplitNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// Destinations, split across the two halves.
@@ -4810,6 +5011,13 @@ class LiquidSplitNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is chosen.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<LiquidSplitNavBar> createState() => _LiquidSplitNavBarState();
@@ -4853,7 +5061,7 @@ class _LiquidSplitNavBarState extends State<LiquidSplitNavBar> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Icon(widget.items[i].icon,
-                              size: 22,
+                              size: (widget.iconSize ?? 22),
                               color: i == widget.index
                                   ? Colors.white
                                   : context.springMutedIcon),
@@ -4882,7 +5090,7 @@ class _LiquidSplitNavBarState extends State<LiquidSplitNavBar> {
   @override
   Widget build(BuildContext context) {
     final rightSelected = widget.index >= _split;
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, constraints) {
         return TweenAnimationBuilder<double>(
           tween: Tween(end: rightSelected ? 1.0 : 0.0),
@@ -4933,7 +5141,7 @@ class _LiquidSplitNavBarState extends State<LiquidSplitNavBar> {
           },
         );
       },
-    );
+    ));
   }
 }
 
@@ -4985,6 +5193,9 @@ class ParticleTrailNavBar extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// Destinations shown in the bar.
@@ -4995,6 +5206,13 @@ class ParticleTrailNavBar extends StatefulWidget {
 
   /// Called with the new index when a destination is chosen.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<ParticleTrailNavBar> createState() => _ParticleTrailNavBarState();
@@ -5071,7 +5289,7 @@ class _ParticleTrailNavBarState extends State<ParticleTrailNavBar>
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: LayoutBuilder(
       builder: (context, constraints) {
         final slot = constraints.maxWidth / widget.items.length;
         final centre = _dragX ?? (widget.index * slot + slot / 2);
@@ -5148,7 +5366,7 @@ class _ParticleTrailNavBarState extends State<ParticleTrailNavBar>
                               clipBehavior: Clip.none,
                               children: [
                                 Icon(widget.items[i].icon,
-                                    size: 23,
+                                    size: (widget.iconSize ?? 23),
                                     color: i == widget.index
                                         ? Colors.white
                                         : context.springMutedIcon),
@@ -5174,7 +5392,7 @@ class _ParticleTrailNavBarState extends State<ParticleTrailNavBar>
           ),
         );
       },
-    );
+    ));
   }
 }
 
@@ -5289,6 +5507,8 @@ class LiquidLensTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -5299,6 +5519,11 @@ class LiquidLensTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<LiquidLensTabs> createState() => _LiquidLensTabsState();
@@ -5316,7 +5541,7 @@ class _LiquidLensTabsState extends State<LiquidLensTabs>
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 58,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
@@ -5367,7 +5592,7 @@ class _LiquidLensTabsState extends State<LiquidLensTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -5380,6 +5605,8 @@ class GooeyTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -5390,6 +5617,11 @@ class GooeyTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<GooeyTabs> createState() => _GooeyTabsState();
@@ -5405,7 +5637,7 @@ class _GooeyTabsState extends State<GooeyTabs> with _TabDrag<GooeyTabs> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 54,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
@@ -5453,7 +5685,7 @@ class _GooeyTabsState extends State<GooeyTabs> with _TabDrag<GooeyTabs> {
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -5521,6 +5753,8 @@ class UnderlineMorphTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -5531,6 +5765,11 @@ class UnderlineMorphTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<UnderlineMorphTabs> createState() => _UnderlineMorphTabsState();
@@ -5547,7 +5786,7 @@ class _UnderlineMorphTabsState extends State<UnderlineMorphTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 52,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -5597,7 +5836,7 @@ class _UnderlineMorphTabsState extends State<UnderlineMorphTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -5610,6 +5849,9 @@ class IconExpandTabs extends StatefulWidget {
     required this.items,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
+    this.iconSize,
   });
 
   /// Tab items (icon and label), left to right.
@@ -5620,6 +5862,13 @@ class IconExpandTabs extends StatefulWidget {
 
   /// Called with the new index on tap.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
 
   @override
   State<IconExpandTabs> createState() => _IconExpandTabsState();
@@ -5628,7 +5877,7 @@ class IconExpandTabs extends StatefulWidget {
 class _IconExpandTabsState extends State<IconExpandTabs> {
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: Container(
       height: 58,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -5660,7 +5909,7 @@ class _IconExpandTabsState extends State<IconExpandTabs> {
                     children: [
                       Icon(
                         widget.items[i].icon,
-                        size: 22,
+                        size: (widget.iconSize ?? 22),
                         color: i == widget.index
                             ? Colors.white
                             : context.springMutedIcon,
@@ -5687,7 +5936,7 @@ class _IconExpandTabsState extends State<IconExpandTabs> {
             ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -5700,6 +5949,8 @@ class PillSlideTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -5710,6 +5961,11 @@ class PillSlideTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<PillSlideTabs> createState() => _PillSlideTabsState();
@@ -5726,7 +5982,7 @@ class _PillSlideTabsState extends State<PillSlideTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 50,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -5781,7 +6037,7 @@ class _PillSlideTabsState extends State<PillSlideTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -5794,6 +6050,8 @@ class SegmentedGlassTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Segment labels, left to right.
@@ -5804,6 +6062,11 @@ class SegmentedGlassTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<SegmentedGlassTabs> createState() => _SegmentedGlassTabsState();
@@ -5820,7 +6083,7 @@ class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
 
   @override
   Widget build(BuildContext context) {
-    return GlassBox(
+    return springCustomize(color: widget.color, height: widget.height, child: GlassBox(
       radius: 16,
       padding: const EdgeInsets.all(4),
       child: LayoutBuilder(
@@ -5883,7 +6146,7 @@ class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -5896,6 +6159,8 @@ class MagneticSnapTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -5906,6 +6171,11 @@ class MagneticSnapTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<MagneticSnapTabs> createState() => _MagneticSnapTabsState();
@@ -5922,7 +6192,7 @@ class _MagneticSnapTabsState extends State<MagneticSnapTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 60,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -5995,7 +6265,7 @@ class _MagneticSnapTabsState extends State<MagneticSnapTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -6008,6 +6278,8 @@ class WaveFillTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -6018,6 +6290,11 @@ class WaveFillTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<WaveFillTabs> createState() => _WaveFillTabsState();
@@ -6045,7 +6322,7 @@ class _WaveFillTabsState extends State<WaveFillTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 56,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -6115,7 +6392,7 @@ class _WaveFillTabsState extends State<WaveFillTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -6155,6 +6432,8 @@ class OrbitDotTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -6165,6 +6444,11 @@ class OrbitDotTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<OrbitDotTabs> createState() => _OrbitDotTabsState();
@@ -6192,7 +6476,7 @@ class _OrbitDotTabsState extends State<OrbitDotTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 64,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -6260,7 +6544,7 @@ class _OrbitDotTabsState extends State<OrbitDotTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -6276,6 +6560,8 @@ class Flip3DTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -6286,6 +6572,11 @@ class Flip3DTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<Flip3DTabs> createState() => _Flip3DTabsState();
@@ -6320,7 +6611,7 @@ class _Flip3DTabsState extends State<Flip3DTabs>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 58,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
@@ -6375,7 +6666,7 @@ class _Flip3DTabsState extends State<Flip3DTabs>
           );
         },
       ),
-    );
+    ));
   }
 
   Widget _label(int i) {
@@ -6427,6 +6718,8 @@ class ElasticRopeTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -6437,6 +6730,11 @@ class ElasticRopeTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<ElasticRopeTabs> createState() => _ElasticRopeTabsState();
@@ -6453,7 +6751,7 @@ class _ElasticRopeTabsState extends State<ElasticRopeTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 68,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -6498,7 +6796,7 @@ class _ElasticRopeTabsState extends State<ElasticRopeTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -6556,6 +6854,8 @@ class ParticleBurstTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -6566,6 +6866,11 @@ class ParticleBurstTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<ParticleBurstTabs> createState() => _ParticleBurstTabsState();
@@ -6600,7 +6905,7 @@ class _ParticleBurstTabsState extends State<ParticleBurstTabs>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return springCustomize(color: widget.color, height: widget.height, child: SizedBox(
       height: 84,
       child: LayoutBuilder(
         builder: (context, c) {
@@ -6679,7 +6984,7 @@ class _ParticleBurstTabsState extends State<ParticleBurstTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -6740,6 +7045,8 @@ class TextScrambleTabs extends StatefulWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
+    this.color,
+    this.height,
   });
 
   /// Tab labels, left to right.
@@ -6750,6 +7057,11 @@ class TextScrambleTabs extends StatefulWidget {
 
   /// Called with the new index on tap or drag.
   final ValueChanged<int> onChanged;
+  /// Recolors gradients and selected states; null uses the
+  /// active palette.
+  final Color? color;
+  /// Overall height; null keeps the designed height.
+  final double? height;
 
   @override
   State<TextScrambleTabs> createState() => _TextScrambleTabsState();
@@ -6802,7 +7114,7 @@ class _TextScrambleTabsState extends State<TextScrambleTabs>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 58,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
@@ -6897,6 +7209,6 @@ class _TextScrambleTabsState extends State<TextScrambleTabs>
           );
         },
       ),
-    );
+    ));
   }
 }
