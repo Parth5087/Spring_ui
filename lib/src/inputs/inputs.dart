@@ -2225,12 +2225,12 @@ class _RadioBloomState extends State<RadioBloom> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   color: i == _index
-                      ? SpringColors.primaryColor.withValues(alpha: 0.1)
-                      : Colors.white,
+                      ? SpringColors.primaryColor.withValues(alpha: 0.14)
+                      : context.springOpaqueCard,
                   border: Border.all(
                     color: i == _index
                         ? SpringColors.shadeColorTwo
-                        : SpringColors.primaryColor.withValues(alpha: 0.16),
+                        : context.springSubInk.withValues(alpha: 0.22),
                     width: i == _index ? 1.8 : 1.2,
                   ),
                 ),
@@ -2280,7 +2280,10 @@ class _RadioBloomState extends State<RadioBloom> {
                             fontSize: 16,
                             fontWeight: i == _index
                                 ? FontWeight.w900
-                                : FontWeight.w600)),
+                                : FontWeight.w600,
+                            color: i == _index
+                                ? context.springInk
+                                : context.springSubInk)),
                     const Spacer(),
                     if (i == _index)
                       const Icon(Icons.check_circle_rounded,
@@ -4350,12 +4353,13 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
     case SpringCheckboxStyle.magnetic:
       // Corner dots are pulled toward the box; the check snaps in
       // from the left as if attracted by a magnet.
-      final dist = 20 - 7 * e;
+      final dist = 17 - 5 * e;
       return SizedBox(
-        width: 46,
-        height: 46,
+        width: 42,
+        height: 42,
         child: Stack(
           alignment: Alignment.center,
+          clipBehavior: Clip.hardEdge,
           children: [
             for (var i = 0; i < 4; i++)
               Transform.translate(
@@ -4494,9 +4498,12 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         height: 32,
         decoration: BoxDecoration(
           color: context.springIsDark
-              ? Colors.black.withValues(alpha: 0.45)
+              ? context.springOpaqueCard
               : SpringColors.navy,
           borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+              color: primary.withValues(alpha: 0.45 + 0.55 * e),
+              width: 2),
           boxShadow: [
             BoxShadow(
                 color: primary.withValues(alpha: 0.55 * e),
@@ -4560,6 +4567,15 @@ class _NeonTracePainter extends CustomPainter {
     final rect = Rect.fromLTWH(2.5, 2.5, size.width - 5, size.height - 5);
     final border = Path()
       ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)));
+    // Always-visible base border so the box reads in dark mode even
+    // before the neon trace runs.
+    canvas.drawPath(
+      border,
+      Paint()
+        ..color = primary.withValues(alpha: 0.45)
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke,
+    );
     for (final metric in border.computeMetrics()) {
       canvas.drawPath(
         metric.extractPath(0, metric.length * t.clamp(0.0, 1.0)),
@@ -4570,12 +4586,23 @@ class _NeonTracePainter extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
     }
-    final checkT = ((t - 0.5) / 0.5).clamp(0.0, 1.0);
-    if (checkT <= 0) return;
     final check = Path()
       ..moveTo(size.width * 0.30, size.height * 0.53)
       ..lineTo(size.width * 0.45, size.height * 0.68)
       ..lineTo(size.width * 0.72, size.height * 0.34);
+    // Faint check outline while unchecked, so the control is never
+    // an invisible dark square.
+    canvas.drawPath(
+      check,
+      Paint()
+        ..color = accent.withValues(alpha: 0.35)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
+    final checkT = ((t - 0.5) / 0.5).clamp(0.0, 1.0);
+    if (checkT <= 0) return;
     for (final metric in check.computeMetrics()) {
       canvas.drawPath(
         metric.extractPath(0, metric.length * checkT),

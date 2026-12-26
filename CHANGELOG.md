@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Checkbox & Radio dark-mode fixes: Neon Trace keeps a visible border and faint check while unchecked, Magnetic corner dots stay inside the box clear of the label, Radio Bloom unselected rows use the dark opaque surface with readable text.
 - Added `eclipse` toggle style (23 styles, Toggles 25 demos, 253 total): glossy glass pill over a flowing metallic field, sun in silver day at the left sliding through a centre eclipse to the moon in bronze night at the right, with reflections and light flare.
 - Customisation pass for Navigation Bars, Tabs and Toggles: optional `color` (recolors one widget via a derived palette), `height` and `iconSize` parameters; `DirectionalTabs` and `ToggleSquash` are now controllable (`index`/`value` + `onChanged`, still work uncontrolled).
 - Renamed `AppButton` → `SpringActionButton`, `AppButtonState` → `SpringActionButtonState`, `AppTextField` → `SpringTextField`, `showAppSheet` → `showSpringSheet`; old names kept as backwards-compatible aliases.
