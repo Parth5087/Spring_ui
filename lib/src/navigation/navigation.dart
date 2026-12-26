@@ -7220,3 +7220,1976 @@ class _TextScrambleTabsState extends State<TextScrambleTabs>
     ));
   }
 }
+
+// ===========================================================================
+// Premium dock & toolbar + lists & rows (added locally; existing untouched)
+// ===========================================================================
+
+/// Status caption shared by the premium dock/list widgets below, so every
+/// interaction produces immediately readable feedback.
+class _NavStatus extends StatelessWidget {
+  const _NavStatus(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: child,
+      ),
+      child: Text(
+        text,
+        key: ValueKey<String>(text),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: context.springSubInk,
+        ),
+      ),
+    );
+  }
+}
+
+/// A coverflow dock: app tiles fan out in 3D and the centred tile faces
+/// you at full size. Drag to browse (it snaps to the nearest tile), tap a
+/// side tile to centre it, tap the centre tile to "launch" it.
+///
+/// ```dart
+/// CoverflowDock(onChanged: (i) => debugPrint('centred $i'))
+/// ```
+class CoverflowDock extends StatefulWidget {
+  /// Creates a coverflow dock.
+  const CoverflowDock({
+    super.key,
+    this.items = const [
+      NavItem(Icons.home_rounded, 'Home'),
+      NavItem(Icons.route_rounded, 'Routes'),
+      NavItem(Icons.calendar_month_rounded, 'Calendar'),
+      NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
+      NavItem(Icons.person_rounded, 'Profile'),
+    ],
+    this.initialIndex = 2,
+    this.color,
+    this.onChanged,
+  });
+
+  /// Tiles shown in the dock.
+  final List<NavItem> items;
+
+  /// Tile centred when first built.
+  final int initialIndex;
+
+  /// Recolours the centred tile; null uses the active palette.
+  final Color? color;
+
+  /// Called with the centred index after a drag or tap settles.
+  final ValueChanged<int>? onChanged;
+
+  @override
+  State<CoverflowDock> createState() => _CoverflowDockState();
+}
+
+class _CoverflowDockState extends State<CoverflowDock> {
+  late double _pos = widget.initialIndex
+      .clamp(0, math.max(0, widget.items.length - 1))
+      .toDouble();
+  bool _dragging = false;
+  String? _launched;
+
+  int get _centred => _pos.round().clamp(0, widget.items.length - 1);
+
+  void _settle() {
+    setState(() {
+      _dragging = false;
+      _pos = _centred.toDouble();
+    });
+    widget.onChanged?.call(_centred);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassBox(
+              radius: 30,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final centreX = c.maxWidth / 2;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragStart: (_) =>
+                        setState(() => _dragging = true),
+                    onHorizontalDragUpdate: (d) => setState(() {
+                      _launched = null;
+                      _pos = (_pos - d.delta.dx / 64)
+                          .clamp(0.0, (widget.items.length - 1).toDouble());
+                    }),
+                    onHorizontalDragEnd: (_) {
+                      HapticFeedback.selectionClick();
+                      _settle();
+                    },
+                    onHorizontalDragCancel: _settle,
+                    child: SizedBox(
+                      height: 104,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (var i = 0; i < widget.items.length; i++)
+                            _tile(context, i, centreX),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              _launched != null
+                  ? 'Launched $_launched'
+                  : '${widget.items[_centred].label} · drag, or tap centre to launch',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, int i, double centreX) {
+    final offset = i - _pos;
+    final distance = offset.abs();
+    final scale = (1 - distance * 0.16).clamp(0.55, 1.0);
+    final isCentre = i == _centred && distance < 0.5;
+    return AnimatedPositioned(
+      duration:
+          _dragging ? Duration.zero : const Duration(milliseconds: 460),
+      curve: Curves.easeOutBack,
+      left: centreX - 34 + offset * 66,
+      top: 8 + distance * 9,
+      child: AnimatedContainer(
+        duration: _dragging
+            ? Duration.zero
+            : const Duration(milliseconds: 460),
+        curve: Curves.easeOutBack,
+        transform: Matrix4.identity()
+          ..setEntry(3, 2, 0.0016)
+          ..rotateY((-offset * 0.62).clamp(-1.05, 1.05))
+          ..scaleByDouble(scale, scale, 1, 1),
+        transformAlignment: Alignment.center,
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            if (isCentre) {
+              setState(() => _launched = widget.items[i].label);
+            } else {
+              setState(() {
+                _launched = null;
+                _pos = i.toDouble();
+              });
+              widget.onChanged?.call(i);
+            }
+          },
+          child: Opacity(
+            opacity: (1 - distance * 0.22).clamp(0.35, 1.0),
+            child: Container(
+              width: 68,
+              height: 84,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: isCentre ? context.springFlood : null,
+                color: isCentre ? null : context.springSurface,
+                border: Border.all(
+                  color: isCentre
+                      ? Colors.white.withValues(alpha: 0.55)
+                      : context.springPrimary.withValues(alpha: 0.20),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.springDeep
+                        .withValues(alpha: isCentre ? 0.36 : 0.12),
+                    blurRadius: isCentre ? 20 : 8,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.items[i].icon,
+                          size: 30,
+                          color: isCentre
+                              ? Colors.white
+                              : context.springSubInk,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          widget.items[i].label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: isCentre
+                                ? Colors.white
+                                : context.springSubInk,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.items[i].badge > 0)
+                    Positioned(
+                      top: 7,
+                      right: 7,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SpringColors.danger,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${widget.items[i].badge}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A contextual toolbar that morphs between Edit, Format and Share modes:
+/// the pill resizes smoothly and its actions slide-swap. Tapping an action
+/// highlights it and names it in the caption.
+///
+/// ```dart
+/// MorphingToolbar(onAction: (mode, action) => debugPrint('$mode/$action'))
+/// ```
+class MorphingToolbar extends StatefulWidget {
+  /// Creates a morphing contextual toolbar.
+  const MorphingToolbar({super.key, this.color, this.onAction});
+
+  /// Recolours the toolbar; null uses the active palette.
+  final Color? color;
+
+  /// Called with the mode name and action label when an action is tapped.
+  final void Function(String mode, String action)? onAction;
+
+  @override
+  State<MorphingToolbar> createState() => _MorphingToolbarState();
+}
+
+class _MorphingToolbarState extends State<MorphingToolbar> {
+  static const _modes = ['Edit', 'Format', 'Share'];
+  static const _modeIcons = [
+    Icons.edit_rounded,
+    Icons.text_format_rounded,
+    Icons.share_rounded,
+  ];
+  static const _actions = <List<NavItem>>[
+    [
+      NavItem(Icons.undo_rounded, 'Undo'),
+      NavItem(Icons.redo_rounded, 'Redo'),
+      NavItem(Icons.content_cut_rounded, 'Cut'),
+      NavItem(Icons.content_copy_rounded, 'Copy'),
+      NavItem(Icons.content_paste_rounded, 'Paste'),
+    ],
+    [
+      NavItem(Icons.format_bold_rounded, 'Bold'),
+      NavItem(Icons.format_italic_rounded, 'Italic'),
+      NavItem(Icons.format_underlined_rounded, 'Underline'),
+      NavItem(Icons.format_align_left_rounded, 'Align'),
+    ],
+    [
+      NavItem(Icons.link_rounded, 'Copy link'),
+      NavItem(Icons.mail_rounded, 'Email'),
+      NavItem(Icons.chat_bubble_rounded, 'Message'),
+      NavItem(Icons.qr_code_2_rounded, 'QR code'),
+      NavItem(Icons.print_rounded, 'Print'),
+      NavItem(Icons.download_rounded, 'Export'),
+    ],
+  ];
+
+  int _mode = 0;
+  String? _lastAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < _modes.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  PressScale(
+                    onTap: () => setState(() {
+                      _mode = i;
+                      _lastAction = null;
+                    }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: i == _mode ? context.springFlood : null,
+                        color: i == _mode ? null : context.springSurface,
+                        border: Border.all(
+                          color: context.springPrimary.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _modeIcons[i],
+                            size: 16,
+                            color: i == _mode
+                                ? Colors.white
+                                : context.springSubInk,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _modes[i],
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: i == _mode
+                                  ? Colors.white
+                                  : context.springSubInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedContainer(
+              duration: const Duration(milliseconds: 480),
+              curve: Curves.easeOutBack,
+              width: 56.0 * _actions[_mode].length + 16,
+              child: GlassBox(
+                radius: 999,
+                padding: const EdgeInsets.all(8),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 340),
+                  switchInCurve: Curves.easeOutBack,
+                  transitionBuilder: (child, animation) => SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0.12, 0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Row(
+                    key: ValueKey<int>(_mode),
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (final action in _actions[_mode])
+                        _actionButton(context, action),
+                    ],
+                  ),
+                ),
+              ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              _lastAction == null
+                  ? '${_modes[_mode]} tools · tap an action'
+                  : '${_modes[_mode]} → $_lastAction',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _actionButton(BuildContext context, NavItem action) {
+    final active = _lastAction == action.label;
+    return PressScale(
+      onTap: () {
+        setState(() => _lastAction = action.label);
+        widget.onAction?.call(_modes[_mode], action.label);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutBack,
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: active ? context.springFlood : null,
+          color: active
+              ? null
+              : context.springPrimary.withValues(alpha: 0.10),
+        ),
+        child: Icon(
+          action.icon,
+          size: 22,
+          color: active ? Colors.white : context.springSubInk,
+        ),
+      ),
+    );
+  }
+}
+
+/// A reading toolbar that hides while you scroll down through its mini
+/// article and springs back the moment you scroll up, with a reading
+/// progress line filling along its base.
+///
+/// ```dart
+/// const ScrollHideToolbar(title: 'Morning routes')
+/// ```
+class ScrollHideToolbar extends StatefulWidget {
+  /// Creates a scroll-aware toolbar over a mini article.
+  const ScrollHideToolbar({
+    super.key,
+    this.title = 'Morning routes',
+    this.color,
+    this.onProgress,
+  });
+
+  /// Title shown in the toolbar.
+  final String title;
+
+  /// Recolours the toolbar; null uses the active palette.
+  final Color? color;
+
+  /// Called with reading progress (0 to 1) as the article scrolls.
+  final ValueChanged<double>? onProgress;
+
+  @override
+  State<ScrollHideToolbar> createState() => _ScrollHideToolbarState();
+}
+
+class _ScrollHideToolbarState extends State<ScrollHideToolbar> {
+  final ScrollController _scroll = ScrollController();
+  double _progress = 0;
+  bool _visible = true;
+  double _lastOffset = 0;
+  String? _action;
+
+  static const _lines = [
+    'Route 4 leaves the depot at 7:10 sharp.',
+    'Aarav boards first, then Meera at the gate.',
+    'The bridge crossing adds four quiet minutes.',
+    'Guardians get a live ping at every stop.',
+    'School gate handoff is confirmed by scan.',
+    'Route 7 loops back through the market lane.',
+    'Rain plan: covered pickup at the north porch.',
+    'Every seat is named, every driver familiar.',
+    'The afternoon run mirrors the morning one.',
+    'Safe. Consistent. Every day.',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final offset = _scroll.offset;
+    final max = _scroll.position.maxScrollExtent;
+    final delta = offset - _lastOffset;
+    setState(() {
+      _progress = max <= 0 ? 0 : (offset / max).clamp(0.0, 1.0);
+      if (offset <= 4) {
+        _visible = true;
+      } else if (delta > 3) {
+        _visible = false;
+      } else if (delta < -3) {
+        _visible = true;
+      }
+    });
+    _lastOffset = offset;
+    widget.onProgress?.call(_progress);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Container(
+                height: 248,
+                decoration: BoxDecoration(
+                  color: context.springSurface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: context.springPrimary.withValues(alpha: 0.20),
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    ListView.builder(
+                      controller: _scroll,
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 76, 18, 18),
+                      itemCount: _lines.length,
+                      itemBuilder: (context, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 26,
+                              height: 26,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: context.springPrimary
+                                    .withValues(alpha: 0.14),
+                              ),
+                              child: Text(
+                                '${i + 1}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: context.springPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _lines[i],
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.springInk,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutBack,
+                      left: 12,
+                      right: 12,
+                      top: _visible ? 12 : -72,
+                      child: GlassBox(
+                        radius: 999,
+                        padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    widget.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
+                                      color: context.springInk,
+                                    ),
+                                  ),
+                                ),
+                                _toolIcon(context, Icons.bookmark_rounded,
+                                    'Bookmarked'),
+                                _toolIcon(context, Icons.share_rounded,
+                                    'Share ready'),
+                              ],
+                            ),
+                            const SizedBox(height: 7),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: _progress,
+                                minHeight: 4,
+                                backgroundColor: context.springPrimary
+                                    .withValues(alpha: 0.16),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  context.springPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              _action ??
+                  (_visible
+                      ? 'Scroll down — toolbar hides · ${(_progress * 100).round()}% read'
+                      : 'Toolbar hidden · scroll up to reveal'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _toolIcon(BuildContext context, IconData icon, String message) {
+    return PressScale(
+      onTap: () => setState(() => _action = message),
+      child: Container(
+        width: 38,
+        height: 38,
+        margin: const EdgeInsets.only(left: 6),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: context.springPrimary.withValues(alpha: 0.12),
+        ),
+        child: Icon(icon, size: 19, color: context.springPrimary),
+      ),
+    );
+  }
+}
+
+/// A command bar that grows into a palette: tap it and quick actions
+/// unfold beneath with a stagger; filter chips narrow the list, tapping
+/// a command runs it (caption confirms) and collapses the palette.
+/// Closed, it occupies only the bar's height — no reserved space.
+///
+/// ```dart
+/// CommandPaletteBar(onCommand: (c) => debugPrint(c))
+/// ```
+class CommandPaletteBar extends StatefulWidget {
+  /// Creates a command palette bar.
+  const CommandPaletteBar({super.key, this.color, this.onCommand});
+
+  /// Recolours the bar; null uses the active palette.
+  final Color? color;
+
+  /// Called with the chosen command label.
+  final ValueChanged<String>? onCommand;
+
+  @override
+  State<CommandPaletteBar> createState() => _CommandPaletteBarState();
+}
+
+class _CommandPaletteBarState extends State<CommandPaletteBar> {
+  static const _filters = ['All', 'Trips', 'People', 'Settings'];
+  static const _commands = <(String, String, IconData)>[
+    ('Trips', 'Start morning route', Icons.route_rounded),
+    ('Trips', 'Add a new stop', Icons.add_location_alt_rounded),
+    ('Trips', 'Share live tracking', Icons.share_location_rounded),
+    ('People', 'Message guardian', Icons.chat_bubble_rounded),
+    ('People', 'Assign a driver', Icons.person_add_rounded),
+    ('Settings', 'Notification preferences', Icons.notifications_rounded),
+    ('Settings', 'Appearance and palette', Icons.palette_rounded),
+  ];
+
+  bool _open = false;
+  String _filter = 'All';
+  String? _ran;
+
+  List<(String, String, IconData)> get _visible => _filter == 'All'
+      ? _commands
+      : _commands.where((c) => c.$1 == _filter).toList();
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassBox(
+              radius: 28,
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PressScale(
+                    onTap: () => setState(() {
+                      _open = !_open;
+                      _ran = null;
+                    }),
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        gradient: _open ? context.springFlood : null,
+                        color: _open ? null : context.springSurface,
+                        border: Border.all(
+                          color:
+                              context.springPrimary.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.bolt_rounded,
+                            color:
+                                _open ? Colors.white : context.springPrimary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _open
+                                  ? 'Choose a command…'
+                                  : 'Quick commands',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: _open
+                                    ? Colors.white
+                                    : context.springInk,
+                              ),
+                            ),
+                          ),
+                          AnimatedRotation(
+                            turns: _open ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 360),
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: _open
+                                  ? Colors.white
+                                  : context.springMutedIcon,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 460),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: !_open
+                        ? const SizedBox(width: double.infinity)
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  for (final f in _filters) ...[
+                                    if (f != _filters.first)
+                                      const SizedBox(width: 7),
+                                    _filterChip(context, f),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              for (var i = 0; i < _visible.length; i++)
+                                _commandRow(context, _visible[i], i),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              _ran != null
+                  ? 'Ran: $_ran'
+                  : _open
+                      ? '${_visible.length} commands · tap one to run it'
+                      : 'Tap the bar to open the palette',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _filterChip(BuildContext context, String f) {
+    final active = _filter == f;
+    return PressScale(
+      onTap: () => setState(() => _filter = f),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: active ? context.springFlood : null,
+          color: active ? null : context.springSurface,
+          border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.22),
+          ),
+        ),
+        child: Text(
+          f,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: active ? Colors.white : context.springSubInk,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _commandRow(
+    BuildContext context,
+    (String, String, IconData) command,
+    int i,
+  ) {
+    return TweenAnimationBuilder<double>(
+      key: ValueKey<String>('${_filter}_${command.$2}'),
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 320 + i * 70),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - v)),
+          child: child,
+        ),
+      ),
+      child: PressScale(
+        onTap: () {
+          setState(() {
+            _ran = command.$2;
+            _open = false;
+          });
+          widget.onCommand?.call(command.$2);
+        },
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: context.springSurface,
+            border: Border.all(
+              color: context.springPrimary.withValues(alpha: 0.16),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.springPrimary.withValues(alpha: 0.13),
+                ),
+                child: Icon(
+                  command.$3,
+                  size: 19,
+                  color: context.springPrimary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  command.$2,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: context.springInk,
+                  ),
+                ),
+              ),
+              Text(
+                command.$1,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: context.springMutedIcon,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row with two-way swipe actions: slide right to pin, slide left to
+/// reveal Archive and Delete. It snaps open or shut, and Archive/Delete
+/// collapse the row with an Undo in the caption.
+///
+/// ```dart
+/// const SwipeActionRow(title: 'Saturday extra trip', subtitle: 'Route 4')
+/// ```
+class SwipeActionRow extends StatefulWidget {
+  /// Creates a two-way swipe-action row.
+  const SwipeActionRow({
+    super.key,
+    this.title = 'Saturday extra trip',
+    this.subtitle = 'Dec 19 · 8:00 AM · Route 4',
+    this.color,
+    this.onAction,
+  });
+
+  /// Row headline.
+  final String title;
+
+  /// Row caption under the headline.
+  final String subtitle;
+
+  /// Recolours the row; null uses the active palette.
+  final Color? color;
+
+  /// Called with 'pin', 'unpin', 'archive' or 'delete'.
+  final ValueChanged<String>? onAction;
+
+  @override
+  State<SwipeActionRow> createState() => _SwipeActionRowState();
+}
+
+class _SwipeActionRowState extends State<SwipeActionRow> {
+  double _offset = 0;
+  bool _dragging = false;
+  bool _pinned = false;
+  String? _gone; // 'archived' or 'deleted'
+
+  void _snap() {
+    setState(() {
+      _dragging = false;
+      _offset = _offset < -64 ? -148 : (_offset > 44 ? 84 : 0);
+    });
+  }
+
+  void _act(String action) {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _offset = 0;
+      if (action == 'pin') _pinned = !_pinned;
+      if (action == 'archive') _gone = 'archived';
+      if (action == 'delete') _gone = 'deleted';
+    });
+    widget.onAction?.call(
+      action == 'pin' ? (_pinned ? 'pin' : 'unpin') : action,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSize(
+              duration: const Duration(milliseconds: 440),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _gone != null
+                  ? const SizedBox(width: double.infinity)
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: SizedBox(
+                        height: 78,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: Row(
+                                children: [
+                                  _actionZone(
+                                    context,
+                                    width: 84,
+                                    icon: _pinned
+                                        ? Icons.push_pin_rounded
+                                        : Icons.push_pin_outlined,
+                                    label: _pinned ? 'Unpin' : 'Pin',
+                                    colour: context.springAccent,
+                                    onTap: () => _act('pin'),
+                                  ),
+                                  const Spacer(),
+                                  _actionZone(
+                                    context,
+                                    width: 74,
+                                    icon: Icons.archive_rounded,
+                                    label: 'Archive',
+                                    colour: context.springPrimary,
+                                    onTap: () => _act('archive'),
+                                  ),
+                                  _actionZone(
+                                    context,
+                                    width: 74,
+                                    icon: Icons.delete_rounded,
+                                    label: 'Delete',
+                                    colour: SpringColors.danger,
+                                    onTap: () => _act('delete'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            AnimatedPositioned(
+                              duration: _dragging
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 420),
+                              curve: Curves.easeOutBack,
+                              left: _offset,
+                              right: -_offset,
+                              top: 0,
+                              bottom: 0,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onHorizontalDragStart: (_) =>
+                                    setState(() => _dragging = true),
+                                onHorizontalDragUpdate: (d) => setState(
+                                  () => _offset = (_offset + d.delta.dx)
+                                      .clamp(-148.0, 84.0),
+                                ),
+                                onHorizontalDragEnd: (_) => _snap(),
+                                onHorizontalDragCancel: _snap,
+                                onTap: () {
+                                  if (_offset != 0) {
+                                    setState(() => _offset = 0);
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: context.springOpaqueCard,
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: context.springPrimary
+                                          .withValues(alpha: 0.20),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 46,
+                                        height: 46,
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(15),
+                                          gradient: context.springFlood,
+                                        ),
+                                        child: const Icon(
+                                          Icons.directions_bus_rounded,
+                                          color: Colors.white,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 13),
+                                      Expanded(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    widget.title,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 15.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: context.springInk,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (_pinned) ...[
+                                                  const SizedBox(width: 6),
+                                                  Icon(
+                                                    Icons.push_pin_rounded,
+                                                    size: 15,
+                                                    color: context.springAccent,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              widget.subtitle,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: context.springSubInk,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.swap_horiz_rounded,
+                                        color: context.springMutedIcon,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 10),
+            if (_gone != null)
+              PressScale(
+                onTap: () => setState(() => _gone = null),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: context.springFlood,
+                  ),
+                  child: Text(
+                    'Row $_gone — tap to undo',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              )
+            else
+              _NavStatus(
+                _pinned
+                    ? 'Pinned · swipe right again to unpin'
+                    : 'Swipe right to pin · left for archive/delete',
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _actionZone(
+    BuildContext context, {
+    required double width,
+    required IconData icon,
+    required String label,
+    required Color colour,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: width,
+        color: colour,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 22),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A journey timeline list: tap any stop and it expands in place with
+/// detail while the progress line fills up to that stop.
+///
+/// ```dart
+/// ExpandableTimelineList(onChanged: (i) => debugPrint('stop $i'))
+/// ```
+class ExpandableTimelineList extends StatefulWidget {
+  /// Creates an expandable timeline list.
+  const ExpandableTimelineList({super.key, this.color, this.onChanged});
+
+  /// Recolours the timeline; null uses the active palette.
+  final Color? color;
+
+  /// Called with the expanded stop index.
+  final ValueChanged<int>? onChanged;
+
+  @override
+  State<ExpandableTimelineList> createState() =>
+      _ExpandableTimelineListState();
+}
+
+class _ExpandableTimelineListState extends State<ExpandableTimelineList> {
+  static const _stops = <(String, String, String)>[
+    ('Depot', '7:10 AM', 'Driver checks seats and route before leaving.'),
+    ('Aarav — Maple Gate', '7:18 AM', 'Guardian notified; seat 4 reserved.'),
+    ('Meera — Lake View', '7:26 AM', 'Covered pickup point if it rains.'),
+    ('School gate', '7:40 AM', 'Handoff confirmed by guardian scan.'),
+  ];
+
+  int _open = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassBox(
+              radius: 28,
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < _stops.length; i++)
+                    _stopRow(context, i),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              'Stop ${_open + 1} of ${_stops.length} · ${_stops[_open].$1}',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stopRow(BuildContext context, int i) {
+    final stop = _stops[i];
+    final reached = i <= _open;
+    final open = i == _open;
+    final last = i == _stops.length - 1;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 30,
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutBack,
+                  width: open ? 28 : 20,
+                  height: open ? 28 : 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: reached ? context.springFlood : null,
+                    color: reached
+                        ? null
+                        : context.springMutedIcon.withValues(alpha: 0.25),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(
+                    open
+                        ? Icons.directions_bus_rounded
+                        : reached
+                            ? Icons.check_rounded
+                            : Icons.circle,
+                    size: open ? 15 : 11,
+                    color: Colors.white,
+                  ),
+                ),
+                if (!last)
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 460),
+                      width: 4,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: i < _open ? context.springFlood : null,
+                        color: i < _open
+                            ? null
+                            : context.springMutedIcon.withValues(alpha: 0.22),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: PressScale(
+              onTap: () {
+                setState(() => _open = i);
+                widget.onChanged?.call(i);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 380),
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  color: open
+                      ? context.springPrimary.withValues(alpha: 0.13)
+                      : context.springSurface,
+                  border: Border.all(
+                    color: context.springPrimary
+                        .withValues(alpha: open ? 0.42 : 0.14),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            stop.$1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: context.springInk,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          stop.$2,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                            color: context.springPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topLeft,
+                      child: !open
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 7),
+                              child: Text(
+                                stop.$3,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.springSubInk,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A sectioned list whose header sticks and morphs as you scroll: the
+/// floating pill always names the section you are in, with its letter
+/// badge swapping as sections pass underneath. Tap a row to select it.
+///
+/// ```dart
+/// StickySectionList(onSelected: (name) => debugPrint(name))
+/// ```
+class StickySectionList extends StatefulWidget {
+  /// Creates a sticky-section list.
+  const StickySectionList({super.key, this.color, this.onSelected});
+
+  /// Recolours the list; null uses the active palette.
+  final Color? color;
+
+  /// Called with the tapped row's name.
+  final ValueChanged<String>? onSelected;
+
+  @override
+  State<StickySectionList> createState() => _StickySectionListState();
+}
+
+class _StickySectionListState extends State<StickySectionList> {
+  static const _sections = <String, List<String>>{
+    'Morning': ['Route 4 · 7:10 AM', 'Route 7 · 7:25 AM', 'Route 9 · 7:40 AM'],
+    'Afternoon': ['Route 4 · 3:30 PM', 'Route 7 · 3:45 PM', 'Route 9 · 4:00 PM'],
+    'Evening': ['Club run · 5:15 PM', 'Sports run · 6:00 PM', 'Late run · 6:40 PM'],
+  };
+  // Fixed geometry so the sticky header can track the section exactly.
+  static const _headerH = 40.0;
+  static const _rowH = 54.0;
+  static const _sectionH = _headerH + _rowH * 3 + 10;
+
+  final ScrollController _scroll = ScrollController();
+  int _section = 0;
+  String? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final index =
+        (_scroll.offset / _sectionH).floor().clamp(0, _sections.length - 1);
+    if (index != _section) {
+      HapticFeedback.selectionClick();
+      setState(() => _section = index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names = _sections.keys.toList();
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Container(
+                height: 262,
+                decoration: BoxDecoration(
+                  color: context.springSurface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: context.springPrimary.withValues(alpha: 0.20),
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    ListView(
+                      controller: _scroll,
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(14, 58, 14, 14),
+                      children: [
+                        for (final name in names) ...[
+                          SizedBox(
+                            height: _headerH,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                name.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.6,
+                                  color: context.springMutedIcon,
+                                ),
+                              ),
+                            ),
+                          ),
+                          for (final row in _sections[name]!)
+                            _row(context, row),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
+                    ),
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      top: 10,
+                      child: GlassBox(
+                        radius: 999,
+                        padding: const EdgeInsets.fromLTRB(8, 7, 16, 7),
+                        child: Row(
+                          children: [
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 340),
+                              switchInCurve: Curves.easeOutBack,
+                              transitionBuilder: (child, animation) =>
+                                  ScaleTransition(
+                                scale: animation,
+                                child: FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
+                              ),
+                              child: Container(
+                                key: ValueKey<int>(_section),
+                                width: 32,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: context.springFlood,
+                                ),
+                                child: Text(
+                                  names[_section][0],
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 300),
+                                child: Align(
+                                  key: ValueKey<String>(names[_section]),
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '${names[_section]} runs',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
+                                      color: context.springInk,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            for (var i = 0; i < names.length; i++)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutBack,
+                                width: i == _section ? 20 : 7,
+                                height: 7,
+                                margin: const EdgeInsets.only(left: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  gradient:
+                                      i == _section ? context.springFlood : null,
+                                  color: i == _section
+                                      ? null
+                                      : context.springMutedIcon
+                                          .withValues(alpha: 0.35),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              _selected != null
+                  ? 'Selected $_selected'
+                  : 'Scroll — header sticks to ${names[_section]}',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, String row) {
+    final active = _selected == row;
+    return PressScale(
+      onTap: () {
+        setState(() => _selected = row);
+        widget.onSelected?.call(row);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        height: _rowH - 8,
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(17),
+          gradient: active ? context.springFlood : null,
+          color: active ? null : context.springOpaqueCard,
+          border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.16),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.directions_bus_rounded,
+              size: 20,
+              color: active ? Colors.white : context.springPrimary,
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Text(
+                row,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: active ? Colors.white : context.springInk,
+                ),
+              ),
+            ),
+            Icon(
+              active
+                  ? Icons.check_circle_rounded
+                  : Icons.chevron_right_rounded,
+              size: 20,
+              color: active ? Colors.white : context.springMutedIcon,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A multi-select list: tap rows to check them with a spring pop, use
+/// Select all / Clear, and a batch action bar grows in only while
+/// something is selected (no reserved empty space).
+///
+/// ```dart
+/// MultiSelectList(onChanged: (picked) => debugPrint('$picked'))
+/// ```
+class MultiSelectList extends StatefulWidget {
+  /// Creates a multi-select list.
+  const MultiSelectList({super.key, this.color, this.onChanged});
+
+  /// Recolours the list; null uses the active palette.
+  final Color? color;
+
+  /// Called with the selected row labels after every change.
+  final ValueChanged<List<String>>? onChanged;
+
+  @override
+  State<MultiSelectList> createState() => _MultiSelectListState();
+}
+
+class _MultiSelectListState extends State<MultiSelectList> {
+  static const _rows = <(String, String, IconData)>[
+    ('Morning Route 4', '12 students · 7:10 AM', Icons.route_rounded),
+    ('Morning Route 7', '9 students · 7:25 AM', Icons.route_rounded),
+    ('Afternoon Route 4', '12 students · 3:30 PM', Icons.wb_sunny_rounded),
+    ('Club run', '6 students · 5:15 PM', Icons.sports_soccer_rounded),
+    ('Sports run', '8 students · 6:00 PM', Icons.emoji_events_rounded),
+  ];
+
+  final Set<int> _picked = {0};
+  String? _batch;
+
+  void _emit() => widget.onChanged?.call([
+        for (final i in _picked.toList()..sort()) _rows[i].$1,
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassBox(
+              radius: 28,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_picked.length} of ${_rows.length} selected',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                            color: context.springInk,
+                          ),
+                        ),
+                      ),
+                      PressScale(
+                        onTap: () {
+                          setState(() {
+                            _batch = null;
+                            if (_picked.length == _rows.length) {
+                              _picked.clear();
+                            } else {
+                              _picked.addAll(
+                                List.generate(_rows.length, (i) => i),
+                              );
+                            }
+                          });
+                          _emit();
+                        },
+                        child: Text(
+                          _picked.length == _rows.length
+                              ? 'Clear all'
+                              : 'Select all',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: context.springPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  for (var i = 0; i < _rows.length; i++) _row(context, i),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 440),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _picked.isEmpty
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 4, bottom: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _batchButton(
+                                    context,
+                                    Icons.archive_rounded,
+                                    'Archive ${_picked.length}',
+                                    () => setState(() {
+                                      _batch =
+                                          'Archived ${_picked.length} run${_picked.length == 1 ? '' : 's'}';
+                                      _picked.clear();
+                                    }),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _batchButton(
+                                    context,
+                                    Icons.share_rounded,
+                                    'Share ${_picked.length}',
+                                    () => setState(() {
+                                      _batch =
+                                          'Share sheet ready for ${_picked.length} run${_picked.length == 1 ? '' : 's'}';
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _NavStatus(
+              _batch ??
+                  (_picked.isEmpty
+                      ? 'Tap rows to select them'
+                      : '${_picked.length} selected — batch bar is open'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _batchButton(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
+    return PressScale(
+      onTap: () {
+        onTap();
+        _emit();
+      },
+      child: Container(
+        height: 46,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: context.springFlood,
+          boxShadow: [
+            BoxShadow(
+              color: context.springDeep.withValues(alpha: 0.30),
+              blurRadius: 14,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 19),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, int i) {
+    final row = _rows[i];
+    final active = _picked.contains(i);
+    return PressScale(
+      onTap: () {
+        setState(() {
+          _batch = null;
+          if (active) {
+            _picked.remove(i);
+          } else {
+            _picked.add(i);
+          }
+        });
+        _emit();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 340),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.only(bottom: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: active
+              ? context.springPrimary.withValues(alpha: 0.13)
+              : context.springSurface,
+          border: Border.all(
+            color: context.springPrimary.withValues(alpha: active ? 0.45 : 0.14),
+            width: active ? 1.6 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 340),
+              curve: Curves.easeOutBack,
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(active ? 10 : 14),
+                gradient: active ? context.springFlood : null,
+                color: active ? null : Colors.transparent,
+                border: Border.all(
+                  color: active
+                      ? Colors.transparent
+                      : context.springMutedIcon.withValues(alpha: 0.55),
+                  width: 2,
+                ),
+              ),
+              child: AnimatedScale(
+                scale: active ? 1 : 0,
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                child: const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Icon(row.$3, size: 21, color: context.springPrimary),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.$1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: context.springInk,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    row.$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: context.springSubInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

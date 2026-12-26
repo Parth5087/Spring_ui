@@ -3190,3 +3190,2019 @@ class PlayPauseMorph extends StatelessWidget {
     );
   }
 }
+
+// ===========================================================================
+// Premium loaders & effects (added locally; existing widgets untouched)
+// ===========================================================================
+
+/// Small status caption shared by the premium loaders/effects below, so
+/// every tap or drag produces immediately readable feedback.
+class _FxStatus extends StatelessWidget {
+  const _FxStatus(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.35),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Text(
+        text,
+        key: ValueKey<String>(text),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: context.springSubInk,
+        ),
+      ),
+    );
+  }
+}
+
+/// A comet head racing around a ring, trailing a fading dotted tail.
+///
+/// Tap to pause or resume; the caption confirms the state. Colours follow
+/// the active [SpringPaletteScope] in both themes, or [color] when given.
+///
+/// ```dart
+/// const CometTrailLoader(label: 'Syncing your trips')
+/// ```
+class CometTrailLoader extends StatefulWidget {
+  /// Creates a comet-trail loader.
+  const CometTrailLoader({super.key, this.label = 'Loading', this.color});
+
+  /// Caption shown under the ring while it runs.
+  final String label;
+
+  /// Recolours the comet; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<CometTrailLoader> createState() => _CometTrailLoaderState();
+}
+
+class _CometTrailLoaderState extends State<CometTrailLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat();
+  bool _paused = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    HapticFeedback.selectionClick();
+    setState(() => _paused = !_paused);
+    if (_paused) {
+      _c.stop();
+    } else {
+      _c.repeat();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggle,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) => CustomPaint(
+                      painter: _CometPainter(
+                        _c.value,
+                        context.springPrimary,
+                        context.springAccent,
+                        context.springMutedIcon,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _FxStatus(_paused ? 'Paused — tap to resume' : widget.label),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CometPainter extends CustomPainter {
+  const _CometPainter(this.t, this.primary, this.accent, this.track);
+
+  final double t;
+  final Color primary;
+  final Color accent;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 8;
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = track.withValues(alpha: 0.22),
+    );
+    final head = t * math.pi * 2 - math.pi / 2;
+    for (var i = 16; i >= 1; i--) {
+      final f = i / 16;
+      final a = head - f * 1.9;
+      final p = centre + Offset(math.cos(a), math.sin(a)) * radius;
+      canvas.drawCircle(
+        p,
+        6.5 * (1 - f) + 1.2,
+        Paint()
+          ..color = Color.lerp(accent, primary, f)!
+              .withValues(alpha: 0.85 * (1 - f) + 0.05),
+      );
+    }
+    final hp = centre + Offset(math.cos(head), math.sin(head)) * radius;
+    canvas.drawCircle(
+      hp,
+      11,
+      Paint()
+        ..color = primary.withValues(alpha: 0.28)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+    canvas.drawCircle(hp, 6.5, Paint()..color = primary);
+    canvas.drawCircle(
+      hp + const Offset(-2, -2),
+      2.2,
+      Paint()..color = Colors.white.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CometPainter old) =>
+      old.t != t || old.primary != primary || old.accent != accent;
+}
+
+/// A soft liquid blob that continuously morphs its outline, with a small
+/// droplet orbiting it. Tap it for a squash-and-splash pop.
+///
+/// ```dart
+/// const LiquidBlobLoader(label: 'Preparing your route')
+/// ```
+class LiquidBlobLoader extends StatefulWidget {
+  /// Creates a morphing liquid-blob loader.
+  const LiquidBlobLoader({super.key, this.label = 'Loading', this.color});
+
+  /// Caption shown under the blob.
+  final String label;
+
+  /// Recolours the blob; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<LiquidBlobLoader> createState() => _LiquidBlobLoaderState();
+}
+
+class _LiquidBlobLoaderState extends State<LiquidBlobLoader>
+    with TickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat();
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+  int _splashes = 0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _splashes++);
+              _pop.forward(from: 0);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 92,
+                  height: 84,
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_c, _pop]),
+                    builder: (context, _) {
+                      final squash =
+                          1 + 0.16 * math.sin(_pop.value * math.pi);
+                      return Transform.scale(
+                        scaleX: squash,
+                        scaleY: 2 - squash > 0 ? 1 / squash : 1,
+                        child: CustomPaint(
+                          painter: _BlobPainter(
+                            _c.value,
+                            context.springPrimary,
+                            context.springDeep,
+                            context.springAccent,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _FxStatus(
+                  _splashes == 0
+                      ? widget.label
+                      : 'Splash ×$_splashes — keep tapping',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BlobPainter extends CustomPainter {
+  const _BlobPainter(this.t, this.primary, this.deep, this.accent);
+
+  final double t;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final base = math.min(size.width, size.height) / 2 - 12;
+    final path = Path();
+    for (var i = 0; i <= 72; i++) {
+      final a = i / 72 * math.pi * 2;
+      final r = base *
+          (1 +
+              0.13 * math.sin(3 * a + t * math.pi * 2) +
+              0.07 * math.sin(5 * a - t * math.pi * 4));
+      final p = centre + Offset(math.cos(a), math.sin(a)) * r;
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    path.close();
+    final rect = Rect.fromCircle(center: centre, radius: base + 8);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [primary, deep],
+        ).createShader(rect),
+    );
+    canvas.drawCircle(
+      centre + Offset(-base * 0.34, -base * 0.38),
+      base * 0.20,
+      Paint()..color = Colors.white.withValues(alpha: 0.38),
+    );
+    final oa = t * math.pi * 2 * 1.5;
+    final orbit = centre +
+        Offset(math.cos(oa), math.sin(oa) * 0.72) * (base + 11);
+    canvas.drawCircle(orbit, 5, Paint()..color = accent);
+    canvas.drawCircle(
+      orbit + const Offset(-1.5, -1.5),
+      1.6,
+      Paint()..color = Colors.white.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BlobPainter old) => old.t != t || old.primary != primary;
+}
+
+/// Seven rounded tiles toppling in a travelling domino wave.
+///
+/// Tap to reverse the wave direction; the caption names the direction.
+///
+/// ```dart
+/// const DominoWaveLoader(label: 'Fetching stops')
+/// ```
+class DominoWaveLoader extends StatefulWidget {
+  /// Creates a domino-wave loader.
+  const DominoWaveLoader({super.key, this.label = 'Loading', this.color});
+
+  /// Caption shown under the tiles.
+  final String label;
+
+  /// Recolours the tiles; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<DominoWaveLoader> createState() => _DominoWaveLoaderState();
+}
+
+class _DominoWaveLoaderState extends State<DominoWaveLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+  bool _forward = true;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _forward = !_forward);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 64,
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) => Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < 7; i++) ...[
+                          if (i > 0) const SizedBox(width: 7),
+                          _tile(context, i),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _FxStatus(
+                  '${widget.label} · wave ${_forward ? '→' : '←'} (tap to flip)',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, int i) {
+    final order = _forward ? i : 6 - i;
+    final phase = (_c.value - order * 0.09) % 1.0;
+    final lift = math.max(0.0, math.sin(phase * math.pi * 2));
+    final colour = Color.lerp(
+      context.springPrimary,
+      context.springAccent,
+      i / 6,
+    )!;
+    return Transform.translate(
+      offset: Offset(0, -13 * lift),
+      child: Transform.rotate(
+        angle: (_forward ? 1 : -1) * 0.20 * lift,
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          width: 17,
+          height: 46,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [colour, context.springDeep],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colour.withValues(alpha: 0.35),
+                blurRadius: 8,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An hourglass that drains, then flips end-over-end and drains again.
+///
+/// Tap to flip it immediately instead of waiting for the cycle.
+///
+/// ```dart
+/// const HourglassFlipLoader(label: 'Almost there')
+/// ```
+class HourglassFlipLoader extends StatefulWidget {
+  /// Creates an hourglass loader.
+  const HourglassFlipLoader({super.key, this.label = 'Loading', this.color});
+
+  /// Caption shown under the hourglass.
+  final String label;
+
+  /// Recolours the sand and frame; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<HourglassFlipLoader> createState() => _HourglassFlipLoaderState();
+}
+
+class _HourglassFlipLoaderState extends State<HourglassFlipLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+  int _flips = 0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _flips++);
+              _c.forward(from: 0.78).whenComplete(() {
+                if (mounted) _c.repeat();
+              });
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 72,
+                  height: 86,
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) {
+                      final v = _c.value;
+                      // 0–0.78 drains, 0.78–1 flips 180°.
+                      final flip = v < 0.78
+                          ? 0.0
+                          : Curves.easeInOutCubic
+                                  .transform((v - 0.78) / 0.22) *
+                              math.pi;
+                      final drain = v < 0.78 ? v / 0.78 : 1.0;
+                      return Transform.rotate(
+                        angle: flip,
+                        child: CustomPaint(
+                          painter: _HourglassPainter(
+                            drain,
+                            context.springPrimary,
+                            context.springDeep,
+                            context.springAccent,
+                            context.springInk,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _FxStatus(
+                  _flips == 0
+                      ? '${widget.label} · tap to flip'
+                      : 'Flipped ×$_flips — sand is falling',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HourglassPainter extends CustomPainter {
+  const _HourglassPainter(
+    this.drain,
+    this.primary,
+    this.deep,
+    this.accent,
+    this.ink,
+  );
+
+  final double drain;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final glass = Path()
+      ..moveTo(cx - 24, 8)
+      ..lineTo(cx + 24, 8)
+      ..quadraticBezierTo(cx + 20, h * 0.34, cx + 3, h / 2)
+      ..quadraticBezierTo(cx + 20, h * 0.66, cx + 24, h - 8)
+      ..lineTo(cx - 24, h - 8)
+      ..quadraticBezierTo(cx - 20, h * 0.66, cx - 3, h / 2)
+      ..quadraticBezierTo(cx - 20, h * 0.34, cx - 24, 8)
+      ..close();
+    canvas.drawPath(
+      glass,
+      Paint()..color = primary.withValues(alpha: 0.10),
+    );
+    // Top sand shrinks, bottom pile grows.
+    final topH = (h / 2 - 14) * (1 - drain);
+    if (topH > 1) {
+      final top = Path()
+        ..moveTo(cx - 19, 12)
+        ..lineTo(cx + 19, 12)
+        ..lineTo(cx + 19 - 15 * (1 - topH / (h / 2)), 12 + topH)
+        ..lineTo(cx - 19 + 15 * (1 - topH / (h / 2)), 12 + topH)
+        ..close();
+      canvas.drawPath(top, Paint()..color = accent);
+    }
+    final pileH = (h / 2 - 16) * drain;
+    if (pileH > 1) {
+      final pile = Path()
+        ..moveTo(cx - 20, h - 12)
+        ..lineTo(cx + 20, h - 12)
+        ..lineTo(cx, h - 12 - pileH)
+        ..close();
+      canvas.drawPath(pile, Paint()..color = accent);
+    }
+    if (drain > 0.02 && drain < 0.98) {
+      canvas.drawLine(
+        Offset(cx, h / 2),
+        Offset(cx, h - 12 - pileH),
+        Paint()
+          ..color = accent
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.drawPath(
+      glass,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..color = deep.withValues(alpha: 0.85),
+    );
+    for (final y in [6.0, h - 6]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(cx, y), width: 58, height: 7),
+          const Radius.circular(4),
+        ),
+        Paint()..color = ink.withValues(alpha: 0.85),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HourglassPainter old) =>
+      old.drain != drain || old.primary != primary;
+}
+
+/// Five chunky segments that fill one after another, then reset — a
+/// step-by-step indeterminate loader with a live percentage.
+///
+/// Tap to restart the sequence from zero.
+///
+/// ```dart
+/// const SegmentProgressLoader(label: 'Downloading map')
+/// ```
+class SegmentProgressLoader extends StatefulWidget {
+  /// Creates a segmented progress loader.
+  const SegmentProgressLoader({super.key, this.label = 'Loading', this.color});
+
+  /// Caption shown beside the percentage.
+  final String label;
+
+  /// Recolours the segments; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<SegmentProgressLoader> createState() => _SegmentProgressLoaderState();
+}
+
+class _SegmentProgressLoaderState extends State<SegmentProgressLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  )..repeat();
+  int _restarts = 0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _restarts++);
+              _c.forward(from: 0).whenComplete(() {
+                if (mounted) _c.repeat();
+              });
+            },
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                final v = Curves.easeInOut.transform(_c.value);
+                final pct = (v * 100).round();
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        for (var i = 0; i < 5; i++) ...[
+                          if (i > 0) const SizedBox(width: 7),
+                          Expanded(child: _segment(context, i, v)),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: _FxStatus(
+                            _restarts == 0
+                                ? widget.label
+                                : '${widget.label} · restarted',
+                          ),
+                        ),
+                        Text(
+                          '$pct%',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: context.springPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(BuildContext context, int i, double v) {
+    final fill = (v * 5 - i).clamp(0.0, 1.0);
+    return Container(
+      height: 16,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springMutedIcon.withValues(alpha: 0.18),
+      ),
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: fill,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: LinearGradient(
+              colors: [
+                Color.lerp(
+                  context.springPrimary,
+                  context.springAccent,
+                  i / 4,
+                )!,
+                context.springDeep,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Three tilted gyroscope rings spinning on different axes around a
+/// glowing core. Drag horizontally to spin it faster; it eases back.
+///
+/// ```dart
+/// const GyroscopeRingsLoader(label: 'Calibrating')
+/// ```
+class GyroscopeRingsLoader extends StatefulWidget {
+  /// Creates a gyroscope-rings loader.
+  const GyroscopeRingsLoader({super.key, this.label = 'Loading', this.color});
+
+  /// Caption shown under the rings.
+  final String label;
+
+  /// Recolours the rings; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<GyroscopeRingsLoader> createState() => _GyroscopeRingsLoaderState();
+}
+
+class _GyroscopeRingsLoaderState extends State<GyroscopeRingsLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  )..repeat();
+  double _boost = 0;
+  bool _dragging = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (_) => setState(() => _dragging = true),
+            onHorizontalDragUpdate: (d) => setState(
+              () => _boost = (_boost + d.delta.dx * 0.004).clamp(-2.5, 2.5),
+            ),
+            onHorizontalDragEnd: (_) => setState(() => _dragging = false),
+            onHorizontalDragCancel: () => setState(() => _dragging = false),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 96,
+                  height: 84,
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) {
+                      if (!_dragging && _boost != 0) {
+                        _boost *= 0.94;
+                        if (_boost.abs() < 0.01) _boost = 0;
+                      }
+                      return CustomPaint(
+                        painter: _GyroPainter(
+                          _c.value + _boost,
+                          context.springPrimary,
+                          context.springDeep,
+                          context.springAccent,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _FxStatus(
+                  _dragging
+                      ? 'Spinning faster…'
+                      : '${widget.label} · drag to spin',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GyroPainter extends CustomPainter {
+  const _GyroPainter(this.t, this.primary, this.deep, this.accent);
+
+  final double t;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) / 2 - 6;
+    final colours = [primary, accent, deep];
+    for (var i = 0; i < 3; i++) {
+      final phase = t * math.pi * 2 * (1 + i * 0.45) + i * 1.05;
+      final squash = 0.28 + 0.62 * (0.5 + 0.5 * math.cos(phase));
+      canvas.save();
+      canvas.translate(centre.dx, centre.dy);
+      canvas.rotate(i * math.pi / 3 + 0.35 * math.sin(t * math.pi * 2));
+      canvas.scale(1, squash);
+      canvas.drawCircle(
+        Offset.zero,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.4
+          ..color = colours[i].withValues(alpha: 0.92),
+      );
+      final bead = Offset(math.cos(phase), math.sin(phase)) * r;
+      canvas.drawCircle(bead, 4.6, Paint()..color = colours[i]);
+      canvas.restore();
+    }
+    canvas.drawCircle(
+      centre,
+      13,
+      Paint()
+        ..color = primary.withValues(alpha: 0.30)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+    canvas.drawCircle(centre, 7, Paint()..color = primary);
+    canvas.drawCircle(
+      centre + const Offset(-2, -2),
+      2.4,
+      Paint()..color = Colors.white.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GyroPainter old) => old.t != t || old.primary != primary;
+}
+
+/// A glass card with a prism that splits light into spectrum streaks.
+/// Drag across it: the card tilts in 3D and the streaks follow your
+/// finger; release and it springs flat.
+///
+/// ```dart
+/// const GlassPrismCard(title: 'Spring Pass', subtitle: 'Drag to tilt')
+/// ```
+class GlassPrismCard extends StatefulWidget {
+  /// Creates a prism glass card.
+  const GlassPrismCard({
+    super.key,
+    this.title = 'Spring Pass',
+    this.subtitle = 'Drag to tilt',
+    this.color,
+    this.onChanged,
+  });
+
+  /// Headline on the card.
+  final String title;
+
+  /// Caption under the headline; replaced by tilt feedback while dragging.
+  final String subtitle;
+
+  /// Recolours the card; null uses the active palette.
+  final Color? color;
+
+  /// Called with the horizontal tilt (-1 to 1) while dragging, 0 on release.
+  final ValueChanged<double>? onChanged;
+
+  @override
+  State<GlassPrismCard> createState() => _GlassPrismCardState();
+}
+
+class _GlassPrismCardState extends State<GlassPrismCard> {
+  Offset _tilt = Offset.zero;
+  bool _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => LayoutBuilder(
+          builder: (context, c) {
+            final w = c.maxWidth.isFinite ? c.maxWidth : 320.0;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (_) => setState(() => _dragging = true),
+              onPanUpdate: (d) {
+                setState(() {
+                  _tilt = Offset(
+                    (_tilt.dx + d.delta.dx / w * 2).clamp(-1.0, 1.0),
+                    (_tilt.dy + d.delta.dy / 150 * 2).clamp(-1.0, 1.0),
+                  );
+                });
+                widget.onChanged?.call(_tilt.dx);
+              },
+              onPanEnd: (_) {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _dragging = false;
+                  _tilt = Offset.zero;
+                });
+                widget.onChanged?.call(0);
+              },
+              onPanCancel: () => setState(() {
+                _dragging = false;
+                _tilt = Offset.zero;
+              }),
+              child: AnimatedContainer(
+                duration: _dragging
+                    ? Duration.zero
+                    : const Duration(milliseconds: 520),
+                curve: Curves.easeOutBack,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateY(_tilt.dx * 0.38)
+                  ..rotateX(-_tilt.dy * 0.30),
+                transformAlignment: Alignment.center,
+                height: 168,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [context.springDeep, context.springPrimary],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springDeep.withValues(alpha: 0.38),
+                      blurRadius: 26,
+                      offset: Offset(_tilt.dx * -14, 14),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _PrismPainter(_tilt, context.springAccent),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.diamond_rounded,
+                                  color: Colors.white,
+                                  size: 26,
+                                ),
+                                const Spacer(),
+                                Text(
+                                  _dragging
+                                      ? '${(_tilt.dx * 22).round()}°'
+                                      : 'PRISM',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            Text(
+                              widget.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _dragging
+                                  ? 'Light is splitting…'
+                                  : widget.subtitle,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.82),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _PrismPainter extends CustomPainter {
+  const _PrismPainter(this.tilt, this.accent);
+
+  final Offset tilt;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final origin = Offset(
+      size.width * (0.68 + tilt.dx * 0.16),
+      size.height * (0.30 + tilt.dy * 0.18),
+    );
+    final spectrum = [
+      const Color(0xFFFF5A5A),
+      const Color(0xFFFFB84D),
+      const Color(0xFFFFE45A),
+      const Color(0xFF5AE08A),
+      const Color(0xFF4DC9FF),
+      const Color(0xFF9A6BFF),
+    ];
+    for (var i = 0; i < spectrum.length; i++) {
+      final spread = (i - 2.5) * 0.085 + tilt.dx * 0.35;
+      final end = origin +
+          Offset(math.cos(spread), math.sin(spread) + 0.55) *
+              size.width *
+              0.85;
+      canvas.drawLine(
+        origin,
+        end,
+        Paint()
+          ..color = spectrum[i].withValues(alpha: 0.55)
+          ..strokeWidth = 7
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+    }
+    canvas.drawLine(
+      Offset(0, origin.dy - 26),
+      origin,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    final tri = Path()
+      ..moveTo(origin.dx, origin.dy - 30)
+      ..lineTo(origin.dx + 30, origin.dy + 24)
+      ..lineTo(origin.dx - 30, origin.dy + 24)
+      ..close();
+    canvas.drawPath(
+      tri,
+      Paint()..color = Colors.white.withValues(alpha: 0.20),
+    );
+    canvas.drawPath(
+      tri,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = Colors.white.withValues(alpha: 0.75),
+    );
+    canvas.drawCircle(origin, 4, Paint()..color = accent);
+  }
+
+  @override
+  bool shouldRepaint(_PrismPainter old) => old.tilt != tilt;
+}
+
+/// Headline letters that lean away from your finger like magnets,
+/// scaling up as you pass, then spring back into line on release.
+///
+/// ```dart
+/// const MagneticLetters(text: 'SPRING')
+/// ```
+class MagneticLetters extends StatefulWidget {
+  /// Creates magnetic letters.
+  const MagneticLetters({super.key, this.text = 'SPRING', this.color});
+
+  /// The word to render; keep it short for the strongest effect.
+  final String text;
+
+  /// Recolours the letters; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<MagneticLetters> createState() => _MagneticLettersState();
+}
+
+class _MagneticLettersState extends State<MagneticLetters> {
+  double? _pointerX;
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final letters = widget.text.runes.map(String.fromCharCode).toList();
+              final slot = c.maxWidth / math.max(1, letters.length);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanStart: (d) =>
+                    setState(() => _pointerX = d.localPosition.dx),
+                onPanUpdate: (d) =>
+                    setState(() => _pointerX = d.localPosition.dx),
+                onPanEnd: (_) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _pointerX = null);
+                },
+                onPanCancel: () => setState(() => _pointerX = null),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 72,
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < letters.length; i++)
+                            Expanded(child: _letter(context, letters[i], i, slot)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _FxStatus(
+                      _pointerX == null
+                          ? 'Drag across the letters'
+                          : 'Letters are dodging your finger',
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _letter(BuildContext context, String ch, int i, double slot) {
+    var push = 0.0;
+    var scale = 1.0;
+    if (_pointerX != null) {
+      final centre = slot * (i + 0.5);
+      final dist = centre - _pointerX!;
+      final influence = math.exp(-(dist * dist) / (2 * 46 * 46));
+      push = (dist == 0 ? 1 : dist.sign) * influence * 16;
+      scale = 1 + influence * 0.42;
+    }
+    return AnimatedContainer(
+      duration: _pointerX == null
+          ? const Duration(milliseconds: 560)
+          : const Duration(milliseconds: 90),
+      curve: Curves.easeOutBack,
+      transform: Matrix4.identity()
+        ..translateByDouble(push, -6 * (scale - 1), 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1),
+      transformAlignment: Alignment.center,
+      alignment: Alignment.center,
+      child: Text(
+        ch,
+        style: TextStyle(
+          fontSize: 40,
+          fontWeight: FontWeight.w900,
+          color: Color.lerp(
+            context.springPrimary,
+            context.springAccent,
+            widget.text.length <= 1 ? 0 : i / (widget.text.length - 1),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A surface where every tap blooms an irregular ink blot that expands,
+/// thins and fades — like ink dropped in water. Tap repeatedly to layer.
+///
+/// ```dart
+/// const InkBloomSurface(label: 'Tap to drop ink')
+/// ```
+class InkBloomSurface extends StatefulWidget {
+  /// Creates an ink-bloom surface.
+  const InkBloomSurface({super.key, this.label = 'Tap to drop ink', this.color});
+
+  /// Caption shown at the bottom of the surface.
+  final String label;
+
+  /// Recolours the ink; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<InkBloomSurface> createState() => _InkBloomSurfaceState();
+}
+
+class _InkBloom {
+  _InkBloom(this.at, this.seed, this.born);
+
+  final Offset at;
+  final double seed;
+  final DateTime born;
+}
+
+class _InkBloomSurfaceState extends State<InkBloomSurface>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  )..repeat();
+  final List<_InkBloom> _blooms = [];
+  int _drops = 0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) {
+              HapticFeedback.lightImpact();
+              setState(() {
+                _drops++;
+                _blooms.add(
+                  _InkBloom(d.localPosition, _drops * 1.37, DateTime.now()),
+                );
+                if (_blooms.length > 14) _blooms.removeAt(0);
+              });
+            },
+            child: Container(
+              height: 190,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: context.springIsDark
+                      ? [
+                          context.springDeep.withValues(alpha: 0.55),
+                          Colors.black.withValues(alpha: 0.65),
+                        ]
+                      : [
+                          context.springPrimary.withValues(alpha: 0.14),
+                          context.springAccent.withValues(alpha: 0.16),
+                        ],
+                ),
+                border: Border.all(
+                  color: context.springPrimary.withValues(alpha: 0.28),
+                ),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _c,
+                      builder: (context, _) {
+                        final now = DateTime.now();
+                        _blooms.removeWhere(
+                          (b) => now.difference(b.born).inMilliseconds > 2600,
+                        );
+                        return CustomPaint(
+                          painter: _InkPainter(
+                            List.of(_blooms),
+                            now,
+                            context.springPrimary,
+                            context.springDeep,
+                            context.springAccent,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: _FxStatus(
+                      _drops == 0
+                          ? widget.label
+                          : '$_drops ink drop${_drops == 1 ? '' : 's'} — tap for more',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InkPainter extends CustomPainter {
+  const _InkPainter(this.blooms, this.now, this.primary, this.deep, this.accent);
+
+  final List<_InkBloom> blooms;
+  final DateTime now;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final b in blooms) {
+      final age = now.difference(b.born).inMilliseconds / 2600;
+      if (age >= 1) continue;
+      final eased = Curves.easeOutCubic.transform(age);
+      final radius = 12 + eased * 92;
+      final alpha = (1 - age) * 0.55;
+      for (var ring = 0; ring < 3; ring++) {
+        final path = Path();
+        final rr = radius * (1 - ring * 0.24);
+        for (var i = 0; i <= 60; i++) {
+          final a = i / 60 * math.pi * 2;
+          final wobble = 1 +
+              0.16 * math.sin(3 * a + b.seed + ring) +
+              0.10 * math.sin(7 * a - b.seed * 2);
+          final p = b.at + Offset(math.cos(a), math.sin(a)) * rr * wobble;
+          if (i == 0) {
+            path.moveTo(p.dx, p.dy);
+          } else {
+            path.lineTo(p.dx, p.dy);
+          }
+        }
+        path.close();
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = [primary, deep, accent][ring]
+                .withValues(alpha: alpha * (0.45 + ring * 0.22)),
+        );
+      }
+      canvas.drawCircle(
+        b.at,
+        5 * (1 - age) + 1.5,
+        Paint()..color = deep.withValues(alpha: alpha + 0.2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_InkPainter old) => true;
+}
+
+/// A neon perspective grid rushing toward a striped sun on the horizon.
+/// Drag sideways to steer; the vanishing point follows your finger.
+///
+/// ```dart
+/// const NeonGridHorizon(label: 'Drag to steer')
+/// ```
+class NeonGridHorizon extends StatefulWidget {
+  /// Creates a neon-grid horizon.
+  const NeonGridHorizon({super.key, this.label = 'Drag to steer', this.color});
+
+  /// Caption shown over the grid.
+  final String label;
+
+  /// Recolours the grid; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<NeonGridHorizon> createState() => _NeonGridHorizonState();
+}
+
+class _NeonGridHorizonState extends State<NeonGridHorizon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+  double _steer = 0;
+  bool _dragging = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (_) => setState(() => _dragging = true),
+            onHorizontalDragUpdate: (d) => setState(
+              () => _steer = (_steer + d.delta.dx / 160).clamp(-1.0, 1.0),
+            ),
+            onHorizontalDragEnd: (_) {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _dragging = false;
+                _steer = 0;
+              });
+            },
+            onHorizontalDragCancel: () => setState(() {
+              _dragging = false;
+              _steer = 0;
+            }),
+            child: AnimatedContainer(
+              duration: _dragging
+                  ? Duration.zero
+                  : const Duration(milliseconds: 600),
+              curve: Curves.easeOutCubic,
+              height: 200,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _c,
+                      builder: (context, _) => CustomPaint(
+                        painter: _NeonGridPainter(
+                          _c.value,
+                          _steer,
+                          context.springPrimary,
+                          context.springDeep,
+                          context.springAccent,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: Text(
+                      _dragging
+                          ? 'Steering ${_steer < -0.05 ? 'left' : _steer > 0.05 ? 'right' : 'straight'}…'
+                          : widget.label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NeonGridPainter extends CustomPainter {
+  const _NeonGridPainter(
+    this.t,
+    this.steer,
+    this.primary,
+    this.deep,
+    this.accent,
+  );
+
+  final double t;
+  final double steer;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final horizon = size.height * 0.52;
+    final sky = Rect.fromLTWH(0, 0, size.width, horizon);
+    canvas.drawRect(
+      sky,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [deep, primary.withValues(alpha: 0.75)],
+        ).createShader(sky),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, horizon, size.width, size.height - horizon),
+      Paint()..color = const Color(0xFF070B1E),
+    );
+    final sunCentre = Offset(size.width * (0.5 + steer * 0.18), horizon - 6);
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, horizon));
+    canvas.drawCircle(
+      sunCentre,
+      46,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [accent, const Color(0xFFFF5A7A)],
+        ).createShader(Rect.fromCircle(center: sunCentre, radius: 46)),
+    );
+    for (var i = 0; i < 4; i++) {
+      final y = sunCentre.dy + 8 + i * 11;
+      canvas.drawRect(
+        Rect.fromLTWH(sunCentre.dx - 48, y, 96, 2.5 + i * 1.4),
+        Paint()..color = deep.withValues(alpha: 0.85),
+      );
+    }
+    canvas.restore();
+    final vanish = Offset(size.width * (0.5 + steer * 0.30), horizon);
+    final line = Paint()
+      ..color = primary.withValues(alpha: 0.9)
+      ..strokeWidth = 1.8
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
+    for (var i = -8; i <= 8; i++) {
+      canvas.drawLine(
+        vanish,
+        Offset(size.width / 2 + i * size.width * 0.16, size.height),
+        line,
+      );
+    }
+    for (var i = 0; i < 9; i++) {
+      final f = ((i + t) / 9) % 1.0;
+      final y = horizon + math.pow(f, 2.2) * (size.height - horizon);
+      canvas.drawLine(
+        Offset(0, y.toDouble()),
+        Offset(size.width, y.toDouble()),
+        Paint()
+          ..color = accent.withValues(alpha: 0.25 + f * 0.65)
+          ..strokeWidth = 1 + f * 2.2,
+      );
+    }
+    canvas.drawLine(
+      Offset(0, horizon),
+      Offset(size.width, horizon),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NeonGridPainter old) =>
+      old.t != t || old.steer != steer || old.primary != primary;
+}
+
+/// A jar of glowing fireflies drifting on sine paths. Tap or drag and
+/// the whole swarm gathers around your finger, then disperses.
+///
+/// ```dart
+/// const FireflyField(label: 'Tap to gather the fireflies')
+/// ```
+class FireflyField extends StatefulWidget {
+  /// Creates a firefly field.
+  const FireflyField({
+    super.key,
+    this.label = 'Tap to gather the fireflies',
+    this.color,
+  });
+
+  /// Caption shown at the bottom.
+  final String label;
+
+  /// Recolours the glow; null uses the active palette accent.
+  final Color? color;
+
+  @override
+  State<FireflyField> createState() => _FireflyFieldState();
+}
+
+class _FireflyFieldState extends State<FireflyField>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  )..repeat();
+  Offset? _attractor;
+  int _gathers = 0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) {
+              HapticFeedback.lightImpact();
+              setState(() {
+                _gathers++;
+                _attractor = d.localPosition;
+              });
+            },
+            onPanUpdate: (d) =>
+                setState(() => _attractor = d.localPosition),
+            onPanEnd: (_) => setState(() => _attractor = null),
+            onTapUp: (_) => Future<void>.delayed(
+              const Duration(milliseconds: 900),
+              () {
+                if (mounted) setState(() => _attractor = null);
+              },
+            ),
+            child: Container(
+              height: 200,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: context.springIsDark
+                      ? [const Color(0xFF0A1428), const Color(0xFF13294A)]
+                      : [
+                          context.springDeep.withValues(alpha: 0.92),
+                          context.springPrimary.withValues(alpha: 0.85),
+                        ],
+                ),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _c,
+                      builder: (context, _) => CustomPaint(
+                        painter: _FireflyPainter(
+                          _c.value,
+                          _attractor,
+                          context.springAccent,
+                          context.springPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: Text(
+                      _attractor != null
+                          ? 'The swarm is gathering…'
+                          : _gathers == 0
+                              ? widget.label
+                              : 'Gathered ×$_gathers — tap again',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FireflyPainter extends CustomPainter {
+  const _FireflyPainter(this.t, this.attractor, this.accent, this.primary);
+
+  final double t;
+  final Offset? attractor;
+  final Color accent;
+  final Color primary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = t * math.pi * 2;
+    for (var i = 0; i < 34; i++) {
+      final seed = i * 2.399963; // golden angle spread
+      final home = Offset(
+        size.width * (0.08 + 0.84 * ((i * 37 % 100) / 100)),
+        size.height * (0.10 + 0.68 * ((i * 53 % 100) / 100)),
+      );
+      var p = home +
+          Offset(
+            math.sin(time * (0.7 + (i % 5) * 0.16) + seed) * 17,
+            math.cos(time * (0.9 + (i % 4) * 0.14) + seed * 1.7) * 12,
+          );
+      if (attractor != null) {
+        final orbit = attractor! +
+            Offset(
+              math.cos(seed + time * 2.2),
+              math.sin(seed + time * 2.2),
+            ) *
+                (16 + (i % 6) * 8);
+        p = Offset.lerp(p, orbit, 0.78)!;
+      }
+      final blink = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(time * 3 + seed * 4));
+      final colour = i % 5 == 0 ? primary : accent;
+      canvas.drawCircle(
+        p,
+        8 * blink,
+        Paint()
+          ..color = colour.withValues(alpha: 0.28 * blink)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+      canvas.drawCircle(
+        p,
+        2.4,
+        Paint()..color = Color.lerp(colour, Colors.white, 0.45)!,
+      );
+    }
+    if (attractor != null) {
+      canvas.drawCircle(
+        attractor!,
+        26,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = Colors.white.withValues(alpha: 0.55),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FireflyPainter old) =>
+      old.t != t || old.attractor != attractor;
+}
+
+/// A rotating kaleidoscope of mirrored petals. Drag in a circle to spin
+/// it with real velocity; it coasts and eases back to a gentle idle turn.
+///
+/// ```dart
+/// const KaleidoscopeWheel(label: 'Drag in a circle to spin')
+/// ```
+class KaleidoscopeWheel extends StatefulWidget {
+  /// Creates a kaleidoscope wheel.
+  const KaleidoscopeWheel({
+    super.key,
+    this.label = 'Drag in a circle to spin',
+    this.color,
+  });
+
+  /// Caption shown under the wheel.
+  final String label;
+
+  /// Recolours the petals; null uses the active palette.
+  final Color? color;
+
+  @override
+  State<KaleidoscopeWheel> createState() => _KaleidoscopeWheelState();
+}
+
+class _KaleidoscopeWheelState extends State<KaleidoscopeWheel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 24),
+  )..repeat();
+  double _spin = 0;
+  double _velocity = 0;
+  double? _lastAngle;
+  bool _dragging = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  double _angleOf(Offset p, Size size) =>
+      math.atan2(p.dy - size.height / 2, p.dx - size.width / 2);
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) => GlassBox(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LayoutBuilder(
+                builder: (context, c) {
+                  final size = Size(c.maxWidth, 190);
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanStart: (d) {
+                      setState(() {
+                        _dragging = true;
+                        _velocity = 0;
+                        _lastAngle = _angleOf(d.localPosition, size);
+                      });
+                    },
+                    onPanUpdate: (d) {
+                      final a = _angleOf(d.localPosition, size);
+                      var delta = a - (_lastAngle ?? a);
+                      if (delta > math.pi) delta -= math.pi * 2;
+                      if (delta < -math.pi) delta += math.pi * 2;
+                      setState(() {
+                        _spin += delta;
+                        _velocity = delta;
+                        _lastAngle = a;
+                      });
+                    },
+                    onPanEnd: (_) {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _dragging = false;
+                        _lastAngle = null;
+                      });
+                    },
+                    onPanCancel: () => setState(() {
+                      _dragging = false;
+                      _lastAngle = null;
+                    }),
+                    child: SizedBox(
+                      height: 190,
+                      child: AnimatedBuilder(
+                        animation: _c,
+                        builder: (context, _) {
+                          if (!_dragging && _velocity.abs() > 0.0004) {
+                            _spin += _velocity;
+                            _velocity *= 0.94;
+                          }
+                          return CustomPaint(
+                            painter: _KaleidoPainter(
+                              _c.value * math.pi * 2 + _spin,
+                              context.springPrimary,
+                              context.springDeep,
+                              context.springAccent,
+                              context.springIsDark,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _FxStatus(
+                _dragging
+                    ? 'Spinning… let go to coast'
+                    : _velocity.abs() > 0.004
+                        ? 'Coasting…'
+                        : widget.label,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KaleidoPainter extends CustomPainter {
+  const _KaleidoPainter(
+    this.angle,
+    this.primary,
+    this.deep,
+    this.accent,
+    this.dark,
+  );
+
+  final double angle;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) / 2 - 4;
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()..color = (dark ? Colors.white : deep).withValues(alpha: 0.07),
+    );
+    final colours = [primary, accent, deep, primary.withValues(alpha: 0.65)];
+    const petals = 12;
+    for (var i = 0; i < petals; i++) {
+      canvas.save();
+      canvas.translate(centre.dx, centre.dy);
+      canvas.rotate(angle + i * math.pi * 2 / petals);
+      if (i.isOdd) canvas.scale(1, -1);
+      final petal = Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(r * 0.42, -r * 0.34, r * 0.94, 0)
+        ..quadraticBezierTo(r * 0.42, r * 0.34, 0, 0)
+        ..close();
+      canvas.drawPath(
+        petal,
+        Paint()..color = colours[i % colours.length].withValues(alpha: 0.72),
+      );
+      canvas.drawCircle(
+        Offset(r * 0.66, 0),
+        r * 0.10,
+        Paint()..color = Colors.white.withValues(alpha: 0.55),
+      );
+      canvas.restore();
+    }
+    canvas.drawCircle(centre, 15, Paint()..color = accent);
+    canvas.drawCircle(
+      centre,
+      15,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..color = Colors.white.withValues(alpha: 0.85),
+    );
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = primary.withValues(alpha: 0.45),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_KaleidoPainter old) =>
+      old.angle != angle || old.primary != primary || old.dark != dark;
+}

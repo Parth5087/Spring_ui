@@ -2258,3 +2258,1725 @@ class _CordPainter extends CustomPainter {
   bool shouldRepaint(_CordPainter old) =>
       old.anchor != anchor || old.end != end || old.color != color;
 }
+
+
+// ===========================================================================
+// SPRING MORPH ICONS — menu / play / heart / volume / sun-moon / plus-minus
+// ===========================================================================
+
+/// Shared shell for morph icons: glass disc, press scale, semantics.
+Widget _springMorphShell({
+  required BuildContext context,
+  required String label,
+  required VoidCallback? onTap,
+  required double size,
+  required Widget child,
+}) {
+  return Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    child: PressScale(
+      onTap: onTap,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: context.springCard,
+          border: Border.all(
+            color: context.springSubInk.withValues(alpha: 0.12),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black
+                  .withValues(alpha: context.springIsDark ? 0.35 : 0.08),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Center(child: child),
+      ),
+    ),
+  );
+}
+
+/// A hamburger icon whose three lines morph into a close cross.
+///
+/// Fully controlled: parent owns [isOpen], taps report through
+/// [onChanged]. Optional [color] (palette primary by default) and
+/// [size] for the surrounding disc.
+///
+/// ```dart
+/// SpringMenuCloseIcon(isOpen: open, onChanged: (v) => setState(() => open = v))
+/// ```
+class SpringMenuCloseIcon extends StatelessWidget {
+  /// Creates a menu/close morph icon.
+  const SpringMenuCloseIcon({
+    super.key,
+    required this.isOpen,
+    this.onChanged,
+    this.color,
+    this.size = 56,
+  });
+
+  /// True shows the cross, false shows the hamburger.
+  final bool isOpen;
+
+  /// Called with the requested state; null disables the icon.
+  final ValueChanged<bool>? onChanged;
+
+  /// Line colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  /// Diameter of the surrounding disc.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springPrimary;
+    return _springMorphShell(
+      context: context,
+      label: isOpen ? 'Close menu' : 'Open menu',
+      size: size,
+      onTap: onChanged == null
+          ? null
+          : () => onChanged!.call(!isOpen),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: isOpen ? 1 : 0),
+        duration: const Duration(milliseconds: 480),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) => CustomPaint(
+          size: Size.square(size * 0.46),
+          painter: _MenuClosePainter(progress: t, color: base),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuClosePainter extends CustomPainter {
+  const _MenuClosePainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    final h = size.height;
+    final topY = h * 0.22 + (h * 0.28) * progress;
+    final bottomY = h * 0.78 - (h * 0.28) * progress;
+    // Top line rotates down into one diagonal of the cross.
+    canvas.drawLine(
+      Offset(w * 0.08, topY - progress * h * 0.28),
+      Offset(w * 0.92, topY + progress * h * 0.28),
+      paint,
+    );
+    // Middle line shrinks away.
+    final midHalf = (w * 0.42) * (1 - progress);
+    if (midHalf > 0.5) {
+      canvas.drawLine(
+        Offset(w / 2 - midHalf, h / 2),
+        Offset(w / 2 + midHalf, h / 2),
+        paint,
+      );
+    }
+    // Bottom line rotates up into the other diagonal.
+    canvas.drawLine(
+      Offset(w * 0.08, bottomY + progress * h * 0.28),
+      Offset(w * 0.92, bottomY - progress * h * 0.28),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MenuClosePainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// A play triangle that morphs into pause bars and back.
+///
+/// Fully controlled via [isPlaying] and [onChanged]; optional [color]
+/// and disc [size]. The triangle's point splits apart into two bars.
+///
+/// ```dart
+/// SpringPlayPauseIcon(isPlaying: playing,
+///     onChanged: (v) => setState(() => playing = v))
+/// ```
+class SpringPlayPauseIcon extends StatelessWidget {
+  /// Creates a play/pause morph icon.
+  const SpringPlayPauseIcon({
+    super.key,
+    required this.isPlaying,
+    this.onChanged,
+    this.color,
+    this.size = 56,
+  });
+
+  /// True shows pause bars, false shows the play triangle.
+  final bool isPlaying;
+
+  /// Called with the requested state; null disables the icon.
+  final ValueChanged<bool>? onChanged;
+
+  /// Glyph colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  /// Diameter of the surrounding disc.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springPrimary;
+    return _springMorphShell(
+      context: context,
+      label: isPlaying ? 'Pause' : 'Play',
+      size: size,
+      onTap: onChanged == null
+          ? null
+          : () => onChanged!.call(!isPlaying),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: isPlaying ? 1 : 0),
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) => CustomPaint(
+          size: Size.square(size * 0.46),
+          painter: _PlayPausePainter(progress: t, color: base),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayPausePainter extends CustomPainter {
+  const _PlayPausePainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final w = size.width;
+    final h = size.height;
+    // Left bar: triangle's left edge widening into a rounded bar.
+    final leftBar = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.16, h * 0.14, w * (0.14 + 0.08 * progress), h * 0.72),
+      Radius.circular(3 + 3 * progress),
+    );
+    canvas.drawRRect(leftBar, paint);
+    // Right shape: triangle point flattening into the second bar.
+    final pointX = w * (0.88 - 0.22 * progress);
+    final topY = h * (0.5 - 0.36 * progress);
+    final bottomY = h * (0.5 + 0.36 * progress);
+    final path = Path()
+      ..moveTo(w * (0.44 + 0.14 * progress), h * 0.14)
+      ..lineTo(pointX, topY)
+      ..lineTo(pointX, bottomY)
+      ..lineTo(w * (0.44 + 0.14 * progress), h * 0.86)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_PlayPausePainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// A heart that fills with a particle burst when liked.
+///
+/// Fully controlled via [isLiked] and [onChanged]. Liking pops the
+/// heart with an elastic scale and fires eight dots outward; unliking
+/// simply drains the fill. Optional [color] and disc [size].
+///
+/// ```dart
+/// SpringHeartBurstIcon(isLiked: liked,
+///     onChanged: (v) => setState(() => liked = v))
+/// ```
+class SpringHeartBurstIcon extends StatefulWidget {
+  /// Creates a heart burst icon.
+  const SpringHeartBurstIcon({
+    super.key,
+    required this.isLiked,
+    this.onChanged,
+    this.color,
+    this.size = 56,
+  });
+
+  /// True shows the filled heart.
+  final bool isLiked;
+
+  /// Called with the requested state; null disables the icon.
+  final ValueChanged<bool>? onChanged;
+
+  /// Heart colour; defaults to a warm rose.
+  final Color? color;
+
+  /// Diameter of the surrounding disc.
+  final double size;
+
+  @override
+  State<SpringHeartBurstIcon> createState() => _SpringHeartBurstIconState();
+}
+
+class _SpringHeartBurstIconState extends State<SpringHeartBurstIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _burst = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+
+  @override
+  void didUpdateWidget(SpringHeartBurstIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isLiked && !oldWidget.isLiked) {
+      _burst.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? const Color(0xFFF43F5E);
+    return _springMorphShell(
+      context: context,
+      label: widget.isLiked ? 'Unlike' : 'Like',
+      size: widget.size,
+      onTap: widget.onChanged == null
+          ? null
+          : () => widget.onChanged!.call(!widget.isLiked),
+      child: AnimatedBuilder(
+        animation: _burst,
+        builder: (context, _) {
+          final t = _burst.value;
+          final pop = t == 0 || t >= 1
+              ? 1.0
+              : 1 + math.sin(t * math.pi) * 0.28;
+          return Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              if (t > 0 && t < 1)
+                CustomPaint(
+                  size: Size.square(widget.size * 0.9),
+                  painter: _HeartBurstPainter(progress: t, color: base),
+                ),
+              Transform.scale(
+                scale: pop,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 320),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: CurvedAnimation(
+                        parent: animation, curve: Curves.easeOutBack),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Icon(
+                    widget.isLiked
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    key: ValueKey<bool>(widget.isLiked),
+                    color: widget.isLiked ? base : context.springMutedIcon,
+                    size: widget.size * 0.46,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HeartBurstPainter extends CustomPainter {
+  const _HeartBurstPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final eased = Curves.easeOutCubic.transform(progress);
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4 + 0.35;
+      final distance = size.width * (0.22 + 0.3 * eased);
+      final point =
+          centre + Offset(math.cos(angle), math.sin(angle)) * distance;
+      canvas.drawCircle(
+        point,
+        3.2 * (1 - progress) + 0.6,
+        Paint()..color = color.withValues(alpha: (1 - progress) * 0.9),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HeartBurstPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// A speaker whose sound waves collapse into a mute slash.
+///
+/// Fully controlled via [isMuted] and [onChanged]; optional [color]
+/// and disc [size]. Waves ripple outward while sound is on.
+///
+/// ```dart
+/// SpringVolumeMuteIcon(isMuted: muted,
+///     onChanged: (v) => setState(() => muted = v))
+/// ```
+class SpringVolumeMuteIcon extends StatefulWidget {
+  /// Creates a volume/mute morph icon.
+  const SpringVolumeMuteIcon({
+    super.key,
+    required this.isMuted,
+    this.onChanged,
+    this.color,
+    this.size = 56,
+  });
+
+  /// True shows the muted slash, false shows sound waves.
+  final bool isMuted;
+
+  /// Called with the requested state; null disables the icon.
+  final ValueChanged<bool>? onChanged;
+
+  /// Glyph colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  /// Diameter of the surrounding disc.
+  final double size;
+
+  @override
+  State<SpringVolumeMuteIcon> createState() => _SpringVolumeMuteIconState();
+}
+
+class _SpringVolumeMuteIconState extends State<SpringVolumeMuteIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isMuted) _wave.repeat();
+  }
+
+  @override
+  void didUpdateWidget(SpringVolumeMuteIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isMuted) {
+      _wave.stop();
+    } else if (!_wave.isAnimating) {
+      _wave.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? context.springPrimary;
+    return _springMorphShell(
+      context: context,
+      label: widget.isMuted ? 'Unmute' : 'Mute',
+      size: widget.size,
+      onTap: widget.onChanged == null
+          ? null
+          : () => widget.onChanged!.call(!widget.isMuted),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: widget.isMuted ? 1 : 0),
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) => AnimatedBuilder(
+          animation: _wave,
+          builder: (context, _) => CustomPaint(
+            size: Size.square(widget.size * 0.5),
+            painter: _VolumePainter(
+              muteProgress: t,
+              wavePhase: _wave.value,
+              color: base,
+              mutedColor: SpringColors.danger,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VolumePainter extends CustomPainter {
+  const _VolumePainter({
+    required this.muteProgress,
+    required this.wavePhase,
+    required this.color,
+    required this.mutedColor,
+  });
+
+  final double muteProgress;
+  final double wavePhase;
+  final Color color;
+  final Color mutedColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final speaker = Path()
+      ..moveTo(w * 0.06, h * 0.38)
+      ..lineTo(w * 0.24, h * 0.38)
+      ..lineTo(w * 0.48, h * 0.16)
+      ..lineTo(w * 0.48, h * 0.84)
+      ..lineTo(w * 0.24, h * 0.62)
+      ..lineTo(w * 0.06, h * 0.62)
+      ..close();
+    canvas.drawPath(speaker, Paint()..color = color);
+    // Sound waves fade and shrink as mute takes over.
+    if (muteProgress < 1) {
+      for (var i = 0; i < 2; i++) {
+        final pulse = 0.55 + 0.45 * math.sin((wavePhase + i * 0.28) * math.pi * 2).abs();
+        final radius = w * (0.2 + i * 0.16) * (1 - muteProgress * 0.6);
+        canvas.drawArc(
+          Rect.fromCircle(
+              center: Offset(w * 0.5, h / 2), radius: radius),
+          -0.85,
+          1.7,
+          false,
+          Paint()
+            ..color = color.withValues(
+                alpha: (1 - muteProgress) * pulse),
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.8
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
+    // Mute slash draws itself across the speaker.
+    if (muteProgress > 0) {
+      final start = Offset(w * 0.14, h * 0.86);
+      final end = Offset(w * 0.86, h * 0.14);
+      final current = Offset.lerp(start, end, muteProgress)!;
+      canvas.drawLine(
+        start,
+        current,
+        Paint()
+          ..color = mutedColor
+          ..strokeWidth = 3.4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_VolumePainter old) =>
+      old.muteProgress != muteProgress ||
+      old.wavePhase != wavePhase ||
+      old.color != color ||
+      old.mutedColor != mutedColor;
+}
+
+/// A sun whose rays retract as it morphs into a crescent moon.
+///
+/// Fully controlled via [isDark] and [onChanged]; optional [color]
+/// (warm amber by default) and disc [size]. A small star pops in
+/// beside the moon.
+///
+/// ```dart
+/// SpringSunMoonIcon(isDark: dark, onChanged: (v) => setState(() => dark = v))
+/// ```
+class SpringSunMoonIcon extends StatelessWidget {
+  /// Creates a sun/moon morph icon.
+  const SpringSunMoonIcon({
+    super.key,
+    required this.isDark,
+    this.onChanged,
+    this.color,
+    this.size = 56,
+  });
+
+  /// True shows the moon, false shows the sun.
+  final bool isDark;
+
+  /// Called with the requested state; null disables the icon.
+  final ValueChanged<bool>? onChanged;
+
+  /// Sun colour; the moon uses the palette primary unless set.
+  final Color? color;
+
+  /// Diameter of the surrounding disc.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final sun = color ?? SpringColors.accent;
+    final moon = color ?? context.springPrimary;
+    return _springMorphShell(
+      context: context,
+      label: isDark ? 'Switch to light' : 'Switch to dark',
+      size: size,
+      onTap: onChanged == null ? null : () => onChanged!.call(!isDark),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: isDark ? 1 : 0),
+        duration: const Duration(milliseconds: 620),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) => CustomPaint(
+          size: Size.square(size * 0.52),
+          painter: _SunMoonPainter(progress: t, sun: sun, moon: moon),
+        ),
+      ),
+    );
+  }
+}
+
+class _SunMoonPainter extends CustomPainter {
+  const _SunMoonPainter({
+    required this.progress,
+    required this.sun,
+    required this.moon,
+  });
+
+  final double progress;
+  final Color sun;
+  final Color moon;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final bodyRadius = size.width * (0.24 + 0.1 * progress);
+    // Rays retract into the body.
+    if (progress < 1) {
+      final rayPaint = Paint()
+        ..color = sun.withValues(alpha: 1 - progress)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 8; i++) {
+        final angle = i * math.pi / 4 + progress * 0.7;
+        final inner = size.width * 0.32;
+        final outer = size.width * (0.32 + 0.15 * (1 - progress));
+        canvas.drawLine(
+          centre + Offset(math.cos(angle), math.sin(angle)) * inner,
+          centre + Offset(math.cos(angle), math.sin(angle)) * outer,
+          rayPaint,
+        );
+      }
+    }
+    // Body cross-fades sun -> moon while a bite slides in.
+    final bodyColor = Color.lerp(sun, moon, progress)!;
+    canvas.save();
+    final bodyPath = Path()
+      ..addOval(Rect.fromCircle(center: centre, radius: bodyRadius));
+    if (progress > 0) {
+      final biteCentre = centre +
+          Offset(size.width * (0.55 - 0.3 * progress), -size.height * 0.14);
+      final bite = Path()
+        ..addOval(Rect.fromCircle(
+            center: biteCentre, radius: bodyRadius * 0.92));
+      canvas.clipPath(
+          Path.combine(PathOperation.difference, bodyPath, bite));
+    }
+    canvas.drawPath(bodyPath, Paint()..color = bodyColor);
+    canvas.restore();
+    // Star pops in beside the moon.
+    if (progress > 0.55) {
+      final starT = ((progress - 0.55) / 0.45).clamp(0.0, 1.0);
+      final starCentre =
+          centre + Offset(size.width * 0.34, -size.height * 0.32);
+      final r = size.width * 0.11 * Curves.easeOutBack.transform(starT);
+      final star = Path();
+      for (var i = 0; i < 8; i++) {
+        final angle = i * math.pi / 4 - math.pi / 2;
+        final radius = i.isEven ? r : r * 0.38;
+        final point =
+            starCentre + Offset(math.cos(angle), math.sin(angle)) * radius;
+        if (i == 0) {
+          star.moveTo(point.dx, point.dy);
+        } else {
+          star.lineTo(point.dx, point.dy);
+        }
+      }
+      star.close();
+      canvas.drawPath(
+          star, Paint()..color = SpringColors.accent.withValues(alpha: starT));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SunMoonPainter old) =>
+      old.progress != progress || old.sun != sun || old.moon != moon;
+}
+
+/// A plus that rotates and folds into a minus (expand / collapse).
+///
+/// Fully controlled via [isExpanded] and [onChanged]; optional [color]
+/// and disc [size]. The vertical bar shrinks while the whole glyph
+/// turns a quarter rotation.
+///
+/// ```dart
+/// SpringPlusMinusIcon(isExpanded: open,
+///     onChanged: (v) => setState(() => open = v))
+/// ```
+class SpringPlusMinusIcon extends StatelessWidget {
+  /// Creates a plus/minus morph icon.
+  const SpringPlusMinusIcon({
+    super.key,
+    required this.isExpanded,
+    this.onChanged,
+    this.color,
+    this.size = 56,
+  });
+
+  /// True shows the minus, false shows the plus.
+  final bool isExpanded;
+
+  /// Called with the requested state; null disables the icon.
+  final ValueChanged<bool>? onChanged;
+
+  /// Glyph colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  /// Diameter of the surrounding disc.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springPrimary;
+    return _springMorphShell(
+      context: context,
+      label: isExpanded ? 'Collapse' : 'Expand',
+      size: size,
+      onTap: onChanged == null
+          ? null
+          : () => onChanged!.call(!isExpanded),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: isExpanded ? 1 : 0),
+        duration: const Duration(milliseconds: 480),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) => CustomPaint(
+          size: Size.square(size * 0.44),
+          painter: _PlusMinusPainter(progress: t, color: base),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlusMinusPainter extends CustomPainter {
+  const _PlusMinusPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    canvas.save();
+    canvas.translate(centre.dx, centre.dy);
+    canvas.rotate(progress * math.pi / 2);
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3.4
+      ..strokeCap = StrokeCap.round;
+    final half = size.width * 0.4;
+    canvas.drawLine(Offset(-half, 0), Offset(half, 0), paint);
+    final verticalHalf = half * (1 - progress);
+    if (verticalHalf > 0.5) {
+      canvas.drawLine(
+          Offset(0, -verticalHalf), Offset(0, verticalHalf), paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PlusMinusPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+// ===========================================================================
+// SPRING FEEDBACK — rating / stepper / skeleton / banner / ring / gauge
+// ===========================================================================
+
+/// A star rating you can tap or drag across.
+///
+/// Fully controlled: parent owns [value] (0..[max]) and updates it from
+/// [onChanged]. Stars pop in sequence up to the chosen value and a
+/// caption names the rating. Optional [color] for filled stars.
+///
+/// ```dart
+/// SpringRatingStars(value: rating,
+///     onChanged: (v) => setState(() => rating = v))
+/// ```
+class SpringRatingStars extends StatelessWidget {
+  /// Creates a star rating control.
+  const SpringRatingStars({
+    super.key,
+    required this.value,
+    this.onChanged,
+    this.max = 5,
+    this.color,
+    this.showCaption = true,
+  });
+
+  /// Current rating, 0 to [max], owned by the parent.
+  final int value;
+
+  /// Called with the requested rating; null makes it read-only.
+  final ValueChanged<int>? onChanged;
+
+  /// Number of stars.
+  final int max;
+
+  /// Filled-star colour; defaults to the palette accent.
+  final Color? color;
+
+  /// Whether to show the caption under the stars.
+  final bool showCaption;
+
+  static const List<String> _captions = [
+    'Tap to rate',
+    'Poor',
+    'Fair',
+    'Good',
+    'Great',
+    'Excellent',
+  ];
+
+  void _pickAt(double dx, double width) {
+    if (onChanged == null || width <= 0) return;
+    final picked = (dx / width * max).ceil().clamp(1, max);
+    if (picked != value) {
+      HapticFeedback.selectionClick();
+      onChanged!.call(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springAccent;
+    final caption = value <= 0
+        ? _captions.first
+        : (value < _captions.length ? _captions[value] : '$value / $max');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width =
+                constraints.hasBoundedWidth ? constraints.maxWidth : 260.0;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: onChanged == null
+                  ? null
+                  : (d) => _pickAt(d.localPosition.dx, width),
+              onHorizontalDragUpdate: onChanged == null
+                  ? null
+                  : (d) => _pickAt(d.localPosition.dx, width),
+              child: SizedBox(
+                width: width,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 1; i <= max; i++)
+                      AnimatedScale(
+                        scale: i <= value ? 1.18 : 1,
+                        duration: Duration(milliseconds: 320 + i * 45),
+                        curve: Curves.easeOutBack,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          child: Icon(
+                            i <= value
+                                ? Icons.star_rounded
+                                : Icons.star_border_rounded,
+                            key: ValueKey<bool>(i <= value),
+                            size: 40,
+                            color: i <= value
+                                ? base
+                                : context.springMutedIcon,
+                            shadows: i <= value
+                                ? [
+                                    Shadow(
+                                      color: base.withValues(alpha: 0.55),
+                                      blurRadius: 14,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        if (showCaption) ...[
+          const SizedBox(height: 10),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: Text(
+              value <= 0 ? caption : '$caption · $value / $max',
+              key: ValueKey<int>(value),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: value <= 0
+                    ? context.springMutedIcon
+                    : context.springSubInk,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A step progress track: numbered nodes joined by a filling line.
+///
+/// Fully controlled via [currentStep] (0-based) and [totalSteps];
+/// completed nodes flip to checks, the current node pulses. Tapping a
+/// node reports through [onStepTap] when provided. Optional [labels]
+/// and [color].
+///
+/// ```dart
+/// SpringStepperProgress(currentStep: 1, totalSteps: 4,
+///     labels: const ['Cart', 'Address', 'Payment', 'Done'],
+///     onStepTap: (i) {})
+/// ```
+class SpringStepperProgress extends StatelessWidget {
+  /// Creates a step progress track.
+  const SpringStepperProgress({
+    super.key,
+    required this.currentStep,
+    required this.totalSteps,
+    this.labels,
+    this.onStepTap,
+    this.color,
+  });
+
+  /// Active step index, 0-based, owned by the parent.
+  final int currentStep;
+
+  /// Total number of steps.
+  final int totalSteps;
+
+  /// Optional caption under each node; extra labels are ignored.
+  final List<String>? labels;
+
+  /// Called with the tapped step index; null makes nodes read-only.
+  final ValueChanged<int>? onStepTap;
+
+  /// Completed/current colour; defaults to the palette primary.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springPrimary;
+    final total = math.max(totalSteps, 1);
+    final current = currentStep.clamp(0, total - 1);
+    final fraction = total == 1 ? 1.0 : current / (total - 1);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width =
+                constraints.hasBoundedWidth ? constraints.maxWidth : 320.0;
+            const node = 38.0;
+            final trackWidth = math.max(width - node, 0.0);
+            return SizedBox(
+              height: node,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: node / 2,
+                    right: node / 2,
+                    top: node / 2 - 3,
+                    child: Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: context.springSubInk.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: node / 2,
+                    top: node / 2 - 3,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 620),
+                      curve: Curves.easeOutCubic,
+                      width: trackWidth * fraction,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [base, _feedbackDeepen(base)],
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: base.withValues(alpha: 0.45),
+                            blurRadius: 10,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (var i = 0; i < total; i++)
+                        _stepNode(context, i, current, base, node),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        if (labels != null && labels!.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < total; i++)
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    i < labels!.length ? labels![i] : '',
+                    textAlign: i == 0
+                        ? TextAlign.left
+                        : (i == total - 1
+                            ? TextAlign.right
+                            : TextAlign.center),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight:
+                          i == current ? FontWeight.w900 : FontWeight.w700,
+                      color: i <= current
+                          ? context.springInk
+                          : context.springMutedIcon,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _stepNode(
+      BuildContext context, int i, int current, Color base, double node) {
+    final done = i < current;
+    final active = i == current;
+    return PressScale(
+      onTap: onStepTap == null ? null : () => onStepTap!.call(i),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeOutBack,
+        width: node,
+        height: node,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: done || active
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_feedbackLighten(base), _feedbackDeepen(base)],
+                )
+              : null,
+          color: done || active ? null : context.springCard,
+          border: Border.all(
+            color: active
+                ? Colors.white.withValues(alpha: 0.9)
+                : (done
+                    ? Colors.transparent
+                    : context.springSubInk.withValues(alpha: 0.2)),
+            width: active ? 2.4 : 1.4,
+          ),
+          boxShadow: done || active
+              ? [
+                  BoxShadow(
+                    color: base.withValues(alpha: active ? 0.55 : 0.35),
+                    blurRadius: active ? 18 : 12,
+                    offset: const Offset(0, 7),
+                  ),
+                ]
+              : null,
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          transitionBuilder: (child, animation) => ScaleTransition(
+            scale:
+                CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+            child: child,
+          ),
+          child: done
+              ? const Icon(Icons.check_rounded,
+                  key: ValueKey<String>('done'),
+                  color: Colors.white,
+                  size: 20)
+              : Text(
+                  '${i + 1}',
+                  key: ValueKey<int>(i),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: active ? Colors.white : context.springMutedIcon,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Darkens [color] for feedback gradients.
+Color _feedbackDeepen(Color color, [double amount = 0.16]) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl
+      .withLightness((hsl.lightness - amount).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// Lightens [color] for feedback gradients.
+Color _feedbackLighten(Color color, [double amount = 0.14]) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl
+      .withLightness((hsl.lightness + amount).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// A shimmering skeleton placeholder for loading content.
+///
+/// Shows an avatar disc plus [lines] text bars with a light sweep
+/// travelling across them. Purely presentational — swap it out when
+/// real content arrives. Optional [color] tints the shimmer.
+///
+/// ```dart
+/// const SpringSkeletonShimmer(lines: 3)
+/// ```
+class SpringSkeletonShimmer extends StatefulWidget {
+  /// Creates a skeleton shimmer placeholder.
+  const SpringSkeletonShimmer({
+    super.key,
+    this.lines = 3,
+    this.showAvatar = true,
+    this.color,
+  });
+
+  /// Number of text bars.
+  final int lines;
+
+  /// Whether to show the circular avatar placeholder.
+  final bool showAvatar;
+
+  /// Shimmer tint; defaults to the palette primary.
+  final Color? color;
+
+  @override
+  State<SpringSkeletonShimmer> createState() => _SpringSkeletonShimmerState();
+}
+
+class _SpringSkeletonShimmerState extends State<SpringSkeletonShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sweep = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _sweep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? context.springPrimary;
+    final block = context.springSubInk.withValues(
+        alpha: context.springIsDark ? 0.22 : 0.1);
+    Widget bar(double widthFactor, double height) {
+      return FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: widthFactor,
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: block,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: 'Loading',
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: context.springCard,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: context.springSubInk.withValues(alpha: 0.1),
+          ),
+        ),
+        child: AnimatedBuilder(
+          animation: _sweep,
+          builder: (context, child) {
+            final t = _sweep.value;
+            return ShaderMask(
+              blendMode: BlendMode.srcATop,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment(-1.6 + t * 3.2, 0),
+                end: Alignment(-0.6 + t * 3.2, 0),
+                colors: [
+                  Colors.white.withValues(alpha: 0),
+                  base.withValues(alpha: context.springIsDark ? 0.35 : 0.22),
+                  Colors.white.withValues(alpha: 0),
+                ],
+              ).createShader(bounds),
+              child: child,
+            );
+          },
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.showAvatar) ...[
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: block,
+                  ),
+                ),
+                const SizedBox(width: 16),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    bar(0.55, 16),
+                    const SizedBox(height: 12),
+                    for (var i = 0; i < widget.lines; i++) ...[
+                      bar(i == widget.lines - 1 ? 0.42 : 0.92 - i * 0.08, 11),
+                      if (i < widget.lines - 1) const SizedBox(height: 9),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Severity of a [SpringStatusBanner].
+enum SpringStatusType {
+  /// Green confirmation.
+  success,
+
+  /// Amber caution.
+  warning,
+
+  /// Red failure.
+  error,
+
+  /// Blue information.
+  info,
+}
+
+/// An inline status banner with icon, message and optional dismiss.
+///
+/// Controlled API: [type], [title], optional [message], [onDismiss]
+/// (shows the close button) and [color] to override the type colour.
+/// The icon badge pops in; dismissing is the parent's job.
+///
+/// ```dart
+/// SpringStatusBanner(
+///   type: SpringStatusType.success,
+///   title: 'Saved',
+///   message: 'Your changes are live.',
+///   onDismiss: () {},
+/// )
+/// ```
+class SpringStatusBanner extends StatelessWidget {
+  /// Creates a status banner.
+  const SpringStatusBanner({
+    super.key,
+    required this.title,
+    this.type = SpringStatusType.info,
+    this.message,
+    this.onDismiss,
+    this.color,
+  });
+
+  /// Banner headline.
+  final String title;
+
+  /// Severity, driving icon and default colour.
+  final SpringStatusType type;
+
+  /// Optional supporting line under [title].
+  final String? message;
+
+  /// Called when the close button is tapped; null hides it.
+  final VoidCallback? onDismiss;
+
+  /// Colour override; defaults to the [type] colour.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ??
+        switch (type) {
+          SpringStatusType.success => SpringColors.success,
+          SpringStatusType.warning => SpringColors.accent,
+          SpringStatusType.error => SpringColors.danger,
+          SpringStatusType.info => context.springPrimary,
+        };
+    final icon = switch (type) {
+      SpringStatusType.success => Icons.check_circle_rounded,
+      SpringStatusType.warning => Icons.warning_amber_rounded,
+      SpringStatusType.error => Icons.error_rounded,
+      SpringStatusType.info => Icons.info_rounded,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: base.withValues(alpha: context.springIsDark ? 0.18 : 0.1),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: base.withValues(alpha: 0.45), width: 1.3),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutBack,
+            builder: (context, t, child) =>
+                Transform.scale(scale: t, child: child),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_feedbackLighten(base), _feedbackDeepen(base)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: base.withValues(alpha: 0.45),
+                    blurRadius: 14,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
+              ),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: context.springInk,
+                  ),
+                ),
+                if (message != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    message!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: context.springSubInk,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (onDismiss != null)
+            PressScale(
+              onTap: onDismiss,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: base.withValues(alpha: 0.14),
+                ),
+                child: Icon(Icons.close_rounded, color: base, size: 18),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A large circular progress ring with a rolling percentage.
+///
+/// Fully controlled via [value] (0..1); the ring and number animate
+/// together whenever it changes. Optional [label], [color] and [size].
+///
+/// ```dart
+/// SpringCircularProgress(value: 0.72, label: 'Storage used')
+/// ```
+class SpringCircularProgress extends StatelessWidget {
+  /// Creates a circular progress indicator.
+  const SpringCircularProgress({
+    super.key,
+    required this.value,
+    this.label,
+    this.color,
+    this.size = 132,
+  });
+
+  /// Completion from 0 to 1, owned by the parent.
+  final double value;
+
+  /// Optional caption under the percentage.
+  final String? label;
+
+  /// Ring colour; defaults to the palette primary, green at 100%.
+  final Color? color;
+
+  /// Overall diameter in logical pixels.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = value.clamp(0.0, 1.0);
+    final done = clamped >= 1;
+    final base = done
+        ? SpringColors.success
+        : (color ?? context.springPrimary);
+    return Semantics(
+      label: '${label ?? 'Progress'} ${(clamped * 100).round()} percent',
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: clamped),
+          duration: const Duration(milliseconds: 750),
+          curve: Curves.easeOutCubic,
+          builder: (context, animated, _) {
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: Size.square(size),
+                  painter: _CircularProgressPainter(
+                    progress: animated,
+                    color: base,
+                    deep: _feedbackDeepen(base),
+                    track: context.springSubInk.withValues(alpha: 0.13),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${(animated * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: size * 0.24,
+                        fontWeight: FontWeight.w900,
+                        color: context.springInk,
+                      ),
+                    ),
+                    if (label != null)
+                      Text(
+                        done ? 'Complete' : label!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                          color: done
+                              ? SpringColors.success
+                              : context.springMutedIcon,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _CircularProgressPainter extends CustomPainter {
+  const _CircularProgressPainter({
+    required this.progress,
+    required this.color,
+    required this.deep,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color deep;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.085;
+    final rect = Rect.fromLTWH(stroke / 2, stroke / 2,
+        size.width - stroke, size.height - stroke);
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round,
+    );
+    if (progress <= 0) return;
+    final arcPaint = Paint()
+      ..shader = SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: math.pi * 1.5,
+        colors: [color, deep, color],
+        stops: const [0, 0.7, 1],
+      ).createShader(rect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+        rect, -math.pi / 2, math.pi * 2 * progress, false, arcPaint);
+    final angle = -math.pi / 2 + math.pi * 2 * progress;
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - stroke) / 2;
+    final head = centre + Offset(math.cos(angle), math.sin(angle)) * radius;
+    canvas.drawCircle(
+      head,
+      stroke * 0.62,
+      Paint()
+        ..color = color.withValues(alpha: 0.4)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawCircle(head, stroke * 0.42, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_CircularProgressPainter old) =>
+      old.progress != progress ||
+      old.color != color ||
+      old.deep != deep ||
+      old.track != track;
+}
+
+/// A semicircular satisfaction gauge with a springy needle.
+///
+/// Fully controlled via [value] (0..1): the needle sweeps with an
+/// elastic settle, the arc fills through red, amber and green, and
+/// the caption names the zone. Optional [label] and [color] for the
+/// needle hub.
+///
+/// ```dart
+/// SpringSatisfactionGauge(value: 0.82, label: 'Customer satisfaction')
+/// ```
+class SpringSatisfactionGauge extends StatelessWidget {
+  /// Creates a satisfaction gauge.
+  const SpringSatisfactionGauge({
+    super.key,
+    required this.value,
+    this.label,
+    this.color,
+  });
+
+  /// Score from 0 to 1, owned by the parent.
+  final double value;
+
+  /// Optional caption under the gauge.
+  final String? label;
+
+  /// Needle hub colour; defaults to the palette primary.
+  final Color? color;
+
+  String get _zone {
+    if (value < 0.34) return 'Needs work';
+    if (value < 0.67) return 'Getting there';
+    return 'Excellent';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = value.clamp(0.0, 1.0);
+    final hub = color ?? context.springPrimary;
+    return Semantics(
+      label: '${label ?? 'Satisfaction'} ${(clamped * 100).round()} percent',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 240,
+            height: 138,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: clamped),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutBack,
+              builder: (context, animated, _) => CustomPaint(
+                painter: _SatisfactionGaugePainter(
+                  value: animated.clamp(0.0, 1.0),
+                  hub: hub,
+                  track: context.springSubInk.withValues(alpha: 0.13),
+                  tick: context.springMutedIcon,
+                ),
+              ),
+            ),
+          ),
+          Text(
+            '${(clamped * 100).round()}% · $_zone',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: context.springInk,
+            ),
+          ),
+          if (label != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              label!,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: context.springMutedIcon,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SatisfactionGaugePainter extends CustomPainter {
+  const _SatisfactionGaugePainter({
+    required this.value,
+    required this.hub,
+    required this.track,
+    required this.tick,
+  });
+
+  final double value;
+  final Color hub;
+  final Color track;
+  final Color tick;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 17.0;
+    final centre = Offset(size.width / 2, size.height - 14);
+    final radius = size.width / 2 - stroke;
+    final rect = Rect.fromCircle(center: centre, radius: radius);
+    // Track.
+    canvas.drawArc(
+      rect,
+      math.pi,
+      math.pi,
+      false,
+      Paint()
+        ..color = track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round,
+    );
+    // Filled arc through the three zones.
+    if (value > 0) {
+      canvas.drawArc(
+        rect,
+        math.pi,
+        math.pi * value,
+        false,
+        Paint()
+          ..shader = const SweepGradient(
+            startAngle: math.pi,
+            endAngle: math.pi * 2,
+            colors: [
+              SpringColors.danger,
+              SpringColors.accent,
+              SpringColors.success,
+            ],
+            stops: [0, 0.5, 1],
+          ).createShader(rect)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // Ticks at 0 / 25 / 50 / 75 / 100.
+    for (var i = 0; i <= 4; i++) {
+      final angle = math.pi + math.pi * i / 4;
+      final inner = centre +
+          Offset(math.cos(angle), math.sin(angle)) * (radius - stroke);
+      final outer = centre +
+          Offset(math.cos(angle), math.sin(angle)) * (radius - stroke - 9);
+      canvas.drawLine(
+        inner,
+        outer,
+        Paint()
+          ..color = tick
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // Needle.
+    final needleAngle = math.pi + math.pi * value;
+    final needleEnd = centre +
+        Offset(math.cos(needleAngle), math.sin(needleAngle)) *
+            (radius - stroke - 16);
+    canvas.drawLine(
+      centre,
+      needleEnd,
+      Paint()
+        ..color = hub
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(centre, 13, Paint()..color = hub);
+    canvas.drawCircle(centre, 5.5, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_SatisfactionGaugePainter old) =>
+      old.value != value ||
+      old.hub != hub ||
+      old.track != track ||
+      old.tick != tick;
+}

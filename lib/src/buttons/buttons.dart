@@ -1769,3 +1769,1194 @@ class _SpringButtonState extends State<SpringButton>
     );
   }
 }
+
+
+// ===========================================================================
+// SPRING BUTTONS — orbit / ripple / split / stepper / speed-dial / ring
+// ===========================================================================
+
+/// Darkens [color] for gradient ends and pressed states.
+Color _springDeepen(Color color, [double amount = 0.16]) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl
+      .withLightness((hsl.lightness - amount).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// Lightens [color] for gradient starts and highlights.
+Color _springLighten(Color color, [double amount = 0.14]) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl
+      .withLightness((hsl.lightness + amount).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// A pill button whose satellite dot orbits the rim when tapped.
+///
+/// The dot sweeps once around an elliptical track while the label stays
+/// put, then settles back — a small "launch" moment for primary actions.
+///
+/// Controlled API: [label], [onTap], optional [icon] and [color]
+/// (defaults to the ambient [SpringPalette] primary). Works in both
+/// light and dark themes.
+///
+/// ```dart
+/// SpringOrbitButton(label: 'Launch', icon: Icons.rocket_launch_rounded,
+///     onTap: () {})
+/// ```
+class SpringOrbitButton extends StatefulWidget {
+  /// Creates an orbit button.
+  const SpringOrbitButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.icon,
+    this.color,
+  });
+
+  /// Button text.
+  final String label;
+
+  /// Called on tap; null disables the button.
+  final VoidCallback? onTap;
+
+  /// Optional leading icon.
+  final IconData? icon;
+
+  /// Brand colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  @override
+  State<SpringOrbitButton> createState() => _SpringOrbitButtonState();
+}
+
+class _SpringOrbitButtonState extends State<SpringOrbitButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _orbit = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void dispose() {
+    _orbit.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? context.springPrimary;
+    final enabled = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      child: PressScale(
+        onTap: enabled
+            ? () {
+                _orbit.forward(from: 0);
+                widget.onTap!.call();
+              }
+            : null,
+        child: AnimatedBuilder(
+          animation: _orbit,
+          builder: (context, child) {
+            final t = Curves.easeInOutCubic.transform(_orbit.value);
+            final angle = -math.pi / 2 + t * math.pi * 2;
+            return Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                // Elliptical orbit track, visible only mid-flight.
+                if (_orbit.isAnimating)
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _OrbitTrackPainter(
+                        color: context.springAccent
+                            .withValues(alpha: 0.55 * (1 - t)),
+                      ),
+                    ),
+                  ),
+                child!,
+                if (_orbit.isAnimating)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final rx = c.maxWidth / 2 + 7;
+                        final ry = c.maxHeight / 2 + 7;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              left: c.maxWidth / 2 + math.cos(angle) * rx - 6,
+                              top: c.maxHeight / 2 + math.sin(angle) * ry - 6,
+                              child: Container(
+                                width: 12,
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: context.springAccent,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: context.springAccent
+                                          .withValues(alpha: 0.85),
+                                      blurRadius: 14,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: enabled
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [_springLighten(base), _springDeepen(base)],
+                    )
+                  : null,
+              color: enabled
+                  ? null
+                  : context.springSubInk.withValues(alpha: 0.18),
+              boxShadow: enabled
+                  ? [
+                      BoxShadow(
+                        color: base.withValues(
+                            alpha: context.springIsDark ? 0.5 : 0.38),
+                        blurRadius: 24,
+                        offset: const Offset(0, 11),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.icon != null) ...[
+                  Icon(widget.icon, color: Colors.white, size: 20),
+                  const SizedBox(width: 9),
+                ],
+                Text(
+                  widget.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrbitTrackPainter extends CustomPainter {
+  const _OrbitTrackPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: size.width + 14,
+      height: size.height + 14,
+    );
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_OrbitTrackPainter old) => old.color != color;
+}
+
+/// An outlined button that floods with colour from the exact touch point.
+///
+/// Tap anywhere: a radial fill grows from your finger until the whole
+/// pill is solid, the label flips to white, then it drains back.
+///
+/// Controlled API: [label], [onTap], optional [icon] and [color]
+/// (defaults to the ambient palette primary). Both themes supported.
+///
+/// ```dart
+/// SpringRippleFillButton(label: 'Continue', onTap: () {})
+/// ```
+class SpringRippleFillButton extends StatefulWidget {
+  /// Creates a ripple-fill button.
+  const SpringRippleFillButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.icon,
+    this.color,
+  });
+
+  /// Button text.
+  final String label;
+
+  /// Called on tap; null disables the button.
+  final VoidCallback? onTap;
+
+  /// Optional leading icon.
+  final IconData? icon;
+
+  /// Fill and border colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  @override
+  State<SpringRippleFillButton> createState() =>
+      _SpringRippleFillButtonState();
+}
+
+class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fill = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+  Offset _origin = const Offset(0.5, 0.5);
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  void _tap(TapDownDetails details, Size size) {
+    if (widget.onTap == null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _origin = Offset(
+        (details.localPosition.dx / size.width).clamp(0.0, 1.0),
+        (details.localPosition.dy / size.height).clamp(0.0, 1.0),
+      );
+    });
+    _fill.forward(from: 0).whenComplete(() {
+      if (mounted) {
+        _fill.animateBack(0,
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutCubic);
+      }
+    });
+    widget.onTap!.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? context.springPrimary;
+    final enabled = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width =
+              constraints.hasBoundedWidth ? constraints.maxWidth : 240.0;
+          final size = Size(width, 58);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: enabled ? (d) => _tap(d, size) : null,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: AnimatedBuilder(
+                animation: _fill,
+                builder: (context, _) {
+                  final t = Curves.easeOutCubic.transform(_fill.value);
+                  final filled = t > 0.45;
+                  return Container(
+                    width: width,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color: context.springCard,
+                      border: Border.all(
+                        color: enabled
+                            ? base.withValues(alpha: 0.65)
+                            : context.springSubInk.withValues(alpha: 0.25),
+                        width: 1.6,
+                      ),
+                    ),
+                    child: Stack(
+                      children: [
+                        if (t > 0)
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: _RippleFillPainter(
+                                origin: _origin,
+                                progress: t,
+                                color: base,
+                                deep: _springDeepen(base),
+                              ),
+                            ),
+                          ),
+                        Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (widget.icon != null) ...[
+                                Icon(
+                                  widget.icon,
+                                  size: 20,
+                                  color: filled
+                                      ? Colors.white
+                                      : (enabled
+                                          ? base
+                                          : context.springMutedIcon),
+                                ),
+                                const SizedBox(width: 9),
+                              ],
+                              Text(
+                                widget.label,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: filled
+                                      ? Colors.white
+                                      : (enabled
+                                          ? context.springInk
+                                          : context.springMutedIcon),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RippleFillPainter extends CustomPainter {
+  const _RippleFillPainter({
+    required this.origin,
+    required this.progress,
+    required this.color,
+    required this.deep,
+  });
+
+  final Offset origin;
+  final double progress;
+  final Color color;
+  final Color deep;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre =
+        Offset(origin.dx * size.width, origin.dy * size.height);
+    final maxRadius = math.max(
+      math.max(centre.dx, size.width - centre.dx),
+      math.max(centre.dy, size.height - centre.dy),
+    );
+    final radius = maxRadius * 1.45 * progress;
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [_springLighten(color), color, deep],
+        stops: const [0, 0.55, 1],
+      ).createShader(Rect.fromCircle(center: centre, radius: radius));
+    canvas.drawCircle(centre, radius, paint);
+  }
+
+  @override
+  bool shouldRepaint(_RippleFillPainter old) =>
+      old.progress != progress ||
+      old.origin != origin ||
+      old.color != color ||
+      old.deep != deep;
+}
+
+/// One secondary action inside a [SpringSplitActionButton] or
+/// [SpringExpandFabButton].
+class SpringButtonAction {
+  /// Creates an action with an [icon] and a [label].
+  const SpringButtonAction({required this.icon, required this.label});
+
+  /// Action icon.
+  final IconData icon;
+
+  /// Action label, also reported to `onSelected`.
+  final String label;
+}
+
+/// A split button: main action on the left, chevron segment on the right
+/// that unfolds secondary actions inline below it.
+///
+/// Controlled API: [label] and [onTap] for the main action, [actions]
+/// plus [onSelected] for the unfolded choices, optional [icon]/[color].
+/// Expansion is internal; selection always reports through [onSelected].
+///
+/// ```dart
+/// SpringSplitActionButton(
+///   label: 'Save',
+///   onTap: () {},
+///   actions: const [
+///     SpringButtonAction(icon: Icons.copy_rounded, label: 'Save a copy'),
+///   ],
+///   onSelected: (label) {},
+/// )
+/// ```
+class SpringSplitActionButton extends StatefulWidget {
+  /// Creates a split action button.
+  const SpringSplitActionButton({
+    super.key,
+    required this.label,
+    required this.actions,
+    this.onTap,
+    this.onSelected,
+    this.icon,
+    this.color,
+  });
+
+  /// Main action text.
+  final String label;
+
+  /// Secondary actions shown when the chevron segment is tapped.
+  final List<SpringButtonAction> actions;
+
+  /// Called when the main segment is tapped; null disables it.
+  final VoidCallback? onTap;
+
+  /// Called with the chosen action's label.
+  final ValueChanged<String>? onSelected;
+
+  /// Optional icon for the main segment.
+  final IconData? icon;
+
+  /// Brand colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  @override
+  State<SpringSplitActionButton> createState() =>
+      _SpringSplitActionButtonState();
+}
+
+class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? context.springPrimary;
+    final enabled = widget.onTap != null;
+    final gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [_springLighten(base), _springDeepen(base)],
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: PressScale(
+                onTap: widget.onTap,
+                child: Container(
+                  height: 58,
+                  decoration: BoxDecoration(
+                    gradient: enabled ? gradient : null,
+                    color: enabled
+                        ? null
+                        : context.springSubInk.withValues(alpha: 0.18),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(20),
+                      bottomLeft: Radius.circular(20),
+                      topRight: Radius.circular(6),
+                      bottomRight: Radius.circular(6),
+                    ),
+                    boxShadow: enabled
+                        ? [
+                            BoxShadow(
+                              color: base.withValues(alpha: 0.35),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, color: Colors.white, size: 20),
+                        const SizedBox(width: 9),
+                      ],
+                      Text(
+                        widget.label,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Semantics(
+              button: true,
+              label: _open ? 'Hide more actions' : 'Show more actions',
+              child: PressScale(
+                onTap: widget.actions.isEmpty
+                    ? null
+                    : () => setState(() => _open = !_open),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutCubic,
+                  width: 56,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    gradient: _open ? null : gradient,
+                    color: _open ? context.springSurface : null,
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(20),
+                      bottomRight: Radius.circular(20),
+                      topLeft: Radius.circular(6),
+                      bottomLeft: Radius.circular(6),
+                    ),
+                    border: _open
+                        ? Border.all(color: base.withValues(alpha: 0.4))
+                        : null,
+                  ),
+                  child: AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 380),
+                    curve: Curves.easeOutBack,
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: _open ? base : Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 460),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: context.springCard,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: context.springSubInk.withValues(alpha: 0.12),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                              alpha: context.springIsDark ? 0.4 : 0.08),
+                          blurRadius: 22,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < widget.actions.length; i++) ...[
+                          if (i > 0)
+                            Divider(
+                              height: 1,
+                              indent: 56,
+                              color: context.springSubInk
+                                  .withValues(alpha: 0.1),
+                            ),
+                          PressScale(
+                            onTap: () {
+                              setState(() => _open = false);
+                              widget.onSelected
+                                  ?.call(widget.actions[i].label);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: base.withValues(alpha: 0.13),
+                                      borderRadius:
+                                          BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(widget.actions[i].icon,
+                                        color: base, size: 19),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      widget.actions[i].label,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: context.springInk,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right_rounded,
+                                      color: context.springMutedIcon,
+                                      size: 20),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                )
+              : const SizedBox(width: double.infinity, height: 0),
+        ),
+      ],
+    );
+  }
+}
+
+/// A quantity stepper button: minus, rolling count, plus in one pill.
+///
+/// Fully controlled: the parent owns [value] and updates it from
+/// [onChanged]. Buttons disable at [min]/[max] and the count rolls
+/// like an odometer. Optional [color] and [label] prefix.
+///
+/// ```dart
+/// SpringCountStepperButton(value: qty, onChanged: (v) => setState(() => qty = v))
+/// ```
+class SpringCountStepperButton extends StatelessWidget {
+  /// Creates a count stepper button.
+  const SpringCountStepperButton({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.min = 0,
+    this.max = 99,
+    this.color,
+    this.label,
+  });
+
+  /// Current count, owned by the parent.
+  final int value;
+
+  /// Called with the requested new count; null disables the stepper.
+  final ValueChanged<int>? onChanged;
+
+  /// Lowest allowed count.
+  final int min;
+
+  /// Highest allowed count.
+  final int max;
+
+  /// Brand colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  /// Optional small caption shown above the count, e.g. `Guests`.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springPrimary;
+    final canMinus = onChanged != null && value > min;
+    final canPlus = onChanged != null && value < max;
+    Widget stepButton(IconData icon, bool enabled, VoidCallback onTap) {
+      return PressScale(
+        onTap: enabled ? onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: enabled
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [_springLighten(base), _springDeepen(base)],
+                  )
+                : null,
+            color: enabled
+                ? null
+                : context.springSubInk.withValues(alpha: 0.14),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: base.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 7),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Icon(
+            icon,
+            color: enabled ? Colors.white : context.springMutedIcon,
+            size: 22,
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: '${label ?? 'Count'} $value',
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: context.springCard,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: context.springSubInk.withValues(alpha: 0.12),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black
+                  .withValues(alpha: context.springIsDark ? 0.35 : 0.07),
+              blurRadius: 20,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            stepButton(Icons.remove_rounded, canMinus,
+                () => onChanged!.call(value - 1)),
+            SizedBox(
+              width: 76,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (label != null)
+                    Text(
+                      label!.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 9,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w800,
+                        color: context.springMutedIcon,
+                      ),
+                    ),
+                  RollingNumber(
+                    value: value,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: context.springInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            stepButton(
+                Icons.add_rounded, canPlus, () => onChanged!.call(value + 1)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A floating action button that expands into labelled mini actions.
+///
+/// The plus rotates into a close cross while actions spring out above
+/// it with staggered scale and fade. Selection reports through
+/// [onSelected] and the dial closes itself.
+///
+/// Controlled API: [actions], [onSelected], optional [icon]/[color].
+/// Reserve vertical space above it — actions grow upward only.
+///
+/// ```dart
+/// SpringExpandFabButton(
+///   actions: const [
+///     SpringButtonAction(icon: Icons.photo_rounded, label: 'Photo'),
+///   ],
+///   onSelected: (label) {},
+/// )
+/// ```
+class SpringExpandFabButton extends StatefulWidget {
+  /// Creates an expanding speed-dial button.
+  const SpringExpandFabButton({
+    super.key,
+    required this.actions,
+    this.onSelected,
+    this.icon = Icons.add_rounded,
+    this.color,
+  });
+
+  /// Actions revealed when expanded, first action nearest the button.
+  final List<SpringButtonAction> actions;
+
+  /// Called with the chosen action's label.
+  final ValueChanged<String>? onSelected;
+
+  /// Icon shown while collapsed; rotates 45 degrees when open.
+  final IconData icon;
+
+  /// Brand colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  @override
+  State<SpringExpandFabButton> createState() =>
+      _SpringExpandFabButtonState();
+}
+
+class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = widget.color ?? context.springPrimary;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var i = widget.actions.length - 1; i >= 0; i--)
+          AnimatedSize(
+            duration: Duration(milliseconds: 340 + i * 70),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.bottomRight,
+            child: _open
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AnimatedScale(
+                      scale: 1,
+                      duration: Duration(milliseconds: 380 + i * 70),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedOpacity(
+                        opacity: 1,
+                        duration: Duration(milliseconds: 300 + i * 70),
+                        child: PressScale(
+                          onTap: () {
+                            setState(() => _open = false);
+                            widget.onSelected
+                                ?.call(widget.actions[i].label);
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: context.springCard,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: context.springSubInk
+                                        .withValues(alpha: 0.12),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                          alpha:
+                                              context.springIsDark ? 0.4 : 0.1),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 7),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  widget.actions[i].label,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: context.springInk,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: base.withValues(alpha: 0.14),
+                                  border: Border.all(
+                                      color: base.withValues(alpha: 0.35)),
+                                ),
+                                child: Icon(widget.actions[i].icon,
+                                    color: base, size: 22),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: 64, height: 0),
+          ),
+        Semantics(
+          button: true,
+          label: _open ? 'Close actions' : 'Open actions',
+          child: PressScale(
+            onTap: () => setState(() => _open = !_open),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutCubic,
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _open
+                      ? [
+                          context.springSubInk,
+                          _springDeepen(context.springSubInk),
+                        ]
+                      : [_springLighten(base), _springDeepen(base)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: (_open ? context.springSubInk : base)
+                        .withValues(alpha: 0.42),
+                    blurRadius: 24,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: AnimatedRotation(
+                turns: _open ? 0.125 : 0,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                child: Icon(widget.icon, color: Colors.white, size: 30),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A circular button wrapped in a progress ring.
+///
+/// The ring animates to [progress] (0..1) whenever it changes — ideal
+/// for downloads, uploads and timed confirmations. At 1.0 the centre
+/// flips to a check. Fully controlled by the parent.
+///
+/// ```dart
+/// SpringProgressRingButton(progress: 0.65, icon: Icons.download_rounded,
+///     onTap: () {})
+/// ```
+class SpringProgressRingButton extends StatelessWidget {
+  /// Creates a progress ring button.
+  const SpringProgressRingButton({
+    super.key,
+    required this.progress,
+    this.onTap,
+    this.icon = Icons.download_rounded,
+    this.color,
+    this.size = 84,
+    this.label,
+  });
+
+  /// Completion from 0 to 1, owned by the parent.
+  final double progress;
+
+  /// Called on tap; null disables the button.
+  final VoidCallback? onTap;
+
+  /// Centre icon shown before completion.
+  final IconData icon;
+
+  /// Ring colour; defaults to the ambient palette primary.
+  final Color? color;
+
+  /// Overall diameter in logical pixels.
+  final double size;
+
+  /// Optional caption under the button, e.g. `Downloading`.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = color ?? context.springPrimary;
+    final value = progress.clamp(0.0, 1.0);
+    final done = value >= 1;
+    final ringColor = done ? SpringColors.success : base;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: label ?? 'Progress ${(value * 100).round()} percent',
+          child: PressScale(
+            onTap: onTap,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: value),
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
+                builder: (context, animated, _) {
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(
+                        size: Size.square(size),
+                        painter: _ProgressRingPainter(
+                          progress: animated,
+                          color: ringColor,
+                          track: context.springSubInk
+                              .withValues(alpha: 0.14),
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        width: size * 0.68,
+                        height: size * 0.68,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: done
+                                ? [
+                                    _springLighten(SpringColors.success),
+                                    SpringColors.success,
+                                  ]
+                                : [
+                                    _springLighten(base),
+                                    _springDeepen(base),
+                                  ],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ringColor.withValues(alpha: 0.4),
+                              blurRadius: 18,
+                              offset: const Offset(0, 9),
+                            ),
+                          ],
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 340),
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(
+                            scale: CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutBack),
+                            child: FadeTransition(
+                                opacity: animation, child: child),
+                          ),
+                          child: Icon(
+                            done ? Icons.check_rounded : icon,
+                            key: ValueKey<bool>(done),
+                            color: Colors.white,
+                            size: size * 0.34,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        if (label != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            done ? 'Complete' : '$label · ${(value * 100).round()}%',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              color: done ? SpringColors.success : context.springSubInk,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ProgressRingPainter extends CustomPainter {
+  const _ProgressRingPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 6.0;
+    final rect = Rect.fromLTWH(
+        stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    final trackPaint = Paint()
+      ..color = track
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, math.pi * 2, false, trackPaint);
+    if (progress <= 0) return;
+    final arcPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+        rect, -math.pi / 2, math.pi * 2 * progress, false, arcPaint);
+    // Glowing head dot at the leading edge.
+    final angle = -math.pi / 2 + math.pi * 2 * progress;
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - stroke) / 2;
+    final head = centre + Offset(math.cos(angle), math.sin(angle)) * radius;
+    canvas.drawCircle(
+      head,
+      stroke * 0.85,
+      Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawCircle(head, stroke * 0.55, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_ProgressRingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
+}
