@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Split Stepper: one continuous track behind the centre badge — the 12px gap between the two halves is gone, so the circle sits flush and integrated with no separate background showing around it.
 - Split Stepper centre badge: removed the background ring/border and shadow — clean solid gradient circle.
 - Quantity fixes: Expand Stepper collapses back to the Add button at the minimum, Split badge is smaller, Blur Roll value is no longer clipped top/bottom, Liquid Fill +/- buttons are vertically centred, Orbit Stepper redesigned — fixed buttons at the ring ends, gradient value disc, satellite dot travels the orbit.
 - Added six Quantity Selector styles: `elasticMercury` (pill stretches toward the tapped end, +1/-1 droplet pops off), `coinStack` (gold coins stack above the pill), `stretchDrag` (drag the grip to scrub, fill springs behind it), `blurRoll` (value rolls in blurred, then sharpens), `liquidFillStepper` (liquid wave rises inside the pill), `orbitStepper` (minus/plus orbit the value disc) — Quantity Selectors 12 demos, 260 total.

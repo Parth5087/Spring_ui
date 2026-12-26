@@ -5233,24 +5233,16 @@ class _QuantitySplit extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = _paletteOf(context, color);
     Widget half(IconData icon, VoidCallback? onTap, bool left) {
-      return PressScale(
-        onTap: onTap,
-        child: Opacity(
-          opacity: onTap == null ? 0.35 : 1,
-          child: Container(
-            width: 72,
-            height: 54,
-            decoration: BoxDecoration(
-              color: left
-                  ? context.springSurface
-                  : palette.primary.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.horizontal(
-                left: Radius.circular(left ? 18 : 0),
-                right: Radius.circular(left ? 0 : 18),
-              ),
+      return Expanded(
+        child: PressScale(
+          onTap: onTap,
+          child: Opacity(
+            opacity: onTap == null ? 0.35 : 1,
+            child: SizedBox(
+              height: 54,
+              child: Icon(icon,
+                  color: left ? context.springInk : palette.deep, size: 24),
             ),
-            child: Icon(icon,
-                color: left ? context.springInk : palette.deep, size: 24),
           ),
         ),
       );
@@ -5258,15 +5250,28 @@ class _QuantitySplit extends StatelessWidget {
 
     return SizedBox(
       width: 156,
-      height: 56,
+      height: 54,
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // One continuous track behind the badge — no gap or seam, so
+          // the centre circle sits flush and integrated in the track.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    context.springSurface,
+                    palette.primary.withValues(alpha: 0.14),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+          ),
           Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               half(Icons.remove_rounded, onMinus, true),
-              const SizedBox(width: 12),
               half(Icons.add_rounded, onPlus, false),
             ],
           ),
