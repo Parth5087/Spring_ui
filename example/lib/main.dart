@@ -325,11 +325,18 @@ final List<_Category> _categories = [
       _Demo('Detent Scrubber', 'Slide it', () => const DetentScrubber()),
       _Demo('Equalizer Volume', 'Drag the slider',
           () => const EqualizerVolume()),
-      _Demo('Heavy Limit', 'Set a limit', () => const HeavyLimitCard()),
       _Demo('Aurora Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Aurora',style:SpringSliderStyle.aurora,onChanged:set))),
       _Demo('Ruler Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Ruler',style:SpringSliderStyle.ruler,onChanged:set))),
       _Demo('Orb Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Orb',style:SpringSliderStyle.orb,onChanged:set))),
       _Demo('Wave Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Wave',style:SpringSliderStyle.wave,onChanged:set))),
+      _Demo('Liquid Glass Slider', 'Drag the lens', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Liquid Glass',style:SpringSliderStyle.liquidGlass,onChanged:set))),
+      _Demo('Gooey Slider', 'Stretch it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Gooey',style:SpringSliderStyle.gooey,onChanged:set))),
+      _Demo('Wave Tide Slider', 'Ride the tide', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Wave Tide',style:SpringSliderStyle.waveTide,onChanged:set))),
+      _Demo('Magnetic Snap Slider', 'Snap to dots', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Magnetic Snap',style:SpringSliderStyle.magneticSnap,onChanged:set))),
+      _Demo('Neon Glow Slider', 'Drag the bolt', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Neon Glow',style:SpringSliderStyle.neonGlow,onChanged:set))),
+      _Demo('Bubble Pop Slider', 'Pop the bubble', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Bubble Pop',style:SpringSliderStyle.bubblePop,onChanged:set))),
+      _Demo('Range Dual Slider', 'Drag either thumb', () => const _RangeSliderDemo()),
+      _Demo('Vertical Glass Slider', 'Slide up and down', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Vertical Glass',style:SpringSliderStyle.verticalGlass,onChanged:set))),
     ],
   ),
   _Category(
@@ -1168,7 +1175,6 @@ const Map<String, String> _demoSnippets = {
   'Velocity Tilt Slider': r'''VelocityTiltSlider()''',
   'Detent Scrubber': r'''DetentScrubber()''',
   'Equalizer Volume': r'''EqualizerVolume()''',
-  'Heavy Limit': r'''HeavyLimitCard()''',
   'Liquid Rating': r'''LiquidRating()''',
   'Star Cascade': r'''StarCascade()''',
   'App Text Field': r'''Column(children: [ SpringTextField( label: 'EMAIL / USER ID', hint: 'you@example.com', icon: Icons.person_rounded), SizedBox(height: 6), SpringTextField( label: 'PASSWORD', icon: Icons.lock_rounded, obscure: true), …)''',
@@ -1343,6 +1349,57 @@ const Map<String, String> _demoSnippets = {
   'Ruler Slider': r'''_StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Ruler',style:SpringSliderStyle.ruler,onChanged:set)''',
   'Orb Slider': r'''_StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Orb',style:SpringSliderStyle.orb,onChanged:set)''',
   'Wave Slider': r'''_StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Wave',style:SpringSliderStyle.wave,onChanged:set)''',
+  'Liquid Glass Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Liquid Glass',
+  style: SpringSliderStyle.liquidGlass,
+  onChanged: (v) => setState(() => _value = v),
+)''',
+  'Gooey Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Gooey',
+  style: SpringSliderStyle.gooey,
+  onChanged: (v) => setState(() => _value = v),
+)''',
+  'Wave Tide Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Wave Tide',
+  style: SpringSliderStyle.waveTide,
+  onChanged: (v) => setState(() => _value = v),
+)''',
+  'Magnetic Snap Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Magnetic Snap',
+  style: SpringSliderStyle.magneticSnap,
+  onChanged: (v) => setState(() => _value = v),
+)''',
+  'Neon Glow Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Neon Glow',
+  style: SpringSliderStyle.neonGlow,
+  onChanged: (v) => setState(() => _value = v),
+)''',
+  'Bubble Pop Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Bubble Pop',
+  style: SpringSliderStyle.bubblePop,
+  onChanged: (v) => setState(() => _value = v),
+)''',
+  'Range Dual Slider': r'''SpringSlider(
+  value: _start,
+  endValue: _end,
+  label: 'Range',
+  style: SpringSliderStyle.rangeDual,
+  onChanged: (v) => setState(() => _start = v),
+  onRangeChanged: (start, end) =>
+      setState(() { _start = start; _end = end; }),
+)''',
+  'Vertical Glass Slider': r'''SpringSlider(
+  value: _value,
+  label: 'Vertical Glass',
+  style: SpringSliderStyle.verticalGlass,
+  onChanged: (v) => setState(() => _value = v),
+)''',
   'Heart Rating': r'''_StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.hearts,onChanged:set)''',
   'Mood Rating': r'''_StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.moodFaces,onChanged:set)''',
   'Signal Rating': r'''_StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.signalBars,onChanged:set)''',
@@ -2734,6 +2791,33 @@ class _NoBounceScrollBehavior extends ScrollBehavior {
 }
 
 // Generic controlled-state wrapper for new category demos.
+class _RangeSliderDemo extends StatefulWidget {
+  const _RangeSliderDemo();
+
+  @override
+  State<_RangeSliderDemo> createState() => _RangeSliderDemoState();
+}
+
+class _RangeSliderDemoState extends State<_RangeSliderDemo> {
+  double _start = 0.25;
+  double _end = 0.75;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpringSlider(
+      value: _start,
+      endValue: _end,
+      label: 'Range',
+      style: SpringSliderStyle.rangeDual,
+      onChanged: (v) => setState(() => _start = v),
+      onRangeChanged: (start, end) => setState(() {
+        _start = start;
+        _end = end;
+      }),
+    );
+  }
+}
+
 class _StateDemo<T> extends StatefulWidget {
   const _StateDemo({required this.initial, required this.builder});
   final T initial;

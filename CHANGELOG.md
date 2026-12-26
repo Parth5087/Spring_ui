@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Added eight Slider styles: `liquidGlass` (clear oval lens thumb on a thick glass track), `gooey` (thumb stretches like goo), `waveTide` (filled tide wave, thumb rides the crest; existing `wave` kept), `magneticSnap` (snaps to ten detent dots), `neonGlow` (glowing neon tube, bolt ring thumb), `bubblePop` (bubble above thumb pops bigger while dragging), `rangeDual` (two thumbs, `endValue`/`onRangeChanged`), `verticalGlass` (vertical glass column filled from the bottom) — Sliders 15 demos, 271 total.
 - Glass Lens Stepper: removed the inner specular streak bar from the lens.
 - Added four Quantity Selector styles: `holdRepeat` (press and hold to step faster and faster, speed bar fills), `morphAdd` (the Add button morphs open into the stepper pill and back at zero), `waveNumber` (digits hop in a staggered wave over a rippling line), `glassLens` (value magnified inside a glass lens that leans and pops per step) — Quantity Selectors 16 demos, 264 total.
 

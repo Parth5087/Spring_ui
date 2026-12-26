@@ -950,14 +950,14 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final x = 24 + (c.maxWidth - 48) * _value;
+        final x = 14 + (c.maxWidth - 28) * _value;
         return SizedBox(
           height: 104,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: x - 38,
+                left: (x - 38).clamp(0.0, c.maxWidth - 76),
                 top: 0,
                 child: AnimatedRotation(
                   turns: _tilt / 360,
@@ -968,11 +968,11 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                     width: 76,
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
-                      color: SpringColors.accentYellow,
+                      gradient: context.springFlood,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: SpringColors.accentYellow.withValues(alpha: 0.45),
+                          color: context.springPrimary.withValues(alpha: 0.45),
                           blurRadius: 16,
                           offset: const Offset(0, 7),
                         ),
@@ -981,10 +981,10 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                     child: Column(
                       children: [
                         Text('${(_value * 100).round()}%',
-                            style: const TextStyle(
+                            style: const TextStyle(color: Colors.white,
                                 fontWeight: FontWeight.w900, fontSize: 17)),
                         const Text('VOLUME',
-                            style: TextStyle(
+                            style: TextStyle(color: Colors.white70,
                                 fontSize: 9,
                                 letterSpacing: 1.2,
                                 fontWeight: FontWeight.w800)),
@@ -1001,7 +1001,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragUpdate: (d) {
                     setState(() {
-                      _value = (_value + d.delta.dx / (c.maxWidth - 48))
+                      _value = (_value + d.delta.dx / (c.maxWidth - 28))
                           .clamp(0.0, 1.0);
                       _tilt = (d.delta.dx * 1.6).clamp(-16.0, 16.0);
                     });
@@ -1024,13 +1024,13 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                           child: Container(
                             height: 8,
                             decoration: BoxDecoration(
-                              color: SpringColors.accentYellow,
+                              gradient: context.springFlood,
                               borderRadius: BorderRadius.circular(999),
                             ),
                           ),
                         ),
                         Positioned(
-                          left: x - 24 - 14,
+                          left: x - 14,
                           child: Container(
                             width: 28,
                             height: 28,
@@ -1038,7 +1038,7 @@ class _VelocityTiltSliderState extends State<VelocityTiltSlider> {
                               shape: BoxShape.circle,
                               color: Colors.white,
                               border: Border.all(
-                                  color: SpringColors.accentYellow, width: 3),
+                                  color: context.springPrimary, width: 3),
                               boxShadow: const [
                                 BoxShadow(
                                     color: Colors.black26,
@@ -7312,9 +7312,33 @@ enum SpringSliderStyle {
 
   /// A sine-wave track whose amplitude grows with the value.
   wave,
+
+  /// Thick glass track with a clear oval lens thumb.
+  liquidGlass,
+
+  /// Thumb stretches like goo with a metaball bridge to the fill.
+  gooey,
+
+  /// Filled tide wave under a thumb riding the crest.
+  waveTide,
+
+  /// Snaps magnetically to ten detents with dots on the track.
+  magneticSnap,
+
+  /// Neon tube track with a glowing ring thumb.
+  neonGlow,
+
+  /// A bubble above the thumb pops bigger while dragging.
+  bubblePop,
+
+  /// Two thumbs selecting a range; see [SpringSlider.endValue].
+  rangeDual,
+
+  /// Vertical glass column slider, filled from the bottom.
+  verticalGlass,
 }
 
-/// A controlled slider with four premium styles.
+/// A controlled slider with twelve premium styles.
 ///
 /// Real-use API: [value] between [min] and [max], [onChanged], and
 /// optional [divisions] to snap, [label] and [color]. Drag or tap
@@ -7340,6 +7364,8 @@ class SpringSlider extends StatefulWidget {
     this.style = SpringSliderStyle.aurora,
     this.color,
     this.label,
+    this.endValue,
+    this.onRangeChanged,
   });
 
   /// Current value, between [min] and [max].
@@ -7366,12 +7392,26 @@ class SpringSlider extends StatefulWidget {
   /// Optional label shown above the track with the value.
   final String? label;
 
+  /// Range end for [SpringSliderStyle.rangeDual]; [value] is the start.
+  final double? endValue;
+
+  /// Called with (start, end) for [SpringSliderStyle.rangeDual].
+  final void Function(double start, double end)? onRangeChanged;
+
   @override
   State<SpringSlider> createState() => _SpringSliderState();
 }
 
 class _SpringSliderState extends State<SpringSlider> {
   bool _dragging = false;
+  int _activeThumb = 0;
+
+  double get _endFraction {
+    final end = widget.endValue ?? widget.max;
+    return widget.max == widget.min
+        ? 1
+        : ((end - widget.min) / (widget.max - widget.min)).clamp(0.0, 1.0);
+  }
 
   double get _fraction => widget.max == widget.min
       ? 0
@@ -7379,6 +7419,9 @@ class _SpringSliderState extends State<SpringSlider> {
           .clamp(0.0, 1.0);
 
   String get _valueText {
+    if (widget.style == SpringSliderStyle.rangeDual) {
+      return '${(_fraction * 100).round()}% – ${(_endFraction * 100).round()}%';
+    }
     if (widget.max <= 1) return '${(_fraction * 100).round()}%';
     final v = widget.value;
     return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
@@ -7387,15 +7430,117 @@ class _SpringSliderState extends State<SpringSlider> {
   void _update(double dx, double width) {
     const inset = 20.0;
     var f = ((dx - inset) / (width - inset * 2)).clamp(0.0, 1.0);
-    final divisions = widget.divisions;
+    var divisions = widget.divisions;
+    if (widget.style == SpringSliderStyle.magneticSnap) divisions ??= 10;
     if (divisions != null && divisions > 0) {
       f = (f * divisions).round() / divisions;
+    }
+    if (widget.style == SpringSliderStyle.rangeDual) {
+      if (!_dragging) {
+        _activeThumb = (f - _fraction).abs() <= (f - _endFraction).abs() ? 0 : 1;
+      }
+      var start = _fraction;
+      var end = _endFraction;
+      if (_activeThumb == 0) {
+        start = f.clamp(0.0, end - 0.02);
+      } else {
+        end = f.clamp(start + 0.02, 1.0);
+      }
+      final span = widget.max - widget.min;
+      final nextStart = widget.min + start * span;
+      final nextEnd = widget.min + end * span;
+      if ((nextStart - widget.value).abs() > 0.0001 ||
+          (nextEnd - (widget.endValue ?? widget.max)).abs() > 0.0001) {
+        HapticFeedback.selectionClick();
+        widget.onChanged(nextStart);
+        widget.onRangeChanged?.call(nextStart, nextEnd);
+      }
+      return;
     }
     final next = widget.min + f * (widget.max - widget.min);
     if ((next - widget.value).abs() > 0.0001) {
       if (divisions != null) HapticFeedback.selectionClick();
       widget.onChanged(next);
     }
+  }
+
+  void _updateVertical(double dy, double height) {
+    const inset = 26.0;
+    final f = (1 - (dy - inset) / (height - inset * 2)).clamp(0.0, 1.0);
+    final next = widget.min + f * (widget.max - widget.min);
+    if ((next - widget.value).abs() > 0.0001) widget.onChanged(next);
+  }
+
+  Widget _baseTrack(BuildContext context, double width, double height) {
+    return Positioned(
+      left: 20,
+      right: 20,
+      top: (48 - height) / 2,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: context.springSurface,
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+    );
+  }
+
+  Widget _fillTrack(SpringPalette palette, double width, double height,
+      {double from = 0, double? to, bool glow = false}) {
+    final end = to ?? _fraction;
+    return Positioned(
+      left: 20 + (width - 40) * from,
+      width: (width - 40) * (end - from).clamp(0.0, 1.0).toDouble(),
+      top: (48 - height) / 2,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          gradient: palette.flood,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: glow
+              ? [
+                  BoxShadow(
+                      color: palette.primary.withValues(alpha: 0.65),
+                      blurRadius: 16,
+                      spreadRadius: 2)
+                ]
+              : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _ringThumb(SpringPalette palette, double x,
+      {double size = 30, bool filled = true}) {
+    return Positioned(
+      left: x - size / 2,
+      top: (48 - size) / 2,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: filled ? Colors.white : Colors.transparent,
+          border: Border.all(color: palette.primary, width: 3),
+          boxShadow: [
+            BoxShadow(
+                color: palette.primary.withValues(alpha: 0.45),
+                blurRadius: _dragging ? 18 : 8)
+          ],
+        ),
+        child: Center(
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration:
+                BoxDecoration(shape: BoxShape.circle, color: palette.deep),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _track(BuildContext context, SpringPalette palette, double width) {
@@ -7616,6 +7761,349 @@ class _SpringSliderState extends State<SpringSlider> {
             ),
           ),
         );
+      case SpringSliderStyle.liquidGlass:
+        return SizedBox(
+          height: 56,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: inset,
+                right: inset,
+                top: 11,
+                child: Container(
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: context.springSurface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: context.springSubInk.withValues(alpha: 0.18)),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: inset,
+                width: (width - inset * 2) * f,
+                top: 11,
+                child: Container(
+                  height: 34,
+                  decoration: BoxDecoration(
+                    gradient: palette.flood,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: (thumbX - 28).clamp(2.0, width - 58).toDouble(),
+                top: 6,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  width: _dragging ? 62 : 56,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.28),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.75),
+                        width: 1.6),
+                    boxShadow: [
+                      BoxShadow(
+                          color: palette.deep.withValues(alpha: 0.35),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5))
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(_valueText,
+                        style: TextStyle(
+                            color: context.springInk,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      case SpringSliderStyle.gooey:
+        final gooW = _dragging ? 64.0 : 40.0;
+        return SizedBox(
+          height: 52,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _baseTrack(context, width, 14),
+              _fillTrack(palette, width, 14),
+              Positioned(
+                left: (thumbX - gooW / 2).clamp(2.0, width - gooW - 2).toDouble(),
+                top: 9,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutBack,
+                  width: gooW,
+                  height: _dragging ? 30 : 34,
+                  decoration: BoxDecoration(
+                    gradient: palette.flood,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                          color: palette.primary.withValues(alpha: 0.5),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5))
+                    ],
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.swap_horiz_rounded,
+                        size: 18, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      case SpringSliderStyle.waveTide:
+        return SizedBox(
+          height: 62,
+          child: CustomPaint(
+            size: Size(width, 62),
+            painter: _WaveTidePainter(
+              f,
+              palette.primary,
+              palette.deep,
+              context.springSurface,
+            ),
+          ),
+        );
+      case SpringSliderStyle.magneticSnap:
+        return SizedBox(
+          height: 52,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _baseTrack(context, width, 8),
+              _fillTrack(palette, width, 8),
+              for (var i = 0; i <= 10; i++)
+                Positioned(
+                  left: inset + (width - inset * 2) * i / 10 - 3,
+                  top: 21,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: (f * 10).round() == i ? 10 : 6,
+                    height: (f * 10).round() == i ? 10 : 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i / 10 <= f
+                          ? Colors.white
+                          : context.springSubInk.withValues(alpha: 0.45),
+                      border: Border.all(color: palette.primary, width: 1.4),
+                    ),
+                  ),
+                ),
+              _ringThumb(palette, thumbX, size: _dragging ? 36 : 30),
+            ],
+          ),
+        );
+      case SpringSliderStyle.neonGlow:
+        return SizedBox(
+          height: 52,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _baseTrack(context, width, 6),
+              _fillTrack(palette, width, 6, glow: true),
+              Positioned(
+                left: thumbX - 17,
+                top: 7,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.springOpaqueCard,
+                    border: Border.all(color: palette.primary, width: 2.6),
+                    boxShadow: [
+                      BoxShadow(
+                          color: palette.primary.withValues(alpha: 0.85),
+                          blurRadius: _dragging ? 26 : 16,
+                          spreadRadius: _dragging ? 3 : 1)
+                    ],
+                  ),
+                  child: Icon(Icons.bolt_rounded,
+                      size: 17, color: palette.primary),
+                ),
+              ),
+            ],
+          ),
+        );
+      case SpringSliderStyle.bubblePop:
+        final bubble = _dragging ? 54.0 : 40.0;
+        return SizedBox(
+          height: 104,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: (thumbX - bubble / 2).clamp(2.0, width - bubble - 2).toDouble(),
+                top: 0,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutBack,
+                  width: bubble,
+                  height: bubble,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: palette.flood,
+                    boxShadow: [
+                      BoxShadow(
+                          color: palette.primary.withValues(alpha: 0.5),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5))
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(_valueText,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: inset,
+                right: inset,
+                bottom: 22,
+                child: Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: context.springSurface,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: inset,
+                width: (width - inset * 2) * f,
+                bottom: 22,
+                child: Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    gradient: palette.flood,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: thumbX - 13,
+                bottom: 14,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(color: palette.primary, width: 3),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      case SpringSliderStyle.rangeDual:
+        final endX = inset + (width - inset * 2) * _endFraction;
+        return SizedBox(
+          height: 52,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _baseTrack(context, width, 10),
+              _fillTrack(palette, width, 10, from: f, to: _endFraction),
+              _ringThumb(palette, thumbX,
+                  size: _dragging && _activeThumb == 0 ? 36 : 30),
+              _ringThumb(palette, endX,
+                  size: _dragging && _activeThumb == 1 ? 36 : 30),
+            ],
+          ),
+        );
+      case SpringSliderStyle.verticalGlass:
+        const height = 230.0;
+        final thumbY = 26 + (height - 52) * (1 - f);
+        return SizedBox(
+          height: height,
+          child: Center(
+            child: SizedBox(
+              width: 76,
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 11,
+                    right: 11,
+                    top: 8,
+                    bottom: 8,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: context.springSurface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color:
+                                context.springSubInk.withValues(alpha: 0.18)),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 11,
+                    right: 11,
+                    bottom: 8,
+                    height: (height - 16) * f,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [palette.deep, palette.primary],
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 4,
+                    top: (thumbY - 22).clamp(2.0, height - 46).toDouble(),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 68,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            width: 1.6),
+                        boxShadow: [
+                          BoxShadow(
+                              color: palette.deep.withValues(alpha: 0.4),
+                              blurRadius: 14,
+                              offset: const Offset(0, 5))
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(_valueText,
+                            style: TextStyle(
+                                color: context.springInk,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
     }
   }
 
@@ -7645,18 +8133,39 @@ class _SpringSliderState extends State<SpringSlider> {
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
+            final vertical =
+                widget.style == SpringSliderStyle.verticalGlass;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => _update(d.localPosition.dx, width),
-              onHorizontalDragStart: (d) {
-                setState(() => _dragging = true);
-                _update(d.localPosition.dx, width);
-              },
-              onHorizontalDragUpdate: (d) =>
-                  _update(d.localPosition.dx, width),
-              onHorizontalDragEnd: (_) => setState(() => _dragging = false),
-              onHorizontalDragCancel: () =>
-                  setState(() => _dragging = false),
+              onTapDown: (d) => vertical
+                  ? _updateVertical(d.localPosition.dy, 230)
+                  : _update(d.localPosition.dx, width),
+              onHorizontalDragStart: vertical
+                  ? null
+                  : (d) {
+                      _update(d.localPosition.dx, width);
+                      setState(() => _dragging = true);
+                    },
+              onHorizontalDragUpdate: vertical
+                  ? null
+                  : (d) => _update(d.localPosition.dx, width),
+              onHorizontalDragEnd:
+                  vertical ? null : (_) => setState(() => _dragging = false),
+              onHorizontalDragCancel:
+                  vertical ? null : () => setState(() => _dragging = false),
+              onVerticalDragStart: vertical
+                  ? (d) {
+                      setState(() => _dragging = true);
+                      _updateVertical(d.localPosition.dy, 230);
+                    }
+                  : null,
+              onVerticalDragUpdate: vertical
+                  ? (d) => _updateVertical(d.localPosition.dy, 230)
+                  : null,
+              onVerticalDragEnd:
+                  vertical ? (_) => setState(() => _dragging = false) : null,
+              onVerticalDragCancel:
+                  vertical ? () => setState(() => _dragging = false) : null,
               child: _track(context, palette, width),
             );
           },
@@ -7664,6 +8173,75 @@ class _SpringSliderState extends State<SpringSlider> {
       ],
     );
   }
+}
+
+
+/// Filled tide-wave painter for [SpringSliderStyle.waveTide].
+class _WaveTidePainter extends CustomPainter {
+  _WaveTidePainter(this.fraction, this.primary, this.deep, this.surface);
+
+  final double fraction;
+  final Color primary;
+  final Color deep;
+  final Color surface;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 20.0;
+    final trackWidth = size.width - inset * 2;
+    final baseY = size.height - 12;
+    Offset crest(double f) => Offset(
+          inset + trackWidth * f,
+          20 + math.sin(f * math.pi * 4) * 6,
+        );
+    final bg = Path()
+      ..moveTo(inset, baseY)
+      ..lineTo(inset + trackWidth, baseY)
+      ..lineTo(inset + trackWidth, 26)
+      ..lineTo(inset, 26)
+      ..close();
+    canvas.drawPath(bg, Paint()..color = surface);
+    if (fraction > 0) {
+      final tide = Path()..moveTo(inset, baseY);
+      const steps = 64;
+      for (var i = 0; i <= steps; i++) {
+        final f = fraction * i / steps;
+        final p = crest(f);
+        tide.lineTo(p.dx, p.dy);
+      }
+      tide
+        ..lineTo(inset + trackWidth * fraction, baseY)
+        ..close();
+      canvas.drawPath(
+        tide,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [primary, deep],
+          ).createShader(Offset.zero & size),
+      );
+    }
+    final thumb = crest(fraction);
+    canvas.drawCircle(
+        thumb,
+        15,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.fill);
+    canvas.drawCircle(
+        thumb,
+        15,
+        Paint()
+          ..color = primary
+          ..strokeWidth = 3
+          ..style = PaintingStyle.stroke);
+    canvas.drawCircle(thumb, 5, Paint()..color = deep);
+  }
+
+  @override
+  bool shouldRepaint(_WaveTidePainter old) =>
+      old.fraction != fraction || old.primary != primary;
 }
 
 /// Sine-wave track painter for [SpringSliderStyle.wave].
