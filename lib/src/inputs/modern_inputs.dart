@@ -815,12 +815,13 @@ class _SpringModernInputState extends State<SpringModernInput>
               ),
             ]),
           );
-        // 12 — small envelope: flap flips open, letter rises when valid.
+        // 11 — premium envelope: detailed folds, 3D flap, letter, sparkles.
         case SpringInputStyle.emailVerify:
+          final peek = _controller.text.contains('@') ? 0.35 : 0.0;
           return Column(children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+              padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
               decoration: BoxDecoration(
                 color: context.springOpaqueCard, borderRadius: BorderRadius.circular(24),
                 border: Border.all(
@@ -833,45 +834,155 @@ class _SpringModernInputState extends State<SpringModernInput>
                     blurRadius: 24, offset: const Offset(0, 10))],
               ),
               child: Row(children: [
-                SizedBox(width: 58, height: 46, child: Stack(
-                    clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 560), curve: Curves.easeOutBack,
-                    bottom: _validEmail ? 20 : 8, left: 9, right: 9,
-                    child: Container(
-                      height: 30, alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                          color: Colors.white, borderRadius: BorderRadius.circular(6),
-                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18),
-                              blurRadius: 8, offset: const Offset(0, 3))]),
-                      child: Icon(Icons.check_rounded,
-                          color: context.springPrimary, size: 18),
-                    ),
-                  ),
-                  Container(
-                    width: 58, height: 38,
-                    decoration: BoxDecoration(
-                        gradient: context.springFlood,
-                        borderRadius: BorderRadius.circular(9)),
-                  ),
-                  Positioned(top: 8, left: 0, right: 0, child: AnimatedRotation(
-                    turns: _validEmail ? -0.5 : 0,
-                    duration: const Duration(milliseconds: 560),
-                    curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
-                    child: ClipPath(clipper: _FlapClipper(),
-                        child: Container(height: 20,
-                            decoration: BoxDecoration(
-                                color: context.springDeep.withValues(alpha: 0.55)))),
-                  )),
-                ])),
-                const SizedBox(width: 14),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: _validEmail ? 1.0 : peek),
+                  duration: const Duration(milliseconds: 950),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, _) {
+                    final flap = (t / 0.45).clamp(0.0, 1.0);
+                    final letter = ((t - 0.32) / 0.68).clamp(0.0, 1.0);
+                    final letterEase = Curves.easeOutBack.transform(letter);
+                    final sparkle = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
+                    Widget flapLayer(bool front) => Positioned(
+                          left: 6, right: 6, bottom: 22,
+                          child: Opacity(
+                            opacity: front ? (flap < 0.5 ? 1 : 0) : (flap < 0.5 ? 0 : 1),
+                            child: Transform(
+                              alignment: Alignment.topCenter,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, 0.004)
+                                ..rotateX(-flap * math.pi * 0.92),
+                              child: ClipPath(
+                                clipper: _FlapClipper(),
+                                child: Container(
+                                  height: 19,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        context.springPrimary,
+                                        context.springDeep,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                    return SizedBox(
+                      width: 64, height: 54,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        // soft floor shadow
+                        Positioned(left: 10, right: 10, bottom: 1,
+                            child: Container(height: 6,
+                                decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.22),
+                                    borderRadius: BorderRadius.circular(99)))),
+                        flapLayer(false),
+                        // letter with lines + check seal
+                        Positioned(
+                          left: 13, right: 13,
+                          bottom: 10 + 17 * letterEase,
+                          child: Transform.rotate(
+                            angle: -0.06 * letter,
+                            child: Container(
+                              height: 30, padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(5),
+                                  boxShadow: [BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.20),
+                                      blurRadius: 7, offset: const Offset(0, 3))]),
+                              child: Stack(children: [
+                                Column(crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                  for (final w in [18.0, 24.0, 13.0])
+                                    Container(width: w, height: 2.4,
+                                        margin: const EdgeInsets.only(bottom: 3.4),
+                                        decoration: BoxDecoration(
+                                            color: context.springDeep
+                                                .withValues(alpha: 0.28),
+                                            borderRadius: BorderRadius.circular(99))),
+                                ]),
+                                Align(alignment: Alignment.bottomRight,
+                                    child: Transform.scale(
+                                      scale: letterEase.clamp(0.0, 1.15),
+                                      child: Container(
+                                        width: 15, height: 15,
+                                        decoration: BoxDecoration(
+                                            gradient: context.springFlood,
+                                            shape: BoxShape.circle),
+                                        child: const Icon(Icons.check_rounded,
+                                            color: Colors.white, size: 10),
+                                      ),
+                                    )),
+                              ]),
+                            ),
+                          ),
+                        ),
+                        // envelope body with fold lines
+                        Positioned(left: 6, right: 6, bottom: 4,
+                            child: Container(
+                              height: 36,
+                              decoration: BoxDecoration(
+                                  gradient: context.springFlood,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.35))),
+                              child: CustomPaint(
+                                  painter: _EnvelopeFoldsPainter(
+                                      Colors.white.withValues(alpha: 0.45))),
+                            )),
+                        flapLayer(true),
+                        // wax seal on flap tip, fades as it opens
+                        Positioned(left: 0, right: 0, bottom: 20,
+                            child: Center(child: Opacity(
+                              opacity: (1 - flap * 2).clamp(0.0, 1.0),
+                              child: Container(
+                                width: 11, height: 11,
+                                decoration: BoxDecoration(
+                                    color: context.springAccent,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.7),
+                                        width: 1.2)),
+                                child: const Icon(Icons.favorite_rounded,
+                                    color: Colors.white, size: 6),
+                              ),
+                            ))),
+                        // sparkle burst when valid
+                        for (var i = 0; i < 6; i++)
+                          Positioned(
+                            left: 32 + math.cos(i * 1.05) * (16 + 14 * sparkle),
+                            top: 14 + math.sin(i * 1.05) * (10 + 9 * sparkle),
+                            child: Opacity(
+                              opacity: math.sin(sparkle * math.pi).clamp(0.0, 1.0),
+                              child: Transform.scale(
+                                scale: 0.4 + 0.6 * math.sin(sparkle * math.pi),
+                                child: Icon(Icons.auto_awesome_rounded,
+                                    size: i.isEven ? 11 : 8,
+                                    color: context.springAccent),
+                              ),
+                            ),
+                          ),
+                      ]),
+                    );
+                  },
+                ),
+                const SizedBox(width: 12),
                 Expanded(child: _field(context, hint: widget.hint,
                     keyboard: TextInputType.emailAddress, fontSize: 16)),
                 AnimatedSwitcher(duration: const Duration(milliseconds: 380),
                     transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                     child: _validEmail
-                        ? Icon(Icons.mark_email_read_rounded, key: const ValueKey('ok'),
-                            color: context.springPrimary, size: 26)
+                        ? Container(key: const ValueKey('ok'),
+                            width: 28, height: 28,
+                            decoration: BoxDecoration(
+                                gradient: context.springFlood, shape: BoxShape.circle),
+                            child: const Icon(Icons.check_rounded,
+                                color: Colors.white, size: 17))
                         : Icon(Icons.mail_outline_rounded, key: const ValueKey('no'),
                             color: context.springMutedIcon, size: 24)),
               ]),
@@ -1517,4 +1628,28 @@ class _FlapClipper extends CustomClipper<Path> {
     ..close();
   @override
   bool shouldReclip(_FlapClipper old) => false;
+}
+
+/// Envelope side/bottom fold lines.
+class _EnvelopeFoldsPainter extends CustomPainter {
+  const _EnvelopeFoldsPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(1, size.height - 1),
+        Offset(size.width / 2, size.height * 0.42), paint);
+    canvas.drawLine(Offset(size.width - 1, size.height - 1),
+        Offset(size.width / 2, size.height * 0.42), paint);
+    canvas.drawLine(Offset(1, 1), Offset(size.width * 0.30, size.height * 0.52), paint);
+    canvas.drawLine(
+        Offset(size.width - 1, 1), Offset(size.width * 0.70, size.height * 0.52), paint);
+  }
+
+  @override
+  bool shouldRepaint(_EnvelopeFoldsPainter old) => old.color != color;
 }
