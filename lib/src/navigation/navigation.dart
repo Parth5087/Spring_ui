@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9195,41 +9196,1315 @@ class _MultiSelectListState extends State<MultiSelectList> {
 }
 
 // ---------------------------------------------------------------------------
-// Next-gen navigation (reel styles) + Glassy tabs V5/V7
+// Next-generation navigation: nine mechanically distinct reel designs.
+// Each style has its own geometry, material and travelling indicator; they
+// deliberately share only selection physics (one animated position), never
+// a common pill-and-row rendering.
 // ---------------------------------------------------------------------------
-/// Next-generation navigation bar styles.
-enum NextGenNavStyle { auroraDock, neonRail, glassCapsule, bubblePop, waveRider, orbitRing, prismBar, jellyBar, haloBar }
 
-/// Premium next-gen bottom navigation with nine distinct styles.
-class NextGenNavBar extends StatelessWidget {
-  const NextGenNavBar({super.key, required this.items, required this.index, required this.onChanged, this.style = NextGenNavStyle.auroraDock, this.color});
-  final List<NavItem> items; final int index; final ValueChanged<int> onChanged;
-  final NextGenNavStyle style; final Color? color;
-  @override Widget build(BuildContext context) {
-    final palette = color == null ? context.springPalette : SpringPalette.fromColor(color!);
-    final dark = context.springIsDark;
-    return Container(height: 72, margin: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        gradient: style == NextGenNavStyle.auroraDock ? palette.flood : null,
-        color: style == NextGenNavStyle.auroraDock ? null : (dark ? Colors.white.withValues(alpha:.08) : Colors.white.withValues(alpha:.75)),
-        borderRadius: BorderRadius.circular(style == NextGenNavStyle.glassCapsule ? 999 : 26),
-        border: Border.all(color: Colors.white.withValues(alpha: dark ? .22 : .6))),
-      child: Row(children: [for (var i=0;i<items.length;i++) Expanded(child: GestureDetector(
-        behavior: HitTestBehavior.opaque, onTap: () { HapticFeedback.selectionClick(); onChanged(i); },
-        child: AnimatedContainer(duration: const Duration(milliseconds:460), curve: Curves.easeOutBack,
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            gradient: i==index && style!=NextGenNavStyle.auroraDock ? palette.flood : null,
-            color: i==index && style==NextGenNavStyle.auroraDock ? Colors.white.withValues(alpha:.25) : null,
-            borderRadius: BorderRadius.circular(style==NextGenNavStyle.bubblePop ? 999 : 20),
-            boxShadow: i==index && style==NextGenNavStyle.haloBar ? [BoxShadow(color:palette.primary.withValues(alpha:.55),blurRadius:18)] : null),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children:[
-            AnimatedScale(duration: const Duration(milliseconds:420), curve: Curves.easeOutBack, scale: i==index?1.22:1,
-              child: Icon(items[i].icon, color: i==index ? Colors.white : context.springMutedIcon)),
-            AnimatedOpacity(duration: const Duration(milliseconds:300), opacity: i==index?1:.55,
-              child: Text(items[i].label, style: TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:i==index?Colors.white:context.springMutedIcon))),
-          ]))))]));
+/// The nine next-generation navigation designs.
+enum NextGenNavStyle {
+  /// Detached floating bar; a liquid droplet stretches between destinations.
+  liquidFloating,
+
+  /// macOS-style dock; icons magnify and lift by finger proximity.
+  magneticDock,
+
+  /// Clear glass capsule with a wide oval lens travelling inside it.
+  glassCapsule,
+
+  /// Segmented track; the selected segment physically widens.
+  segmentedDynamic,
+
+  /// Destinations sit on an arc; a satellite orbits the selected icon.
+  orbitNavigation,
+
+  /// Angular black console with neon brackets, scanlines and mono labels.
+  cyberNeon,
+
+  /// Organic metaball blob that stretches, necks and merges as it travels.
+  morphingBlob,
+
+  /// Stacked cards; the selected card lifts and tilts above the deck.
+  layeredCard,
+
+  /// Hairline luxury bar; a gold rule and letterspaced label mark selection.
+  minimalLuxury,
+
+  // Backwards-compatible aliases for the first next-gen release.
+  @Deprecated('Use liquidFloating')
+  auroraDock,
+  @Deprecated('Use cyberNeon')
+  neonRail,
+  @Deprecated('Use morphingBlob')
+  bubblePop,
+  @Deprecated('Use liquidFloating')
+  waveRider,
+  @Deprecated('Use orbitNavigation')
+  orbitRing,
+  @Deprecated('Use glassCapsule')
+  prismBar,
+  @Deprecated('Use morphingBlob')
+  jellyBar,
+  @Deprecated('Use minimalLuxury')
+  haloBar,
+}
+
+/// Premium next-generation bottom navigation.
+///
+/// Tap or slide across the bar: one spring-driven position feeds every
+/// style, so the indicator stretches while travelling and settles exactly
+/// on the destination with no end pause. [color] recolours the accent;
+/// null follows the active palette.
+class NextGenNavBar extends StatefulWidget {
+  const NextGenNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+    this.style = NextGenNavStyle.liquidFloating,
+    this.color,
+    this.height,
+    this.iconSize,
+  });
+
+  final List<NavItem> items;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final NextGenNavStyle style;
+
+  /// Accent override; null uses the active palette.
+  final Color? color;
+
+  /// Stage height override; null keeps each design's own height.
+  final double? height;
+
+  /// Base icon size; null keeps the designed size.
+  final double? iconSize;
+
+  @override
+  State<NextGenNavBar> createState() => _NextGenNavBarState();
+}
+
+class _NextGenNavBarState extends State<NextGenNavBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _travel;
+  late double _from;
+  late double _to;
+  double? _dragPos;
+  bool _dragging = false;
+
+  NextGenNavStyle get _style {
+    switch (widget.style) {
+      case NextGenNavStyle.auroraDock:
+      case NextGenNavStyle.waveRider:
+        return NextGenNavStyle.liquidFloating;
+      case NextGenNavStyle.neonRail:
+        return NextGenNavStyle.cyberNeon;
+      case NextGenNavStyle.bubblePop:
+      case NextGenNavStyle.jellyBar:
+        return NextGenNavStyle.morphingBlob;
+      case NextGenNavStyle.orbitRing:
+        return NextGenNavStyle.orbitNavigation;
+      case NextGenNavStyle.prismBar:
+        return NextGenNavStyle.glassCapsule;
+      case NextGenNavStyle.haloBar:
+        return NextGenNavStyle.minimalLuxury;
+      default:
+        return widget.style;
+    }
   }
+
+  double get _pos {
+    if (_dragPos != null) return _dragPos!;
+    final t = Curves.easeOutCubic.transform(_travel.value);
+    return _from + (_to - _from) * t;
+  }
+
+  /// 0 at rest, peaks mid-travel: drives stretch/neck/glow in every style.
+  double get _motion {
+    if (_dragging) return 0.55;
+    return math.sin(Curves.easeOutCubic.transform(_travel.value) * math.pi) *
+        (_from == _to ? 0 : 1);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _from = widget.index.toDouble();
+    _to = widget.index.toDouble();
+    _travel = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 460),
+      value: 1,
+    )..addListener(() => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(NextGenNavBar old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index && !_dragging) {
+      _from = _pos;
+      _to = widget.index.toDouble();
+      _travel.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _travel.dispose();
+    super.dispose();
+  }
+
+  void _select(int i) {
+    if (i != widget.index) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(i);
+    }
+  }
+
+  double get _stageHeight {
+    if (widget.height != null) return widget.height!;
+    switch (_style) {
+      case NextGenNavStyle.magneticDock:
+        return 96;
+      case NextGenNavStyle.orbitNavigation:
+        return 104;
+      case NextGenNavStyle.layeredCard:
+        return 92;
+      case NextGenNavStyle.minimalLuxury:
+        return 64;
+      default:
+        return 84;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      iconSize: widget.iconSize,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final width = c.maxWidth;
+          final slot = width / widget.items.length;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => _select(
+              (d.localPosition.dx / slot)
+                  .floor()
+                  .clamp(0, widget.items.length - 1),
+            ),
+            onHorizontalDragStart: (d) => setState(() {
+              _dragging = true;
+              _dragPos = (d.localPosition.dx / slot - 0.5)
+                  .clamp(0.0, widget.items.length - 1.0);
+            }),
+            onHorizontalDragUpdate: (d) {
+              setState(() {
+                _dragPos = (d.localPosition.dx / slot - 0.5)
+                    .clamp(0.0, widget.items.length - 1.0);
+              });
+              _select(
+                (d.localPosition.dx / slot)
+                    .floor()
+                    .clamp(0, widget.items.length - 1),
+              );
+            },
+            onHorizontalDragEnd: (_) => setState(() {
+              _from = _dragPos ?? widget.index.toDouble();
+              _to = widget.index.toDouble();
+              _dragPos = null;
+              _dragging = false;
+              _travel.forward(from: 0);
+            }),
+            onHorizontalDragCancel: () => setState(() {
+              _dragPos = null;
+              _dragging = false;
+            }),
+            child: SizedBox(
+              height: _stageHeight,
+              width: width,
+              child: _buildStyle(context, width, slot),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  double _centre(double slot, [double? pos]) => slot * ((pos ?? _pos) + 0.5);
+
+  double _near(int i) =>
+      (1 - (_pos - i).abs()).clamp(0.0, 1.0).toDouble();
+
+  Widget _icon(
+    BuildContext context,
+    int i, {
+    required Color color,
+    double size = 24,
+    double lift = 0,
+    double scale = 1,
+  }) {
+    final item = widget.items[i];
+    return Transform.translate(
+      offset: Offset(0, -lift),
+      child: Transform.scale(
+        scale: scale,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(item.icon, size: size, color: color),
+            if (item.badge > 0)
+              Positioned(
+                right: -9,
+                top: -7,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: context.springAccent,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '${item.badge}',
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStyle(BuildContext context, double width, double slot) {
+    switch (_style) {
+      case NextGenNavStyle.liquidFloating:
+        return _liquidFloating(context, width, slot);
+      case NextGenNavStyle.magneticDock:
+        return _magneticDock(context, width, slot);
+      case NextGenNavStyle.glassCapsule:
+        return _glassCapsule(context, width, slot);
+      case NextGenNavStyle.segmentedDynamic:
+        return _segmentedDynamic(context, width, slot);
+      case NextGenNavStyle.orbitNavigation:
+        return _orbit(context, width, slot);
+      case NextGenNavStyle.cyberNeon:
+        return _cyberNeon(context, width, slot);
+      case NextGenNavStyle.morphingBlob:
+        return _morphingBlob(context, width, slot);
+      case NextGenNavStyle.layeredCard:
+        return _layeredCard(context, width, slot);
+      case NextGenNavStyle.minimalLuxury:
+        return _minimalLuxury(context, width, slot);
+      default:
+        return _liquidFloating(context, width, slot);
+    }
+  }
+
+  // 19 — Liquid Floating: detached bar, droplet stretches between icons.
+  Widget _liquidFloating(BuildContext context, double width, double slot) {
+    final dark = context.springIsDark;
+    final centre = _centre(slot);
+    final dropW = slot * (0.92 + _motion * 0.85);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 14,
+          right: 14,
+          top: 12,
+          height: 62,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF141B2E) : Colors.white,
+              borderRadius: BorderRadius.circular(31),
+              border: Border.all(
+                color: dark
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : Colors.black.withValues(alpha: 0.06),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.45 : 0.14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: (centre - dropW / 2).clamp(18.0, width - dropW - 18),
+          top: 18 - _motion * 3,
+          width: dropW,
+          height: 50 + _motion * 6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: context.springFlood,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: 12,
+            width: slot,
+            height: 62,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _icon(
+                  context,
+                  i,
+                  color: _near(i) > 0.45
+                      ? Colors.white
+                      : context.springMutedIcon,
+                  lift: _near(i) * 3,
+                  scale: 1 + _near(i) * 0.12,
+                ),
+                SizedBox(
+                  height: 13 * _near(i),
+                  child: Opacity(
+                    opacity: _near(i),
+                    child: Text(
+                      widget.items[i].label,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 20 — Magnetic Dock: proximity magnification over a reflective floor.
+  Widget _magneticDock(BuildContext context, double width, double slot) {
+    final dark = context.springIsDark;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 10,
+          right: 10,
+          bottom: 8,
+          height: 58,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: dark
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : Colors.white.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: dark ? 0.22 : 0.8),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 22,
+          right: 22,
+          bottom: 2,
+          height: 3,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  context.springPrimary.withValues(alpha: 0),
+                  context.springPrimary.withValues(alpha: 0.55),
+                  context.springPrimary.withValues(alpha: 0),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Builder(
+            builder: (context) {
+              final distance = (_pos - i).abs();
+              final pull = math.exp(-distance * distance * 1.15);
+              final size = 42 + pull * 26;
+              return Positioned(
+                left: _centre(slot, i.toDouble()) - size / 2,
+                bottom: 16 + pull * 14,
+                width: size,
+                height: size,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (pull > 0.72)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: dark ? Colors.white : Colors.black,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          widget.items[i].label,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: dark ? Colors.black : Colors.white,
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: pull > 0.45 ? context.springFlood : null,
+                          color: pull > 0.45
+                              ? null
+                              : context.springOpaqueCard,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white
+                                .withValues(alpha: dark ? 0.20 : 0.75),
+                          ),
+                        ),
+                        child: Center(
+                          child: _icon(
+                            context,
+                            i,
+                            color: pull > 0.45
+                                ? Colors.white
+                                : context.springMutedIcon,
+                            size: 21 + pull * 7,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: 4 + pull * 8,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: context.springPrimary
+                            .withValues(alpha: 0.25 + pull * 0.75),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  // 21 — Glass Capsule: clear capsule, wide oval lens, icons above lens.
+  Widget _glassCapsule(BuildContext context, double width, double slot) {
+    final dark = context.springIsDark;
+    final lensW = slot * (1.28 + _motion * 0.38);
+    final centre = _centre(slot);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 8,
+          right: 8,
+          top: 10,
+          height: 64,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.white.withValues(alpha: 0.42),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white
+                        .withValues(alpha: dark ? 0.28 : 0.85),
+                    width: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: (centre - lensW / 2).clamp(13.0, width - lensW - 13),
+          top: 15 - _motion * 4,
+          width: lensW,
+          height: 54 + _motion * 8,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: dark ? 0.13 : 0.34),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white
+                        .withValues(alpha: dark ? 0.55 : 0.95),
+                    width: 1.3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: 10,
+            width: slot,
+            height: 64,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _icon(
+                  context,
+                  i,
+                  color: _near(i) > 0.4
+                      ? context.springPrimary
+                      : context.springMutedIcon,
+                  scale: 1 + _near(i) * 0.24,
+                ),
+                Opacity(
+                  opacity: _near(i),
+                  child: Text(
+                    widget.items[i].label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: context.springInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 22 — Segmented Dynamic: selected segment widens, dividers fade near it.
+  Widget _segmentedDynamic(BuildContext context, double width, double slot) {
+    final weights = [
+      for (var i = 0; i < widget.items.length; i++) 1 + _near(i) * 1.05,
+    ];
+    final total = weights.reduce((a, b) => a + b);
+    var cursor = 10.0;
+    final widths = [
+      for (final w in weights) (width - 20) * w / total,
+    ];
+    final lefts = <double>[];
+    for (final w in widths) {
+      lefts.add(cursor);
+      cursor += w;
+    }
+    return Stack(
+      children: [
+        Positioned(
+          left: 10,
+          right: 10,
+          top: 14,
+          height: 56,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.springSurface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: context.springPrimary.withValues(alpha: 0.16),
+              ),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: lefts[i] + 4,
+            top: 18,
+            width: widths[i] - 8,
+            height: 48,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: _near(i) > 0.35 ? context.springFlood : null,
+                color: _near(i) > 0.35 ? null : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _icon(
+                    context,
+                    i,
+                    color: _near(i) > 0.35
+                        ? Colors.white
+                        : context.springMutedIcon,
+                    size: 22,
+                  ),
+                  if (_near(i) > 0.55) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        widget.items[i].label,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        for (var i = 1; i < widget.items.length; i++)
+          Positioned(
+            left: lefts[i],
+            top: 28,
+            width: 1,
+            height: 28,
+            child: ColoredBox(
+              color: context.springMutedIcon.withValues(
+                alpha: 0.28 *
+                    (1 - math.max(_near(i), _near(i - 1))),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 23 — Orbit Navigation: arc of destinations, satellite orbits selection.
+  Widget _orbit(BuildContext context, double width, double slot) {
+    final centre = _centre(slot);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _NextGenArcPainter(
+              color: context.springPrimary,
+              progress: widget.items.length == 1
+                  ? 1
+                  : _pos / (widget.items.length - 1),
+              satellite: _motion,
+            ),
+          ),
+        ),
+        Positioned(
+          left: centre - 31,
+          top: 18,
+          width: 62,
+          height: 62,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: context.springFlood,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.75),
+                width: 2,
+              ),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Builder(
+            builder: (context) {
+              final t = widget.items.length == 1
+                  ? 0.5
+                  : i / (widget.items.length - 1);
+              final arcY = 34 + math.sin(t * math.pi) * -14;
+              final near = _near(i);
+              return Positioned(
+                left: _centre(slot, i.toDouble()) - 26,
+                top: arcY - near * 8,
+                width: 52,
+                height: 66,
+                child: Column(
+                  children: [
+                    _icon(
+                      context,
+                      i,
+                      color: near > 0.45
+                          ? Colors.white
+                          : context.springMutedIcon,
+                      scale: 1 + near * 0.28,
+                    ),
+                    const SizedBox(height: 3),
+                    Opacity(
+                      opacity: near,
+                      child: Text(
+                        widget.items[i].label,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: context.springInk,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  // 24 — Cyber Neon: cut-corner console, brackets, scanlines, mono type.
+  Widget _cyberNeon(BuildContext context, double width, double slot) {
+    const neon = Color(0xFF22D3EE);
+    const magenta = Color(0xFFF472B6);
+    final centre = _centre(slot);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 8,
+          right: 8,
+          top: 12,
+          height: 60,
+          child: ClipPath(
+            clipper: const _NextGenCutCornerClipper(14),
+            child: CustomPaint(
+              painter: const _NextGenScanlinePainter(),
+              child: const ColoredBox(color: Color(0xFF050816)),
+            ),
+          ),
+        ),
+        Positioned(
+          left: centre - slot * 0.42,
+          top: 17,
+          width: slot * 0.84,
+          height: 50,
+          child: CustomPaint(
+            painter: _NextGenBracketPainter(
+              color: Color.lerp(neon, magenta, _motion) ?? neon,
+              glow: 0.45 + _motion * 0.55,
+            ),
+          ),
+        ),
+        Positioned(
+          left: 18,
+          right: 18,
+          bottom: 7,
+          height: 2,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [neon, magenta]),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: 12,
+            width: slot,
+            height: 60,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _icon(
+                  context,
+                  i,
+                  color: _near(i) > 0.4
+                      ? neon
+                      : Colors.white.withValues(alpha: 0.42),
+                  size: 22,
+                  scale: 1 + _near(i) * 0.14,
+                ),
+                Text(
+                  widget.items[i].label.toUpperCase(),
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 8,
+                    letterSpacing: 1.6,
+                    fontWeight: FontWeight.w700,
+                    color: _near(i) > 0.4
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.38),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 25 — Morphing Blob: painted metaball necks and merges while travelling.
+  Widget _morphingBlob(BuildContext context, double width, double slot) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _NextGenBlobPainter(
+              pos: _pos,
+              count: widget.items.length,
+              motion: _motion,
+              gradient: context.springFlood,
+              track: context.springSurface,
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: 14,
+            width: slot,
+            height: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _icon(
+                  context,
+                  i,
+                  color: _near(i) > 0.42
+                      ? Colors.white
+                      : context.springMutedIcon,
+                  lift: _near(i) * 4,
+                  scale: 1 + _near(i) * 0.16,
+                ),
+                Opacity(
+                  opacity: _near(i),
+                  child: Text(
+                    widget.items[i].label,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // 26 — Layered Card: deck of cards, selected lifts, tilts and comes front.
+  Widget _layeredCard(BuildContext context, double width, double slot) {
+    final order = List<int>.generate(widget.items.length, (i) => i)
+      ..sort((a, b) => _near(a).compareTo(_near(b)));
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final i in order)
+          Builder(
+            builder: (context) {
+              final near = _near(i);
+              final cardW = slot * 0.94;
+              return Positioned(
+                left: _centre(slot, i.toDouble()) - cardW / 2,
+                top: 22 - near * 13,
+                width: cardW,
+                height: 58,
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateX(-0.10 * near)
+                    ..rotateZ((i.isEven ? -1 : 1) * 0.035 * (1 - near)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: near > 0.42 ? context.springFlood : null,
+                      color: near > 0.42 ? null : context.springOpaqueCard,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                          alpha: context.springIsDark ? 0.18 : 0.8,
+                        ),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black
+                              .withValues(alpha: 0.10 + near * 0.16),
+                          blurRadius: 10 + near * 14,
+                          offset: Offset(0, 5 + near * 7),
+                        ),
+                        BoxShadow(
+                          color: context.springPrimary
+                              .withValues(alpha: near * 0.28),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _icon(
+                          context,
+                          i,
+                          color: near > 0.42
+                              ? Colors.white
+                              : context.springMutedIcon,
+                          size: 22,
+                        ),
+                        Opacity(
+                          opacity: near,
+                          child: Text(
+                            widget.items[i].label,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        Positioned(
+          left: 26,
+          right: 26,
+          bottom: 4,
+          height: 5,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.springPrimary.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 27 — Minimal Luxury: hairlines, gold rule, letterspaced micro-label.
+  Widget _minimalLuxury(BuildContext context, double width, double slot) {
+    const gold = Color(0xFFC6A15B);
+    final centre = _centre(slot);
+    final ink = context.springInk;
+    return Stack(
+      children: [
+        Positioned(
+          left: 18,
+          right: 18,
+          top: 8,
+          height: 1,
+          child: ColoredBox(color: ink.withValues(alpha: 0.18)),
+        ),
+        Positioned(
+          left: 18,
+          right: 18,
+          bottom: 8,
+          height: 1,
+          child: ColoredBox(color: ink.withValues(alpha: 0.18)),
+        ),
+        Positioned(
+          left: centre - 17 - _motion * 10,
+          bottom: 7,
+          width: 34 + _motion * 20,
+          height: 3,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: gold,
+              borderRadius: BorderRadius.all(Radius.circular(99)),
+            ),
+          ),
+        ),
+        Positioned(
+          left: centre - 2.5,
+          top: 5,
+          width: 5,
+          height: 5,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(color: gold, shape: BoxShape.circle),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: 8,
+            width: slot,
+            height: 48,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _icon(
+                  context,
+                  i,
+                  color: _near(i) > 0.42
+                      ? gold
+                      : ink.withValues(alpha: 0.42),
+                  size: 21,
+                  lift: _near(i) * 2,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.items[i].label.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 8,
+                    letterSpacing: 2.2,
+                    fontWeight: FontWeight.w600,
+                    color: _near(i) > 0.42
+                        ? ink
+                        : ink.withValues(alpha: 0.36),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _NextGenArcPainter extends CustomPainter {
+  const _NextGenArcPainter({
+    required this.color,
+    required this.progress,
+    required this.satellite,
+  });
+
+  final Color color;
+  final double progress;
+  final double satellite;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(24, 2, size.width - 48, 92);
+    final track = Paint()
+      ..color = color.withValues(alpha: 0.20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, math.pi, math.pi, false, track);
+    final active = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      rect,
+      math.pi,
+      math.pi * progress.clamp(0.0, 1.0),
+      false,
+      active,
+    );
+    final angle = math.pi + math.pi * progress.clamp(0.0, 1.0);
+    final centre = Offset(
+      rect.center.dx + math.cos(angle) * rect.width / 2,
+      rect.center.dy + math.sin(angle) * rect.height / 2,
+    );
+    for (var i = 0; i < 3; i++) {
+      final a = angle + i * 2.1 + satellite * 1.4;
+      final p = centre + Offset(math.cos(a) * 38, math.sin(a) * 34);
+      canvas.drawCircle(
+        p,
+        3.2 - i * 0.7,
+        Paint()..color = color.withValues(alpha: 0.85 - i * 0.22),
+      );
+    }
+    canvas.drawCircle(
+      centre,
+      5,
+      Paint()..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NextGenArcPainter old) =>
+      old.color != color ||
+      old.progress != progress ||
+      old.satellite != satellite;
+}
+
+class _NextGenCutCornerClipper extends CustomClipper<Path> {
+  const _NextGenCutCornerClipper(this.cut);
+  final double cut;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(cut, 0)
+    ..lineTo(size.width, 0)
+    ..lineTo(size.width, size.height - cut)
+    ..lineTo(size.width - cut, size.height)
+    ..lineTo(0, size.height)
+    ..lineTo(0, cut)
+    ..close();
+
+  @override
+  bool shouldReclip(_NextGenCutCornerClipper old) => old.cut != cut;
+}
+
+class _NextGenScanlinePainter extends CustomPainter {
+  const _NextGenScanlinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0xFF22D3EE).withValues(alpha: 0.10)
+      ..strokeWidth = 1;
+    for (var y = 6.0; y < size.height; y += 7) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+    final grid = Paint()
+      ..color = const Color(0xFFF472B6).withValues(alpha: 0.06)
+      ..strokeWidth = 1;
+    for (var x = 18.0; x < size.width; x += 28) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NextGenScanlinePainter old) => false;
+}
+
+class _NextGenBracketPainter extends CustomPainter {
+  const _NextGenBracketPainter({required this.color, required this.glow});
+
+  final Color color;
+  final double glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.square;
+    final blur = Paint()
+      ..color = color.withValues(alpha: 0.45 * glow)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 7);
+    const arm = 13.0;
+    final corners = <List<Offset>>[
+      [const Offset(0, arm), Offset.zero, const Offset(arm, 0)],
+      [
+        Offset(size.width - arm, 0),
+        Offset(size.width, 0),
+        Offset(size.width, arm),
+      ],
+      [
+        Offset(size.width, size.height - arm),
+        Offset(size.width, size.height),
+        Offset(size.width - arm, size.height),
+      ],
+      [
+        Offset(arm, size.height),
+        Offset(0, size.height),
+        Offset(0, size.height - arm),
+      ],
+    ];
+    for (final corner in corners) {
+      final path = Path()
+        ..moveTo(corner[0].dx, corner[0].dy)
+        ..lineTo(corner[1].dx, corner[1].dy)
+        ..lineTo(corner[2].dx, corner[2].dy);
+      canvas.drawPath(path, blur);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NextGenBracketPainter old) =>
+      old.color != color || old.glow != glow;
+}
+
+class _NextGenBlobPainter extends CustomPainter {
+  const _NextGenBlobPainter({
+    required this.pos,
+    required this.count,
+    required this.motion,
+    required this.gradient,
+    required this.track,
+  });
+
+  final double pos;
+  final int count;
+  final double motion;
+  final Gradient gradient;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final slot = size.width / count;
+    final centre = Offset(slot * (pos + 0.5), 42);
+    final trackRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(12, 16, size.width - 24, 52),
+      const Radius.circular(26),
+    );
+    canvas.drawRRect(trackRect, Paint()..color = track);
+
+    final radiusX = slot * (0.43 + motion * 0.34);
+    final radiusY = 27 + motion * 5;
+    final rect = Rect.fromCenter(
+      center: centre,
+      width: radiusX * 2,
+      height: radiusY * 2,
+    );
+    final paint = Paint()
+      ..shader = gradient.createShader(rect);
+    final path = Path();
+    const points = 42;
+    for (var i = 0; i <= points; i++) {
+      final a = i / points * math.pi * 2;
+      final wobble = 1 +
+          math.sin(a * 3 + pos * 2.4) * 0.055 * (0.4 + motion) +
+          math.cos(a * 5 - pos * 1.7) * 0.035;
+      final p = Offset(
+        centre.dx + math.cos(a) * radiusX * wobble,
+        centre.dy + math.sin(a) * radiusY * wobble,
+      );
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+
+    // Droplets detach at peak stretch, then are reabsorbed on landing.
+    if (motion > 0.25) {
+      for (var i = -1; i <= 1; i += 2) {
+        final drop = Offset(
+          centre.dx + i * (radiusX + 8 + motion * 10),
+          centre.dy - 12 + motion * 8,
+        );
+        canvas.drawCircle(
+          drop,
+          3 + motion * 3,
+          Paint()
+            ..shader = gradient.createShader(
+              Rect.fromCircle(center: drop, radius: 8),
+            ),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NextGenBlobPainter old) =>
+      old.pos != pos ||
+      old.count != count ||
+      old.motion != motion ||
+      old.gradient != gradient ||
+      old.track != track;
 }
 
 /// Glassy tabs V5: frosted pill, gradient lens, icon+label.
