@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -2773,9 +2774,21 @@ enum QuantityStepperStyle {
 
   /// Minus and plus buttons orbit the value disc on a dashed ring.
   orbitStepper,
+
+  /// Press and hold a button: steps repeat faster and faster.
+  holdRepeat,
+
+  /// The Add button morphs open into a stepper pill, and back at zero.
+  morphAdd,
+
+  /// Digits hop in a staggered wave whenever the value changes.
+  waveNumber,
+
+  /// The value sits magnified inside a glass lens between the buttons.
+  glassLens,
 }
 
-/// A quantity selector with thirteen selectable styles.
+/// A quantity selector with seventeen selectable styles.
 ///
 /// Real-use API: [value], [onChanged], [min], [max].
 class QuantityStepper extends StatefulWidget {
@@ -2806,7 +2819,7 @@ class QuantityStepper extends StatefulWidget {
   /// Visual style.
   final QuantityStepperStyle style;
 
-  /// Label for the collapsed [QuantityStepperStyle.expand] button.
+  /// Label for the collapsed expand / morph-add button.
   final String label;
 
   /// Recolors buttons and accents; null uses the active palette.
@@ -3018,6 +3031,39 @@ class _QuantityStepperState extends State<QuantityStepper> {
         );
       case QuantityStepperStyle.orbitStepper:
         return _QuantityOrbit(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.holdRepeat:
+        return _QuantityHoldRepeat(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.morphAdd:
+        return _QuantityMorphAdd(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          label: widget.label,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.waveNumber:
+        return _QuantityWaveNumber(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.glassLens:
+        return _QuantityGlassLens(
           value: widget.value,
           min: widget.min,
           max: widget.max,
@@ -6252,6 +6298,682 @@ class _OrbitRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OrbitRingPainter old) => old.color != color;
+}
+
+
+/// [QuantityStepperStyle.holdRepeat]: tap to step once, press and hold
+/// to keep stepping — the repeat rate accelerates the longer you hold,
+/// and the speed bar under the value fills as it gets faster.
+class _QuantityHoldRepeat extends StatefulWidget {
+  const _QuantityHoldRepeat({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityHoldRepeat> createState() => _QuantityHoldRepeatState();
+}
+
+class _QuantityHoldRepeatState extends State<_QuantityHoldRepeat> {
+  Timer? _delay;
+  Timer? _repeat;
+  int _local = 0;
+  int _held = 0; // -1 minus held, 0 none, 1 plus held
+  int _ticks = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _local = widget.value;
+  }
+
+  @override
+  void didUpdateWidget(_QuantityHoldRepeat old) {
+    super.didUpdateWidget(old);
+    if (_held == 0) _local = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _repeat?.cancel();
+    super.dispose();
+  }
+
+  bool _step(int delta) {
+    final next = (_local + delta).clamp(widget.min, widget.max);
+    if (next == _local) return false;
+    setState(() => _local = next);
+    HapticFeedback.selectionClick();
+    widget.onChanged(next);
+    return true;
+  }
+
+  void _start(int delta) {
+    if (!_step(delta)) return;
+    setState(() {
+      _held = delta;
+      _ticks = 0;
+    });
+    _delay?.cancel();
+    _delay = Timer(const Duration(milliseconds: 380), () {
+      if (!mounted || _held == 0) return;
+      _schedule(delta);
+    });
+  }
+
+  void _schedule(int delta) {
+    // Interval shrinks from 150ms toward 45ms as the hold continues.
+    final interval = math.max(45, 150 - _ticks * 9);
+    _repeat?.cancel();
+    _repeat = Timer(Duration(milliseconds: interval), () {
+      if (!mounted || _held == 0) return;
+      if (!_step(delta)) {
+        _stop();
+        return;
+      }
+      setState(() => _ticks++);
+      _schedule(delta);
+    });
+  }
+
+  void _stop() {
+    _delay?.cancel();
+    _repeat?.cancel();
+    if (mounted && _held != 0) {
+      setState(() {
+        _held = 0;
+        _ticks = 0;
+        _local = widget.value;
+      });
+    }
+  }
+
+  Widget _holdButton(
+      SpringPalette palette, IconData icon, int delta, bool enabled) {
+    final active = _held == delta;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: enabled ? (_) => _start(delta) : null,
+      onTapUp: enabled ? (_) => _stop() : null,
+      onTapCancel: enabled ? _stop : null,
+      child: AnimatedScale(
+        scale: active ? 0.90 : 1,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.3,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: palette.flood,
+              boxShadow: [
+                BoxShadow(
+                  color: palette.deep.withValues(alpha: active ? 0.45 : 0.28),
+                  blurRadius: active ? 18 : 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: Colors.white, size: 21),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    final shown = _held == 0 ? widget.value : _local;
+    final speed = (_ticks / 12).clamp(0.0, 1.0);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+      decoration: BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(999),
+        border:
+            Border.all(color: palette.primary.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _holdButton(palette, Icons.remove_rounded, -1, shown > widget.min),
+          SizedBox(
+            width: 64,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RollingNumber(
+                  value: shown,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: context.springInk,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // Speed bar: empty at rest, fills as the hold accelerates.
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: palette.primary.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    curve: Curves.easeOutCubic,
+                    width: 40 * speed,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      gradient: palette.flood,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _holdButton(palette, Icons.add_rounded, 1, shown < widget.max),
+        ],
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.morphAdd]: the gradient Add button itself
+/// stretches and morphs into the stepper pill — minus and plus grow
+/// out of its ends — and melts back into Add when the value returns
+/// to the minimum.
+class _QuantityMorphAdd extends StatelessWidget {
+  const _QuantityMorphAdd({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.label,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final String label;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  void _bump(int delta) {
+    final next = (value + delta).clamp(min, max);
+    if (next != value) onChanged(next);
+  }
+
+  Widget _endButton(IconData icon, bool open, VoidCallback? onTap) {
+    // The slot itself collapses to zero width when closed, so the
+    // Add label keeps the full pill width and never overflows.
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      width: open ? 38 : 0,
+      height: 38,
+      child: ClipRect(
+        child: OverflowBox(
+          minWidth: 38,
+          maxWidth: 38,
+          child: AnimatedScale(
+      scale: open ? 1 : 0.4,
+      duration: const Duration(milliseconds: 340),
+      curve: Curves.easeOutBack,
+      child: AnimatedOpacity(
+        opacity: open ? (onTap == null ? 0.35 : 1) : 0,
+        duration: const Duration(milliseconds: 220),
+        child: PressScale(
+          onTap: open ? onTap : null,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.22),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.45), width: 1.2),
+            ),
+            child: Icon(icon, color: Colors.white, size: 20),
+          ),
+        ),
+      ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, color);
+    final open = value > min;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      width: open ? 198 : 118,
+      height: 54,
+      decoration: BoxDecoration(
+        gradient: palette.flood,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: palette.deep.withValues(alpha: 0.32),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            _endButton(Icons.remove_rounded, open,
+                value > min ? () => _bump(-1) : null),
+            Expanded(
+              child: PressScale(
+                onTap: open
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        _bump(1);
+                      },
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutBack,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    ),
+                    child: open
+                        ? RollingNumber(
+                            key: const ValueKey<String>('value'),
+                            value: value,
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Row(
+                            key: const ValueKey<String>('add'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.add_rounded,
+                                  color: Colors.white, size: 19),
+                              const SizedBox(width: 5),
+                              Text(
+                                label,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ),
+            _endButton(
+                Icons.add_rounded, open, value < max ? () => _bump(1) : null),
+            const SizedBox(width: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.waveNumber]: every change sends the digits
+/// hopping in a staggered wave — up when the value grows, down when
+/// it shrinks — over a small wave line that ripples with them.
+class _QuantityWaveNumber extends StatefulWidget {
+  const _QuantityWaveNumber({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityWaveNumber> createState() => _QuantityWaveNumberState();
+}
+
+class _QuantityWaveNumberState extends State<_QuantityWaveNumber>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+  )..value = 1;
+  int _direction = 1;
+
+  @override
+  void didUpdateWidget(_QuantityWaveNumber old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value) {
+      _direction = widget.value > old.value ? 1 : -1;
+      _wave.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    final digits = '${widget.value}'.split('');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+      decoration: BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(999),
+        border:
+            Border.all(color: palette.primary.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _qtyRoundButton(context, palette, Icons.remove_rounded,
+              widget.value > widget.min ? () => _bump(-1) : null),
+          SizedBox(
+            width: 72,
+            height: 46,
+            child: AnimatedBuilder(
+              animation: _wave,
+              builder: (context, _) {
+                final t = _wave.value;
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      bottom: 2,
+                      child: CustomPaint(
+                        size: const Size(52, 8),
+                        painter: _WaveLinePainter(
+                            t, _direction, palette.primary),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < digits.length; i++)
+                            Transform.translate(
+                              offset: Offset(
+                                0,
+                                -_direction *
+                                    9 *
+                                    math.sin(
+                                        ((t - i * 0.12).clamp(0.0, 1.0)) *
+                                            math.pi),
+                              ),
+                              child: Text(
+                                digits[i],
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: context.springInk,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          _qtyRoundButton(context, palette, Icons.add_rounded,
+              widget.value < widget.max ? () => _bump(1) : null),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rippling wave line under [QuantityStepperStyle.waveNumber] digits.
+class _WaveLinePainter extends CustomPainter {
+  _WaveLinePainter(this.t, this.direction, this.color);
+
+  final double t;
+  final int direction;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final amp = 2.6 * math.sin(t * math.pi);
+    final path = Path();
+    for (var i = 0; i <= 40; i++) {
+      final x = size.width * i / 40;
+      final y = size.height / 2 +
+          direction * amp * math.sin(i / 40 * math.pi * 2 - t * math.pi * 2);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color.withValues(alpha: 0.35 + 0.55 * math.sin(t * math.pi))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WaveLinePainter old) =>
+      old.t != t || old.direction != direction || old.color != color;
+}
+
+/// [QuantityStepperStyle.glassLens]: the value sits magnified inside
+/// a clear glass lens — bright rim, specular streak, tick marks
+/// beneath — and the lens leans toward the tapped side and pops
+/// each time the value changes.
+class _QuantityGlassLens extends StatefulWidget {
+  const _QuantityGlassLens({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityGlassLens> createState() => _QuantityGlassLensState();
+}
+
+class _QuantityGlassLensState extends State<_QuantityGlassLens>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  )..value = 1;
+  int _direction = 1;
+
+  @override
+  void didUpdateWidget(_QuantityGlassLens old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value) {
+      _direction = widget.value > old.value ? 1 : -1;
+      _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    final dark = context.springIsDark;
+    return Container(
+      width: 216,
+      height: 68,
+      decoration: BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(999),
+        border:
+            Border.all(color: palette.primary.withValues(alpha: 0.22)),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Tick marks the lens glides over.
+          Positioned(
+            bottom: 7,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 9; i++) ...[
+                  Container(
+                    width: 2,
+                    height: i == 4 ? 8 : 5,
+                    decoration: BoxDecoration(
+                      color: palette.primary
+                          .withValues(alpha: i == 4 ? 0.75 : 0.30),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  if (i < 8) const SizedBox(width: 7),
+                ],
+              ],
+            ),
+          ),
+          Positioned(
+            left: 8,
+            child: _qtyRoundButton(context, palette, Icons.remove_rounded,
+                widget.value > widget.min ? () => _bump(-1) : null),
+          ),
+          Positioned(
+            right: 8,
+            child: _qtyRoundButton(context, palette, Icons.add_rounded,
+                widget.value < widget.max ? () => _bump(1) : null),
+          ),
+          AnimatedBuilder(
+            animation: _pop,
+            builder: (context, child) {
+              final t = Curves.easeOutCubic.transform(_pop.value);
+              final lean = _direction * 7 * math.sin(t * math.pi);
+              final scale = 1 + 0.10 * math.sin(t * math.pi);
+              return Transform.translate(
+                offset: Offset(lean, 0),
+                child: Transform.scale(scale: scale, child: child),
+              );
+            },
+            child: Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: dark ? 0.20 : 0.75),
+                    palette.primary.withValues(alpha: dark ? 0.28 : 0.16),
+                    palette.deep.withValues(alpha: dark ? 0.18 : 0.08),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.45 : 0.9),
+                  width: 1.6,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.deep.withValues(alpha: 0.25),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Specular streak across the top of the lens.
+                  Positioned(
+                    top: 7,
+                    child: Container(
+                      width: 30,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: Colors.white
+                            .withValues(alpha: dark ? 0.35 : 0.85),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  RollingNumber(
+                    value: widget.value,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: context.springInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 

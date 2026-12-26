@@ -1,5 +1,7 @@
 ## 0.2.0
 
+- Added four Quantity Selector styles: `holdRepeat` (press and hold to step faster and faster, speed bar fills), `morphAdd` (the Add button morphs open into the stepper pill and back at zero), `waveNumber` (digits hop in a staggered wave over a rippling line), `glassLens` (value magnified inside a glass lens that leans and pops per step) — Quantity Selectors 16 demos, 264 total.
+
 - Split Stepper: one continuous track behind the centre badge — the 12px gap between the two halves is gone, so the circle sits flush and integrated with no separate background showing around it.
 - Split Stepper centre badge: removed the background ring/border and shadow — clean solid gradient circle.
 - Quantity fixes: Expand Stepper collapses back to the Add button at the minimum, Split badge is smaller, Blur Roll value is no longer clipped top/bottom, Liquid Fill +/- buttons are vertically centred, Orbit Stepper redesigned — fixed buttons at the ring ends, gradient value disc, satellite dot travels the orbit.

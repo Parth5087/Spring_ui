@@ -309,6 +309,10 @@ final List<_Category> _categories = [
       _Demo('Blur Roll Stepper', 'Watch it sharpen', () => const _QuantityDemo(style: QuantityStepperStyle.blurRoll)),
       _Demo('Liquid Fill Stepper', 'Fill it up', () => const _QuantityDemo(style: QuantityStepperStyle.liquidFillStepper)),
       _Demo('Orbit Stepper', 'Tap the orbit', () => const _QuantityDemo(style: QuantityStepperStyle.orbitStepper)),
+      _Demo('Hold Repeat Stepper', 'Press and hold', () => const _QuantityDemo(style: QuantityStepperStyle.holdRepeat)),
+      _Demo('Morph Add Stepper', 'Tap Add', () => const _QuantityDemo(style: QuantityStepperStyle.morphAdd)),
+      _Demo('Wave Number Stepper', 'Watch the wave', () => const _QuantityDemo(style: QuantityStepperStyle.waveNumber)),
+      _Demo('Glass Lens Stepper', 'Tap + / −', () => const _QuantityDemo(style: QuantityStepperStyle.glassLens)),
     ],
   ),
   _Category(
@@ -1313,6 +1317,26 @@ const Map<String, String> _demoSnippets = {
   'Orbit Stepper': r'''QuantityStepper(
   value: _qty,
   style: QuantityStepperStyle.orbitStepper,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Hold Repeat Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.holdRepeat,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Morph Add Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.morphAdd,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Wave Number Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.waveNumber,
+  onChanged: (v) => setState(() => _qty = v),
+)''',
+  'Glass Lens Stepper': r'''QuantityStepper(
+  value: _qty,
+  style: QuantityStepperStyle.glassLens,
   onChanged: (v) => setState(() => _qty = v),
 )''',
   'Aurora Slider': r'''_StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Aurora',style:SpringSliderStyle.aurora,onChanged:set)''',
