@@ -5276,13 +5276,6 @@ class _QuantitySplit extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: palette.flood,
-              border: Border.all(color: context.springCard, width: 3),
-              boxShadow: [
-                BoxShadow(
-                    color: palette.deep.withValues(alpha: 0.4),
-                    blurRadius: 14,
-                    offset: const Offset(0, 6)),
-              ],
             ),
             child: Center(
               child: RollingNumber(
