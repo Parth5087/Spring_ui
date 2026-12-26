@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2754,9 +2755,27 @@ enum QuantityStepperStyle {
 
   /// Big value with stacked chevron buttons and an optional unit.
   ticker,
+
+  /// Pill stretches toward the tapped end like mercury, droplet pops off.
+  elasticMercury,
+
+  /// Gold coins stack above the pill, one per step.
+  coinStack,
+
+  /// Drag the grip across the track to scrub the value.
+  stretchDrag,
+
+  /// Value rolls in blurred, then sharpens as it lands.
+  blurRoll,
+
+  /// Liquid wave rises inside the pill as the quantity grows.
+  liquidFillStepper,
+
+  /// Minus and plus buttons orbit the value disc on a dashed ring.
+  orbitStepper,
 }
 
-/// A quantity selector with seven selectable styles.
+/// A quantity selector with thirteen selectable styles.
 ///
 /// Real-use API: [value], [onChanged], [min], [max].
 class QuantityStepper extends StatefulWidget {
@@ -2956,6 +2975,54 @@ class _QuantityStepperState extends State<QuantityStepper> {
           color: widget.color,
           onMinus: widget.value > widget.min ? () => _bump(-1) : null,
           onPlus: widget.value < widget.max ? () => _bump(1) : null,
+        );
+      case QuantityStepperStyle.elasticMercury:
+        return _QuantityElasticMercury(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.coinStack:
+        return _QuantityCoinStack(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.stretchDrag:
+        return _QuantityStretchDrag(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.blurRoll:
+        return _QuantityBlurRoll(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.liquidFillStepper:
+        return _QuantityLiquidFill(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
+        );
+      case QuantityStepperStyle.orbitStepper:
+        return _QuantityOrbit(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          color: widget.color,
+          onChanged: widget.onChanged,
         );
     }
   }
@@ -5307,6 +5374,883 @@ class _QuantityTicker extends StatelessWidget {
       ),
     );
   }
+}
+
+
+
+/// [QuantityStepperStyle.elasticMercury]: the pill stretches toward the
+/// tapped end like mercury and pops a +1 / -1 droplet off its rim.
+class _QuantityElasticMercury extends StatefulWidget {
+  const _QuantityElasticMercury({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityElasticMercury> createState() =>
+      _QuantityElasticMercuryState();
+}
+
+class _QuantityElasticMercuryState extends State<_QuantityElasticMercury> {
+  int _dir = 1;
+  int _pulse = 0;
+
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next == widget.value) return;
+    setState(() {
+      _dir = delta;
+      _pulse++;
+    });
+    widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    return SizedBox(
+      width: 200,
+      height: 66,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey<int>(_pulse),
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 540),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) {
+          final stretch = _pulse == 0 ? 0.0 : math.sin(t * math.pi);
+          return Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Transform.translate(
+                offset: Offset(_dir * 7 * stretch, 0),
+                child: Container(
+                  width: 166 + 18 * stretch,
+                  height: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: context.springOpaqueCard,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: palette.primary.withValues(alpha: 0.28)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: palette.deep.withValues(alpha: 0.22),
+                        blurRadius: 16,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _qtyRoundButton(
+                          context,
+                          palette,
+                          Icons.remove_rounded,
+                          widget.value > widget.min ? () => _bump(-1) : null),
+                      RollingNumber(
+                        value: widget.value,
+                        style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: context.springInk),
+                      ),
+                      _qtyRoundButton(
+                          context,
+                          palette,
+                          Icons.add_rounded,
+                          widget.value < widget.max ? () => _bump(1) : null),
+                    ],
+                  ),
+                ),
+              ),
+              if (_pulse > 0)
+                Positioned(
+                  left: _dir > 0 ? 158 : 16,
+                  top: 12 - 12 * t,
+                  child: Opacity(
+                    opacity: stretch.clamp(0.0, 1.0),
+                    child: Container(
+                      width: 27,
+                      height: 27,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [palette.accent, palette.primary],
+                        ),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.75),
+                            width: 1.4),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _dir > 0 ? '+1' : '-1',
+                          style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.coinStack]: every step drops a gold coin onto a
+/// stack above the pill, so the quantity is visible as a pile.
+class _QuantityCoinStack extends StatelessWidget {
+  const _QuantityCoinStack({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  void _bump(int delta) {
+    final next = (value + delta).clamp(min, max);
+    if (next != value) onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, color);
+    final coins = value.clamp(0, 8);
+    final stackHeight = coins == 0 ? 0.0 : 18.0 + coins * 7;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedSize(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: 182,
+            height: stackHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (var i = 0; i < coins; i++)
+                  Positioned(
+                    left: 68 + (i.isEven ? -3 : 3),
+                    bottom: i * 7.0,
+                    child: i == coins - 1
+                        ? TweenAnimationBuilder<double>(
+                            key: ValueKey<int>(value),
+                            tween: Tween<double>(begin: 0.55, end: 1),
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeOutBack,
+                            builder: (context, s, child) =>
+                                Transform.scale(scale: s, child: child),
+                            child: _coin(palette),
+                          )
+                        : _coin(palette),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          width: 182,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: context.springOpaqueCard,
+            borderRadius: BorderRadius.circular(999),
+            border:
+                Border.all(color: palette.primary.withValues(alpha: 0.24)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _qtyRoundButton(context, palette, Icons.remove_rounded,
+                  value > min ? () => _bump(-1) : null),
+              RollingNumber(
+                value: value,
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: context.springInk),
+              ),
+              _qtyRoundButton(context, palette, Icons.add_rounded,
+                  value < max ? () => _bump(1) : null),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _coin(SpringPalette palette) {
+    return Container(
+      width: 46,
+      height: 15,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(palette.accent, Colors.white, 0.35)!,
+            palette.accent,
+            const Color(0xFFB97A0E),
+          ],
+        ),
+        border: Border.all(color: const Color(0xFF8A5A08), width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Container(
+          width: 16,
+          height: 5,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+                color: Colors.white.withValues(alpha: 0.65), width: 0.8),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.stretchDrag]: drag the grip across the track to
+/// scrub the value; the fill springs behind it and the grip tilts with
+/// the drag, snapping back on release.
+class _QuantityStretchDrag extends StatefulWidget {
+  const _QuantityStretchDrag({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityStretchDrag> createState() => _QuantityStretchDragState();
+}
+
+class _QuantityStretchDragState extends State<_QuantityStretchDrag> {
+  double _accumulated = 0;
+  double _lean = 0;
+
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+
+  void _onDrag(double dx) {
+    _accumulated += dx;
+    var next = widget.value;
+    while (_accumulated >= 22) {
+      _accumulated -= 22;
+      if (next < widget.max) next++;
+    }
+    while (_accumulated <= -22) {
+      _accumulated += 22;
+      if (next > widget.min) next--;
+    }
+    setState(() => _lean = (_lean + dx * 0.35).clamp(-14.0, 14.0));
+    if (next != widget.value) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    final raw = widget.max == widget.min
+        ? 0.0
+        : ((widget.value - widget.min) / (widget.max - widget.min))
+            .clamp(0.0, 1.0);
+    final fraction = math.sqrt(raw);
+    const width = 228.0;
+    final thumbLeft = 40 + (width - 128) * fraction;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragUpdate: (d) => _onDrag(d.delta.dx),
+      onHorizontalDragEnd: (_) => setState(() {
+        _accumulated = 0;
+        _lean = 0;
+      }),
+      onHorizontalDragCancel: () => setState(() {
+        _accumulated = 0;
+        _lean = 0;
+      }),
+      child: SizedBox(
+        width: width,
+        height: 60,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.springOpaqueCard,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                      color: palette.primary.withValues(alpha: 0.26)),
+                ),
+              ),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              left: 4,
+              top: 4,
+              bottom: 4,
+              width: thumbLeft + 20,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: palette.flood,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 4,
+              top: 11,
+              child: PressScale(
+                onTap: widget.value > widget.min ? () => _bump(-1) : null,
+                child: SizedBox(
+                  width: 34,
+                  height: 38,
+                  child: Icon(Icons.remove_rounded,
+                      color: Colors.white.withValues(
+                          alpha: widget.value > widget.min ? 0.95 : 0.4),
+                      size: 20),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 4,
+              top: 11,
+              child: PressScale(
+                onTap: widget.value < widget.max ? () => _bump(1) : null,
+                child: SizedBox(
+                  width: 34,
+                  height: 38,
+                  child: Icon(Icons.add_rounded,
+                      color: context.springInk.withValues(
+                          alpha: widget.value < widget.max ? 0.85 : 0.3),
+                      size: 20),
+                ),
+              ),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              left: thumbLeft,
+              top: 6,
+              child: Transform.rotate(
+                angle: _lean * 0.012,
+                child: Transform.scale(
+                  scaleX: 1 + _lean.abs() / 130,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(
+                          color: palette.primary.withValues(alpha: 0.35),
+                          width: 1.6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: palette.deep.withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: RollingNumber(
+                        value: widget.value,
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: palette.deep),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.blurRoll]: the value rolls in soft and blurred,
+/// then sharpens as it lands, in the direction of the change.
+class _QuantityBlurRoll extends StatefulWidget {
+  const _QuantityBlurRoll({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityBlurRoll> createState() => _QuantityBlurRollState();
+}
+
+class _QuantityBlurRollState extends State<_QuantityBlurRoll> {
+  int _dir = 1;
+
+  @override
+  void didUpdateWidget(_QuantityBlurRoll oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value > oldWidget.value) _dir = 1;
+    if (widget.value < oldWidget.value) _dir = -1;
+  }
+
+  void _bump(int delta) {
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    if (next != widget.value) widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, widget.color);
+    Widget ghost(IconData icon, VoidCallback? onTap) {
+      return PressScale(
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.3 : 1,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: palette.primary.withValues(alpha: 0.14),
+            ),
+            child: Icon(icon, color: context.springInk, size: 20),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: 188,
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.primary.withValues(alpha: 0.26)),
+        boxShadow: [
+          BoxShadow(
+            color: palette.deep.withValues(alpha: 0.20),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          ghost(Icons.remove_rounded,
+              widget.value > widget.min ? () => _bump(-1) : null),
+          SizedBox(
+            width: 68,
+            height: 36,
+            child: ClipRect(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 440),
+                transitionBuilder: (child, animation) {
+                  return AnimatedBuilder(
+                    animation: animation,
+                    builder: (context, inner) {
+                      final a = animation.value.clamp(0.0, 1.0);
+                      return Transform.translate(
+                        offset: Offset(0, (1 - a) * 16 * _dir),
+                        child: Opacity(
+                          opacity: 0.25 + 0.75 * a,
+                          child: ImageFiltered(
+                            imageFilter: ui.ImageFilter.blur(
+                                sigmaX: (1 - a) * 6, sigmaY: (1 - a) * 6),
+                            child: inner,
+                          ),
+                        ),
+                      );
+                    },
+                    child: child,
+                  );
+                },
+                child: Center(
+                  key: ValueKey<int>(widget.value),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${widget.value}',
+                      style: TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w900,
+                          color: context.springInk),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ghost(Icons.add_rounded,
+              widget.value < widget.max ? () => _bump(1) : null),
+        ],
+      ),
+    );
+  }
+}
+
+/// [QuantityStepperStyle.liquidFillStepper]: a liquid wave rises inside
+/// the pill as the quantity grows, with bubbles in the fill.
+class _QuantityLiquidFill extends StatelessWidget {
+  const _QuantityLiquidFill({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  void _bump(int delta) {
+    final next = (value + delta).clamp(min, max);
+    if (next != value) onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, color);
+    final raw = max == min
+        ? 0.0
+        : ((value - min) / (max - min)).clamp(0.0, 1.0);
+    final fraction = math.sqrt(raw);
+    return Container(
+      width: 206,
+      height: 60,
+      decoration: BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.primary.withValues(alpha: 0.30)),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: fraction),
+                duration: const Duration(milliseconds: 560),
+                curve: Curves.easeOutCubic,
+                builder: (context, f, _) => CustomPaint(
+                  painter: _LiquidFillPainter(
+                      f, palette.primary, palette.deep, palette.accent),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _qtyRoundButton(context, palette, Icons.remove_rounded,
+                      value > min ? () => _bump(-1) : null),
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 300),
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      color: fraction > 0.55
+                          ? Colors.white
+                          : context.springInk,
+                    ),
+                    child: RollingNumber(
+                      value: value,
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w900,
+                        color: fraction > 0.55
+                            ? Colors.white
+                            : context.springInk,
+                      ),
+                    ),
+                  ),
+                  _qtyRoundButton(context, palette, Icons.add_rounded,
+                      value < max ? () => _bump(1) : null),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Wave fill painter for [QuantityStepperStyle.liquidFillStepper].
+class _LiquidFillPainter extends CustomPainter {
+  _LiquidFillPainter(this.fraction, this.primary, this.deep, this.accent);
+
+  final double fraction;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (fraction <= 0) return;
+    final level = size.height * (1 - 0.06 - fraction * 0.88);
+    final amp = 3.2 * math.sin(fraction.clamp(0.0, 1.0) * math.pi);
+    double waveY(double x) =>
+        level +
+        math.sin(x / size.width * math.pi * 3 + fraction * 9) * amp;
+    final path = Path()..moveTo(0, size.height);
+    for (double x = 0; x <= size.width; x += 4) {
+      path.lineTo(x, waveY(x).clamp(0.0, size.height));
+    }
+    path
+      ..lineTo(size.width, size.height)
+      ..close();
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [primary.withValues(alpha: 0.88), deep],
+    ).createShader(Offset.zero & size);
+    canvas.drawPath(path, Paint()..shader = shader);
+    // Bright wave crest.
+    final crest = Path();
+    for (double x = 0; x <= size.width; x += 4) {
+      final y = waveY(x).clamp(0.0, size.height);
+      if (x == 0) {
+        crest.moveTo(x, y);
+      } else {
+        crest.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      crest,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    // Bubbles rising in the fill.
+    for (var i = 0; i < 7; i++) {
+      final bx = size.width * (0.14 + i * 0.12);
+      final by = level + 10 + (i % 3) * 11;
+      if (by < size.height - 4) {
+        canvas.drawCircle(
+          Offset(bx, by),
+          2.2 + (i % 3),
+          Paint()..color = Colors.white.withValues(alpha: 0.28),
+        );
+      }
+    }
+    // Accent glint on the crest.
+    canvas.drawCircle(
+      Offset(size.width * 0.72, waveY(size.width * 0.72)),
+      2.6,
+      Paint()..color = accent.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LiquidFillPainter old) =>
+      old.fraction != fraction ||
+      old.primary != primary ||
+      old.deep != deep ||
+      old.accent != accent;
+}
+
+/// [QuantityStepperStyle.orbitStepper]: minus and plus buttons orbit the
+/// value disc on a dashed elliptical ring, stepping around it per tap.
+class _QuantityOrbit extends StatelessWidget {
+  const _QuantityOrbit({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final Color? color;
+  final ValueChanged<int> onChanged;
+
+  void _bump(int delta) {
+    final next = (value + delta).clamp(min, max);
+    if (next != value) onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteOf(context, color);
+    const width = 154.0;
+    const height = 94.0;
+    const cx = width / 2;
+    const cy = height / 2;
+    return SizedBox(
+      width: width,
+      height: height,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: value * 0.7),
+        duration: const Duration(milliseconds: 560),
+        curve: Curves.easeOutCubic,
+        builder: (context, angle, _) {
+          Offset orbit(double a) =>
+              Offset(cx + math.cos(a) * 54, cy + math.sin(a) * 26);
+          final plusAt = orbit(-0.55 + angle);
+          final minusAt = orbit(math.pi - 0.55 + angle);
+          final dotAt = orbit(math.pi / 2 + angle);
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _OrbitRingPainter(
+                      palette.primary.withValues(alpha: 0.45)),
+                ),
+              ),
+              Positioned(
+                left: dotAt.dx - 3,
+                top: dotAt.dy - 3,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: palette.accent),
+                ),
+              ),
+              Center(
+                child: Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.springOpaqueCard,
+                    border: Border.all(
+                        color: palette.primary.withValues(alpha: 0.32),
+                        width: 1.6),
+                    boxShadow: [
+                      BoxShadow(
+                        color: palette.deep.withValues(alpha: 0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: RollingNumber(
+                      value: value,
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: context.springInk),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: minusAt.dx - 19,
+                top: minusAt.dy - 19,
+                child: _qtyRoundButton(context, palette,
+                    Icons.remove_rounded, value > min ? () => _bump(-1) : null),
+              ),
+              Positioned(
+                left: plusAt.dx - 19,
+                top: plusAt.dy - 19,
+                child: _qtyRoundButton(context, palette, Icons.add_rounded,
+                    value < max ? () => _bump(1) : null),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Dashed elliptical ring painter for [QuantityStepperStyle.orbitStepper].
+class _OrbitRingPainter extends CustomPainter {
+  _OrbitRingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: 108,
+      height: 52,
+    );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    const dashes = 36;
+    for (var i = 0; i < dashes; i += 2) {
+      canvas.drawArc(
+          rect, i / dashes * math.pi * 2, math.pi * 2 / dashes * 0.55,
+          false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OrbitRingPainter old) => old.color != color;
 }
 
 
