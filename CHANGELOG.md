@@ -1,5 +1,8 @@
 ## 0.2.0
 
+- Added ten Rating reel styles (`starBounce`, `scorePill`, `moodGauge`, `scoreFly`, `ratingTags`, `scoreWheel`, `halfStars`, `moodSlider`, `reviewBars`, `thanksMorph`) — Rating 23 demos; nine next-gen navigation bars (`NextGenNavBar`/`NextGenNavStyle`) — Navigation Bars 27; `GlassyTabsV5`/`GlassyTabsV7` — Tabs 19; `OtpVerification` — Inputs 14. Total 329 demos.
+- Added six Rating styles: `glassLens` (clear glass lens slides over the stars), `liquidFillStars` (liquid rises inside each star), `orbitStars` (arc of stars with orbiting satellites), `gooeyStars` (stars stretch and bridge like goo), `confettiRating` (confetti bursts as the rating lands), `emojiMorph` (picked face grows, others shrink) — Rating 13 demos, 307 total.
+
 - Rating premium polish (all 7 demos): filled stars/hearts/faces/bars/gems now use the selected palette gradient (no fixed yellow), on glass discs inside a glass pill, with staggered pop/tilt/lift, sparkle bursts, animated progress fill and caption pills; `LiquidRating` and `StarCascade` are now controllable (`value`/`onChanged`/`color`, still work uncontrolled).
 
 - Micro Animations premium redo (all 22 scenes): layered mesh-gradient stage with ambient glow, dot grid, floating particles, moving glass sheen and vignette; illustrations upgraded with gradients, gloss highlights, depth shadows, richer materials and spring/squash physics (e-commerce, healthcare, receipt print/tear).

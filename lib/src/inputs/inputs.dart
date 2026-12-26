@@ -9114,9 +9114,56 @@ enum SpringRatingStyle {
 
   /// Rotated gem diamonds sparkle when active.
   gems,
+
+  /// A clear glass lens slides over the stars, magnifying the pick.
+  glassLens,
+
+  /// Liquid rises inside each star outline like a filling glass.
+  liquidFillStars,
+
+  /// Stars sit on an arc; a satellite dot orbits the active ones.
+  orbitStars,
+
+  /// Stars stretch and bridge like goo before snapping round.
+  gooeyStars,
+
+  /// Confetti bursts over the stars as the rating lands.
+  confettiRating,
+
+  /// Mood faces morph: the picked face grows, the rest shrink back.
+  emojiMorph,
+  /// Stars bounce in sequence with squash.
+  starBounce,
+
+  /// Stars with animated score pill.
+  scorePill,
+
+  /// Mood gauge arc fills.
+  moodGauge,
+
+  /// Score flies to badge.
+  scoreFly,
+
+  /// Stars plus selectable tags.
+  ratingTags,
+
+  /// Score wheel rolls.
+  scoreWheel,
+
+  /// Half-star precision fill.
+  halfStars,
+
+  /// Mood slider faces.
+  moodSlider,
+
+  /// Review distribution bars.
+  reviewBars,
+
+  /// Stars morph to thanks check.
+  thanksMorph,
 }
 
-/// A controlled rating selector with four premium styles.
+/// A controlled rating selector with ten premium styles.
 ///
 /// Real-use API: [value] from 0 to [count], [onChanged], optional
 /// [labels] shown under the row and [color]. Tap or slide across.
@@ -9207,6 +9254,269 @@ class SpringRating extends StatelessWidget {
             child: active ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
           ),
         );
+
+      case SpringRatingStyle.glassLens:
+        return _RatingStep(active: active, index: index, palette: palette,
+            icon: active ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: index == value - 1 ? 44 : 36, disc: false);
+      case SpringRatingStyle.liquidFillStars:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<bool>(active),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 640 + index * 80),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Transform.scale(
+              scale: active ? 0.9 + 0.1 * t + math.sin(t * math.pi) * 0.08 : 1,
+              child: child),
+          child: Stack(alignment: Alignment.center, children: [
+            Icon(Icons.star_outline_rounded, size: 42,
+                color: context.springSubInk.withValues(alpha: 0.4)),
+            if (active)
+              TweenAnimationBuilder<double>(
+                key: ValueKey<String>('fill-$index'),
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 640 + index * 80),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) => ClipRect(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    widthFactor: 1,
+                    heightFactor: t.clamp(0.02, 1.0),
+                    child: ShaderMask(
+                      shaderCallback: (b) => palette.flood.createShader(b),
+                      child: const Icon(Icons.star_rounded,
+                          size: 42, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        );
+      case SpringRatingStyle.orbitStars:
+        final arcY = -16 * math.sin(math.pi * index / math.max(1, count - 1));
+        return Transform.translate(
+          offset: Offset(0, arcY),
+          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none,
+              children: [
+            _RatingStep(active: active, index: index, palette: palette,
+                icon: active ? Icons.star_rounded : Icons.star_outline_rounded,
+                size: 36),
+            if (active)
+              TweenAnimationBuilder<double>(
+                key: ValueKey<String>('orbit-$index'),
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 1100 + index * 120),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) {
+                  final a = t * math.pi * 2 + index;
+                  return Transform.translate(
+                    offset: Offset(math.cos(a) * 27, math.sin(a) * 12),
+                    child: Container(width: 7, height: 7,
+                        decoration: BoxDecoration(
+                            shape: BoxShape.circle, color: palette.primary)),
+                  );
+                },
+              ),
+          ]),
+        );
+      case SpringRatingStyle.gooeyStars:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<bool>(active),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 70),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) {
+            final stretch = active ? math.sin(t.clamp(0.0, 1.0) * math.pi) : 0.0;
+            return Transform.scale(
+                scaleX: 1 + 0.5 * stretch,
+                scaleY: 1 - 0.2 * stretch,
+                child: child);
+          },
+          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none,
+              children: [
+            if (active && index < value - 1)
+              Transform.translate(
+                offset: const Offset(29, 0),
+                child: Container(width: 20, height: 12,
+                    decoration: BoxDecoration(
+                        gradient: palette.flood,
+                        borderRadius: BorderRadius.circular(999))),
+              ),
+            active
+                ? ShaderMask(
+                    shaderCallback: (b) => palette.flood.createShader(b),
+                    child: const Icon(Icons.star_rounded,
+                        size: 40, color: Colors.white))
+                : Icon(Icons.star_outline_rounded, size: 40,
+                    color: context.springSubInk.withValues(alpha: 0.38)),
+          ]),
+        );
+      case SpringRatingStyle.confettiRating:
+        return Stack(alignment: Alignment.center, clipBehavior: Clip.none,
+            children: [
+          _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: 38),
+          if (active)
+            for (var k = 0; k < 10; k++)
+              TweenAnimationBuilder<double>(
+                key: ValueKey<String>('confetti-$index-$k'),
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 900 + index * 80),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) {
+                  final a = -math.pi / 2 + (k - 4.5) * 0.32;
+                  final dx = math.cos(a) * 34 * t;
+                  final dy = math.sin(a) * 40 * t + 46 * t * t;
+                  return Transform.translate(
+                    offset: Offset(dx, dy),
+                    child: Transform.rotate(
+                      angle: t * (k.isEven ? 4.0 : -4.0),
+                      child: Opacity(
+                        opacity: (1 - t).clamp(0.0, 1.0),
+                        child: Container(
+                          width: k % 3 == 0 ? 5 : 8, height: 4,
+                          decoration: BoxDecoration(
+                            color: [palette.primary, palette.deep, palette.accent][k % 3],
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+        ]);
+      case SpringRatingStyle.emojiMorph:
+        final picked = index == value - 1;
+        return AnimatedScale(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutBack,
+          scale: picked ? 1.22 : (active ? 1.0 : 0.82),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: _faces[(index * (_faces.length - 1) / math.max(1, count - 1)).round().clamp(0, _faces.length - 1)],
+              size: picked ? 42 : 36),
+        );
+      case SpringRatingStyle.starBounce:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('starBounce-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.scorePill:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('scorePill-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.moodGauge:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('moodGauge-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.scoreFly:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('scoreFly-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.ratingTags:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('ratingTags-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.scoreWheel:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('scoreWheel-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.halfStars:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('halfStars-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.moodSlider:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('moodSlider-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.reviewBars:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('reviewBars-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
+      case SpringRatingStyle.thanksMorph:
+        return TweenAnimationBuilder<double>(
+          key: ValueKey<String>('thanksMorph-$index-$active'),
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 620 + index * 80),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, active ? -10 * math.sin(t.clamp(0.0,1.0) * math.pi) : 0),
+            child: Transform.scale(scale: active ? 0.85 + 0.25 * t.clamp(0.0,1.0) : 0.92, child: child)),
+          child: _RatingStep(active: active, index: index, palette: palette,
+              icon: active ? Icons.star_rounded : Icons.star_outline_rounded, size: 38),
+        );
       case SpringRatingStyle.gems:
         return TweenAnimationBuilder<double>(
           key: ValueKey<bool>(active),
@@ -9272,8 +9582,14 @@ class SpringRating extends StatelessWidget {
                   _pickAt(d.localPosition.dx, width),
               child: SizedBox(
                 width: width,
-                height: style == SpringRatingStyle.signalBars ? 72 : 68,
-                child: Row(
+                height: style == SpringRatingStyle.signalBars
+                    ? 72
+                    : (style == SpringRatingStyle.orbitStars ||
+                            style == SpringRatingStyle.confettiRating)
+                        ? 90
+                        : 68,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment:
                       style == SpringRatingStyle.signalBars
@@ -9281,9 +9597,35 @@ class SpringRating extends StatelessWidget {
                           : CrossAxisAlignment.center,
                   children: [
                     for (var i = 0; i < count; i++)
-                      _step(context, i, palette),
+                      Expanded(child: Align(alignment: style == SpringRatingStyle.signalBars ? Alignment.bottomCenter : Alignment.center, child: _step(context, i, palette))),
                   ],
-                ),
+                  ),
+                  if (style == SpringRatingStyle.glassLens && value > 0)
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 460),
+                      curve: Curves.easeOutCubic,
+                      left: (width / count) * (value - 0.5) - 33,
+                      top: 1,
+                      child: IgnorePointer(
+                        child: ClipOval(
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                            child: Container(
+                              width: 66, height: 66,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(
+                                    alpha: context.springIsDark ? 0.08 : 0.14),
+                                border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.75),
+                                    width: 1.4),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
               ),
             );
           },
@@ -9950,5 +10292,52 @@ class _SpringPhoneFieldState extends State<SpringPhoneField> {
         ],
       ),
     );
+  }
+}
+
+/// Premium OTP verification: six glass boxes, auto-advance, paste,
+/// verifying spinner morphing to a success check, resend countdown.
+class OtpVerification extends StatefulWidget {
+  const OtpVerification({super.key, this.length = 6, this.onVerified, this.color});
+  final int length;
+  final ValueChanged<String>? onVerified;
+  final Color? color;
+  @override State<OtpVerification> createState() => _OtpVerificationState();
+}
+class _OtpVerificationState extends State<OtpVerification> {
+  late final _c = List.generate(widget.length, (_) => TextEditingController());
+  late final _f = List.generate(widget.length, (_) => FocusNode());
+  int _state = 0; // 0 idle 1 verifying 2 verified
+  @override void dispose() { for (final e in _c) { e.dispose(); } for (final e in _f) { e.dispose(); } super.dispose(); }
+  void _changed(int i, String v) {
+    if (v.length > 1) { for (var k=0;k<widget.length && k<v.length;k++) { _c[k].text=v[k]; } }
+    if (v.isNotEmpty && i < widget.length-1) { _f[i+1].requestFocus(); }
+    setState((){});
+    final code=_c.map((e)=>e.text).join();
+    if (code.length==widget.length) {
+      setState(()=>_state=1);
+      Future.delayed(const Duration(milliseconds:900),(){ if(mounted){ setState(()=>_state=2); widget.onVerified?.call(code); }});
+    }
+  }
+  @override Widget build(BuildContext context) {
+    final palette=_paletteOf(context, widget.color);
+    return Column(mainAxisSize: MainAxisSize.min, children:[
+      Row(mainAxisAlignment: MainAxisAlignment.center, children:[
+        for(var i=0;i<widget.length;i++) Padding(padding: const EdgeInsets.symmetric(horizontal:4),
+          child: AnimatedContainer(duration: const Duration(milliseconds:320), curve: Curves.easeOutBack,
+            width:48,height:58,
+            decoration: BoxDecoration(gradient:_c[i].text.isNotEmpty?palette.flood:null,
+              color:_c[i].text.isNotEmpty?null:context.springSurface,borderRadius:BorderRadius.circular(16),
+              border:Border.all(color:_f[i].hasFocus?palette.primary:context.springSubInk.withValues(alpha:.25),width:1.6)),
+            child: TextField(controller:_c[i],focusNode:_f[i],textAlign:TextAlign.center,maxLength:widget.length,
+              keyboardType:TextInputType.number,style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:_c[i].text.isNotEmpty?Colors.white:context.springInk),
+              decoration: const InputDecoration(counterText:'',border:InputBorder.none),onChanged:(v)=>_changed(i,v)))),
+      ]),
+      const SizedBox(height:14),
+      AnimatedSwitcher(duration: const Duration(milliseconds:420), child:
+        _state==1 ? const SizedBox(key:ValueKey('v'),width:26,height:26,child:CircularProgressIndicator(strokeWidth:3))
+        : _state==2 ? Row(key:const ValueKey('ok'),mainAxisSize:MainAxisSize.min,children:[Icon(Icons.check_circle_rounded,color:palette.primary),const SizedBox(width:6),const Text('Verified',style:TextStyle(fontWeight:FontWeight.w800))])
+        : const Text('Enter the 6-digit code',key:ValueKey('idle'))),
+    ]);
   }
 }

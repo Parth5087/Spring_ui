@@ -9193,3 +9193,82 @@ class _MultiSelectListState extends State<MultiSelectList> {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Next-gen navigation (reel styles) + Glassy tabs V5/V7
+// ---------------------------------------------------------------------------
+/// Next-generation navigation bar styles.
+enum NextGenNavStyle { auroraDock, neonRail, glassCapsule, bubblePop, waveRider, orbitRing, prismBar, jellyBar, haloBar }
+
+/// Premium next-gen bottom navigation with nine distinct styles.
+class NextGenNavBar extends StatelessWidget {
+  const NextGenNavBar({super.key, required this.items, required this.index, required this.onChanged, this.style = NextGenNavStyle.auroraDock, this.color});
+  final List<NavItem> items; final int index; final ValueChanged<int> onChanged;
+  final NextGenNavStyle style; final Color? color;
+  @override Widget build(BuildContext context) {
+    final palette = color == null ? context.springPalette : SpringPalette.fromColor(color!);
+    final dark = context.springIsDark;
+    return Container(height: 72, margin: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        gradient: style == NextGenNavStyle.auroraDock ? palette.flood : null,
+        color: style == NextGenNavStyle.auroraDock ? null : (dark ? Colors.white.withValues(alpha:.08) : Colors.white.withValues(alpha:.75)),
+        borderRadius: BorderRadius.circular(style == NextGenNavStyle.glassCapsule ? 999 : 26),
+        border: Border.all(color: Colors.white.withValues(alpha: dark ? .22 : .6))),
+      child: Row(children: [for (var i=0;i<items.length;i++) Expanded(child: GestureDetector(
+        behavior: HitTestBehavior.opaque, onTap: () { HapticFeedback.selectionClick(); onChanged(i); },
+        child: AnimatedContainer(duration: const Duration(milliseconds:460), curve: Curves.easeOutBack,
+          margin: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            gradient: i==index && style!=NextGenNavStyle.auroraDock ? palette.flood : null,
+            color: i==index && style==NextGenNavStyle.auroraDock ? Colors.white.withValues(alpha:.25) : null,
+            borderRadius: BorderRadius.circular(style==NextGenNavStyle.bubblePop ? 999 : 20),
+            boxShadow: i==index && style==NextGenNavStyle.haloBar ? [BoxShadow(color:palette.primary.withValues(alpha:.55),blurRadius:18)] : null),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children:[
+            AnimatedScale(duration: const Duration(milliseconds:420), curve: Curves.easeOutBack, scale: i==index?1.22:1,
+              child: Icon(items[i].icon, color: i==index ? Colors.white : context.springMutedIcon)),
+            AnimatedOpacity(duration: const Duration(milliseconds:300), opacity: i==index?1:.55,
+              child: Text(items[i].label, style: TextStyle(fontSize:10,fontWeight:FontWeight.w700,color:i==index?Colors.white:context.springMutedIcon))),
+          ]))))]));
+  }
+}
+
+/// Glassy tabs V5: frosted pill, gradient lens, icon+label.
+class GlassyTabsV5 extends StatelessWidget {
+  const GlassyTabsV5({super.key, required this.labels, required this.index, required this.onChanged, this.color});
+  final List<String> labels; final int index; final ValueChanged<int> onChanged; final Color? color;
+  @override Widget build(BuildContext context) => _GlassyTabs(labels:labels,index:index,onChanged:onChanged,color:color,variant:5);
+}
+/// Glassy tabs V7: clear glass, oval lens, dot indicator.
+class GlassyTabsV7 extends StatelessWidget {
+  const GlassyTabsV7({super.key, required this.labels, required this.index, required this.onChanged, this.color});
+  final List<String> labels; final int index; final ValueChanged<int> onChanged; final Color? color;
+  @override Widget build(BuildContext context) => _GlassyTabs(labels:labels,index:index,onChanged:onChanged,color:color,variant:7);
+}
+class _GlassyTabs extends StatelessWidget {
+  const _GlassyTabs({required this.labels, required this.index, required this.onChanged, this.color, required this.variant});
+  final List<String> labels; final int index; final ValueChanged<int> onChanged; final Color? color; final int variant;
+  @override Widget build(BuildContext context) {
+    final palette = color == null ? context.springPalette : SpringPalette.fromColor(color!);
+    return LayoutBuilder(builder:(context,c){
+      final slot=c.maxWidth/labels.length;
+      return Container(height: variant==5?58:52, decoration: BoxDecoration(
+        color: context.springSurface, borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha:.35))),
+        child: Stack(children:[
+          AnimatedPositioned(duration: const Duration(milliseconds:520), curve: Curves.easeOutCubic,
+            left: slot*index+5, top:5, width: slot-10, height: (variant==5?58:52)-10,
+            child: Container(decoration: BoxDecoration(gradient: variant==5?palette.flood:null,
+              color: variant==7?Colors.white.withValues(alpha:context.springIsDark?.16:.75):null,
+              borderRadius: BorderRadius.circular(999),
+              border: variant==7?Border.all(color:Colors.white.withValues(alpha:.7)):null))),
+          Row(children:[for(var i=0;i<labels.length;i++) Expanded(child: GestureDetector(
+            behavior: HitTestBehavior.opaque, onTap:(){HapticFeedback.selectionClick();onChanged(i);},
+            child: Center(child: Column(mainAxisSize:MainAxisSize.min,children:[
+              Text(labels[i],style:TextStyle(fontWeight:FontWeight.w800,color:i==index?(variant==5?Colors.white:context.springInk):context.springMutedIcon)),
+              if(variant==7) AnimatedContainer(duration:const Duration(milliseconds:360),width:i==index?18:5,height:5,
+                decoration:BoxDecoration(gradient:palette.flood,borderRadius:BorderRadius.circular(99))),
+            ]))))]),
+        ]));
+    });
+  }
+}

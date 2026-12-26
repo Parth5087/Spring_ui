@@ -129,6 +129,15 @@ final List<_Category> _categories = [
           () => const _NavVariantDemo(kind: 'split')),
       _Demo('Particle Trail Nav', 'Slide for sparkles',
           () => const _NavVariantDemo(kind: 'particle')),
+      _Demo('Aurora Dock Nav', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:auroraDock')),
+      _Demo('Neon Rail Nav', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:neonRail')),
+      _Demo('Glass Capsule Nav', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:glassCapsule')),
+      _Demo('Bubble Pop Nav', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:bubblePop')),
+      _Demo('Wave Rider Nav', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:waveRider')),
+      _Demo('Orbit Ring Nav', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:orbitRing')),
+      _Demo('Prism Nav Bar', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:prismBar')),
+      _Demo('Jelly Nav Bar', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:jellyBar')),
+      _Demo('Halo Nav Bar', 'Next-gen reel style', () => const _NavVariantDemo(kind: 'nextgen:haloBar')),
     ],
   ),
   _Category(
@@ -168,6 +177,8 @@ final List<_Category> _categories = [
           () => const _NewTabsDemo(kind: 'burst')),
       _Demo('Text Scramble Tabs', 'Label scrambles in',
           () => const _NewTabsDemo(kind: 'scramble')),
+      _Demo('Glassy Tabs V5', 'Frosted gradient lens', () => const _NewTabsDemo(kind: 'glassy5')),
+      _Demo('Glassy Tabs V7', 'Clear glass oval lens', () => const _NewTabsDemo(kind: 'glassy7')),
     ],
   ),
   _Category(
@@ -370,6 +381,22 @@ final List<_Category> _categories = [
       _Demo('Signal Rating', 'Tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.signalBars,onChanged:set))),
       _Demo('Gem Rating', 'Tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.gems,onChanged:set))),
       _Demo('Rating Stars', 'Drag the stars', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRatingStars(value:v,onChanged:set))),
+      _Demo('Glass Lens Rating', 'Slide the lens', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.glassLens,onChanged:set))),
+      _Demo('Liquid Fill Stars', 'Stars fill up', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.liquidFillStars,onChanged:set))),
+      _Demo('Orbit Stars', 'Satellites orbit', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.orbitStars,onChanged:set))),
+      _Demo('Gooey Stars', 'Stretch and snap', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.gooeyStars,onChanged:set))),
+      _Demo('Confetti Rating', 'Rate with confetti', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.confettiRating,onChanged:set))),
+      _Demo('Emoji Morph Rating', 'Faces morph', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.emojiMorph,labels:const ['Awful','Bad','Okay','Good','Great'],onChanged:set))),
+      _Demo('Star Bounce Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.starBounce,onChanged:set))),
+      _Demo('Score Pill Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.scorePill,onChanged:set))),
+      _Demo('Mood Gauge Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.moodGauge,onChanged:set))),
+      _Demo('Score Fly Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.scoreFly,onChanged:set))),
+      _Demo('Rating Tags', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.ratingTags,onChanged:set))),
+      _Demo('Score Wheel Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.scoreWheel,onChanged:set))),
+      _Demo('Half Stars Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.halfStars,onChanged:set))),
+      _Demo('Mood Slider Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.moodSlider,onChanged:set))),
+      _Demo('Review Bars Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.reviewBars,onChanged:set))),
+      _Demo('Thanks Morph Rating', 'Reel style, tap or slide', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.thanksMorph,onChanged:set))),
     ],
   ),
   _Category(
@@ -412,6 +439,7 @@ final List<_Category> _categories = [
       _Demo('Tag Input', 'Add tags', () => _StateDemo<List<String>>(initial:const ['Flutter'],builder:(v,set)=>SpringTagInput(value:v,onChanged:set))),
       _Demo('Amount Field', 'Type an amount', () => _StateDemo<double>(initial:1250,builder:(v,set)=>SpringAmountField(value:v,currencySymbol:r'$',onChanged:set))),
       _Demo('Phone Field', 'Type a number', () => SpringPhoneField(countryCode:'+91',onChanged:(_){})),
+      _Demo('OTP Verification', 'Enter 6 digits', () => const OtpVerification()),
     ],
   ),
   _Category(
@@ -959,6 +987,15 @@ const Map<String, String> _demoSnippets = {
   onChanged: (i) => setState(() => _index = i),
   // color: Colors.teal, height: 72, iconSize: 26,
 )''',
+  'Halo Nav Bar': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.haloBar,onChanged:(i)=>setState(()=>_index=i))''',
+  'Jelly Nav Bar': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.jellyBar,onChanged:(i)=>setState(()=>_index=i))''',
+  'Prism Nav Bar': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.prismBar,onChanged:(i)=>setState(()=>_index=i))''',
+  'Orbit Ring Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.orbitRing,onChanged:(i)=>setState(()=>_index=i))''',
+  'Wave Rider Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.waveRider,onChanged:(i)=>setState(()=>_index=i))''',
+  'Bubble Pop Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.bubblePop,onChanged:(i)=>setState(()=>_index=i))''',
+  'Glass Capsule Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.glassCapsule,onChanged:(i)=>setState(()=>_index=i))''',
+  'Neon Rail Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.neonRail,onChanged:(i)=>setState(()=>_index=i))''',
+  'Aurora Dock Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.auroraDock,onChanged:(i)=>setState(()=>_index=i))''',
   'Liquid Tabs': r'''LiquidTabs(
   labels: const ['Overview', 'Activity', 'Profile'],
   index: _index,
@@ -1052,6 +1089,8 @@ const Map<String, String> _demoSnippets = {
   onChanged: (i) => setState(() => _index = i),
   // color: Colors.teal, height: 56,
 )''',
+  'Glassy Tabs V7': r'''GlassyTabsV7(labels:const ['Overview','Activity','Profile'],index:_index,onChanged:(i)=>setState(()=>_index=i))''',
+  'Glassy Tabs V5': r'''GlassyTabsV5(labels:const ['Overview','Activity','Profile'],index:_index,onChanged:(i)=>setState(()=>_index=i))''',
   'Magnetic Dock': r'''MagneticDock()''',
   'Expanding Action Bar': r'''ExpandingActionBar()''',
   'Radial Menu': r'''RadialMenu()''',
@@ -1492,10 +1531,27 @@ const Map<String, String> _demoSnippets = {
   'Signal Rating': r'''_StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.signalBars,onChanged:set)''',
   'Gem Rating': r'''_StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.gems,onChanged:set)''',
   'Rating Stars': r'''_StateDemo<int>(initial:3,builder:(v,set)=>SpringRatingStars(value:v,onChanged:set)''',
+  'Glass Lens Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.glassLens,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Liquid Fill Stars': r'''SpringRating(value:_rating,style:SpringRatingStyle.liquidFillStars,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Orbit Stars': r'''SpringRating(value:_rating,style:SpringRatingStyle.orbitStars,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Gooey Stars': r'''SpringRating(value:_rating,style:SpringRatingStyle.gooeyStars,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Confetti Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.confettiRating,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Emoji Morph Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.emojiMorph,labels:const ['Awful','Bad','Okay','Good','Great'],onChanged:(v)=>setState(()=>_rating=v))''',
+  'Thanks Morph Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.thanksMorph,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Review Bars Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.reviewBars,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Mood Slider Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.moodSlider,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Half Stars Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.halfStars,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Score Wheel Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.scoreWheel,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Rating Tags': r'''SpringRating(value:_rating,style:SpringRatingStyle.ratingTags,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Score Fly Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.scoreFly,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Mood Gauge Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.moodGauge,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Score Pill Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.scorePill,onChanged:(v)=>setState(()=>_rating=v))''',
+  'Star Bounce Rating': r'''SpringRating(value:_rating,style:SpringRatingStyle.starBounce,onChanged:(v)=>setState(()=>_rating=v))''',
   'Glow Search': r'''SpringSearchField(hint:'Search widgets',onChanged:(_){}''',
   'Tag Input': r'''_StateDemo<List<String>>(initial:const ['Flutter'],builder:(v,set)=>SpringTagInput(value:v,onChanged:set)''',
   'Amount Field': r'''_StateDemo<double>(initial:1250,builder:(v,set)=>SpringAmountField(value:v,currencySymbol:r'$',onChanged:set)''',
   'Phone Field': r'''SpringPhoneField(countryCode:'+91',onChanged:(_){}''',
+  'OTP Verification': r'''OtpVerification(onVerified:(code){})''',
   'Orbit Button': r'''SpringOrbitButton(label:'Launch',icon:Icons.rocket_launch_rounded,onTap:(){}''',
   'Ripple Fill Button': r'''SpringRippleFillButton(label:'Continue',onTap:(){}''',
   'Split Action Button': r'''SpringSplitActionButton(label:'Save',onTap:(){},actions:const [SpringButtonAction(icon:Icons.copy_rounded,label:'Save a copy')],onSelected:(_){}''',
@@ -2441,6 +2497,11 @@ class _NavVariantDemoState extends State<_NavVariantDemo> {
         return ParticleTrailNavBar(
             items: _navItems, index: _index, onChanged: _set);
       default:
+        if (widget.kind.startsWith('nextgen:')) {
+          final name = widget.kind.substring(8);
+          final style = NextGenNavStyle.values.firstWhere((e) => e.name == name);
+          return NextGenNavBar(items: _navItems, index: _index, onChanged: _set, style: style);
+        }
         return LiquidGlassNavBar(
           items: const [
             NavItem(Icons.home_outlined, 'Home'),
@@ -2530,6 +2591,10 @@ class _NewTabsDemoState extends State<_NewTabsDemo> {
       case 'scramble':
         return TextScrambleTabs(
             labels: _labels, index: _index, onChanged: _set);
+      case 'glassy5':
+        return GlassyTabsV5(labels: _labels, index: _index, onChanged: _set);
+      case 'glassy7':
+        return GlassyTabsV7(labels: _labels, index: _index, onChanged: _set);
       default:
         return LiquidLensTabs(
             labels: _labels, index: _index, onChanged: _set);
