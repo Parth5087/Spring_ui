@@ -1993,7 +1993,7 @@ class MicroEcommercePainter extends CustomPainter {
       canvas.drawOval(
           Rect.fromCenter(center: Offset(-16, dir * 9), width: 20, height: 13),
           _stroke(_orange, 4.6));
-      canvas.drawLine(const Offset(-7, dir * 5), Offset.zero, _stroke(_orange, 4.2));
+      canvas.drawLine(Offset(-7, dir * 5), Offset.zero, _stroke(_orange, 4.2));
       canvas.restore();
     }
     canvas.drawCircle(Offset.zero, 3.6, _fill(_ink));

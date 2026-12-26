@@ -9258,7 +9258,7 @@ class _GlassyTabs extends StatelessWidget {
           AnimatedPositioned(duration: const Duration(milliseconds:520), curve: Curves.easeOutCubic,
             left: slot*index+5, top:5, width: slot-10, height: (variant==5?58:52)-10,
             child: Container(decoration: BoxDecoration(gradient: variant==5?palette.flood:null,
-              color: variant==7?Colors.white.withValues(alpha:context.springIsDark?.16:.75):null,
+              color: variant==7?Colors.white.withValues(alpha:context.springIsDark ? .16 : .75):null,
               borderRadius: BorderRadius.circular(999),
               border: variant==7?Border.all(color:Colors.white.withValues(alpha:.7)):null))),
           Row(children:[for(var i=0;i<labels.length;i++) Expanded(child: GestureDetector(

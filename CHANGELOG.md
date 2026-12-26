@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Compile fixes: spaced the ternary in the next-gen nav bar (`springIsDark ? .16 : .75`, was parsed as null-aware `?.16`), removed `const` from a variable `Offset` in the coupon scissors, and prefixed `ui.PathMetric`/`ui.Tangent` with a `dart:ui` import in the healthcare ECG painter.
 - Added ten Rating reel styles (`starBounce`, `scorePill`, `moodGauge`, `scoreFly`, `ratingTags`, `scoreWheel`, `halfStars`, `moodSlider`, `reviewBars`, `thanksMorph`) — Rating 23 demos; nine next-gen navigation bars (`NextGenNavBar`/`NextGenNavStyle`) — Navigation Bars 27; `GlassyTabsV5`/`GlassyTabsV7` — Tabs 19; `OtpVerification` — Inputs 14. Total 329 demos.
 - Added six Rating styles: `glassLens` (clear glass lens slides over the stars), `liquidFillStars` (liquid rises inside each star), `orbitStars` (arc of stars with orbiting satellites), `gooeyStars` (stars stretch and bridge like goo), `confettiRating` (confetti bursts as the rating lands), `emojiMorph` (picked face grows, others shrink) — Rating 13 demos, 307 total.
 

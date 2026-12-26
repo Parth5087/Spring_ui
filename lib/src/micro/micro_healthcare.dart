@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 /// Premium healthcare micro-scenes: layered gradients, gloss, soft
@@ -587,14 +588,14 @@ class MicroHealthcarePainter extends CustomPainter {
     canvas.drawPath(ecg, stroke(orange.withOpacity(0.14), 5.5));
     final double drawP = easeInOut(seg(0.06, 0.78));
     Offset glowAt = points.first;
-    for (final PathMetric metric in ecg.computeMetrics()) {
+    for (final ui.PathMetric metric in ecg.computeMetrics()) {
       final double len = metric.length * drawP;
       final Path part = metric.extractPath(0, len);
       canvas.drawPath(part, stroke(orangeDark.withOpacity(0.35), 4.6)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2));
       canvas.drawPath(part, stroke(orange, 2.8));
       canvas.drawPath(part, stroke(Colors.white.withOpacity(0.55), 1.0));
-      final Tangent? tangent = metric.getTangentForOffset(len);
+      final ui.Tangent? tangent = metric.getTangentForOffset(len);
       if (tangent != null) {
         glowAt = tangent.position;
       }
