@@ -4086,81 +4086,155 @@ class _ReelToggle extends StatelessWidget {
         );
       case SpringToggleStyle.passItOn:
         trackColor = context.springSurface;
+        trackBorder = Border.all(
+            color: context.springSubInk.withValues(alpha: 0.22));
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0),
           duration: const Duration(milliseconds: 760),
           curve: Curves.easeInOutCubic,
-          builder: (context, t, _) => Stack(children: [
-            for (var i = 0; i < 3; i++)
+          builder: (context, t, _) {
+            // Three knobs, every one fully inside the 68px track at all
+            // times: 22px knobs at left 5 / 23 / 41 (right edge 63),
+            // and the active pop is capped so even scaled it stays in.
+            const knob = 22.0;
+            final pos = t * 2; // 0 -> 1 -> 2, light passes knob to knob
+            return Stack(children: [
+              // Faint rail the light travels along.
               Positioned(
-                left: 6 + i * 20.0,
-                top: (h - 24) / 2,
-                child: Transform.scale(
-                  scale: 0.75 +
-                      0.45 *
-                          (1 -
-                              ((t * 2 - i).abs()).clamp(0.0, 1.0)),
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: (t * 2).round() == i
-                          ? context.springFlood
-                          : null,
-                      color: (t * 2).round() == i
-                          ? null
-                          : Colors.white.withValues(alpha: 0.55),
-                    ),
+                left: 16,
+                right: 16,
+                top: h / 2 - 1,
+                child: Container(
+                  height: 2,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: context.springPrimary.withValues(alpha: 0.25),
                   ),
                 ),
               ),
-          ]),
+              for (var i = 0; i < 3; i++)
+                Builder(builder: (context) {
+                  final prox = (1 - (pos - i).abs()).clamp(0.0, 1.0);
+                  final lit = prox > 0.5;
+                  return Positioned(
+                    left: 5 + i * 18.0,
+                    top: (h - knob) / 2,
+                    child: Transform.scale(
+                      // Max 1.12: rightmost knob centre 52 + 12.3 = 64.3,
+                      // still inside the track; leftmost mirrors it.
+                      scale: 0.84 + 0.28 * prox,
+                      child: Container(
+                        width: knob,
+                        height: knob,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: lit ? context.springFlood : null,
+                          color: lit
+                              ? null
+                              : Colors.white.withValues(alpha: 0.55),
+                          border: Border.all(
+                            color: Colors.white
+                                .withValues(alpha: lit ? 0.65 : 0.35),
+                            width: 1,
+                          ),
+                        ),
+                        child: lit
+                            ? const Icon(Icons.check_rounded,
+                                size: 13, color: Colors.white)
+                            : null,
+                      ),
+                    ),
+                  );
+                }),
+            ]);
+          },
         );
       case SpringToggleStyle.unfold:
         trackColor = context.springSurface;
+        trackBorder = Border.all(
+            color: context.springSubInk.withValues(alpha: 0.22));
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0),
-          duration: const Duration(milliseconds: 700),
+          duration: const Duration(milliseconds: 760),
           curve: Curves.easeInOutCubic,
-          builder: (context, t, _) => Stack(children: [
-            for (var i = 0; i < 4; i++)
-              Positioned(
-                left: 6 + i * 15.0,
-                top: 6,
-                child: Transform(
-                  alignment: Alignment.centerLeft,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.004)
-                    ..rotateY((1 - _segLocal(t, i * 0.18, 0.55 + i * 0.15)) *
-                        -1.35),
-                  child: Container(
-                    width: 15,
-                    height: h - 12,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: context.springPrimary
-                          .withValues(alpha: 0.35 + i * 0.18),
+          builder: (context, t, _) => ClipRRect(
+            // Everything (folds + knob) is clipped to the pill, so
+            // nothing can spill past the track edges.
+            borderRadius: BorderRadius.circular(999),
+            child: Stack(children: [
+              // Four clean paper panels that unfold flat behind the
+              // knob, hinged on their left crease, alternating shade
+              // like a folded sheet. Panels tile exactly inside the
+              // track: left 6..62, top 6, height h-12.
+              for (var i = 0; i < 4; i++)
+                Builder(builder: (context) {
+                  final open = _segLocal(t, i * 0.16, 0.52 + i * 0.16);
+                  const panelW = 14.0;
+                  return Positioned(
+                    left: 6 + i * panelW,
+                    top: 6,
+                    child: Transform(
+                      alignment: Alignment.centerLeft,
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.0035)
+                        ..rotateY((1 - open) * -1.25),
+                      child: Container(
+                        width: panelW,
+                        height: h - 12,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(i == 0 ? 10 : 2),
+                            bottomLeft: Radius.circular(i == 0 ? 10 : 2),
+                            topRight: Radius.circular(i == 3 ? 10 : 2),
+                            bottomRight: Radius.circular(i == 3 ? 10 : 2),
+                          ),
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              context.springPrimary.withValues(
+                                  alpha: (i.isEven ? 0.30 : 0.55) +
+                                      0.25 * open),
+                              context.springPrimary.withValues(
+                                  alpha: (i.isEven ? 0.55 : 0.30) +
+                                      0.25 * open),
+                            ],
+                          ),
+                          border: Border(
+                            left: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.35),
+                              width: 0.8,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
+                  );
+                }),
+              // Knob travels 4 -> 34, right edge 64: fully inside.
+              Positioned(
+                left: 4 + t * (w - thumb - 8),
+                top: (h - thumb) / 2,
+                child: Container(
+                  width: thumb,
+                  height: thumb,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                      color: context.springPrimary.withValues(alpha: 0.35),
+                      width: 1,
+                    ),
+                  ),
+                  child: Icon(
+                    on ? Icons.check_rounded : Icons.close_rounded,
+                    size: 17,
+                    color: context.springPrimary,
                   ),
                 ),
               ),
-            Positioned(
-              left: 4 + t * (w - thumb - 8),
-              top: (h - thumb) / 2,
-              child: Container(
-                width: thumb,
-                height: thumb,
-                decoration: const BoxDecoration(
-                    shape: BoxShape.circle, color: Colors.white),
-                child: Icon(
-                  on ? Icons.check_rounded : Icons.close_rounded,
-                  size: 17,
-                  color: context.springPrimary,
-                ),
-              ),
-            ),
-          ]),
+            ]),
+          ),
         );
       default:
         trackChild = const SizedBox.shrink();

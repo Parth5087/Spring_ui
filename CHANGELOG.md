@@ -1,4 +1,5 @@
 ## 0.2.0
+- Toggle 26 Pass It On: all three knobs now stay fully inside the track (22px knobs, capped pop, light rail, check on the lit knob) — no clipped blue knob at the right edge. Toggle 27 Unfold: clean paper folds — four hinged panels with alternating shade and crease lines, tiled and clipped inside the pill, knob fully inside.
 - Fix Mood Slider `AnimatedPositioned` closing paren (whole-file delimiter balance verified).
 - Fix compile errors in emoji rating: `_EmojiGlyph` accepts `super.key`, and the Mood Gauge / Mood Slider `AnimatedSwitcher` transition builders no longer close early (duplicated `child` removed).
 - Rating Half Stars now fill from the left half exactly (fixed-size star clipped to its left fraction, no right-half fill); every emoji rating (Mood, Emoji Morph, Mood Gauge, Mood Slider) now uses real emoji glyphs (😖 😕 😐 🙂 😍) with a unique flip/bounce/wiggle morph, greyed when inactive and a mini-emoji burst on the picked step.
