@@ -1,4 +1,5 @@
 ## 0.2.0
+- Rating: spacing between discs (no overlap), Glass Lens sharp magnified star (no blur), demos 14-23 distinct reel mechanics (bounce, score pill, mood gauge, score fly, tags, wheel, half stars, mood slider, review bars, thanks morph).
 
 - Navigation demos 19-27 rebuilt as nine mechanically distinct next-gen designs (Liquid Floating droplet, Magnetic Dock magnification, Glass Capsule oval lens, Segmented Dynamic widening segment, Orbit Navigation arc + satellite, Cyber Neon cut-corner console, Morphing Blob metaball, Layered Card deck, Minimal Luxury hairline/gold rule) with tap + slide selection and spring travel; old style names kept as deprecated aliases.
 - Compile fixes: spaced the ternary in the next-gen nav bar (`springIsDark ? .16 : .75`, was parsed as null-aware `?.16`), removed `const` from a variable `Offset` in the coupon scissors, and prefixed `ui.PathMetric`/`ui.Tangent` with a `dart:ui` import in the healthcare ECG painter.

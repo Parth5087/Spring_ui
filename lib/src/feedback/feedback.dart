@@ -3098,7 +3098,7 @@ class SpringRatingStars extends StatelessWidget {
                       child: Transform.rotate(
                         angle: active ? (1 - t) * 0.35 : 0,
                         child: Transform.scale(
-                          scale: active ? 0.72 + 0.28 * t + math.sin(t * math.pi) * 0.16 : 1,
+                          scale: active ? 0.78 + 0.22 * t + math.sin(t * math.pi) * 0.05 : 1,
                           child: child,
                         ),
                       ),
@@ -3108,7 +3108,7 @@ class SpringRatingStars extends StatelessWidget {
                     AnimatedContainer(
                       duration: Duration(milliseconds: 380 + (i - 1) * 60),
                       curve: Curves.easeOutCubic,
-                      width: 54, height: 54,
+                      width: 46, height: 46,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: i <= value ? palette.primary.withValues(alpha: 0.13) : context.springCard,

@@ -788,10 +788,10 @@ class _LiquidRatingState extends State<LiquidRating> {
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _pickAt(d.localPosition.dx, 270),
-          onHorizontalDragUpdate: (d) => _pickAt(d.localPosition.dx, 270),
+          onTapDown: (d) => _pickAt(d.localPosition.dx, 286),
+          onHorizontalDragUpdate: (d) => _pickAt(d.localPosition.dx, 286),
           child: Container(
-            width: 270, height: 68,
+            width: 286, height: 68,
             decoration: BoxDecoration(
               color: context.springCard,
               borderRadius: BorderRadius.circular(999),
@@ -813,7 +813,7 @@ class _LiquidRatingState extends State<LiquidRating> {
         Text('/5', style: TextStyle(color: context.springSubInk, fontSize: 16)),
       ]),
       const SizedBox(height: 10),
-      SizedBox(width: 270, child: ClipRRect(
+      SizedBox(width: 286, child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: Stack(children: [
           Container(height: 6, color: context.springSurface),
@@ -849,7 +849,7 @@ class _RatingStep extends StatelessWidget {
       duration: Duration(milliseconds: 520 + delay),
       curve: Curves.easeOutBack,
       builder: (context, t, child) {
-        final pop = active ? 0.72 + 0.28 * t + math.sin(t * math.pi) * 0.16 : 1.0;
+        final pop = active ? 0.78 + 0.22 * t + math.sin(t * math.pi) * 0.05 : 1.0;
         return Transform.translate(
           offset: Offset(0, active ? -6 * math.sin(t * math.pi) - 2 * t : 0),
           child: Transform.rotate(
@@ -862,7 +862,7 @@ class _RatingStep extends StatelessWidget {
         if (disc)
           AnimatedContainer(
             duration: Duration(milliseconds: 380 + delay), curve: Curves.easeOutCubic,
-            width: size + 14, height: size + 14,
+            width: size + 6, height: size + 6,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: active ? palette.primary.withValues(alpha: 0.13) : context.springCard,
@@ -9392,10 +9392,10 @@ class SpringRating extends StatelessWidget {
         return AnimatedScale(
           duration: const Duration(milliseconds: 420),
           curve: Curves.easeOutBack,
-          scale: picked ? 1.22 : (active ? 1.0 : 0.82),
+          scale: picked ? 1.10 : (active ? 0.96 : 0.82),
           child: _RatingStep(active: active, index: index, palette: palette,
               icon: _faces[(index * (_faces.length - 1) / math.max(1, count - 1)).round().clamp(0, _faces.length - 1)],
-              size: picked ? 42 : 36),
+              size: picked ? 40 : 36),
         );
       case SpringRatingStyle.starBounce:
         return TweenAnimationBuilder<double>(
@@ -9566,6 +9566,10 @@ class SpringRating extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = _paletteOf(context, color);
+    if (style.index >= SpringRatingStyle.starBounce.index) {
+      return _ReelRating(value: value, onChanged: onChanged,
+          style: style, palette: palette);
+    }
     final label = labels != null && value >= 1 && value <= labels!.length
         ? labels![value - 1]
         : null;
@@ -9574,7 +9578,7 @@ class SpringRating extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final width = math.min(constraints.maxWidth, count * 58.0);
+            final width = math.min(constraints.maxWidth, count * 64.0);
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => _pickAt(d.localPosition.dx, width),
@@ -9607,19 +9611,21 @@ class SpringRating extends StatelessWidget {
                       left: (width / count) * (value - 0.5) - 33,
                       top: 1,
                       child: IgnorePointer(
-                        child: ClipOval(
-                          child: BackdropFilter(
-                            filter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                            child: Container(
-                              width: 66, height: 66,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(
-                                    alpha: context.springIsDark ? 0.08 : 0.14),
-                                border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.75),
-                                    width: 1.4),
-                              ),
+                        child: Container(
+                          width: 66, height: 66,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(
+                                alpha: context.springIsDark ? 0.05 : 0.10),
+                            border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                width: 1.4),
+                          ),
+                          child: Center(
+                            child: ShaderMask(
+                              shaderCallback: (b) => palette.flood.createShader(b),
+                              child: const Icon(Icons.star_rounded,
+                                  size: 52, color: Colors.white),
                             ),
                           ),
                         ),
@@ -9654,6 +9660,383 @@ class SpringRating extends StatelessWidget {
       ],
     );
   }
+}
+
+// --- Reel rating mechanics (demos 14-23): each style is a whole layout ---
+class _ReelRating extends StatefulWidget {
+  const _ReelRating({required this.value, required this.onChanged,
+      required this.style, required this.palette});
+  final int value;
+  final ValueChanged<int> onChanged;
+  final SpringRatingStyle style;
+  final SpringPalette palette;
+  @override
+  State<_ReelRating> createState() => _ReelRatingState();
+}
+
+class _ReelRatingState extends State<_ReelRating> {
+  final Set<String> _tags = {};
+  double _half = 3.5;
+  static const _moods = ['Awful', 'Bad', 'Okay', 'Good', 'Love it!'];
+  static const _faces = [
+    Icons.sentiment_very_dissatisfied_rounded,
+    Icons.sentiment_dissatisfied_rounded,
+    Icons.sentiment_neutral_rounded,
+    Icons.sentiment_satisfied_rounded,
+    Icons.sentiment_very_satisfied_rounded,
+  ];
+  int get v => widget.value.clamp(0, 5);
+  SpringPalette get pal => widget.palette;
+  void pick(int n) {
+    if (n != v) { HapticFeedback.selectionClick(); widget.onChanged(n.clamp(1, 5)); }
+  }
+  Widget starIcon(bool active, double size) => active
+      ? ShaderMask(shaderCallback: (b) => pal.flood.createShader(b),
+          child: Icon(Icons.star_rounded, size: size, color: Colors.white))
+      : Icon(Icons.star_outline_rounded, size: size,
+          color: context.springSubInk.withValues(alpha: 0.38));
+  Widget starsRow({double size = 40, double gap = 10}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++) ...[
+          if (i > 1) SizedBox(width: gap),
+          GestureDetector(onTap: () => pick(i), child: starIcon(i <= v, size)),
+        ],
+      ]);
+  Widget caption(String text) => AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: Text(text, key: ValueKey<String>(text),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900,
+              color: context.springInk)));
+
+  @override
+  Widget build(BuildContext context) {
+    switch (widget.style) {
+      case SpringRatingStyle.starBounce:
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 1; i <= 5; i++) ...[
+              if (i > 1) const SizedBox(width: 12),
+              GestureDetector(onTap: () => pick(i),
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey<String>('bounce-$i-${i <= v}'),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: Duration(milliseconds: 700 + i * 90),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, child) {
+                    final hop = i <= v ? math.sin(t * math.pi) : 0.0;
+                    return Column(mainAxisSize: MainAxisSize.min, children: [
+                      Transform.translate(offset: Offset(0, -18 * hop),
+                        child: Transform.scale(
+                          scaleX: 1 + 0.18 * math.sin(t * math.pi * 2).abs() * (i <= v ? 1 : 0),
+                          scaleY: 1 - 0.14 * hop, child: child)),
+                      const SizedBox(height: 6),
+                      Container(width: 26 - 10 * hop, height: 5,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                          color: pal.primary.withValues(alpha: 0.18 + 0.2 * (1 - hop)))),
+                    ]);
+                  },
+                  child: starIcon(i <= v, 42))),
+            ],
+          ]),
+          const SizedBox(height: 10), caption(v == 0 ? 'Tap to rate' : _moods[v - 1]),
+        ]);
+      case SpringRatingStyle.scorePill:
+        return LayoutBuilder(builder: (context, c) {
+          final w = math.min(c.maxWidth, 320.0);
+          return GestureDetector(
+            onTapDown: (d) => pick((d.localPosition.dx / w * 5).ceil()),
+            onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / w * 5).ceil()),
+            child: SizedBox(width: w, height: 92, child: Stack(children: [
+              Positioned(top: 38, left: 0, right: 0, child: Container(height: 14,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                  color: context.springSurface))),
+              Positioned(top: 38, left: 0, child: AnimatedContainer(
+                duration: const Duration(milliseconds: 480), curve: Curves.easeOutCubic,
+                width: w * v / 5, height: 14,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                  gradient: pal.flood))),
+              for (var i = 1; i <= 5; i++)
+                Positioned(left: w * i / 5 - 14, top: 62,
+                  child: Text('$i', style: TextStyle(fontWeight: FontWeight.w800,
+                    color: i <= v ? pal.primary : context.springSubInk))),
+              AnimatedPositioned(duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOutBack,
+                left: (w * (v == 0 ? 0.5 : v) / 5 - 34).clamp(0.0, w - 68), top: 0,
+                child: Container(width: 68, height: 34, alignment: Alignment.center,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                    gradient: pal.flood),
+                  child: Text(v == 0 ? 'Rate' : '$v · ${_moods[v - 1]}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12,
+                        fontWeight: FontWeight.w900)))),
+            ])));
+        });
+      case SpringRatingStyle.moodGauge:
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          GestureDetector(
+            onTapDown: (d) => pick((d.localPosition.dx / 260 * 5).ceil()),
+            onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / 260 * 5).ceil()),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: v / 5), duration: const Duration(milliseconds: 650),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, _) => SizedBox(width: 260, height: 132,
+                child: Stack(alignment: Alignment.bottomCenter, children: [
+                  CustomPaint(size: const Size(260, 132),
+                    painter: _GaugePainter(t, pal, context.springSurface)),
+                  Positioned(bottom: 8, child: Icon(
+                    _faces[(v - 1).clamp(0, 4)], size: 44,
+                    color: v == 0 ? context.springSubInk : pal.primary)),
+                ])))),
+          caption(v == 0 ? 'Drag the needle' : _moods[v - 1]),
+        ]);
+      case SpringRatingStyle.scoreFly:
+        return SizedBox(width: 320, height: 118, child: Stack(children: [
+          Positioned(right: 0, top: 0, child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+              gradient: pal.flood),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.star_rounded, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(v == 0 ? '—' : '${(3.8 + v * 0.24).toStringAsFixed(1)} avg',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+            ]))),
+          Positioned(left: 0, top: 6, child: caption('Your rating')),
+          Positioned(left: 0, bottom: 4, child: starsRow(size: 40, gap: 12)),
+          if (v > 0)
+            TweenAnimationBuilder<double>(
+              key: ValueKey<int>(v), tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 750), curve: Curves.easeOutCubic,
+              builder: (context, t, _) {
+                final sx = (v - 1) * 52.0 + 8, sy = 74.0;
+                final x = sx + (268 - sx) * t;
+                final y = sy + (8 - sy) * t - math.sin(t * math.pi) * 34;
+                return Positioned(left: x, top: y,
+                  child: Opacity(opacity: (1 - t * t).clamp(0.0, 1.0),
+                    child: Transform.scale(scale: 1 - 0.55 * t,
+                      child: starIcon(true, 34))));
+              }),
+        ]));
+      case SpringRatingStyle.ratingTags:
+        const tags = ['Fast', 'Friendly', 'Clean', 'Tasty', 'Value'];
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          starsRow(size: 38, gap: 12),
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+            for (var i = 0; i < tags.length; i++)
+              TweenAnimationBuilder<double>(
+                key: ValueKey<String>('tag-$v-$i'), tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 420 + i * 70), curve: Curves.easeOutBack,
+                builder: (context, t, child) => Transform.translate(
+                  offset: Offset(0, 14 * (1 - t.clamp(0.0, 1.0))),
+                  child: Opacity(opacity: t.clamp(0.0, 1.0), child: child)),
+                child: GestureDetector(
+                  onTap: () => setState(() =>
+                      _tags.contains(tags[i]) ? _tags.remove(tags[i]) : _tags.add(tags[i])),
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 280),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                      gradient: _tags.contains(tags[i]) ? pal.flood : null,
+                      color: _tags.contains(tags[i]) ? null : context.springSurface,
+                      border: Border.all(color: pal.primary.withValues(alpha: 0.35))),
+                    child: Text(tags[i], style: TextStyle(fontWeight: FontWeight.w800,
+                      color: _tags.contains(tags[i]) ? Colors.white : context.springInk))))),
+          ]),
+        ]);
+      case SpringRatingStyle.scoreWheel:
+        final score = v * 2;
+        return GestureDetector(
+          onVerticalDragUpdate: (d) {
+            if (d.delta.dy < -4) pick(v + 1);
+            if (d.delta.dy > 4) pick(v - 1);
+          },
+          child: SizedBox(width: 200, height: 150, child: Stack(
+              alignment: Alignment.center, children: [
+            Container(width: 150, height: 52,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: pal.primary, width: 1.6),
+                color: pal.primary.withValues(alpha: 0.10))),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              for (var d = -2; d <= 2; d++)
+                Transform(
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.004)..rotateX(d * 0.55),
+                  alignment: Alignment.center,
+                  child: Opacity(opacity: d == 0 ? 1 : 0.35 - d.abs() * 0.1,
+                    child: Text('${(score + d * 2).clamp(0, 10)}',
+                      style: TextStyle(fontSize: d == 0 ? 34 : 24,
+                        fontWeight: FontWeight.w900,
+                        color: d == 0 ? pal.primary : context.springSubInk,
+                        height: 1.15)))),
+            ]),
+            Positioned(bottom: 0, child: caption(
+                v == 0 ? 'Flick the wheel' : '$score / 10 · ${_moods[v - 1]}')),
+          ])));
+      case SpringRatingStyle.halfStars:
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          LayoutBuilder(builder: (context, c) {
+            final w = math.min(c.maxWidth, 300.0);
+            void setHalf(double dx) {
+              final n = ((dx / w * 5) * 2).ceil() / 2;
+              setState(() => _half = n.clamp(0.5, 5.0));
+              pick(n.ceil());
+            }
+            return GestureDetector(
+              onTapDown: (d) => setHalf(d.localPosition.dx),
+              onHorizontalDragUpdate: (d) => setHalf(d.localPosition.dx),
+              child: SizedBox(width: w, height: 56, child: Row(children: [
+                for (var i = 1; i <= 5; i++)
+                  Expanded(child: Stack(alignment: Alignment.center, children: [
+                    Icon(Icons.star_outline_rounded, size: 44,
+                        color: context.springSubInk.withValues(alpha: 0.38)),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(end: (_half - (i - 1)).clamp(0.0, 1.0)),
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, t, _) => ClipRect(
+                        child: Align(alignment: Alignment.centerLeft,
+                          widthFactor: t,
+                          child: ShaderMask(
+                            shaderCallback: (b) => pal.flood.createShader(b),
+                            child: const Icon(Icons.star_rounded, size: 44,
+                                color: Colors.white))))),
+                  ])),
+              ])));
+          }),
+          caption('${_half.toStringAsFixed(1)} / 5'),
+        ]);
+      case SpringRatingStyle.moodSlider:
+        return LayoutBuilder(builder: (context, c) {
+          final w = math.min(c.maxWidth, 320.0);
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            GestureDetector(
+              onTapDown: (d) => pick((d.localPosition.dx / w * 5).ceil()),
+              onHorizontalDragUpdate: (d) => pick((d.localPosition.dx / w * 5).ceil()),
+              child: SizedBox(width: w, height: 72, child: Stack(children: [
+                Positioned(top: 30, left: 0, right: 0, child: Container(height: 12,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                    gradient: LinearGradient(colors: [
+                      const Color(0xFFE5484D), const Color(0xFFF59E0B), pal.primary])))),
+                AnimatedPositioned(duration: const Duration(milliseconds: 520),
+                  curve: Curves.easeOutBack,
+                  left: (w * (v == 0 ? 0.5 : v - 0.5) / 5 - 28).clamp(0.0, w - 56),
+                  top: 8,
+                  child: Container(width: 56, height: 56,
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                      color: context.springCard,
+                      border: Border.all(color: pal.primary, width: 1.6)),
+                    child: Icon(_faces[(v - 1).clamp(0, 4)], size: 34,
+                        color: pal.primary))),
+              ]))),
+            caption(v == 0 ? 'Slide your mood' : _moods[v - 1]),
+          ]);
+        });
+      case SpringRatingStyle.reviewBars:
+        const dist = [0.72, 0.18, 0.06, 0.03, 0.01];
+        return SizedBox(width: 320, child: Row(children: [
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            TweenAnimationBuilder<double>(
+              key: ValueKey<int>(v), tween: Tween(begin: 0, end: 3.6 + v * 0.24),
+              duration: const Duration(milliseconds: 800), curve: Curves.easeOutCubic,
+              builder: (context, t, _) => Text(t.toStringAsFixed(1),
+                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900,
+                    color: context.springInk))),
+            starsRow(size: 18, gap: 3),
+          ]),
+          const SizedBox(width: 18),
+          Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0) const SizedBox(height: 7),
+              Row(children: [
+                Text('${5 - i}', style: TextStyle(fontWeight: FontWeight.w800,
+                    color: context.springSubInk)),
+                const SizedBox(width: 8),
+                Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(999),
+                  child: Stack(children: [
+                    Container(height: 10, color: context.springSurface),
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey<String>('bar-$v-$i'),
+                      tween: Tween(begin: 0, end: dist[i] * (0.55 + v * 0.11)),
+                      duration: Duration(milliseconds: 700 + i * 90),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, t, _) => FractionallySizedBox(
+                        widthFactor: t.clamp(0.0, 1.0),
+                        child: Container(height: 10,
+                          decoration: BoxDecoration(gradient: pal.flood,
+                            borderRadius: BorderRadius.circular(999))))),
+                  ]))),
+              ]),
+            ],
+          ])),
+        ]));
+      case SpringRatingStyle.thanksMorph:
+        final done = v == 5;
+        return SizedBox(width: 320, height: 104, child: Stack(
+            alignment: Alignment.center, children: [
+          for (var i = 1; i <= 5; i++)
+            AnimatedPositioned(duration: const Duration(milliseconds: 650),
+              curve: Curves.easeInOutCubic,
+              left: done ? 136 : (i - 1) * 56.0 + 28, top: done ? 28 : 8,
+              child: GestureDetector(onTap: () => pick(i),
+                child: AnimatedScale(duration: const Duration(milliseconds: 650),
+                  scale: done ? 0.25 : 1,
+                  child: AnimatedOpacity(duration: const Duration(milliseconds: 450),
+                    opacity: done ? 0 : 1, child: starIcon(i <= v, 42))))),
+          AnimatedScale(duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutBack, scale: done ? 1 : 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
+                gradient: pal.flood),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.check_circle_rounded, color: Colors.white),
+                SizedBox(width: 8),
+                Text('Thanks!', style: TextStyle(color: Colors.white,
+                    fontSize: 17, fontWeight: FontWeight.w900)),
+              ]))),
+          if (!done)
+            Positioned(bottom: 0, child: caption(
+                v == 0 ? 'Tap 5 stars' : 'Tap the 5th star')),
+        ]));
+      default:
+        return starsRow();
+    }
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  const _GaugePainter(this.t, this.palette, this.track);
+  final double t;
+  final SpringPalette palette;
+  final Color track;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(14, 14, size.width - 28, (size.width - 28));
+    final paint = Paint()..style = PaintingStyle.stroke
+      ..strokeWidth = 16..strokeCap = StrokeCap.round..color = track;
+    canvas.drawArc(rect, math.pi, math.pi, false, paint);
+    paint.shader = palette.flood.createShader(rect);
+    canvas.drawArc(rect, math.pi, math.pi * t, false, paint);
+    for (var i = 0; i <= 10; i++) {
+      final a = math.pi + math.pi * i / 10;
+      final c = rect.center;
+      final r1 = rect.width / 2 + 4, r2 = r1 + (i % 5 == 0 ? 10 : 6);
+      canvas.drawLine(
+        Offset(c.dx + math.cos(a) * r1, c.dy + math.sin(a) * r1),
+        Offset(c.dx + math.cos(a) * r2, c.dy + math.sin(a) * r2),
+        Paint()..color = palette.primary.withValues(alpha: 0.55)..strokeWidth = 2);
+    }
+    final a = math.pi + math.pi * t;
+    final c = rect.center;
+    canvas.drawLine(c,
+      Offset(c.dx + math.cos(a) * (rect.width / 2 - 22),
+             c.dy + math.sin(a) * (rect.width / 2 - 22)),
+      Paint()..color = palette.deep..strokeWidth = 5..strokeCap = StrokeCap.round);
+    canvas.drawCircle(c, 9, Paint()..color = palette.primary);
+    canvas.drawCircle(c, 4, Paint()..color = Colors.white);
+  }
+  @override
+  bool shouldRepaint(_GaugePainter old) => old.t != t;
 }
 
 // ---------------------------------------------------------------------------
