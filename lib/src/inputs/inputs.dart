@@ -2888,7 +2888,8 @@ enum SpringToggleStyle {
   /// Confetti pieces burst around the knob while it travels.
   confettiPop,
 
-  /// Moon knob eclipses into a sun mid-travel, corona ring at totality.
+  /// Glossy glass eclipse switch: sun in silver day at the left slides
+  /// through a centre eclipse to the moon in bronze night at the right.
   eclipse,
 }
 
@@ -3499,9 +3500,8 @@ class _ReelToggle extends StatelessWidget {
           },
         );
       case SpringToggleStyle.eclipse:
-        // Moon eclipses into sun: dark disc crosses the sun mid-travel,
-        // corona ring flares at totality, track shifts bronze night to
-        // silver day.
+        // Reference-reel eclipse: glass pill, sun left in silver day,
+        // centre eclipse circle, moon right in bronze night.
         trackBorder = Border.all(color: Colors.white.withValues(alpha: 0.22));
         trackChild = TweenAnimationBuilder<double>(
           tween: Tween(end: on ? 1 : 0), duration: const Duration(milliseconds: 1150), curve: Curves.linear,
@@ -3533,91 +3533,217 @@ class _ReelToggle extends StatelessWidget {
 }
 
 
-/// Eclipse painter: bronze night track to silver day, moon disc crossing
-/// the sun with a corona ring at totality, glossy finish.
+/// Eclipse painter, matching the reference reel: a glossy glass pill over
+/// a flowing metallic field. Sun sits illuminated at the left in light
+/// silver day; the knob slides right through a centre eclipse circle to
+/// the moon, illuminated at the right in dark bronze/black night. Glossy
+/// reflections and a light flare ride the glass throughout.
 class _EclipsePainter extends CustomPainter {
   _EclipsePainter(this.t);
-  final double t; // 0 = moon/off, 1 = sun/on
+  final double t; // 0 = sun/day (left), 1 = moon/night (right)
 
   @override
   void paint(Canvas canvas, Size size) {
     final e = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
     final rect = Offset.zero & size;
-    // Track: dark bronze night -> light silver day.
-    final trackPaint = Paint()
+    final pill = RRect.fromRectAndRadius(rect, const Radius.circular(999));
+    canvas.save();
+    canvas.clipRRect(pill);
+    // Flowing metallic field: silver day -> dark bronze/black night.
+    final base = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color.lerp(const Color(0xFF2A1A10), const Color(0xFFF1F5F9), e)!,
-          Color.lerp(const Color(0xFF4A2E1B), const Color(0xFFCBD5E1), e)!,
+          Color.lerp(const Color(0xFFF8FAFC), const Color(0xFF17100B), e)!,
+          Color.lerp(const Color(0xFFC7D2DE), const Color(0xFF3A2415), e)!,
+          Color.lerp(const Color(0xFFEFF4F8), const Color(0xFF0B0705), e)!,
         ],
+        stops: const [0, 0.55, 1],
       ).createShader(rect);
-    canvas.drawRect(rect, trackPaint);
-    // Stars fade out as day comes.
-    if (e < 0.9) {
-      final star = Paint()..color = Colors.white.withValues(alpha: (1 - e) * 0.8);
-      for (final o in const [Offset(44, 9), Offset(54, 26), Offset(38, 28), Offset(60, 12)]) {
-        canvas.drawCircle(o, 1.1, star);
+    canvas.drawRect(rect, base);
+    // Liquid-metal ribbons drifting with the slide.
+    for (var i = 0; i < 3; i++) {
+      final drift = (e - 0.5) * 26 * (i.isEven ? 1 : -1);
+      final y = size.height * (0.22 + i * 0.28);
+      final path = Path()
+        ..moveTo(-10, y + 7)
+        ..cubicTo(size.width * 0.3 + drift, y - 11, size.width * 0.65 - drift, y + 13, size.width + 10, y - 6)
+        ..lineTo(size.width + 10, y + 5)
+        ..cubicTo(size.width * 0.65 - drift, y + 20, size.width * 0.3 + drift, y - 2, -10, y + 15)
+        ..close();
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = Color.lerp(Colors.white, const Color(0xFFB07A3F), e)!.withValues(alpha: 0.16 - i * 0.035),
+      );
+    }
+    // Stars only in night.
+    if (e > 0.35) {
+      final star = Paint()..color = Colors.white.withValues(alpha: (e - 0.35) * 1.1);
+      for (final o in const [Offset(14, 9), Offset(30, 27), Offset(46, 8), Offset(58, 29)]) {
+        canvas.drawCircle(o, 1.0, star);
       }
     }
-    final cx = 19 + e * (size.width - 38);
     final cy = size.height / 2;
-    const r = 13.0;
-    // Corona: peaks at totality (mid-travel).
-    final totality = 1 - (e - 0.5).abs() * 2;
-    if (totality > 0.05) {
-      for (var i = 0; i < 12; i++) {
-        final a = i * math.pi / 6 + e * 0.8;
-        final len = 5 + totality * 7 * (i.isEven ? 1.0 : 0.6);
-        final ray = Paint()
-          ..color = const Color(0xFFFFD766).withValues(alpha: totality * 0.9)
-          ..strokeWidth = 1.8
-          ..strokeCap = StrokeCap.round;
+    final leftX = 19.0;
+    final rightX = size.width - 19;
+    // End glyphs: sun left, moon right; the reached side illuminates.
+    _sunGlyph(canvas, Offset(leftX, cy), 6.5, (1 - e).clamp(0.15, 1.0));
+    _moonGlyph(canvas, Offset(rightX, cy), 6.5, e.clamp(0.15, 1.0));
+    final cx = leftX + e * (rightX - leftX);
+    const r = 13.5;
+    final totality = (1 - (e - 0.5).abs() * 2).clamp(0.0, 1.0);
+    // Corona flare at the centre eclipse.
+    if (totality > 0.03) {
+      final glow = Paint()
+        ..shader = RadialGradient(colors: [
+          const Color(0xFFFFE9A8).withValues(alpha: totality * 0.85),
+          const Color(0xFFFFE9A8).withValues(alpha: 0),
+        ]).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r * 2.1));
+      canvas.drawCircle(Offset(cx, cy), r * 2.1, glow);
+      for (var i = 0; i < 16; i++) {
+        final a = i * math.pi / 8 + e * 1.2;
+        final len = 4 + totality * 8 * (i.isEven ? 1.0 : 0.55);
         canvas.drawLine(
           Offset(cx + math.cos(a) * (r + 1), cy + math.sin(a) * (r + 1)),
           Offset(cx + math.cos(a) * (r + len), cy + math.sin(a) * (r + len)),
-          ray,
+          Paint()
+            ..color = const Color(0xFFFFD766).withValues(alpha: totality * 0.95)
+            ..strokeWidth = 1.7
+            ..strokeCap = StrokeCap.round,
         );
       }
-      canvas.drawCircle(Offset(cx, cy), r + 2.5,
-          Paint()..color = const Color(0xFFFFE9A8).withValues(alpha: totality * 0.55)..style = PaintingStyle.stroke..strokeWidth = 2.4);
     }
-    // Sun disc (revealed as moon passes).
-    final sunPaint = Paint()
-      ..shader = const RadialGradient(
-        center: Alignment(-0.4, -0.4),
-        colors: [Color(0xFFFFF3C2), Color(0xFFF5B921), Color(0xFFF59E0B)],
-      ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
-    canvas.drawCircle(Offset(cx, cy), r, sunPaint);
-    // Moon disc slides across: covers fully at mid, exits by on-state.
-    final moonDx = (e - 0.5) * r * 2.6;
-    if (moonDx.abs() < r * 2) {
-      final moonPaint = Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.4, -0.4),
-          colors: [
-            Color.lerp(const Color(0xFFE2E8F0), const Color(0xFF1E293B), totality)!,
-            Color.lerp(const Color(0xFF94A3B8), const Color(0xFF0F172A), totality)!,
-          ],
-        ).createShader(Rect.fromCircle(center: Offset(cx + moonDx, cy), radius: r));
+    // Glass knob: sun disc morphing through eclipse to moon disc.
+    final knobRect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
+    canvas.drawCircle(
+      Offset(cx, cy + 2),
+      r,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    final disc = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.45, -0.5),
+        colors: [
+          Color.lerp(const Color(0xFFFFF7D6), const Color(0xFFF1F5F9), e)!,
+          Color.lerp(const Color(0xFFF5B921), const Color(0xFFB9C6D6), e)!,
+          Color.lerp(const Color(0xFFF59E0B), const Color(0xFF64748B), e)!,
+        ],
+      ).createShader(knobRect);
+    canvas.drawCircle(Offset(cx, cy), r, disc);
+    // Eclipse shadow disc crossing the knob, full cover at centre.
+    final shadowDx = (0.5 - e) * r * 2.4;
+    if (shadowDx.abs() < r * 2) {
       canvas.save();
-      canvas.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(999)));
-      canvas.drawCircle(Offset(cx + moonDx, cy), r, moonPaint);
-      // Craters on the moon.
-      final crater = Paint()..color = Colors.black.withValues(alpha: 0.14 * (1 - totality * 0.6));
-      canvas.drawCircle(Offset(cx + moonDx - 4, cy - 3), 2.6, crater);
-      canvas.drawCircle(Offset(cx + moonDx + 3, cy + 4), 1.9, crater);
+      canvas.clipPath(Path()..addOval(knobRect));
+      canvas.drawCircle(
+        Offset(cx + shadowDx, cy),
+        r * 0.98,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.4, -0.45),
+            colors: const [Color(0xFF3A2A1C), Color(0xFF0B0705)],
+          ).createShader(Rect.fromCircle(center: Offset(cx + shadowDx, cy), radius: r)),
+      );
       canvas.restore();
+      if (totality > 0.03) {
+        canvas.drawCircle(
+          Offset(cx, cy),
+          r + 1.6,
+          Paint()
+            ..color = const Color(0xFFFFE9A8).withValues(alpha: totality * 0.8)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2,
+        );
+      }
     }
-    // Glossy top sheen over track + knob.
-    final gloss = Paint()
+    // Moon craters fade in on the night side.
+    if (e > 0.6) {
+      final crater = Paint()..color = Colors.black.withValues(alpha: (e - 0.6) * 0.45);
+      canvas.drawCircle(Offset(cx - 4, cy - 3), 2.7, crater);
+      canvas.drawCircle(Offset(cx + 3.5, cy + 4), 2.0, crater);
+      canvas.drawCircle(Offset(cx + 5, cy - 4.5), 1.4, crater);
+    }
+    // Glass: top specular streak, bottom reflection, knob highlight.
+    final sheen = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0.0)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.55));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.55), gloss);
+        colors: [Colors.white.withValues(alpha: 0.5), Colors.white.withValues(alpha: 0.04), Colors.white.withValues(alpha: 0.0)],
+        stops: const [0, 0.45, 0.7],
+      ).createShader(rect);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.62), sheen);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(size.width * (0.32 + e * 0.36), 7), width: size.width * 0.62, height: 9),
+      Paint()..color = Colors.white.withValues(alpha: 0.38)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx - 4.5, cy - 6), width: 11, height: 6),
+      Paint()..color = Colors.white.withValues(alpha: 0.75)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - 7, size.width, 7),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.22)],
+        ).createShader(Rect.fromLTWH(0, size.height - 7, size.width, 7)),
+    );
+    // Light flare sparkle riding the knob rim.
+    final fx = cx + r * 0.72;
+    final fy = cy - r * 0.72;
+    final flare = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55 + totality * 0.45)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    final fl = 3.5 + totality * 4;
+    canvas.drawLine(Offset(fx - fl, fy), Offset(fx + fl, fy), flare);
+    canvas.drawLine(Offset(fx, fy - fl), Offset(fx, fy + fl), flare);
+    canvas.restore();
+    // Glass rim: bright top edge, soft lower edge.
+    canvas.drawRRect(
+      pill.deflate(0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: 0.85), Colors.white.withValues(alpha: 0.18)],
+        ).createShader(rect),
+    );
+  }
+
+  void _sunGlyph(Canvas canvas, Offset c, double r, double alpha) {
+    final paint = Paint()
+      ..color = const Color(0xFFF5B921).withValues(alpha: alpha)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(c, r * 0.55, Paint()..color = const Color(0xFFFFD766).withValues(alpha: alpha));
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4;
+      canvas.drawLine(
+        Offset(c.dx + math.cos(a) * r * 0.75, c.dy + math.sin(a) * r * 0.75),
+        Offset(c.dx + math.cos(a) * r * 1.15, c.dy + math.sin(a) * r * 1.15),
+        paint,
+      );
+    }
+  }
+
+  void _moonGlyph(Canvas canvas, Offset c, double r, double alpha) {
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFFE2E8F0).withValues(alpha: alpha));
+    canvas.drawCircle(
+      Offset(c.dx + r * 0.55, c.dy - r * 0.3),
+      r * 0.85,
+      Paint()..color = const Color(0xFF17100B).withValues(alpha: alpha),
+    );
+    canvas.restore();
   }
 
   @override

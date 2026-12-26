@@ -284,7 +284,7 @@ final List<_Category> _categories = [
       _Demo('Confetti Pop Toggle', 'Party pop',
           () => const _LabelledToggleDemo(
               label: 'Celebrate', style: SpringToggleStyle.confettiPop)),
-      _Demo('Eclipse Toggle', 'Moon eclipses into sun',
+      _Demo('Eclipse Toggle', 'Glass eclipse: sun to moon',
           () => const _LabelledToggleDemo(
               label: 'Eclipse', style: SpringToggleStyle.eclipse)),
     ],
