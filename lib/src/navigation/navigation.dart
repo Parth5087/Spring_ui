@@ -9225,13 +9225,13 @@ enum NextGenNavStyle {
   /// Organic metaball blob that stretches, necks and merges as it travels.
   morphingBlob,
 
-  /// Dark teal bar; a glowing wave indicator travels under selection.
+  /// Palette-deep bar; a glowing wave indicator travels under selection.
   waveIndicator,
 
   /// Stacked cards; the selected card lifts and tilts above the deck.
   layeredCard,
 
-  /// Hairline luxury bar; a gold rule and letterspaced label mark selection.
+  /// Hairline luxury bar; a palette rule and letterspaced label mark selection.
   minimalLuxury,
 
   // Backwards-compatible aliases for the first next-gen release.
@@ -9257,8 +9257,9 @@ enum NextGenNavStyle {
 ///
 /// Tap or slide across the bar: one spring-driven position feeds every
 /// style, so the indicator stretches while travelling and settles exactly
-/// on the destination with no end pause. [color] recolours the accent;
-/// null follows the active palette.
+/// on the destination with no end pause. Every design follows the
+/// active palette (primary, deep and accent); [color] overrides it
+/// for this bar only, so a developer can use any colour they like.
 class NextGenNavBar extends StatefulWidget {
   const NextGenNavBar({
     super.key,
@@ -9276,7 +9277,7 @@ class NextGenNavBar extends StatefulWidget {
   final ValueChanged<int> onChanged;
   final NextGenNavStyle style;
 
-  /// Accent override; null uses the active palette.
+  /// Colour override for this bar; null uses the active palette.
   final Color? color;
 
   /// Stage height override; null keeps each design's own height.
@@ -9529,16 +9530,16 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 62,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF141B2E) : Colors.white,
+              color: dark ? context.springDeep : Colors.white,
               borderRadius: BorderRadius.circular(31),
               border: Border.all(
                 color: dark
                     ? Colors.white.withValues(alpha: 0.14)
-                    : Colors.black.withValues(alpha: 0.06),
+                    : context.springDeep.withValues(alpha: 0.10),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.45 : 0.14),
+                  color: context.springDeep.withValues(alpha: dark ? 0.45 : 0.18),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -9553,7 +9554,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 50 + _motion * 6,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF1D4ED8), Color(0xFF06B6D4)]),
+              gradient: context.springFlood,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
@@ -9577,7 +9578,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   i,
                   color: _near(i) > 0.45
                       ? Colors.white
-                      : const Color(0xFF8A94A6),
+                      : context.springDeep.withValues(alpha: 0.45),
                   lift: _near(i) * 3,
                   scale: 1 + _near(i) * 0.12,
                 ),
@@ -9635,9 +9636,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Color(0xFF334155).withValues(alpha: 0),
-                  Color(0xFF334155).withValues(alpha: 0.55),
-                  Color(0xFF334155).withValues(alpha: 0),
+                  context.springDeep.withValues(alpha: 0),
+                  context.springDeep.withValues(alpha: 0.55),
+                  context.springDeep.withValues(alpha: 0),
                 ],
               ),
               borderRadius: BorderRadius.circular(99),
@@ -9664,7 +9665,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
-                          color: dark ? Colors.white : Colors.black,
+                          color: dark ? Colors.white : context.springDeep,
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
@@ -9679,7 +9680,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                     Expanded(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: pull > 0.45 ? const LinearGradient(colors: [Color(0xFF1E293B), Color(0xFF475569)]) : null,
+                          gradient: pull > 0.45 ? context.springFlood : null,
                           color: pull > 0.45
                               ? null
                               : Colors.white,
@@ -9695,7 +9696,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                             i,
                             color: pull > 0.45
                                 ? Colors.white
-                                : const Color(0xFF8A94A6),
+                                : context.springDeep.withValues(alpha: 0.45),
                             size: 21 + pull * 7,
                           ),
                         ),
@@ -9706,7 +9707,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                       width: 4 + pull * 8,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Color(0xFF334155)
+                        color: context.springDeep
                             .withValues(alpha: 0.25 + pull * 0.75),
                         borderRadius: BorderRadius.circular(99),
                       ),
@@ -9766,11 +9767,11 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: dark ? 0.13 : 0.34),
+                  gradient: context.springFlood,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: Colors.white
-                        .withValues(alpha: dark ? 0.55 : 0.95),
+                    color: context.springAccent
+                        .withValues(alpha: dark ? 0.55 : 0.65),
                     width: 1.3,
                   ),
                 ),
@@ -9796,8 +9797,8 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   context,
                   i,
                   color: _near(i) > 0.4
-                      ? Color(0xFF0D9488)
-                      : const Color(0xFF8A94A6),
+                      ? Colors.white
+                      : context.springDeep.withValues(alpha: 0.45),
                   scale: 1 + _near(i) * 0.24,
                 ),
                 Opacity(
@@ -9807,7 +9808,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
-                      color: context.springInk,
+                      color: _near(i) > 0.4
+                          ? Colors.white
+                          : context.springDeep,
                     ),
                   ),
                 ),
@@ -9843,10 +9846,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 56,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF2F7),
+              color: context.springPrimary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: Color(0xFF334155).withValues(alpha: 0.16),
+                color: context.springDeep.withValues(alpha: 0.16),
               ),
             ),
           ),
@@ -9859,7 +9862,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
             height: 48,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: _near(i) > 0.35 ? const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFF1F5F9)]) : null,
+                gradient: _near(i) > 0.35 ? context.springFlood : null,
                 color: _near(i) > 0.35 ? null : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -9870,8 +9873,8 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                     context,
                     i,
                     color: _near(i) > 0.35
-                        ? const Color(0xFF111827)
-                        : const Color(0xFF8A94A6),
+                        ? Colors.white
+                        : context.springDeep.withValues(alpha: 0.45),
                     size: 22,
                   ),
                   if (_near(i) > 0.55) ...[
@@ -9899,7 +9902,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
             width: 1,
             height: 28,
             child: ColoredBox(
-              color: const Color(0xFF8A94A6).withValues(
+              color: context.springDeep.withValues(
                 alpha: 0.28 *
                     (1 - math.max(_near(i), _near(i - 1))),
               ),
@@ -9918,7 +9921,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
         Positioned.fill(
           child: CustomPaint(
             painter: _NextGenArcPainter(
-              color: Color(0xFFF97316),
+              color: context.springPrimary,
               progress: widget.items.length == 1
                   ? 1
                   : _pos / (widget.items.length - 1),
@@ -9933,7 +9936,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 62,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFF97316), Color(0xFFFB923C)]),
+              gradient: context.springFlood,
               shape: BoxShape.circle,
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.75),
@@ -9962,7 +9965,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                       i,
                       color: near > 0.45
                           ? Colors.white
-                          : const Color(0xFF8A94A6),
+                          : context.springDeep.withValues(alpha: 0.45),
                       scale: 1 + near * 0.28,
                     ),
                     const SizedBox(height: 3),
@@ -9988,8 +9991,8 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 
   // 24 — Cyber Neon: cut-corner console, brackets, scanlines, mono type.
   Widget _cyberNeon(BuildContext context, double width, double slot) {
-    const neon = Color(0xFF2DD4A8);
-    const magenta = Color(0xFF14B8A6);
+    final neon = context.springAccent;
+    final magenta = context.springPrimary;
     final centre = _centre(slot);
     return Stack(
       clipBehavior: Clip.none,
@@ -10002,8 +10005,13 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           child: ClipPath(
             clipper: const _NextGenCutCornerClipper(14),
             child: CustomPaint(
-              painter: const _NextGenScanlinePainter(),
-              child: const ColoredBox(color: Color(0xFF0B1512)),
+              painter: _NextGenScanlinePainter(
+                line: context.springPrimary,
+                grid: context.springAccent,
+              ),
+              child: ColoredBox(
+                color: Color.lerp(context.springDeep, Colors.black, 0.78)!,
+              ),
             ),
           ),
         ),
@@ -10026,7 +10034,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 2,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [neon, magenta]),
+              gradient: LinearGradient(colors: [neon, magenta]),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -10079,8 +10087,8 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               pos: _pos,
               count: widget.items.length,
               motion: _motion,
-              gradient: const LinearGradient(colors: [Color(0xFFEC4899), Color(0xFF7C3AED)]),
-              track: const Color(0xFFEEF2F7),
+              gradient: context.springFlood,
+              track: context.springPrimary.withValues(alpha: 0.10),
             ),
           ),
         ),
@@ -10098,7 +10106,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   i,
                   color: _near(i) > 0.42
                       ? Colors.white
-                      : const Color(0xFF8A94A6),
+                      : context.springDeep.withValues(alpha: 0.45),
                   lift: _near(i) * 4,
                   scale: 1 + _near(i) * 0.16,
                 ),
@@ -10122,28 +10130,28 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 
   // 26 — Layered Card: deck of cards, selected lifts, tilts and comes front.
 
-  // 26 — Wave Indicator: dark teal bar, glowing wave under selection.
+  // 26 — Wave Indicator: palette-deep bar, glowing wave under selection.
   Widget _waveIndicator(BuildContext context, double width, double slot) {
     final centre = _centre(slot);
     return Stack(clipBehavior: Clip.none, children: [
       Positioned(left: 10, right: 10, top: 14, height: 60,
         child: DecoratedBox(decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF04211D), Color(0xFF0A3530)]),
+          gradient: LinearGradient(colors: [Color.lerp(context.springDeep, Colors.black, 0.55)!, context.springDeep]),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF14B8A6).withValues(alpha: 0.35)),
-          boxShadow: [BoxShadow(color: const Color(0xFF14B8A6).withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))],
+          border: Border.all(color: context.springPrimary.withValues(alpha: 0.45)),
+          boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 6))],
         ))),
       Positioned(left: centre - slot * 0.42, top: 52, width: slot * 0.84, height: 16,
-        child: CustomPaint(painter: _NextGenWavePainter(_motion))),
+        child: CustomPaint(painter: _NextGenWavePainter(_motion, context.springPrimary, context.springAccent))),
       for (var i = 0; i < widget.items.length; i++)
         Positioned(left: slot * i, top: 14, width: slot, height: 60,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             _icon(context, i, size: 21,
-              color: _near(i) > 0.45 ? const Color(0xFF2DD4BF) : Colors.white.withValues(alpha: 0.55),
+              color: _near(i) > 0.45 ? context.springAccent : Colors.white.withValues(alpha: 0.55),
               lift: _near(i) * 3, scale: 1 + _near(i) * 0.14),
             Text(widget.items[i].label, style: TextStyle(fontSize: 9.5,
               fontWeight: FontWeight.w700,
-              color: _near(i) > 0.45 ? const Color(0xFF2DD4BF) : Colors.white.withValues(alpha: 0.45))),
+              color: _near(i) > 0.45 ? context.springAccent : Colors.white.withValues(alpha: 0.45))),
           ])),
     ]);
   }
@@ -10172,7 +10180,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                     ..rotateZ((i.isEven ? -1 : 1) * 0.035 * (1 - near)),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: near > 0.42 ? const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFF8FAFC)]) : null,
+                      gradient: near > 0.42 ? context.springFlood : null,
                       color: near > 0.42 ? null : Colors.white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
@@ -10188,7 +10196,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                           offset: Offset(0, 5 + near * 7),
                         ),
                         BoxShadow(
-                          color: Color(0xFF334155)
+                          color: context.springDeep
                               .withValues(alpha: near * 0.28),
                           blurRadius: 18,
                           offset: const Offset(0, 8),
@@ -10202,8 +10210,8 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                           context,
                           i,
                           color: near > 0.42
-                              ? const Color(0xFF111827)
-                              : const Color(0xFF8A94A6),
+                              ? Colors.white
+                              : context.springDeep.withValues(alpha: 0.45),
                           size: 22,
                         ),
                         Opacity(
@@ -10231,7 +10239,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 5,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Color(0xFF334155).withValues(alpha: 0.16),
+              color: context.springDeep.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -10240,9 +10248,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
     );
   }
 
-  // 27 — Minimal Luxury: hairlines, gold rule, letterspaced micro-label.
+  // 28 — Minimal Luxury: hairlines, palette rule, letterspaced label.
   Widget _minimalLuxury(BuildContext context, double width, double slot) {
-    const gold = Color(0xFFF97316);
+    final gold = context.springPrimary;
     final centre = _centre(slot);
     final ink = context.springInk;
     return Stack(
@@ -10266,9 +10274,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           bottom: 7,
           width: 34 + _motion * 20,
           height: 3,
-          child: const DecoratedBox(
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              color: gold,
+              gradient: context.springFlood,
               borderRadius: BorderRadius.all(Radius.circular(99)),
             ),
           ),
@@ -10278,8 +10286,11 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           top: 5,
           width: 5,
           height: 5,
-          child: const DecoratedBox(
-            decoration: BoxDecoration(color: gold, shape: BoxShape.circle),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.springAccent,
+              shape: BoxShape.circle,
+            ),
           ),
         ),
         for (var i = 0; i < widget.items.length; i++)
@@ -10322,8 +10333,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 
 
 class _NextGenWavePainter extends CustomPainter {
-  const _NextGenWavePainter(this.motion);
+  const _NextGenWavePainter(this.motion, this.primary, this.accent);
   final double motion;
+  final Color primary;
+  final Color accent;
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()..moveTo(0, size.height * 0.7);
@@ -10332,13 +10345,14 @@ class _NextGenWavePainter extends CustomPainter {
       path.lineTo(x, size.height * 0.7 - math.sin(t * math.pi) * (7 + motion * 5));
     }
     canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 3
-      ..strokeCap = StrokeCap.round..color = const Color(0xFF2DD4BF)
+      ..strokeCap = StrokeCap.round..color = primary
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
     canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 2
-      ..strokeCap = StrokeCap.round..color = const Color(0xFF99F6E4));
+      ..strokeCap = StrokeCap.round..color = accent);
   }
   @override
-  bool shouldRepaint(_NextGenWavePainter old) => old.motion != motion;
+  bool shouldRepaint(_NextGenWavePainter old) =>
+      old.motion != motion || old.primary != primary || old.accent != accent;
 }
 
 class _NextGenArcPainter extends CustomPainter {
@@ -10420,26 +10434,30 @@ class _NextGenCutCornerClipper extends CustomClipper<Path> {
 }
 
 class _NextGenScanlinePainter extends CustomPainter {
-  const _NextGenScanlinePainter();
+  const _NextGenScanlinePainter({required this.line, required this.grid});
+
+  final Color line;
+  final Color grid;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final line = Paint()
-      ..color = const Color(0xFF22D3EE).withValues(alpha: 0.10)
+    final linePaint = Paint()
+      ..color = line.withValues(alpha: 0.16)
       ..strokeWidth = 1;
     for (var y = 6.0; y < size.height; y += 7) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
     }
-    final grid = Paint()
-      ..color = const Color(0xFFF472B6).withValues(alpha: 0.06)
+    final gridPaint = Paint()
+      ..color = grid.withValues(alpha: 0.10)
       ..strokeWidth = 1;
     for (var x = 18.0; x < size.width; x += 28) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
     }
   }
 
   @override
-  bool shouldRepaint(_NextGenScanlinePainter old) => false;
+  bool shouldRepaint(_NextGenScanlinePainter old) =>
+      old.line != line || old.grid != grid;
 }
 
 class _NextGenBracketPainter extends CustomPainter {
