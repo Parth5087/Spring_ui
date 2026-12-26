@@ -49,3 +49,4 @@
 - Liquid glass navigation bar with sliding lens, tabs, calendar, OTP, PIN pad.
 - Buttons, inputs, charts, loaders, particle effects and micro-interactions.
 - Zero dependencies — only Flutter itself.
+- Fixed Power Dial / Day Night toggle blur: track flood now fades over a solid base, icon no longer fades out.

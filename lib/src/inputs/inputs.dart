@@ -3037,8 +3037,7 @@ class SpringToggle extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
-          gradient: on ? context.springFlood : null,
-          color: on ? null : context.springSurface,
+          color: context.springSurface,
           border: Border.all(
             color: on
                 ? Colors.transparent
@@ -3054,9 +3053,11 @@ class SpringToggle extends StatelessWidget {
                 ]
               : null,
         ),
-        child: AnimatedAlign(
+        child: Stack(children: [
+          Positioned.fill(child: AnimatedOpacity(duration: const Duration(milliseconds: 300), opacity: on ? 1 : 0, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), gradient: context.springFlood)))),
+          AnimatedAlign(
           duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutBack,
+          curve: Curves.easeOutCubic,
           alignment: on ? Alignment.centerRight : Alignment.centerLeft,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300),
@@ -3073,10 +3074,9 @@ class SpringToggle extends StatelessWidget {
                     duration: const Duration(milliseconds: 300),
                     transitionBuilder: (child, animation) =>
                         RotationTransition(
-                      turns: Tween<double>(begin: 0.6, end: 1)
+                      turns: Tween<double>(begin: 0.92, end: 1)
                           .animate(animation),
-                      child:
-                          FadeTransition(opacity: animation, child: child),
+                      child: child,
                     ),
                     child: Icon(
                       style == SpringToggleStyle.powerDial
@@ -3092,7 +3092,8 @@ class SpringToggle extends StatelessWidget {
                     ),
                   ),
           ),
-        ),
+          ),
+        ]),
       ),
       ),
     );
