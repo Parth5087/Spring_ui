@@ -10633,7 +10633,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 
   // 19 — Liquid Floating: detached bar, droplet stretches between icons.
   Widget _liquidFloating(BuildContext context, double width, double slot) {
-    const dark = false; // recording board: light design
+    final dark = context.springIsDark;
     final centre = _centre(slot);
     final dropW = slot * (0.84 + _motion * 0.18);
     final dropLeft = (centre - dropW / 2).clamp(18.0, width - dropW - 18);
@@ -10648,7 +10648,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 62,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: dark ? context.springDeep : Colors.white,
+              color: dark
+                    ? Color.lerp(context.springDeep, Colors.black, 0.55)!
+                    : Colors.white,
               borderRadius: BorderRadius.circular(31),
               border: Border.all(
                 color: dark
@@ -10696,7 +10698,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   i,
                   color: _near(i) > 0.45
                       ? Colors.white
-                      : context.springDeep.withValues(alpha: 0.45),
+                      : dark
+                          ? Colors.white.withValues(alpha: 0.55)
+                          : context.springDeep.withValues(alpha: 0.45),
                   lift: _near(i) * 3,
                   scale: 1 + _near(i) * 0.12,
                 ),
@@ -10724,7 +10728,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 
   // 20 — Magnetic Dock: proximity magnification over a reflective floor.
   Widget _magneticDock(BuildContext context, double width, double slot) {
-    const dark = false; // recording board: light design
+    final dark = context.springIsDark;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -10801,7 +10805,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                           gradient: pull > 0.45 ? context.springFlood : null,
                           color: pull > 0.45
                               ? null
-                              : Colors.white,
+                              : dark
+                                  ? Colors.white.withValues(alpha: 0.10)
+                                  : Colors.white,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: Colors.white
@@ -10814,7 +10820,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                             i,
                             color: pull > 0.45
                                 ? Colors.white
-                                : context.springDeep.withValues(alpha: 0.45),
+                                : dark
+                                    ? Colors.white.withValues(alpha: 0.60)
+                                    : context.springDeep
+                                        .withValues(alpha: 0.45),
                             size: 21 + pull * 7,
                           ),
                         ),
@@ -10825,7 +10834,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                       width: 4 + pull * 8,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: context.springDeep
+                        color: (dark
+                                ? context.springPrimary
+                                : context.springDeep)
                             .withValues(alpha: 0.25 + pull * 0.75),
                         borderRadius: BorderRadius.circular(99),
                       ),
@@ -10841,7 +10852,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 
   // 21 — Glass Capsule: clear capsule, wide oval lens, icons above lens.
   Widget _glassCapsule(BuildContext context, double width, double slot) {
-    const dark = false; // recording board: light design
+    final dark = context.springIsDark;
     final centre = _centre(slot);
     final lensW = slot * (0.94 + _motion * 0.14);
     final lensLeft = (centre - lensW / 2).clamp(13.0, width - lensW - 13);
@@ -10916,7 +10927,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   i,
                   color: _near(i) > 0.4
                       ? Colors.white
-                      : context.springDeep.withValues(alpha: 0.45),
+                      : dark
+                          ? Colors.white.withValues(alpha: 0.55)
+                          : context.springDeep.withValues(alpha: 0.45),
                   scale: 1 + _near(i) * 0.24,
                 ),
                 Opacity(
@@ -10928,7 +10941,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                       fontWeight: FontWeight.w800,
                       color: _near(i) > 0.4
                           ? Colors.white
-                          : context.springDeep,
+                          : dark
+                              ? Colors.white.withValues(alpha: 0.70)
+                              : context.springDeep,
                     ),
                   ),
                 ),
@@ -11246,8 +11261,6 @@ class _NextGenNavBarState extends State<NextGenNavBar>
     );
   }
 
-  // 26 — Layered Card: deck of cards, selected lifts, tilts and comes front.
-
   // 26 — Wave Indicator: palette-deep bar, glowing wave under selection.
   Widget _waveIndicator(BuildContext context, double width, double slot) {
     final centre = _centre(slot);
@@ -11274,7 +11287,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
     ]);
   }
 
+  // 27 — Layered Card: deck of cards, selected lifts, tilts and comes front.
   Widget _layeredCard(BuildContext context, double width, double slot) {
+    final dark = context.springIsDark;
     final order = List<int>.generate(widget.items.length, (i) => i)
       ..sort((a, b) => _near(a).compareTo(_near(b)));
     return Stack(
@@ -11299,11 +11314,16 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: near > 0.42 ? context.springFlood : null,
-                      color: near > 0.42 ? null : Colors.white,
+                      color: near > 0.42
+                          ? null
+                          : dark
+                              ? Color.lerp(
+                                  context.springDeep, Colors.black, 0.50)!
+                              : Colors.white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: Colors.white.withValues(
-                          alpha: 0.8,
+                          alpha: dark ? 0.16 : 0.8,
                         ),
                       ),
                       boxShadow: [
@@ -11329,7 +11349,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                           i,
                           color: near > 0.42
                               ? Colors.white
-                              : context.springDeep.withValues(alpha: 0.45),
+                              : dark
+                                  ? Colors.white.withValues(alpha: 0.60)
+                                  : context.springDeep
+                                      .withValues(alpha: 0.45),
                           size: 22,
                         ),
                         Opacity(
@@ -11357,7 +11380,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: 5,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: context.springDeep.withValues(alpha: 0.16),
+              color: dark
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : context.springDeep.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
