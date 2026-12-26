@@ -3034,7 +3034,6 @@ class SpringToggle extends StatelessWidget {
         curve: Curves.easeOutCubic,
         width: 68,
         height: 38,
-        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           color: context.springSurface,
@@ -3053,6 +3052,7 @@ class SpringToggle extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
+            margin: const EdgeInsets.all(4),
             width: style == SpringToggleStyle.liquidMorph ? 34 : 30,
             height: 30,
             decoration: const BoxDecoration(

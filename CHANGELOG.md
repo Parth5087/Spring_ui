@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Power Dial / Day Night toggles: gradient now fills the full track (no white padding ring in light theme), matching the other toggle styles.
 - Removed glow shadow from Power Dial / Day Night toggles.
 - Toggles example alignment: every demo now uses the same label-left, toggle-right row (Power Dial and Day / Night included).
 - Removed the first three Toggles demos (Elastic Toggles, Toggle Squash, Liquid Morph Toggle) from the example app — Toggles category 22 demos, 256 total. Library widgets remain available.
