@@ -243,6 +243,21 @@ final List<_Category> _categories = [
       _Demo('Eclipse Toggle', 'Glass eclipse: sun to moon',
           () => const _LabelledToggleDemo(
               label: 'Eclipse', style: SpringToggleStyle.eclipse)),
+      _Demo('Half Turn Toggle', 'NO spins to ON',
+          () => const _LabelledToggleDemo(
+              label: 'Half turn', style: SpringToggleStyle.halfTurn)),
+      _Demo('Squeeze Toggle', 'Track hugs the knob',
+          () => const _LabelledToggleDemo(
+              label: 'Squeeze', style: SpringToggleStyle.squeeze)),
+      _Demo('Roll Out Toggle', 'Unrolls its track',
+          () => const _LabelledToggleDemo(
+              label: 'Roll out', style: SpringToggleStyle.rollOut)),
+      _Demo('Pass It On Toggle', 'Knobs pass the light',
+          () => const _LabelledToggleDemo(
+              label: 'Pass it on', style: SpringToggleStyle.passItOn)),
+      _Demo('Unfold Toggle', 'Paper folds open',
+          () => const _LabelledToggleDemo(
+              label: 'Unfold', style: SpringToggleStyle.unfold)),
     ],
   ),
   _Category(
@@ -685,6 +700,57 @@ final List<_Category> _categories = [
       _Demo('Neon Grid Horizon', 'Drag to steer', () => const NeonGridHorizon()),
       _Demo('Firefly Field', 'Tap to gather', () => const FireflyField()),
       _Demo('Kaleidoscope Wheel', 'Drag in a circle', () => const KaleidoscopeWheel()),
+    ],
+  ),
+  _Category(
+    name: 'Micro Animations',
+    blurb: 'Scene stories: shop, health, receipt',
+    icon: Icons.movie_filter_rounded,
+    demos: [
+      _Demo('Add to Cart Scene', 'Product flies to cart',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.addToCart)),
+      _Demo('Save Wishlist Scene', 'Heart pops, count up',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.saveWishlist)),
+      _Demo('Secure Checkout Scene', 'Encrypts to verified',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.secureCheckout)),
+      _Demo('Track Order Scene', 'Route draws to door',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.trackOrder)),
+      _Demo('Out for Delivery Scene', 'Van drives across',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.outForDelivery)),
+      _Demo('Package Delivered Scene', 'Parachute drop',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.packageDelivered)),
+      _Demo('Discount Tag Scene', 'Tag swings, lights up',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.discountTag)),
+      _Demo('Price Drop Scene', '249 to 199',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.priceDrop)),
+      _Demo('Clip Coupon Scene', 'Scissors clip it',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.clipCoupon)),
+      _Demo('Payment Success Scene', 'Card pays, check pops',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.paymentSuccess)),
+      _Demo('Easy Returns Scene', 'Refund issued',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.easyReturns)),
+      _Demo('Heart Beat Scene', 'ECG at 72 BPM',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.heartBeat)),
+      _Demo('Pill Pop Scene', 'Capsules to bottle',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.pillPop)),
+      _Demo('DNA Spin Scene', 'Helix analysing',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.dnaSpin)),
+      _Demo('Syringe Fill Scene', 'Dose fills up',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.syringeFill)),
+      _Demo('Temp Rise Scene', 'Rises to 98.6',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.tempRise)),
+      _Demo('Doctor Call Scene', 'Video call connects',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.doctorCall)),
+      _Demo('Lab Spin Scene', 'Centrifuge spinning',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.labSpin)),
+      _Demo('Cross Build Scene', 'Cross assembles',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.crossBuild)),
+      _Demo('Breath Bloom Scene', 'Breathe with flower',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.breathBloom)),
+      _Demo('Step Ring Scene', 'Ring fills to goal',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.stepRing)),
+      _Demo('Receipt Print Scene', 'Prints, then tears',
+          () => const SpringMicroAnimation(scene: SpringMicroScene.receiptPrint)),
     ],
   ),
 ];
@@ -1472,6 +1538,119 @@ const Map<String, String> _demoSnippets = {
   'Neon Grid Horizon': r'''const NeonGridHorizon(''',
   'Firefly Field': r'''const FireflyField(''',
   'Kaleidoscope Wheel': r'''const KaleidoscopeWheel(''',
+  'Half Turn Toggle': r'''SpringToggle(
+  value: _on,
+  onChanged: (v) => setState(() => _on = v),
+  style: SpringToggleStyle.halfTurn,
+)''',
+  'Squeeze Toggle': r'''SpringToggle(
+  value: _on,
+  onChanged: (v) => setState(() => _on = v),
+  style: SpringToggleStyle.squeeze,
+)''',
+  'Roll Out Toggle': r'''SpringToggle(
+  value: _on,
+  onChanged: (v) => setState(() => _on = v),
+  style: SpringToggleStyle.rollOut,
+)''',
+  'Pass It On Toggle': r'''SpringToggle(
+  value: _on,
+  onChanged: (v) => setState(() => _on = v),
+  style: SpringToggleStyle.passItOn,
+)''',
+  'Unfold Toggle': r'''SpringToggle(
+  value: _on,
+  onChanged: (v) => setState(() => _on = v),
+  style: SpringToggleStyle.unfold,
+)''',
+  'Add to Cart Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.addToCart,
+  // color: Colors.teal,
+)''',
+  'Save Wishlist Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.saveWishlist,
+  // color: Colors.teal,
+)''',
+  'Secure Checkout Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.secureCheckout,
+  // color: Colors.teal,
+)''',
+  'Track Order Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.trackOrder,
+  // color: Colors.teal,
+)''',
+  'Out for Delivery Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.outForDelivery,
+  // color: Colors.teal,
+)''',
+  'Package Delivered Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.packageDelivered,
+  // color: Colors.teal,
+)''',
+  'Discount Tag Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.discountTag,
+  // color: Colors.teal,
+)''',
+  'Price Drop Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.priceDrop,
+  // color: Colors.teal,
+)''',
+  'Clip Coupon Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.clipCoupon,
+  // color: Colors.teal,
+)''',
+  'Payment Success Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.paymentSuccess,
+  // color: Colors.teal,
+)''',
+  'Easy Returns Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.easyReturns,
+  // color: Colors.teal,
+)''',
+  'Heart Beat Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.heartBeat,
+  // color: Colors.teal,
+)''',
+  'Pill Pop Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.pillPop,
+  // color: Colors.teal,
+)''',
+  'DNA Spin Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.dnaSpin,
+  // color: Colors.teal,
+)''',
+  'Syringe Fill Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.syringeFill,
+  // color: Colors.teal,
+)''',
+  'Temp Rise Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.tempRise,
+  // color: Colors.teal,
+)''',
+  'Doctor Call Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.doctorCall,
+  // color: Colors.teal,
+)''',
+  'Lab Spin Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.labSpin,
+  // color: Colors.teal,
+)''',
+  'Cross Build Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.crossBuild,
+  // color: Colors.teal,
+)''',
+  'Breath Bloom Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.breathBloom,
+  // color: Colors.teal,
+)''',
+  'Step Ring Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.stepRing,
+  // color: Colors.teal,
+)''',
+  'Receipt Print Scene': r'''SpringMicroAnimation(
+  scene: SpringMicroScene.receiptPrint,
+  // color: Colors.teal,
+)''',
 };
 
 

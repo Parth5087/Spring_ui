@@ -3235,9 +3235,24 @@ enum SpringToggleStyle {
   /// Glossy glass eclipse switch: sun in silver day at the left slides
   /// through a centre eclipse to the moon in bronze night at the right.
   eclipse,
+
+  /// Knob spins a half turn so NO reads as ON.
+  halfTurn,
+
+  /// Track narrows to hug the knob as it travels.
+  squeeze,
+
+  /// Knob unrolls its own track like a scroll.
+  rollOut,
+
+  /// A row of knobs: one stops, the next activates.
+  passItOn,
+
+  /// Paper-like folds open behind the knob.
+  unfold,
 }
 
-/// A toggle switch with twenty-three selectable animation styles.
+/// A toggle switch with twenty-eight selectable animation styles.
 ///
 /// Real-use API: [value] and [onChanged].
 class SpringToggle extends StatelessWidget {
@@ -3874,6 +3889,192 @@ class _ReelToggle extends StatelessWidget {
             Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(999), child: CustomPaint(painter: _EclipsePainter(t)))),
           ]),
         );
+
+      case SpringToggleStyle.halfTurn:
+        trackColor = on ? const Color(0xFF22A35B) : context.springSurface;
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 620),
+          curve: Curves.easeInOutCubic,
+          builder: (context, t, _) => Stack(children: [
+            Positioned(
+              left: 4 + t * (w - thumb - 8),
+              top: (h - thumb) / 2,
+              child: Transform.rotate(
+                angle: t * math.pi,
+                child: Container(
+                  width: thumb,
+                  height: thumb,
+                  decoration: const BoxDecoration(
+                      shape: BoxShape.circle, color: Colors.white),
+                  child: Center(
+                    child: Text(
+                      'NO',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: on
+                            ? const Color(0xFF22A35B)
+                            : context.springSubInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        );
+      case SpringToggleStyle.squeeze:
+        trackGradient = on ? context.springFlood : null;
+        trackColor = on ? null : context.springSurface;
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 560),
+          curve: Curves.easeInOutCubic,
+          builder: (context, t, _) {
+            final hug = math.sin(t * math.pi);
+            return Center(
+              child: Container(
+                width: w - hug * 18,
+                height: h - hug * 10,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+                child: Stack(children: [
+                  Positioned(
+                    left: 4 + t * (w - hug * 18 - thumb - 8),
+                    top: ((h - hug * 10) - thumb) / 2,
+                    child: Container(
+                      width: thumb,
+                      height: thumb,
+                      decoration: const BoxDecoration(
+                          shape: BoxShape.circle, color: Colors.white),
+                    ),
+                  ),
+                ]),
+              ),
+            );
+          },
+        );
+      case SpringToggleStyle.rollOut:
+        trackColor = context.springSurface;
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 680),
+          curve: Curves.easeInOutCubic,
+          builder: (context, t, _) => Stack(children: [
+            Positioned(
+              left: 4,
+              top: 5,
+              child: Container(
+                width: 8 + t * (w - 16),
+                height: h - 10,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: context.springFlood,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 4 + t * (w - thumb - 8),
+              top: (h - thumb) / 2,
+              child: Transform.rotate(
+                angle: t * math.pi * 2,
+                child: Container(
+                  width: thumb,
+                  height: thumb,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                        color: context.springPrimary, width: 2.5),
+                  ),
+                  child: Icon(Icons.arrow_forward_rounded,
+                      size: 16, color: context.springPrimary),
+                ),
+              ),
+            ),
+          ]),
+        );
+      case SpringToggleStyle.passItOn:
+        trackColor = context.springSurface;
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 760),
+          curve: Curves.easeInOutCubic,
+          builder: (context, t, _) => Stack(children: [
+            for (var i = 0; i < 3; i++)
+              Positioned(
+                left: 6 + i * 20.0,
+                top: (h - 24) / 2,
+                child: Transform.scale(
+                  scale: 0.75 +
+                      0.45 *
+                          (1 -
+                              ((t * 2 - i).abs()).clamp(0.0, 1.0)),
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: (t * 2).round() == i
+                          ? context.springFlood
+                          : null,
+                      color: (t * 2).round() == i
+                          ? null
+                          : Colors.white.withValues(alpha: 0.55),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        );
+      case SpringToggleStyle.unfold:
+        trackColor = context.springSurface;
+        trackChild = TweenAnimationBuilder<double>(
+          tween: Tween(end: on ? 1 : 0),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeInOutCubic,
+          builder: (context, t, _) => Stack(children: [
+            for (var i = 0; i < 4; i++)
+              Positioned(
+                left: 6 + i * 15.0,
+                top: 6,
+                child: Transform(
+                  alignment: Alignment.centerLeft,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.004)
+                    ..rotateY((1 - _segLocal(t, i * 0.18, 0.55 + i * 0.15)) *
+                        -1.35),
+                  child: Container(
+                    width: 15,
+                    height: h - 12,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: context.springPrimary
+                          .withValues(alpha: 0.35 + i * 0.18),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 4 + t * (w - thumb - 8),
+              top: (h - thumb) / 2,
+              child: Container(
+                width: thumb,
+                height: thumb,
+                decoration: const BoxDecoration(
+                    shape: BoxShape.circle, color: Colors.white),
+                child: Icon(
+                  on ? Icons.check_rounded : Icons.close_rounded,
+                  size: 17,
+                  color: context.springPrimary,
+                ),
+              ),
+            ),
+          ]),
+        );
       default:
         trackChild = const SizedBox.shrink();
     }
@@ -3897,6 +4098,9 @@ class _ReelToggle extends StatelessWidget {
   }
 }
 
+
+double _segLocal(double t, double a, double b) =>
+    Curves.easeOutCubic.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
 
 /// Eclipse painter, matching the reference reel: a glossy glass pill over
 /// a flowing metallic field. Sun sits illuminated at the left in light

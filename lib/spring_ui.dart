@@ -16,3 +16,4 @@ export 'src/buttons/buttons.dart';
 export 'src/feedback/feedback.dart';
 export 'src/charts/charts.dart';
 export 'src/effects/effects.dart';
+export 'src/micro/micro_animations.dart';

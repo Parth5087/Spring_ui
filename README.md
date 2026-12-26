@@ -27,10 +27,16 @@ light themes, and motion that stays smooth on every phone.
 - **Type sets** — fourteen checkbox styles (`SpringCheckbox`) and seven radio styles (`SpringRadio`), seventeen quantity
   steppers (`QuantityStepper`: pill, rolling, expand, dial, swipe, split,
   ticker, elastic mercury, coin stack, stretch drag, blur roll, liquid
-  fill, orbit, hold repeat, morph add, wave number, glass lens), twenty-three toggle styles (`SpringToggle`),
+  fill, orbit, hold repeat, morph add, wave number, glass lens), twenty-eight toggle styles (`SpringToggle`),
   eight 2026/27 button styles (`SpringButton`: glass, liquid glass,
   neumorphic, brutalist, aurora glow, clay, tactile 3D, morphing),
   seven navigation bars, icon morphs and more
+- **Micro Animations** — `SpringMicroAnimation` with 22 looping scene
+  stories: 11 e-commerce (add to cart, wishlist, checkout, tracking,
+  delivery, discount, price drop, coupon, payment, returns), 10
+  healthcare (heart beat, pill pop, DNA, syringe, temperature, doctor
+  call, lab spin, cross build, breath bloom, step ring) and a receipt
+  that prints and tears off. Tap any scene to replay it
 - **Zero dependencies** — only Flutter itself
 - **Haptics and reduced-motion support** built in
 - **Production widgets included** — text field, button states, bottom
@@ -244,6 +250,12 @@ swatch picker on its home screen.
 `MagneticDotGrid`, `LiquidHeart`, `DoubleTapHeart`, `TextScramble`,
 `CircularTextBadge`, `LiquidWaveRing`, `GlassBox`
 
+**Micro Animations** — `SpringMicroAnimation` (22 scenes: addToCart,
+saveWishlist, secureCheckout, trackOrder, outForDelivery,
+packageDelivered, discountTag, priceDrop, clipCoupon, paymentSuccess,
+easyReturns, heartBeat, pillPop, dnaSpin, syringeFill, tempRise,
+doctorCall, labSpin, crossBuild, breathBloom, stepRing, receiptPrint)
+
 **Loaders** — `LoaderPack`, `SkeletonTripCard`, `TypingDots`,
 `PulseRings`, `BatteryCharge`, `MicroBoard56`
 
@@ -270,7 +282,7 @@ flutter run
 ## Project structure
 
 Widgets live in category folders under `lib/src/` — `theme`, `core`,
-`navigation`, `inputs`, `buttons`, `feedback`, `charts` and `effects`.
+`navigation`, `inputs`, `buttons`, `feedback`, `charts`, `effects` and `micro`.
 One import still gives you everything:
 
 ```dart
