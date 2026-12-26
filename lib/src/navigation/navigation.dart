@@ -6263,3 +6263,640 @@ class _OrbitDotTabsState extends State<OrbitDotTabs>
     );
   }
 }
+
+/// Tabs whose selected label flips in 3D over a sliding gradient pill.
+///
+/// Tap a tab or drag across the bar. The pill glides with an ease-out
+/// curve while the newly selected label performs a single smooth
+/// rotateX flip, settling flat and fully readable.
+class Flip3DTabs extends StatefulWidget {
+  /// Creates flip 3D tabs.
+  const Flip3DTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<Flip3DTabs> createState() => _Flip3DTabsState();
+}
+
+class _Flip3DTabsState extends State<Flip3DTabs>
+    with _TabDrag<Flip3DTabs>, SingleTickerProviderStateMixin {
+  late final AnimationController _flip = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+    value: 1,
+  );
+
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  void didUpdateWidget(Flip3DTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) _flip.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 58,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springSurface,
+        border: Border.all(
+          color: context.springPrimary.withValues(alpha: 0.18),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 420)
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              builder: (context, centre, _) {
+                final pillW = math.max(0.0, slot - 8);
+                final left =
+                    (centre - pillW / 2).clamp(4.0, c.maxWidth - pillW - 4);
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: left,
+                      top: 4,
+                      width: pillW,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < widget.labels.length; i++)
+                            Expanded(child: _label(i)),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _label(int i) {
+    final selected = i == widget.index;
+    final text = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          widget.labels[i],
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : context.springMutedIcon,
+          ),
+        ),
+      ),
+    );
+    if (!selected) return Center(child: text);
+    return Center(
+      child: AnimatedBuilder(
+        animation: _flip,
+        builder: (context, child) {
+          final t = Curves.easeOutCubic.transform(_flip.value);
+          final angle = math.sin(t * math.pi) * -1.15;
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateX(angle),
+            child: child,
+          );
+        },
+        child: text,
+      ),
+    );
+  }
+}
+
+/// Minimal tabs with a gradient dot riding an elastic rope under the
+/// labels. The rope stretches and sags as the dot travels, then
+/// settles with a soft elastic ease. Tap or drag.
+class ElasticRopeTabs extends StatefulWidget {
+  /// Creates elastic rope tabs.
+  const ElasticRopeTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<ElasticRopeTabs> createState() => _ElasticRopeTabsState();
+}
+
+class _ElasticRopeTabsState extends State<ElasticRopeTabs>
+    with _TabDrag<ElasticRopeTabs> {
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 68,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 680)
+                  : Duration.zero,
+              curve: Curves.elasticOut,
+              builder: (context, rawCentre, _) {
+                final centre =
+                    rawCentre.clamp(slot / 2, c.maxWidth - slot / 2);
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 4,
+                      height: 36,
+                      child: tabLabels(widget.labels,
+                          selectedColor: context.springPrimary,
+                          fontSize: 15),
+                    ),
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _ElasticRopePainter(
+                          centre: centre,
+                          color: context.springPrimary,
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ElasticRopePainter extends CustomPainter {
+  const _ElasticRopePainter({
+    required this.centre,
+    required this.color,
+    required this.gradient,
+  });
+
+  final double centre;
+  final Color color;
+  final LinearGradient gradient;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const y = 52.0;
+    final dot = Offset(centre, y + 4);
+    final rope = Paint()
+      ..color = color.withValues(alpha: 0.55)
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..moveTo(10, y)
+      ..quadraticBezierTo(centre / 2, y + 10, dot.dx, dot.dy)
+      ..quadraticBezierTo(
+          centre + (size.width - centre) / 2, y + 10, size.width - 10, y);
+    canvas.drawPath(path, rope);
+    for (final anchor in [const Offset(10, y), Offset(size.width - 10, y)]) {
+      canvas.drawCircle(
+          anchor, 3, Paint()..color = color.withValues(alpha: 0.7));
+    }
+    final rect = Rect.fromCircle(center: dot, radius: 8);
+    canvas.drawCircle(
+        dot, 8, Paint()..shader = gradient.createShader(rect));
+    canvas.drawCircle(
+        dot + const Offset(-2.5, -2.5),
+        2.2,
+        Paint()..color = Colors.white.withValues(alpha: 0.85));
+  }
+
+  @override
+  bool shouldRepaint(_ElasticRopePainter old) =>
+      old.centre != centre || old.color != color || old.gradient != gradient;
+}
+
+/// Tabs with a sliding gradient pill that bursts into small palette
+/// particles every time the selection changes. Tap or drag; the
+/// burst stays inside the widget bounds.
+class ParticleBurstTabs extends StatefulWidget {
+  /// Creates particle burst tabs.
+  const ParticleBurstTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<ParticleBurstTabs> createState() => _ParticleBurstTabsState();
+}
+
+class _ParticleBurstTabsState extends State<ParticleBurstTabs>
+    with _TabDrag<ParticleBurstTabs>, SingleTickerProviderStateMixin {
+  late final AnimationController _burst = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 680),
+    value: 1,
+  );
+
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  void didUpdateWidget(ParticleBurstTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) _burst.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 84,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 440)
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              builder: (context, centre, _) {
+                final pillW = math.max(0.0, slot - 8);
+                final left =
+                    (centre - pillW / 2).clamp(4.0, c.maxWidth - pillW - 4);
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 13,
+                      height: 58,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: context.springSurface,
+                          border: Border.all(
+                            color: context.springPrimary
+                                .withValues(alpha: 0.18),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: left,
+                      top: 17,
+                      width: pillW,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: context.springFlood,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 13,
+                      height: 58,
+                      child: tabLabels(widget.labels,
+                          selectedColor: Colors.white, fontSize: 14),
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedBuilder(
+                          animation: _burst,
+                          builder: (context, _) => CustomPaint(
+                            painter: _BurstPainter(
+                              centre: Offset(target, 42),
+                              progress: _burst.value,
+                              primary: context.springPrimary,
+                              accent: context.springAccent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BurstPainter extends CustomPainter {
+  const _BurstPainter({
+    required this.centre,
+    required this.progress,
+    required this.primary,
+    required this.accent,
+  });
+
+  final Offset centre;
+  final double progress;
+  final Color primary;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0 || progress >= 1) return;
+    final eased = Curves.easeOutCubic.transform(progress);
+    const count = 18;
+    for (var i = 0; i < count; i++) {
+      final angle = i / count * math.pi * 2 + (i.isEven ? 0.18 : -0.12);
+      final distance = 18 + (i % 5) * 7.0;
+      final raw = centre +
+          Offset(math.cos(angle) * distance * eased,
+              math.sin(angle) * distance * 0.72 * eased);
+      final pos = Offset(
+        raw.dx.clamp(5.0, size.width - 5),
+        raw.dy.clamp(5.0, size.height - 5),
+      );
+      final fade = (1 - progress).clamp(0.0, 1.0);
+      final radius = (2.6 - (i % 3) * 0.5) * fade + 0.4;
+      canvas.drawCircle(
+        pos,
+        radius,
+        Paint()
+          ..color = (i.isEven ? primary : accent)
+              .withValues(alpha: 0.9 * fade),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BurstPainter old) =>
+      old.progress != progress ||
+      old.centre != centre ||
+      old.primary != primary ||
+      old.accent != accent;
+}
+
+/// Tabs whose selected label scrambles in character by character,
+/// resolving left to right into the real word. Tap or drag.
+class TextScrambleTabs extends StatefulWidget {
+  /// Creates text scramble tabs.
+  const TextScrambleTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  /// Tab labels, left to right.
+  final List<String> labels;
+
+  /// Selected tab index.
+  final int index;
+
+  /// Called with the new index on tap or drag.
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<TextScrambleTabs> createState() => _TextScrambleTabsState();
+}
+
+class _TextScrambleTabsState extends State<TextScrambleTabs>
+    with _TabDrag<TextScrambleTabs>, SingleTickerProviderStateMixin {
+  static const _glyphs = '#%&@$*+=<>/';
+
+  late final AnimationController _scramble = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+    value: 1,
+  );
+
+  @override
+  int get tabCount => widget.labels.length;
+  @override
+  int get tabIndex => widget.index;
+  @override
+  ValueChanged<int> get tabChanged => widget.onChanged;
+
+  @override
+  void didUpdateWidget(TextScrambleTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) _scramble.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _scramble.dispose();
+    super.dispose();
+  }
+
+  String _scrambled(String label, double t) {
+    if (t >= 1) return label;
+    final resolved = (t * label.length).floor();
+    final tick = (t * 24).floor();
+    final buffer = StringBuffer();
+    for (var i = 0; i < label.length; i++) {
+      final ch = label[i];
+      if (ch == ' ' || i < resolved) {
+        buffer.write(ch);
+      } else {
+        buffer.write(_glyphs[(i * 7 + tick * 3) % _glyphs.length]);
+      }
+    }
+    return buffer.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 58,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.springSurface,
+        border: Border.all(
+          color: context.springPrimary.withValues(alpha: 0.22),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final slot = c.maxWidth / widget.labels.length;
+          final target = widget.index * slot + slot / 2;
+          return tabGesture(
+            slot: slot,
+            width: c.maxWidth,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: dragX ?? target),
+              duration: dragX == null
+                  ? const Duration(milliseconds: 420)
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              builder: (context, centre, _) {
+                final pillW = math.max(0.0, slot - 8);
+                final left =
+                    (centre - pillW / 2).clamp(4.0, c.maxWidth - pillW - 4);
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: left,
+                      top: 4,
+                      width: pillW,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color:
+                              context.springPrimary.withValues(alpha: 0.14),
+                          border: Border.all(
+                            color: context.springPrimary
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: AnimatedBuilder(
+                        animation: _scramble,
+                        builder: (context, _) {
+                          final t =
+                              Curves.easeOutCubic.transform(_scramble.value);
+                          return Row(
+                            children: [
+                              for (var i = 0;
+                                  i < widget.labels.length;
+                                  i++)
+                                Expanded(
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          i == widget.index
+                                              ? _scrambled(
+                                                  widget.labels[i], t)
+                                              : widget.labels[i],
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.4,
+                                            color: i == widget.index
+                                                ? context.springPrimary
+                                                : context.springMutedIcon,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,5 +1,7 @@
 ## 0.2.0
 
+- Added four more tab variants: `Flip3DTabs` (selected label flips in 3D), `ElasticRopeTabs` (dot on a stretchy rope), `ParticleBurstTabs` (palette particle burst on select), `TextScrambleTabs` (label scrambles in) — Tabs category now has 17 demos, 161 total.
+
 - Palettes now 36 presets: Blush Pink added.
 
 - Palettes now 35 presets: eight more added — Coral Blush, Azure Blue, Emerald Green Luxury, Golden Yellow, Royal Violet, Nordic Blue, Amber Sunset and Crimson Rose.

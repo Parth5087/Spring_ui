@@ -159,6 +159,14 @@ final List<_Category> _categories = [
           () => const _NewTabsDemo(kind: 'wave')),
       _Demo('Orbit Dot Tabs', 'Dot arcs between tabs',
           () => const _NewTabsDemo(kind: 'orbit')),
+      _Demo('Flip 3D Tabs', 'Label flips in 3D',
+          () => const _NewTabsDemo(kind: 'flip')),
+      _Demo('Elastic Rope Tabs', 'Dot on a stretchy rope',
+          () => const _NewTabsDemo(kind: 'rope')),
+      _Demo('Particle Burst Tabs', 'Burst on select',
+          () => const _NewTabsDemo(kind: 'burst')),
+      _Demo('Text Scramble Tabs', 'Label scrambles in',
+          () => const _NewTabsDemo(kind: 'scramble')),
     ],
   ),
   _Category(
@@ -1292,6 +1300,17 @@ class _NewTabsDemoState extends State<_NewTabsDemo> {
         return WaveFillTabs(labels: _labels, index: _index, onChanged: _set);
       case 'orbit':
         return OrbitDotTabs(labels: _labels, index: _index, onChanged: _set);
+      case 'flip':
+        return Flip3DTabs(labels: _labels, index: _index, onChanged: _set);
+      case 'rope':
+        return ElasticRopeTabs(
+            labels: _labels, index: _index, onChanged: _set);
+      case 'burst':
+        return ParticleBurstTabs(
+            labels: _labels, index: _index, onChanged: _set);
+      case 'scramble':
+        return TextScrambleTabs(
+            labels: _labels, index: _index, onChanged: _set);
       default:
         return LiquidLensTabs(
             labels: _labels, index: _index, onChanged: _set);
