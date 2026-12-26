@@ -9511,7 +9511,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
   Widget _liquidFloating(BuildContext context, double width, double slot) {
     final dark = context.springIsDark;
     final centre = _centre(slot);
-    final dropW = slot * (0.92 + _motion * 0.85);
+    final dropW = slot * (0.84 + _motion * 0.18);
+    final dropLeft = (centre - dropW / 2).clamp(18.0, width - dropW - 18);
+    final dropCentre = dropLeft + dropW / 2;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -9540,7 +9542,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           ),
         ),
         Positioned(
-          left: (centre - dropW / 2).clamp(18.0, width - dropW - 18),
+          left: dropLeft,
           top: 18 - _motion * 3,
           width: dropW,
           height: 50 + _motion * 6,
@@ -9557,7 +9559,12 @@ class _NextGenNavBarState extends State<NextGenNavBar>
             top: 12,
             width: slot,
             height: 62,
-            child: Column(
+            child: Transform.translate(
+              offset: Offset(
+                (dropCentre - _centre(slot, i.toDouble())) * _near(i),
+                0,
+              ),
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _icon(
@@ -9584,6 +9591,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   ),
                 ),
               ],
+              ),
             ),
           ),
       ],
@@ -9710,8 +9718,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
   // 21 — Glass Capsule: clear capsule, wide oval lens, icons above lens.
   Widget _glassCapsule(BuildContext context, double width, double slot) {
     final dark = context.springIsDark;
-    final lensW = slot * (1.28 + _motion * 0.38);
     final centre = _centre(slot);
+    final lensW = slot * (0.94 + _motion * 0.14);
+    final lensLeft = (centre - lensW / 2).clamp(13.0, width - lensW - 13);
+    final lensCentre = lensLeft + lensW / 2;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -9741,7 +9751,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           ),
         ),
         Positioned(
-          left: (centre - lensW / 2).clamp(13.0, width - lensW - 13),
+          left: lensLeft,
           top: 15 - _motion * 4,
           width: lensW,
           height: 54 + _motion * 8,
@@ -9769,7 +9779,12 @@ class _NextGenNavBarState extends State<NextGenNavBar>
             top: 10,
             width: slot,
             height: 64,
-            child: Column(
+            child: Transform.translate(
+              offset: Offset(
+                (lensCentre - _centre(slot, i.toDouble())) * _near(i),
+                0,
+              ),
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _icon(
@@ -9792,6 +9807,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
                   ),
                 ),
               ],
+              ),
             ),
           ),
       ],

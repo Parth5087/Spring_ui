@@ -1,4 +1,5 @@
 ## 0.2.0
+- Navigation 19 Liquid Floating and 21 Glass Capsule: narrower pill/lens that no longer touches the neighbouring icon, with the selected icon and label shifted to the pill centre (like demo 1) at the first/last slots.
 - Rating: spacing between discs (no overlap), Glass Lens sharp magnified star (no blur), demos 14-23 distinct reel mechanics (bounce, score pill, mood gauge, score fly, tags, wheel, half stars, mood slider, review bars, thanks morph).
 
 - Navigation demos 19-27 rebuilt as nine mechanically distinct next-gen designs (Liquid Floating droplet, Magnetic Dock magnification, Glass Capsule oval lens, Segmented Dynamic widening segment, Orbit Navigation arc + satellite, Cyber Neon cut-corner console, Morphing Blob metaball, Layered Card deck, Minimal Luxury hairline/gold rule) with tap + slide selection and spring travel; old style names kept as deprecated aliases.
