@@ -3238,11 +3238,18 @@ class _ReelToggle extends StatelessWidget {
           ),
         );
       case SpringToggleStyle.bouncyHop:
+        // Always a solid gradient (never gradient <-> color): lerping
+        // between a gradient and a plain colour fades the track through
+        // translucent orange mid-animation and the white knob looks
+        // washed out / gone. Gradient-to-gradient stays fully opaque.
         trackGradient = on
-            ? LinearGradient(
+            ? const LinearGradient(
                 colors: [Color(0xFFFFB020), Color(0xFFFF7A45)])
-            : null;
-        trackColor = on ? null : context.springSurface;
+            : LinearGradient(colors: [
+                context.springSurface,
+                context.springSurface,
+              ]);
+        trackColor = null;
         trackBorder = Border.all(
             color: on
                 ? Colors.transparent
