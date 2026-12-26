@@ -9101,7 +9101,7 @@ class _WaveTrackPainter extends CustomPainter {
 /// Real emoji glyph with a unique morph: it flips, bounces and wiggles
 /// into place, full colour when active and softly greyed when not.
 class _EmojiGlyph extends StatelessWidget {
-  const _EmojiGlyph({required this.emoji, required this.size,
+  const _EmojiGlyph({super.key, required this.emoji, required this.size,
       this.active = true, this.picked = false, this.index = 0});
   final String emoji;
   final double size;
@@ -9921,7 +9921,7 @@ class _ReelRatingState extends State<_ReelRating> {
                         child: RotationTransition(
                           turns: Tween<double>(begin: -0.12, end: 0)
                               .animate(animation),
-                          child: child)))),
+                          child: child))),
                     child: _EmojiGlyph(
                         key: ValueKey<int>(v),
                         emoji: _faces[(v - 1).clamp(0, 4)], size: 42,
@@ -10079,7 +10079,7 @@ class _ReelRatingState extends State<_ReelRating> {
                           child: RotationTransition(
                             turns: Tween<double>(begin: 0.14, end: 0)
                                 .animate(animation),
-                            child: child)))),
+                            child: child))),
                       child: _EmojiGlyph(
                           key: ValueKey<int>(v),
                           emoji: _faces[(v - 1).clamp(0, 4)], size: 32,

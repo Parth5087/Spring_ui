@@ -1,4 +1,5 @@
 ## 0.2.0
+- Fix compile errors in emoji rating: `_EmojiGlyph` accepts `super.key`, and the Mood Gauge / Mood Slider `AnimatedSwitcher` transition builders no longer close early (duplicated `child` removed).
 - Rating Half Stars now fill from the left half exactly (fixed-size star clipped to its left fraction, no right-half fill); every emoji rating (Mood, Emoji Morph, Mood Gauge, Mood Slider) now uses real emoji glyphs (😖 😕 😐 🙂 😍) with a unique flip/bounce/wiggle morph, greyed when inactive and a mini-emoji burst on the picked step.
 - Navigation 19 Liquid Floating and 21 Glass Capsule: narrower pill/lens that no longer touches the neighbouring icon, with the selected icon and label shifted to the pill centre (like demo 1) at the first/last slots.
 - Rating: spacing between discs (no overlap), Glass Lens sharp magnified star (no blur), demos 14-23 distinct reel mechanics (bounce, score pill, mood gauge, score fly, tags, wheel, half stars, mood slider, review bars, thanks morph).
