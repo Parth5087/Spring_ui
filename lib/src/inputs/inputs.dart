@@ -3252,7 +3252,9 @@ class _ReelToggle extends StatelessWidget {
           duration: const Duration(milliseconds: 620),
           curve: Curves.easeOutCubic,
           builder: (context, t, _) {
-            final hop = math.sin(t * math.pi) * 16;
+            // Keep the hop inside the track: a taller hop lifts the knob
+            // above the track where ancestors clip it and it vanishes.
+            final hop = math.sin(t * math.pi) * 3;
             final x = 4 + t * (w - thumb - 8);
             return Stack(
               clipBehavior: Clip.none,

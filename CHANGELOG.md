@@ -1,5 +1,6 @@
 ## 0.2.0
 
+- Bouncy Hop toggle: hop now stays inside the track so the knob never clips or disappears mid-animation.
 - Power Dial / Day Night toggles: gradient now fills the full track (no white padding ring in light theme), matching the other toggle styles.
 - Removed glow shadow from Power Dial / Day Night toggles.
 - Toggles example alignment: every demo now uses the same label-left, toggle-right row (Power Dial and Day / Night included).
