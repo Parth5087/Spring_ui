@@ -2566,9 +2566,13 @@ class _ShowcaseNav extends StatelessWidget {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
         child: CustomPaint(
-          foregroundPainter: const _ShowcaseShinePainter(),
+          foregroundPainter: _ShowcaseShinePainter(
+            dark: context.springIsDark,
+          ),
           child: Container(
-            color: Colors.white.withValues(alpha: 0.10),
+            color: Colors.white.withValues(
+              alpha: context.springIsDark ? 0.08 : 0.42,
+            ),
             child: row,
           ),
         ),
