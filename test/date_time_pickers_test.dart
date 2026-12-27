@@ -310,6 +310,75 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+
+    testWidgets('moon drag follows finger and steps the date', (tester) async {
+      DateTime? picked;
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.moonPhase, onChanged: (d) => picked = d));
+      await tester.drag(find.byType(CustomPaint).first, const Offset(-140, 0));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(picked, isNotNull);
+      expect(picked!.day, greaterThan(16));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('cylinder drum drag snaps and emits', (tester) async {
+      DateTime? picked;
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.cylinderDrum, onChanged: (d) => picked = d));
+      await tester.drag(find.text('16'), const Offset(0, -120));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked, isNotNull);
+      expect(picked!.day, greaterThan(16));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('timeline drag snaps to quarter hour off busy', (tester) async {
+      DateTime? picked;
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.dragTimeline, onChanged: (d) => picked = d));
+      await tester.drag(find.text('Booked block'), const Offset(0, 60));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(picked, isNotNull);
+      expect(picked!.minute % 15, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ruler and sky drags emit snapped times', (tester) async {
+      DateTime? picked;
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.rulerDial, onChanged: (d) => picked = d));
+      await tester.drag(find.byType(CustomPaint).first, const Offset(-120, 0));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked, isNotNull);
+      expect(picked!.minute % 5, 0);
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.skyArc, onChanged: (d) => picked = d));
+      await tester.drag(find.byIcon(Icons.wb_sunny_rounded), const Offset(120, 0));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked!.minute % 5, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hour minute tap morphs to minutes', (tester) async {
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.hourMinuteMorph, onChanged: (_) {}));
+      expect(find.text('Pick hour'), findsOneWidget);
+      await tester.tap(find.text('3'));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text('Pick minutes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('flip and odometer repeated steps stay clean', (tester) async {
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.flipClock, onChanged: (_) {}));
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.text('+15 min'));
+        await tester.pump(const Duration(milliseconds: 650));
+      }
+      expect(find.text('11:30 AM'), findsWidgets);
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.odometer, onChanged: (_) {}));
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.text('+15'));
+        await tester.pump(const Duration(milliseconds: 650));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('calendar Done collapses and reopens', (tester) async {
       await _pump(tester, const LiquidGlassCalendar());
       await tester.tap(find.text('Done'));

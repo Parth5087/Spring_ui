@@ -2022,7 +2022,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: 520 + delay),
-      curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutBack),
+      curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutCubic),
       builder: (context, t, c) => Transform.translate(
         offset: Offset(0, (1 - t) * 16),
         child: Transform.scale(scale: 0.88 + 0.12 * t, child: c),
@@ -2074,7 +2074,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                       onTap: () => setState(() => _day = i),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 420),
-                        curve: Curves.easeOutBack,
+                        curve: Curves.easeOutCubic,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         // Selected card lifts and tilts toward the viewer
                         // inside its slot; height never changes.
@@ -2136,7 +2136,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                             // Dot stretches into a bar on the chosen day.
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 380),
-                              curve: Curves.easeOutBack,
+                              curve: Curves.easeOutCubic,
                               width: i == _day ? 18 : 5,
                               height: 5,
                               decoration: BoxDecoration(
@@ -2167,9 +2167,9 @@ class _SchedulePickerState extends State<SchedulePicker> {
                 PressScale(
                   onTap: () => setState(() => _slot = i),
                   child: AnimatedScale(
-                    scale: i == _slot ? 1.05 : 1,
+                    scale: i == _slot ? 1.03 : 1,
                     duration: const Duration(milliseconds: 360),
-                    curve: Curves.easeOutBack,
+                    curve: Curves.easeOutCubic,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 340),
                       curve: Curves.easeOutCubic,
@@ -2207,7 +2207,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                           AnimatedScale(
                             scale: i == _slot ? 1 : 0.4,
                             duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutBack,
+                            curve: Curves.easeOutCubic,
                             child: Icon(Icons.check_rounded,
                                 size: 16,
                                 color: i == _slot
