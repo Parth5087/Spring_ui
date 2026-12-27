@@ -17,9 +17,10 @@
 /// flutter run --release
 /// ```
 ///
-/// Design: "Midnight Frost S" — a bold icy-blue S with a bright blue
-/// dot on a frosted-glass tile (shine rim, diagonal sheen, top glow)
-/// over a deep midnight-navy gradient. Readable at home-screen size.
+/// Design: "Liquid S Ribbon" — one thick flowing S ribbon in a
+/// cyan-to-blue-to-violet liquid gradient with a soft white glass
+/// highlight running inside it, over a deep indigo radial glow.
+/// No tile, no dot; readable at home-screen size.
 /// The same artwork is kept as vector source in
 /// `assets/icon/spring_ui_icon.svg`.
 import 'dart:io';
@@ -63,30 +64,28 @@ double _smooth(double edge0, double edge1, double x) {
 // Icon artwork, drawn in a 1024 x 1024 design space.
 // ---------------------------------------------------------------------------
 
-const List<double> _midnightDeep = <double>[3, 18, 38, 255]; // #031226
-const List<double> _midnight = <double>[6, 32, 61, 255]; // #06203D
-const List<double> _midnightBlue = <double>[10, 52, 96, 255]; // #0A3460
-const List<double> _glowBlue = <double>[28, 92, 160, 255]; // #1C5CA0
-const List<double> _white = <double>[255, 255, 255, 255];
-const List<double> _sTop = <double>[168, 212, 255, 255]; // #A8D4FF
-const List<double> _sBottom = <double>[96, 164, 250, 255]; // #60A4FA
-const List<double> _dotBlue = <double>[56, 168, 245, 255]; // #38A8F5
+const List<double> _indigoCentre = <double>[43, 24, 94, 255]; // #2B185E
+const List<double> _indigoEdge = <double>[9, 6, 32, 255]; // #090620
+const List<double> _cyan = <double>[23, 214, 232, 255]; // #17D6E8
+const List<double> _liquidBlue = <double>[46, 140, 255, 255]; // #2E8CFF
+const List<double> _violet = <double>[155, 92, 255, 255]; // #9B5CFF
 
-/// Centreline control points of the bold S, drawn as a Catmull-Rom
-/// spline stroked 112 wide: top terminal right, bottom terminal
-/// left, spanning roughly x 319..706, y 276..746.
+/// Centreline control points of the liquid S ribbon, drawn as a
+/// Catmull-Rom spline stroked 154 wide: top terminal right, bottom
+/// terminal left, spanning roughly x 285..777, y 95..912.
 const List<List<double>> _sPoints = <List<double>>[
-  <double>[590, 365],
-  <double>[480, 332],
-  <double>[395, 365],
-  <double>[375, 450],
-  <double>[445, 515],
-  <double>[565, 545],
-  <double>[650, 595],
-  <double>[645, 660],
-  <double>[550, 690],
-  <double>[450, 675],
-  <double>[410, 650],
+  <double>[700, 205],
+  <double>[560, 172],
+  <double>[430, 205],
+  <double>[362, 295],
+  <double>[388, 408],
+  <double>[500, 485],
+  <double>[625, 545],
+  <double>[695, 650],
+  <double>[662, 768],
+  <double>[525, 835],
+  <double>[385, 828],
+  <double>[332, 798],
 ];
 
 List<double> _sPoint(double t) {
@@ -113,6 +112,7 @@ List<double> _sPoint(double t) {
 // a signed-distance approximation of a steep stroke flattens into
 // a ribbon, stamping keeps the true round stroke.
 List<double>? _sCover;
+List<double>? _highlightCover;
 List<double>? _shadowCover;
 
 void _stamp(List<double> buffer, double cx, double cy, double radius,
@@ -136,15 +136,17 @@ void _stamp(List<double> buffer, double cx, double cy, double radius,
 void _buildSBuffers() {
   if (_sCover != null) return;
   final List<double> s = List<double>.filled(1024 * 1024, 0.0);
+  final List<double> highlight = List<double>.filled(1024 * 1024, 0.0);
   final List<double> shadow = List<double>.filled(1024 * 1024, 0.0);
   for (int i = 0; i <= 3000; i++) {
     final List<double> point = _sPoint(i / 3000.0);
-    _stamp(s, point[0], point[1], 56.0, 1.6);
-    if (i % 4 == 0) _stamp(shadow, point[0], point[1] + 14.0, 58.0, 16.0);
+    _stamp(s, point[0], point[1], 77.0, 1.6);
+    // Soft white glass highlight inside the ribbon, offset up-left.
+    _stamp(highlight, point[0] - 30.0, point[1] - 26.0, 21.0, 14.0);
+    if (i % 4 == 0) _stamp(shadow, point[0], point[1] + 16.0, 80.0, 20.0);
   }
-  // Dot shadow joins the S shadow.
-  _stamp(shadow, 759.0, 257.0, 48.0, 14.0);
   _sCover = s;
+  _highlightCover = highlight;
   _shadowCover = shadow;
 }
 
@@ -163,77 +165,37 @@ double _sample(List<double> buffer, double x, double y) {
   return top * (1.0 - ty) + bottom * ty;
 }
 
-/// Signed distance to the frosted-glass tile: a rounded rect inset
-/// 118 with corner radius 190, centred on the icon.
-double _tileDistance(double x, double y) {
-  final double qx = (x - 512.0).abs() - (394.0 - 190.0);
-  final double qy = (y - 512.0).abs() - (394.0 - 190.0);
-  final double ax = math.max(qx, 0.0);
-  final double ay = math.max(qy, 0.0);
-  return math.sqrt(ax * ax + ay * ay) +
-      math.min(math.max(qx, qy), 0.0) -
-      190.0;
-}
-
 /// Renders one pixel at design coordinates (x, y).
 /// [foregroundOnly] renders the transparent adaptive-icon foreground
-/// (the S and dot only, no background or glass tile).
+/// (the liquid S ribbon only, no background).
 List<double> _pixel(double x, double y, bool foregroundOnly) {
   List<double> col = <double>[0, 0, 0, 0];
 
   if (!foregroundOnly) {
-    // Deep midnight-navy gradient with a soft blue glow top-left.
+    // Deep indigo radial glow, brightest behind the ribbon.
     // Full-bleed: iOS/Android apply their own mask.
-    final double t = (x / 1024.0) * 0.3 + (y / 1024.0) * 0.7;
-    col = t < 0.5
-        ? _lerp(_midnightDeep, _midnight, t * 2.0)
-        : _lerp(_midnight, _midnightBlue, (t - 0.5) * 2.0);
     final double glowD =
-        math.sqrt(math.pow(x - 330.0, 2) + math.pow(y - 240.0, 2)) / 820.0;
-    final double glow = math.pow(math.max(0.0, 1.0 - glowD), 2).toDouble();
-    col = _lerp(col, _glowBlue, glow * 0.5);
-
-    // Frosted-glass tile: pale frost at the top deepening below,
-    // a diagonal sheen band and a soft top glow, shine rim on the
-    // edge (bright at the top, softer at the bottom).
-    final double tileD = _tileDistance(x, y);
-    final double tile = 1.0 - _smooth(-1.5, 1.5, tileD);
-    if (tile > 0.0) {
-      final double fy = ((y - 118.0) / 788.0).clamp(0.0, 1.0).toDouble();
-      List<double> frost = _lerp(<double>[105, 145, 190, 255],
-          <double>[30, 62, 105, 255], fy);
-      final double band = math.exp(-math.pow((x * 0.55 + y * 0.35 - 520.0) / 190.0, 2).toDouble());
-      frost = _lerp(frost, _white, band * 0.12);
-      final double topGlowD =
-          math.sqrt(math.pow(x - 512.0, 2) + math.pow(y - 150.0, 2)) / 560.0;
-      final double topGlow =
-          math.pow(math.max(0.0, 1.0 - topGlowD), 2).toDouble();
-      frost = _lerp(frost, _white, topGlow * 0.16);
-      col = _lerp(col, frost, tile * 0.48);
-    }
-    final double rim = math.exp(-tileD.abs() / 2.2) * (0.6 - 0.35 * (y / 1024.0));
-    col = _over(col, <double>[224, 240, 255, 255.0 * rim]);
+        math.sqrt(math.pow(x - 512.0, 2) + math.pow(y - 470.0, 2)) / 760.0;
+    final double glowT = glowD.clamp(0.0, 1.0).toDouble();
+    col = _lerp(_indigoCentre, _indigoEdge, glowT);
   }
 
-  // Soft shadow under the S and dot, for a little depth.
+  // Soft shadow under the ribbon, for a little depth.
   final double shadow = _sample(_shadowCover!, x, y);
-  col = _over(col, <double>[0, 8, 24, 110.0 * shadow]);
+  col = _over(col, <double>[2, 1, 12, 140.0 * shadow]);
 
-  // The icy-blue S, lighter at the top.
-  final double sT = ((y - 280.0) / 455.0).clamp(0.0, 1.0).toDouble();
-  final List<double> sCol = _lerp(_sTop, _sBottom, sT);
-  sCol[3] = 255.0 * _sample(_sCover!, x, y);
+  // The liquid S ribbon: cyan at the top through blue to violet.
+  final double sT = ((y - 130.0) / 770.0).clamp(0.0, 1.0).toDouble();
+  final List<double> sCol = sT < 0.48
+      ? _lerp(_cyan, _liquidBlue, sT / 0.48)
+      : _lerp(_liquidBlue, _violet, (sT - 0.48) / 0.52);
+  final double cover = _sample(_sCover!, x, y);
+  sCol[3] = 255.0 * cover;
   col = _over(col, sCol);
 
-  // Bright blue dot top-right with a white highlight.
-  final double dotD =
-      math.sqrt(math.pow(x - 759.0, 2) + math.pow(y - 243.0, 2)) - 47.0;
-  final double dot = 1.0 - _smooth(-1.6, 1.6, dotD);
-  col = _over(col, <double>[_dotBlue[0], _dotBlue[1], _dotBlue[2], 255.0 * dot]);
-  final double hiD =
-      math.sqrt(math.pow(x - 748.0, 2) + math.pow(y - 226.0, 2)) - 12.0;
-  final double hi = 1.0 - _smooth(-1.6, 1.6, hiD);
-  col = _over(col, <double>[255, 255, 255, 255.0 * hi]);
+  // White glass highlight running inside the ribbon, clipped to it.
+  final double highlight = _sample(_highlightCover!, x, y) * cover;
+  col = _over(col, <double>[235, 250, 255, 140.0 * highlight]);
 
   return col;
 }
@@ -478,7 +440,7 @@ void _writeAndroid(
   File('${values.path}/ic_launcher_colors.xml').writeAsStringSync(
       '<?xml version="1.0" encoding="utf-8"?>\n'
       '<resources>\n'
-      '    <color name="ic_launcher_background">#06203D</color>\n'
+      '    <color name="ic_launcher_background">#120A33</color>\n'
       '</resources>\n');
 
   // App label shown under the icon on the home screen.

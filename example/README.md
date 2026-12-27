@@ -22,8 +22,9 @@ flutter create --platforms=ios,android .
 ## App icon and name
 
 The app shows on the home screen as **Spring UI** with the
-"Midnight Frost S" icon: a bold icy-blue S with a bright blue dot on
-a frosted-glass tile over a deep midnight-navy gradient. Vector source:
+"Liquid S Ribbon" icon: one thick flowing S ribbon in a
+cyan-to-blue-to-violet liquid gradient with a soft white glass
+highlight inside it, over a deep indigo radial glow. Vector source:
 [`assets/icon/spring_ui_icon.svg`](assets/icon/spring_ui_icon.svg).
 
 The `ios/` and `android/` folders are local to each machine and the
