@@ -2176,26 +2176,45 @@ class _HomeScreenState extends State<_HomeScreen> {
                         index: i,
                         child: PressScale(
                           onTap: () => _open(_categories[i]),
-                          child: Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                              color: context.springCard,
-                              borderRadius: BorderRadius.circular(26),
-                              border: Border.all(
-                                  color: context.springPrimary
-                                      .withValues(alpha: 0.16)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: context.springIsDark
-                                      ? Colors.black.withValues(alpha: 0.35)
-                                      : context.springDeep
-                                          .withValues(alpha: 0.08),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 9),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(26),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                // Palette blobs behind the glass, like
+                                // the B showcase stage, so the shine
+                                // glass reads in light theme too
+                                // instead of looking plain white.
+                                Positioned(
+                                  left: -46,
+                                  top: -52,
+                                  child: Container(
+                                    width: 132,
+                                    height: 132,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: context.springPrimary
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                  ),
                                 ),
-                              ],
-                            ),
-                            child: Column(
+                                Positioned(
+                                  right: -52,
+                                  bottom: -58,
+                                  child: Container(
+                                    width: 138,
+                                    height: 138,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: context.springAccent
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                  ),
+                                ),
+                                GlassBox(
+                                  radius: 26,
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
@@ -2226,6 +2245,9 @@ class _HomeScreenState extends State<_HomeScreen> {
                                         color: context.springPrimary,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12)),
+                                    ],
+                                  ),
+                                ),
                               ],
                             ),
                           ),
