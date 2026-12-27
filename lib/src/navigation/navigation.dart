@@ -8639,6 +8639,302 @@ class _MorphingToolbarState extends State<MorphingToolbar> {
   }
 }
 
+/// A morphing editing toolbar: a compact glass pill with quick actions
+/// and a gradient plus button in the centre. Tapping the plus rotates it
+/// into a close cross while the pill itself morphs open into a full
+/// editing grid — Trim, Crop, Enhance, Text, Audio, Speed, Duplicate,
+/// Undo, Share, Save, Delete and Close — whose cells rise in staggered.
+/// Tapping an action selects it and names it in the caption; Close (or
+/// the cross) morphs the panel back into the pill. The closed pill
+/// reserves no empty space for the grid.
+///
+/// ```dart
+/// MorphingEditToolbar(onAction: (a) => debugPrint('edit $a'))
+/// ```
+class MorphingEditToolbar extends StatefulWidget {
+  /// Creates a morphing editing toolbar.
+  const MorphingEditToolbar({super.key, this.color, this.onAction});
+
+  /// Recolours the toolbar; null uses the active palette.
+  final Color? color;
+
+  /// Called with the action label when an editing action is tapped.
+  final ValueChanged<String>? onAction;
+
+  @override
+  State<MorphingEditToolbar> createState() => _MorphingEditToolbarState();
+}
+
+class _MorphingEditToolbarState extends State<MorphingEditToolbar> {
+  static const _actions = <NavItem>[
+    NavItem(Icons.content_cut_rounded, 'Trim'),
+    NavItem(Icons.crop_rounded, 'Crop'),
+    NavItem(Icons.auto_awesome_rounded, 'Enhance'),
+    NavItem(Icons.text_fields_rounded, 'Text'),
+    NavItem(Icons.graphic_eq_rounded, 'Audio'),
+    NavItem(Icons.speed_rounded, 'Speed'),
+    NavItem(Icons.control_point_duplicate_rounded, 'Duplicate'),
+    NavItem(Icons.undo_rounded, 'Undo'),
+    NavItem(Icons.ios_share_rounded, 'Share'),
+    NavItem(Icons.save_rounded, 'Save'),
+    NavItem(Icons.delete_outline_rounded, 'Delete'),
+    NavItem(Icons.close_rounded, 'Close'),
+  ];
+
+  // Quick actions flanking the plus button while closed.
+  static const _quick = <int>[0, 1, 3, 8];
+
+  bool _open = false;
+  String? _selected;
+
+  void _tapAction(NavItem action) {
+    if (action.label == 'Close') {
+      setState(() => _open = false);
+      return;
+    }
+    setState(() => _selected = action.label);
+    widget.onAction?.call(action.label);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(
+        builder: (context) {
+          final reduceMotion = MediaQuery.disableAnimationsOf(context);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final fullWidth = constraints.maxWidth;
+                  final closedWidth = math.min(320.0, fullWidth);
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: _open ? 1 : 0),
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 560),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) {
+                      final width =
+                          closedWidth + (fullWidth - closedWidth) * t;
+                      final radius = 999 - (999 - 34) * t;
+                      return Center(
+                        child: SizedBox(
+                          width: width,
+                          child: GlassBox(
+                            radius: radius,
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _topBar(context, t),
+                                if (t > 0.001)
+                                  ClipRect(
+                                    child: Align(
+                                      alignment: Alignment.topCenter,
+                                      heightFactor: t.clamp(0.0, 1.0),
+                                      child: _grid(context, t),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _NavStatus(
+                _selected == null
+                    ? (_open
+                        ? 'Editing tools · tap an action'
+                        : 'Tap + to expand editing tools')
+                    : '$_selected selected',
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _topBar(BuildContext context, double t) {
+    return SizedBox(
+      height: 52,
+      child: Row(
+        children: [
+          Expanded(child: _quickButton(context, _actions[_quick[0]])),
+          Expanded(child: _quickButton(context, _actions[_quick[1]])),
+          // The plus button: rotates into a close cross as the panel
+          // morphs open, and back again as it closes.
+          PressScale(
+            onTap: () => setState(() => _open = !_open),
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: context.springFlood,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.55),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.springDeep.withValues(alpha: 0.38),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Transform.rotate(
+                angle: t * math.pi / 4,
+                child: const Icon(
+                  Icons.add_rounded,
+                  size: 28,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: _quickButton(context, _actions[_quick[2]])),
+          Expanded(child: _quickButton(context, _actions[_quick[3]])),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickButton(BuildContext context, NavItem action) {
+    final active = _selected == action.label;
+    return PressScale(
+      onTap: () => _tapAction(action),
+      child: Center(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutBack,
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: active
+                ? context.springFlood
+                : _flatGradient(
+                    context.springPrimary.withValues(alpha: 0.10)),
+            border: Border.all(
+              color: context.springPrimary.withValues(alpha: 0.16),
+            ),
+          ),
+          child: Icon(
+            action.icon,
+            size: 21,
+            color: active ? Colors.white : context.springSubInk,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _grid(BuildContext context, double t) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var row = 0; row < 3; row++) ...[
+            if (row > 0) const SizedBox(height: 8),
+            Row(
+              children: [
+                for (var col = 0; col < 4; col++) ...[
+                  if (col > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _cell(context, _actions[row * 4 + col],
+                        row * 4 + col, t),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(BuildContext context, NavItem action, int index, double t) {
+    // Each cell rises and settles a beat after its neighbour, so the
+    // grid cascades open instead of appearing all at once.
+    final local = ((t - index * 0.035) / 0.55).clamp(0.0, 1.0);
+    final eased = Curves.easeOutBack.transform(local);
+    final active = _selected == action.label;
+    final danger = action.label == 'Delete';
+    return Transform.translate(
+      offset: Offset(0, 18 * (1 - local)),
+      child: Transform.scale(
+        scale: 0.82 + 0.18 * eased,
+        child: PressScale(
+          onTap: () => _tapAction(action),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutBack,
+            height: 74,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: active
+                  ? context.springFlood
+                  : _flatGradient(context.springSurface),
+              border: Border.all(
+                color: danger
+                    ? SpringColors.danger.withValues(alpha: 0.45)
+                    : context.springPrimary.withValues(alpha: 0.18),
+              ),
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: context.springDeep.withValues(alpha: 0.35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  action.icon,
+                  size: 23,
+                  color: active
+                      ? Colors.white
+                      : (danger
+                          ? SpringColors.danger
+                          : context.springSubInk),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  action.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: active
+                        ? Colors.white
+                        : (danger
+                            ? SpringColors.danger
+                            : context.springSubInk),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A reading toolbar that hides while you scroll down through its mini
 /// article and springs back the moment you scroll up, with a reading
 /// progress line filling along its base.

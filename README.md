@@ -221,6 +221,9 @@ swatch picker on its home screen.
 `ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,
 `IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `Flip3DTabs`, `ElasticRopeTabs`, `ParticleBurstTabs`, `TextScrambleTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
+`MorphingToolbar`, `MorphingEditToolbar` (plus button morphs open into an
+editing grid: Trim, Crop, Enhance, Text, Audio, Speed, Duplicate, Undo,
+Share, Save, Delete, Close),
 `QuickSearchExpand`, `PaginationPill`, `DirectionalTabs`, `TapPillGlide`,
 `OriginMenu`, `AccordionReveal`
 

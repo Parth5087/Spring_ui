@@ -559,6 +559,7 @@ final List<_Category> _categories = [
       _Demo('Morphing Toolbar', 'Switch modes', () => MorphingToolbar(onAction: (_, __) {})),
       _Demo('Scroll-Hide Toolbar', 'Scroll inside', () => const ScrollHideToolbar()),
       _Demo('Command Palette Bar', 'Tap to search commands', () => CommandPaletteBar(onCommand: (_) {})),
+      _Demo('Morphing Edit Toolbar', 'Tap + to expand editing grid', () => MorphingEditToolbar(onAction: (_) {})),
     ],
   ),
   _Category(
@@ -1475,6 +1476,7 @@ const Map<String, String> _demoSnippets = {
   'Morphing Toolbar': r'''MorphingToolbar(onAction: (_, __) {}''',
   'Scroll-Hide Toolbar': r'''const ScrollHideToolbar(''',
   'Command Palette Bar': r'''CommandPaletteBar(onCommand: (_) {}''',
+  'Morphing Edit Toolbar': r'''MorphingEditToolbar(onAction: (_) {}''',
   'Swipe Action Row': r'''const SwipeActionRow(''',
   'Expandable Timeline List': r'''ExpandableTimelineList(onChanged: (_) {}''',
   'Sticky Section List': r'''StickySectionList(onSelected: (_) {}''',
