@@ -10352,12 +10352,14 @@ enum NextGenNavStyle {
   /// Hairline luxury bar; a palette rule and letterspaced label mark selection.
   minimalLuxury,
 
-  /// Liquid glass bar; a palette ball squashes, hops in an arc between
-  /// destinations and squashes again as it lands.
+  /// Liquid glass bar; a clear-glass ball with a palette rim squashes,
+  /// hops in an arc between destinations and squashes again as it lands.
+  /// The selected icon stays sharp and visible on the glass.
   hop,
 
   /// Liquid glass bar with a melting notch: the notch shallows and the
-  /// raised disc sinks while travelling, then both rise at the destination.
+  /// raised clear-glass disc (palette rim, icon visible on the glass)
+  /// sinks while travelling, then both rise at the destination.
   liquidNotch,
 
   // Backwards-compatible aliases for the first next-gen release.
@@ -11491,6 +11493,130 @@ class _NextGenNavBarState extends State<NextGenNavBar>
       ],
     );
   }
+
+  // Premium clear-glass orb shared by the Hop ball (29) and the
+  // Liquid Notch disc (30): real backdrop blur so the bar and label
+  // show through, only a faint palette tint in the centre, a thin
+  // palette rim with a bright inner hairline, and the selected icon
+  // sharp and fully visible on the glass (never under a solid fill).
+  Widget _glassOrb(
+    BuildContext context, {
+    required double size,
+    required int index,
+    required double iconSize,
+  }) {
+    final dark = context.springIsDark;
+    final primary = context.springPrimary;
+    final deep = context.springDeep;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Clear glass body: blurred backdrop, faint palette tint.
+          Positioned.fill(
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.35, -0.45),
+                      radius: 1.1,
+                      colors: [
+                        Colors.white.withValues(alpha: dark ? 0.30 : 0.55),
+                        primary.withValues(alpha: dark ? 0.16 : 0.12),
+                        deep.withValues(alpha: dark ? 0.14 : 0.08),
+                      ],
+                      stops: const [0, 0.55, 1],
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Soft pooled highlight top-left, fading out — no chip.
+          Positioned(
+            left: size * 0.10,
+            top: size * 0.05,
+            width: size * 0.50,
+            height: size * 0.36,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: dark ? 0.50 : 0.75),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          // Palette light refracted along the lower inside edge.
+          Positioned(
+            left: size * 0.18,
+            right: size * 0.18,
+            bottom: size * 0.05,
+            height: size * 0.22,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    primary.withValues(alpha: dark ? 0.38 : 0.30),
+                    primary.withValues(alpha: 0),
+                  ],
+                ),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          // Thin palette rim, with a bright inner hairline inside it.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: primary.withValues(alpha: dark ? 0.95 : 0.85),
+                  width: 1.4,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 1.8,
+            top: 1.8,
+            right: 1.8,
+            bottom: 1.8,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.65 : 0.90),
+                  width: 0.8,
+                ),
+              ),
+            ),
+          ),
+          // Selected icon on top of the glass, palette coloured and
+          // sharp; its badge can overflow the rim unclipped.
+          Center(
+            child: _icon(
+              context,
+              index,
+              color: dark
+                  ? Color.lerp(primary, Colors.white, 0.45)!
+                  : deep,
+              size: iconSize,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // 29 — Hop: glass bar, palette ball squashes, hops in an arc, lands.
   Widget _hop(BuildContext context, double width, double slot) {
     final dark = context.springIsDark;
@@ -11672,7 +11798,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               ],
             ),
           ),
-        // The hopping ball, carrying the selected icon.
+        // The hopping clear-glass ball, icon visible on the glass.
         Positioned(
           left: ballCentre - diameter / 2,
           top: ballCentreY - diameter / 2,
@@ -11682,56 +11808,11 @@ class _NextGenNavBarState extends State<NextGenNavBar>
             scaleX: scaleX,
             scaleY: scaleY,
             alignment: Alignment.bottomCenter,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                // Liquid-glass orb: light pools top-left, deepens to
-                // the palette deep at the lower rim.
-                gradient: RadialGradient(
-                  center: const Alignment(-0.38, -0.48),
-                  radius: 1.05,
-                  colors: [
-                    Color.lerp(context.springPrimary, Colors.white, 0.38)!,
-                    context.springPrimary,
-                    context.springDeep,
-                  ],
-                  stops: const [0, 0.55, 1],
-                ),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: dark ? 0.55 : 0.75),
-                  width: 1.1,
-                ),
-              ),
-              child: Stack(
-                children: [
-                  // Soft pooled highlight, fading out — no hard chip.
-                  Positioned(
-                    left: diameter * 0.08,
-                    top: diameter * 0.04,
-                    width: diameter * 0.52,
-                    height: diameter * 0.40,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          colors: [
-                            Colors.white.withValues(alpha: 0.42),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: _icon(
-                      context,
-                      ballIndex,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                ],
-              ),
+            child: _glassOrb(
+              context,
+              size: diameter,
+              index: ballIndex,
+              iconSize: 24,
             ),
           ),
         ),
@@ -11844,59 +11925,17 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               ],
             ),
           ),
-        // Raised disc resting in the notch, carrying the selected icon.
+        // Raised clear-glass disc in the notch, icon visible on the glass.
         Positioned(
           left: centre - disc / 2,
           top: discCentreY - disc / 2,
           width: disc,
           height: disc,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(-0.38, -0.48),
-                radius: 1.05,
-                colors: [
-                  Color.lerp(context.springPrimary, Colors.white, 0.38)!,
-                  context.springPrimary,
-                  context.springDeep,
-                ],
-                stops: const [0, 0.55, 1],
-              ),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.55 : 0.75),
-                width: 1.1,
-              ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: disc * 0.08,
-                  top: disc * 0.04,
-                  width: disc * 0.52,
-                  height: disc * 0.40,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        colors: [
-                          Colors.white.withValues(alpha: 0.42),
-                          Colors.white.withValues(alpha: 0),
-                        ],
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                Center(
-                  child: _icon(
-                    context,
-                    discIndex,
-                    color: Colors.white,
-                    size: 23,
-                  ),
-                ),
-              ],
-            ),
+          child: _glassOrb(
+            context,
+            size: disc,
+            index: discIndex,
+            iconSize: 23,
           ),
         ),
       ],
