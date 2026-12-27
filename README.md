@@ -136,7 +136,7 @@ LiquidGlassNavBar(
 )
 ```
 
-All eighteen bars (`FloatingPillNavBar`, `WavyNavBar`,
+All thirty bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
 `DynamicIslandNavBar`, …) share this shape: `items`, `index`,
 `onChanged`, plus `color` / `iconSize` (and `height` where the bar
 does not expand).

@@ -10352,6 +10352,14 @@ enum NextGenNavStyle {
   /// Hairline luxury bar; a palette rule and letterspaced label mark selection.
   minimalLuxury,
 
+  /// Liquid glass bar; a palette ball squashes, hops in an arc between
+  /// destinations and squashes again as it lands.
+  hop,
+
+  /// Liquid glass bar with a melting notch: the notch shallows and the
+  /// raised disc sinks while travelling, then both rise at the destination.
+  liquidNotch,
+
   // Backwards-compatible aliases for the first next-gen release.
   @Deprecated('Use liquidFloating')
   auroraDock,
@@ -10468,6 +10476,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
     if (old.index != widget.index && !_dragging) {
       _from = _pos;
       _to = widget.index.toDouble();
+      _travel.duration = Duration(
+        milliseconds: _style == NextGenNavStyle.hop ? 640 : 460,
+      );
       _travel.forward(from: 0);
     }
   }
@@ -10496,6 +10507,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
         return 92;
       case NextGenNavStyle.minimalLuxury:
         return 64;
+      case NextGenNavStyle.hop:
+        return 104;
+      case NextGenNavStyle.liquidNotch:
+        return 100;
       default:
         return 84;
     }
@@ -10626,6 +10641,10 @@ class _NextGenNavBarState extends State<NextGenNavBar>
         return _layeredCard(context, width, slot);
       case NextGenNavStyle.minimalLuxury:
         return _minimalLuxury(context, width, slot);
+      case NextGenNavStyle.hop:
+        return _hop(context, width, slot);
+      case NextGenNavStyle.liquidNotch:
+        return _liquidNotch(context, width, slot);
       default:
         return _liquidFloating(context, width, slot);
     }
@@ -11472,8 +11491,425 @@ class _NextGenNavBarState extends State<NextGenNavBar>
       ],
     );
   }
+  // 29 — Hop: glass bar, palette ball squashes, hops in an arc, lands.
+  Widget _hop(BuildContext context, double width, double slot) {
+    final dark = context.springIsDark;
+    final centre = _centre(slot);
+    final t = _travel.value;
+    final travelling = _from != _to && t < 1 && !_dragging;
+    final distance = (_to - _from).abs().clamp(1.0, 3.0).toDouble();
+    var lift = 0.0;
+    var squash = 0.0;
+    var stretch = 0.0;
+    if (_dragging) {
+      lift = 10;
+    } else if (travelling) {
+      if (t < 0.12) {
+        // Crouch before launch.
+        squash = math.sin(math.pi * t / 0.12) * 0.22;
+      } else if (t < 0.80) {
+        // Airborne arc, body stretched tall.
+        final phase = (t - 0.12) / 0.68;
+        lift = math.sin(math.pi * phase) * (22 + distance * 5);
+        stretch = math.sin(math.pi * phase) * 0.16;
+      } else {
+        // Landing squash, recovering to round.
+        squash = math.sin(math.pi * (t - 0.80) / 0.20) * 0.26;
+      }
+    }
+    final diameter = math.min(54.0, slot * 0.94);
+    final ballCentreY = 67 - lift;
+    final dir = (_to - _from).sign;
+    final ballIndex = _pos.round().clamp(0, widget.items.length - 1);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 38,
+          height: 58,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(29),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.white.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(29),
+                  border: Border.all(
+                    color: Colors.white.withValues(
+                      alpha: dark ? 0.28 : 0.85,
+                    ),
+                    width: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Soft shadow under the ball, shrinking as it rises.
+        Positioned(
+          left: centre - diameter * (0.42 - lift / 220),
+          top: 88,
+          width: diameter * (0.84 - lift / 110),
+          height: 7,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.springDeep.withValues(
+                alpha: (0.28 - lift / 180).clamp(0.06, 0.28).toDouble(),
+              ),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ),
+        // Liquid droplets trailing behind the airborne ball.
+        if (travelling && lift > 4)
+          for (var d = 0; d < 2; d++)
+            Positioned(
+              left: centre - dir * (diameter / 2 + 8 + d * 13) - (5 - d * 1.5),
+              top: ballCentreY + 8 + d * 7,
+              width: 10 - d * 3,
+              height: 10 - d * 3,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.springPrimary.withValues(
+                    alpha: 0.45 - d * 0.16,
+                  ),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: 44,
+            width: slot,
+            height: 46,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Opacity(
+                  opacity: (1 - _near(i)).clamp(0.0, 1.0).toDouble(),
+                  child: _icon(
+                    context,
+                    i,
+                    color: dark
+                        ? Colors.white.withValues(alpha: 0.55)
+                        : context.springDeep.withValues(alpha: 0.45),
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.items[i].label,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: _near(i) > 0.5
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                    color: _near(i) > 0.5
+                        ? context.springPrimary
+                        : dark
+                            ? Colors.white.withValues(alpha: 0.50)
+                            : context.springDeep.withValues(alpha: 0.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        // The hopping ball, carrying the selected icon.
+        Positioned(
+          left: centre - diameter / 2,
+          top: ballCentreY - diameter / 2,
+          width: diameter,
+          height: diameter,
+          child: Transform.scale(
+            scaleX: 1 + squash - stretch * 0.55,
+            scaleY: 1 - squash + stretch,
+            alignment: Alignment.bottomCenter,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: context.springFlood,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.35 : 0.65),
+                  width: 1.2,
+                ),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: diameter * 0.16,
+                    top: diameter * 0.10,
+                    width: diameter * 0.34,
+                    height: diameter * 0.20,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.38),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: _icon(
+                      context,
+                      ballIndex,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 30 — Liquid Notch: notch melts flat while travelling, disc sinks,
+  // then the notch deepens and the disc rises at the destination.
+  Widget _liquidNotch(BuildContext context, double width, double slot) {
+    final dark = context.springIsDark;
+    final m = _motion;
+    final centre = _centre(slot).clamp(42.0, width - 42).toDouble();
+    final notchHalf = 32 + m * 16;
+    final depth = 24 * (1 - m) + 3;
+    const barTop = 34.0;
+    const barHeight = 60.0;
+    final disc = math.min(48.0, slot * 0.86);
+    final discCentreY = barTop - 8 + m * 24;
+    final discIndex = _pos.round().clamp(0, widget.items.length - 1);
+    final clipper = _LiquidNotchClipper(
+      centreX: centre,
+      half: notchHalf,
+      depth: depth,
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: barTop,
+          height: barHeight,
+          child: ClipPath(
+            clipper: clipper,
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: barTop,
+          height: barHeight,
+          child: CustomPaint(
+            painter: _LiquidNotchPainter(
+              centreX: centre,
+              half: notchHalf,
+              depth: depth,
+              fill: Color.lerp(
+                dark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.white.withValues(alpha: 0.45),
+                context.springPrimary,
+                0.08,
+              )!,
+              rim: Colors.white.withValues(alpha: dark ? 0.28 : 0.85),
+            ),
+          ),
+        ),
+        for (var i = 0; i < widget.items.length; i++)
+          Positioned(
+            left: slot * i,
+            top: barTop + 8,
+            width: slot,
+            height: 46,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Opacity(
+                  opacity: (1 - _near(i)).clamp(0.0, 1.0).toDouble(),
+                  child: _icon(
+                    context,
+                    i,
+                    color: dark
+                        ? Colors.white.withValues(alpha: 0.55)
+                        : context.springDeep.withValues(alpha: 0.45),
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.items[i].label,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: _near(i) > 0.5
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                    color: _near(i) > 0.5
+                        ? context.springPrimary
+                        : dark
+                            ? Colors.white.withValues(alpha: 0.50)
+                            : context.springDeep.withValues(alpha: 0.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        // Raised disc resting in the notch, carrying the selected icon.
+        Positioned(
+          left: centre - disc / 2,
+          top: discCentreY - disc / 2,
+          width: disc,
+          height: disc,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: context.springFlood,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: dark ? 0.35 : 0.65),
+                width: 1.2,
+              ),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: disc * 0.16,
+                  top: disc * 0.10,
+                  width: disc * 0.34,
+                  height: disc * 0.20,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.38),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                Center(
+                  child: _icon(
+                    context,
+                    discIndex,
+                    color: Colors.white,
+                    size: 23,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
+/// Bar outline with a concave liquid notch scooped from the top edge.
+Path _liquidNotchPath(Size size, double centreX, double half, double depth) {
+  const radius = 28.0;
+  final path = Path()
+    ..moveTo(radius, 0)
+    ..lineTo(centreX - half, 0)
+    ..cubicTo(
+      centreX - half * 0.55,
+      0,
+      centreX - half * 0.62,
+      depth,
+      centreX,
+      depth,
+    )
+    ..cubicTo(
+      centreX + half * 0.62,
+      depth,
+      centreX + half * 0.55,
+      0,
+      centreX + half,
+      0,
+    )
+    ..lineTo(size.width - radius, 0)
+    ..arcToPoint(
+      Offset(size.width, radius),
+      radius: const Radius.circular(radius),
+    )
+    ..lineTo(size.width, size.height - radius)
+    ..arcToPoint(
+      Offset(size.width - radius, size.height),
+      radius: const Radius.circular(radius),
+    )
+    ..lineTo(radius, size.height)
+    ..arcToPoint(
+      Offset(0, size.height - radius),
+      radius: const Radius.circular(radius),
+    )
+    ..lineTo(0, radius)
+    ..arcToPoint(
+      const Offset(radius, 0),
+      radius: const Radius.circular(radius),
+    )
+    ..close();
+  return path;
+}
+
+class _LiquidNotchClipper extends CustomClipper<Path> {
+  const _LiquidNotchClipper({
+    required this.centreX,
+    required this.half,
+    required this.depth,
+  });
+
+  final double centreX;
+  final double half;
+  final double depth;
+
+  @override
+  Path getClip(Size size) => _liquidNotchPath(size, centreX, half, depth);
+
+  @override
+  bool shouldReclip(_LiquidNotchClipper old) =>
+      old.centreX != centreX || old.half != half || old.depth != depth;
+}
+
+class _LiquidNotchPainter extends CustomPainter {
+  const _LiquidNotchPainter({
+    required this.centreX,
+    required this.half,
+    required this.depth,
+    required this.fill,
+    required this.rim,
+  });
+
+  final double centreX;
+  final double half;
+  final double depth;
+  final Color fill;
+  final Color rim;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _liquidNotchPath(size, centreX, half, depth);
+    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = rim
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LiquidNotchPainter old) =>
+      old.centreX != centreX ||
+      old.half != half ||
+      old.depth != depth ||
+      old.fill != fill ||
+      old.rim != rim;
+}
 
 class _NextGenWavePainter extends CustomPainter {
   const _NextGenWavePainter(this.motion, this.primary, this.accent);

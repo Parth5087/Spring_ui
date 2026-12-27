@@ -139,6 +139,8 @@ final List<_Category> _categories = [
       _Demo('Wave Indicator Nav', 'Glowing wave travels below', () => const _NavVariantDemo(kind: 'nextgen:waveIndicator')),
       _Demo('Layered Card Nav', 'Selected card lifts front', () => const _NavVariantDemo(kind: 'nextgen:layeredCard')),
       _Demo('Minimal Luxury Nav', 'Orange rule, minimal bar', () => const _NavVariantDemo(kind: 'nextgen:minimalLuxury')),
+      _Demo('Hop Nav', 'Ball hops between tabs', () => const _NavVariantDemo(kind: 'nextgen:hop')),
+      _Demo('Liquid Notch Nav', 'Notch melts and rises', () => const _NavVariantDemo(kind: 'nextgen:liquidNotch')),
     ],
   ),
   _Category(
@@ -1001,6 +1003,8 @@ const Map<String, String> _demoSnippets = {
   // color: Colors.teal, height: 72, iconSize: 26,
 )''',
   'Minimal Luxury Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.minimalLuxury,onChanged:(i)=>setState(()=>_index=i))''',
+  'Hop Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.hop,onChanged:(i)=>setState(()=>_index=i))''',
+  'Liquid Notch Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.liquidNotch,onChanged:(i)=>setState(()=>_index=i))''',
   'Wave Indicator Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.waveIndicator,onChanged:(i)=>setState(()=>_index=i))''',
   'Layered Card Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.layeredCard,onChanged:(i)=>setState(()=>_index=i))''',
   'Morphing Blob Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.morphingBlob,onChanged:(i)=>setState(()=>_index=i))''',
