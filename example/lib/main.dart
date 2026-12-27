@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2101,6 +2103,10 @@ class _HomeScreenState extends State<_HomeScreen> {
                 onChanged: widget.onPaletteChanged,
               ),
               const SizedBox(height: 14),
+              if (_query.isEmpty) ...[
+                const _GlassShowcase(),
+                const SizedBox(height: 20),
+              ],
               if (_query.isNotEmpty) ...[
                 Text(
                   results.isEmpty
@@ -2250,6 +2256,445 @@ class _HomeScreenState extends State<_HomeScreen> {
     );
   }
 }
+
+/// Home-screen glass comparison: A is the shine recipe (blur 24,
+/// gradient shine border, sweeping light band, radial glow, drifting
+/// colour blobs, floating card, sliding-pill nav) adapted to the
+/// selected palette and theme; B is the package's current [GlassBox]
+/// (blur 18 frosted gradient with a bright rim). Same stage, same
+/// card and nav in both, so the glass itself is the only difference.
+class _GlassShowcase extends StatefulWidget {
+  const _GlassShowcase();
+
+  @override
+  State<_GlassShowcase> createState() => _GlassShowcaseState();
+}
+
+class _GlassShowcaseState extends State<_GlassShowcase>
+    with SingleTickerProviderStateMixin {
+  static const _items = [
+    (Icons.home_outlined, 'Home'),
+    (Icons.search_rounded, 'Search'),
+    (Icons.notifications_outlined, 'Alerts'),
+    (Icons.person_outline_rounded, 'Profile'),
+  ];
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  int _indexA = 0;
+  int _indexB = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Glass Showcase',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+            color: context.springInk,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          'Two glass recipes on the same stage. Tap both nav bars, '
+          'change the palette, pull the bulb for day and night.',
+          style: TextStyle(color: context.springSubInk, height: 1.4),
+        ),
+        const SizedBox(height: 14),
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => _panel(context, recipe: true),
+        ),
+        const SizedBox(height: 14),
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => _panel(context, recipe: false),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Pick A or B: the winner becomes the package glass.',
+          style: TextStyle(
+            color: context.springPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _panel(BuildContext context, {required bool recipe}) {
+    final t = _controller.value;
+    final wave = math.sin(2 * math.pi * t);
+    final dark = context.springIsDark;
+    // A keeps the recipe's always-dark stage (palette deep instead of
+    // the fixed navy); B's stage follows the theme like the package.
+    final stageColors = recipe || dark
+        ? [
+            Color.lerp(context.springDeep, Colors.black, 0.72)!,
+            Color.lerp(context.springDeep, Colors.black, 0.35)!,
+          ]
+        : [
+            context.springPrimary.withValues(alpha: 0.20),
+            context.springAccent.withValues(alpha: 0.14),
+          ];
+    final ink = recipe || dark ? Colors.white : context.springInk;
+    final subInk = recipe || dark
+        ? Colors.white.withValues(alpha: 0.72)
+        : context.springSubInk;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        height: 316,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: stageColors,
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              left: -30 + 40 * wave,
+              top: 26 + 18 * wave,
+              child: _GlassBlob(size: 150, color: context.springPrimary),
+            ),
+            Positioned(
+              right: -46 + 34 * wave,
+              bottom: -24 + 18 * wave,
+              child: _GlassBlob(size: 170, color: context.springAccent),
+            ),
+            Positioned(
+              left: 36 - 42 * wave,
+              bottom: -34,
+              child: _GlassBlob(size: 96, color: context.springPrimary),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: context.springFlood,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          recipe ? 'A · Shine Recipe' : 'B · Spring Glass',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          recipe
+                              ? 'Blur 24 · shine border · sweep · glow'
+                              : 'Current · blur 18 · frosted gradient',
+                          style: TextStyle(color: subInk, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Transform.translate(
+                    offset: Offset(0, recipe ? -6 * wave : 0),
+                    child: _card(context, recipe: recipe, ink: ink, subInk: subInk),
+                  ),
+                  const SizedBox(height: 14),
+                  _nav(context, recipe: recipe, ink: ink),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(
+    BuildContext context, {
+    required bool recipe,
+    required Color ink,
+    required Color subInk,
+  }) {
+    final content = Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(Icons.auto_awesome_rounded, color: ink, size: 26),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Liquid Glass',
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Pure Flutter widgets',
+                style: TextStyle(color: subInk, fontSize: 13),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (!recipe) {
+      return SizedBox(height: 118, child: GlassBox(child: content));
+    }
+    final t = _controller.value;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: 24,
+          sigmaY: 24,
+          tileMode: TileMode.mirror,
+        ),
+        child: CustomPaint(
+          foregroundPainter: const _ShineBorderPainter(),
+          child: Container(
+            height: 118,
+            color: Colors.white.withValues(alpha: 0.08),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.6, -0.8),
+                      radius: 1.2,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.25),
+                        Colors.white.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                  child: content,
+                ),
+                Positioned(
+                  left: -120 + 560 * (t / 0.4).clamp(0.0, 1.0),
+                  top: -55,
+                  width: 80,
+                  height: 240,
+                  child: Transform.rotate(
+                    angle: 0.35,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0),
+                            Colors.white.withValues(alpha: 0.22),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _nav(
+    BuildContext context, {
+    required bool recipe,
+    required Color ink,
+  }) {
+    final index = recipe ? _indexA : _indexB;
+    final t = _controller.value;
+    final p = (t / 0.4).clamp(0.0, 1.0);
+    final bar = SizedBox(
+      height: 64,
+      child: Stack(
+        children: [
+          if (recipe)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment(-3 + 5 * p, -1),
+                      end: Alignment(-1 + 5 * p, 1),
+                      colors: [
+                        Colors.white.withValues(alpha: 0),
+                        Colors.white.withValues(alpha: 0.20),
+                        Colors.white.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutBack,
+            alignment: Alignment(
+              -1 + 2 * index / (_items.length - 1),
+              0,
+            ),
+            child: FractionallySizedBox(
+              widthFactor: 1 / _items.length,
+              heightFactor: 1,
+              child: Container(
+                margin: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: recipe
+                      ? Colors.white.withValues(alpha: 0.22)
+                      : context.springPrimary.withValues(alpha: 0.24),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() {
+                      if (recipe) {
+                        _indexA = i;
+                      } else {
+                        _indexB = i;
+                      }
+                    }),
+                    child: SizedBox(
+                      height: 64,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedScale(
+                            scale: index == i ? 1.2 : 1,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutBack,
+                            child: Icon(_items[i].$1, color: ink, size: 23),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _items[i].$2,
+                            style: TextStyle(color: ink, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (!recipe) {
+      return GlassBox(child: bar);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: CustomPaint(
+          foregroundPainter: const _ShineBorderPainter(),
+          child: Container(
+            color: Colors.white.withValues(alpha: 0.10),
+            child: bar,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassBlob extends StatelessWidget {
+  const _GlassBlob({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+/// Gradient shine border: bright at the top-left, fading to the
+/// bottom-right (white 0.45 to 0.10).
+class _ShineBorderPainter extends CustomPainter {
+  const _ShineBorderPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.45),
+          Colors.white.withValues(alpha: 0.10),
+        ],
+      ).createShader(rect);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        rect.deflate(0.75),
+        const Radius.circular(27.25),
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 
 class _CategoryScreen extends StatefulWidget {
   const _CategoryScreen({
