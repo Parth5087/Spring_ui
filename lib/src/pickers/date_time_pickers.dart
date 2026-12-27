@@ -1107,8 +1107,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     setState(() => _beginFlip(dir));
     _flip
         .animateTo(1,
-            duration: const Duration(milliseconds: 980),
-            curve: const Cubic(0.25, 0.1, 0.25, 1))
+            duration: const Duration(milliseconds: 1050),
+            curve: const Cubic(0.45, 0, 0.15, 1))
         .whenComplete(() => _finishFlip(commit: true));
   }
 
@@ -1608,7 +1608,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               }
               if (_flipping && _flipDragged) {
                 _flip.value =
-                    (_flipDragDx.abs() / (c.maxWidth * 0.58))
+                    (_flipDragDx.abs() / (c.maxWidth * 0.85))
                         .clamp(0.0, 1.0);
               }
             },
@@ -1624,8 +1624,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   .animateTo(commit ? 1 : 0,
                       duration: Duration(
                           milliseconds:
-                              (160 + 720 * remaining).round()),
-                      curve: const Cubic(0.25, 0.1, 0.25, 1))
+                              (200 + 820 * remaining).round()),
+                      curve: const Cubic(0.45, 0, 0.15, 1))
                   .whenComplete(() => _finishFlip(commit: commit));
             },
             onHorizontalDragCancel: () {
@@ -1659,7 +1659,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 final lift = math.sin(math.pi * t);
                 return Stack(clipBehavior: Clip.none, children: [
                   // Month underneath, shaded by the turning page.
-                  _monthPage(context, underMonth),
+                  RepaintBoundary(
+                      child: _monthPage(context, underMonth)),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: Container(
@@ -1677,89 +1678,47 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       ),
                     ),
                   ),
-                  // The turning page itself, hinged on the left spine.
+                  // The turning page itself: ONE whole calendar page
+                  // rotating around the left spine, exactly like
+                  // turning a real calendar leaf. A single rigid
+                  // sheet (not sliced copies) keeps the motion
+                  // perfectly smooth; light and shade travel across
+                  // it and the faint show-through back appears past
+                  // edge-on, mirrored like real paper.
                   Positioned.fill(
                     child: IgnorePointer(
-                      // Bent sheet: six vertical slices rotate a
-                      // little further toward the free edge, so the
-                      // paper curves instead of turning like a board.
-                      child: LayoutBuilder(builder: (context, pc) {
-                        // Cylindrical curl (the technique real
-                        // page-curl packages use): many thin slices,
-                        // each rotated a little further than its
-                        // neighbour and chained edge-to-edge by
-                        // integrating cos(angle), so the sheet bends
-                        // like paper instead of turning like a board.
-                        // Perspective is size-aware (camera at twice
-                        // the page width) so the free edge never
-                        // clips away mid-turn.
-                        const slices = 16;
-                        final sliceW = pc.maxWidth / slices;
-                        final bend = 0.55 * lift;
-                        double angleAt(double u) =>
-                            angle + bend * (u - 0.5) * (_monthDir > 0 ? -1 : 1);
-                        final lefts = <double>[0];
-                        for (var i = 0; i < slices; i++) {
-                          final a = angleAt((i + 0.5) / slices);
-                          lefts.add(lefts.last + sliceW * math.cos(a));
-                        }
-                        final page = _monthPage(context, turningMonth,
-                            back: showBack);
-                        return Stack(clipBehavior: Clip.none, children: [
-                          for (var i = 0; i < slices; i++)
-                            Positioned(
-                              left: lefts[i],
-                              top: 0,
-                              bottom: 0,
-                              width: sliceW + 0.8,
-                              child: Transform(
-                                alignment: Alignment.centerLeft,
-                                transform: Matrix4.identity()
-                                  ..setEntry(3, 2, 1 / (pc.maxWidth * 2))
-                                  ..rotateY(angleAt((i + 0.5) / slices)),
-                                child: ClipRect(
-                                  child: OverflowBox(
-                                    alignment: Alignment.centerLeft,
-                                    minWidth: pc.maxWidth,
-                                    maxWidth: pc.maxWidth,
-                                    child: Transform.translate(
-                                      offset: Offset(-i * sliceW, 0),
-                                      child: Stack(children: [
-                                        page,
-                                        // Per-slice shading: slices
-                                        // facing away from the light
-                                        // darken, the crest of the
-                                        // curl catches a sheen.
-                                        Positioned.fill(
-                                          child: IgnorePointer(
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(18),
-                                                gradient: LinearGradient(
-                                                  colors: [
-                                                    Colors.white.withValues(
-                                                        alpha: (dark ? 0.08 : 0.16) *
-                                                            lift *
-                                                            (1 - i / slices)),
-                                                    Colors.black.withValues(
-                                                        alpha: 0.30 *
-                                                            lift *
-                                                            (i / slices)),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ]),
+                      child: RepaintBoundary(
+                        child: Transform(
+                          alignment: Alignment.centerLeft,
+                          transform: Matrix4.identity()
+                            ..setEntry(3, 2, 0.0009)
+                            ..rotateY(angle),
+                          child: Stack(children: [
+                            _monthPage(context, turningMonth,
+                                back: showBack),
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius:
+                                        BorderRadius.circular(18),
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Colors.white.withValues(
+                                            alpha: (dark ? 0.10 : 0.18) *
+                                                lift),
+                                        Colors.black.withValues(
+                                            alpha: 0.26 * lift),
+                                      ],
+                                      stops: const [0, 1],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                        ]);
-                      }),
+                          ]),
+                        ),
+                      ),
                     ),
                   ),
                 ]);
@@ -1996,9 +1955,13 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _timeline(BuildContext context) {
     const top = 7.0;
     const bottom = 19.0;
-    const height = 300.0;
-    // Plot inset so first/last hour labels never clip.
-    double yFor(double hour) => 12 + (hour - top) / (bottom - top) * (height - 24);
+    const height = 344.0;
+    const axisHeight = 288.0;
+    // Axis ends at 7 PM with room below it for the fixed-height
+    // block: at the latest start (6:30 PM) the block bottom sits
+    // inside the plot, never over the duration chips.
+    double yFor(double hour) =>
+        12 + (hour - top) / (bottom - top) * axisHeight;
     String fmt(double hour) => _fmtMin(hour * 60);
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2082,7 +2045,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         setState(() => _blockDragging = true),
                     onVerticalDragUpdate: (d) {
                       final deltaH =
-                          d.delta.dy / height * (bottom - top);
+                          d.delta.dy / axisHeight * (bottom - top);
                       var next = _blockStart + deltaH;
                       next = next.clamp(top, bottom - _blockLen);
                       // Drag freely through the busy hour (so the
@@ -2164,11 +2127,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           ),
         ),
         const SizedBox(height: 10),
-        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+        Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 8, children: [
           for (final len in widget.durations)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: GestureDetector(
+            GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
                   setState(() {
@@ -2182,7 +2143,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
-                  width: 72, height: 36, alignment: Alignment.center,
+                  width: 64, height: 36, alignment: Alignment.center,
                   decoration: BoxDecoration(
                     gradient: _grad(context, _blockLen == len, false),
                     borderRadius: BorderRadius.circular(99),
@@ -2192,7 +2153,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                           color: _blockLen == len ? Colors.white : context.springInk,
                           fontWeight: FontWeight.w900, fontSize: 13)),
                 ),
-              ),
             ),
         ]),
         const SizedBox(height: 8),
@@ -2867,7 +2827,7 @@ class _FlipDigitState extends State<_FlipDigit> {
               tween: Tween(begin: 0, end: 1),
               // One continuous flap fall, staggered left to right
               // like a real split-flap board.
-              duration: Duration(milliseconds: 640 + widget.index * 55),
+              duration: Duration(milliseconds: 720 + widget.index * 60),
               curve: Curves.linear,
               onEnd: () { if (mounted) setState(() => _prev = widget.digit); },
               builder: (context, t, _) {
@@ -2875,11 +2835,14 @@ class _FlipDigitState extends State<_FlipDigit> {
                 // Phase 2: new bottom lands from edge-on to flat.
                 // Gravity easing per phase + shading that deepens
                 // edge-on, so the flap reads as a physical card.
-                final delay = widget.index * 55 / (640 + widget.index * 55);
+                final delay = widget.index * 60 / (720 + widget.index * 60);
                 final tt = ((t - delay) / (1 - delay)).clamp(0.0, 1.0);
-                // Smoothstep: slow lift, fast fall, soft land —
-                // no velocity jump at edge-on, no overshoot bounce.
-                final e = tt * tt * (3 - 2 * tt);
+                // Gravity: the flap accelerates as it falls and
+                // decelerates into its landing, velocity matched
+                // at edge-on so there is no jump or bounce.
+                final e = tt < 0.5
+                    ? 2 * tt * tt
+                    : 1 - math.pow(-2 * tt + 2, 2) / 2;
                 final shade = math.sin(e * math.pi);
                 Widget flap(Widget child) => Stack(children: [
                       child,

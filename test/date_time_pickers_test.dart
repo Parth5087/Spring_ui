@@ -436,6 +436,25 @@ void main() {
       expect(find.text('0.5h'), findsOneWidget);
       expect(find.text('3h'), findsOneWidget);
     });
+    testWidgets('timeline block at latest start stays above chips',
+        (tester) async {
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.dragTimeline,
+          onChanged: (_) {},
+        ),
+      );
+      await tester.tap(find.text('0.5h'));
+      await tester.pump(const Duration(milliseconds: 400));
+      final booked = find.textContaining('Booked');
+      await tester.drag(booked, const Offset(0, 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      final blockBottom = tester.getBottomLeft(booked).dy;
+      final chipTop = tester.getTopLeft(find.text('0.5h')).dy;
+      expect(blockBottom, lessThan(chipTop));
+      expect(tester.takeException(), isNull);
+    });
 
   });
 }
