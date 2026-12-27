@@ -1297,7 +1297,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
       case SpringDateTimeStyle.hourMinuteMorph:
         return _hourMinute(context);
       case SpringDateTimeStyle.flipClock:
-        return _flip(context);
+        return _flipClock(context);
       case SpringDateTimeStyle.odometer:
         return _odometer(context);
       default:
@@ -2634,7 +2634,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
   /// Mechanical flip-clock digits; step by 15 minutes and each
   /// changed digit flips its top half down.
-  Widget _flip(BuildContext context) {
+  Widget _flipClock(BuildContext context) {
     void step(int delta) {
       HapticFeedback.selectionClick();
       setState(() {
