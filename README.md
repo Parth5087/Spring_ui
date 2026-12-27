@@ -225,7 +225,7 @@ swatch picker on its home screen.
 `OriginMenu`, `AccordionReveal`
 
 **Inputs** — `SpringModernInput` with 24 input demos (26 styles in the library) (floating glass, neon border, search expand, password vault, OTP morph, PIN pad, card field, voice wave and more), plus `SpringTextField`.
-- **Date & Time Pickers** — grouped date first, then schedule, then time: `LiquidGlassCalendar` (month page-flip, tap/slide range, Done pill morph), `SpringDateTimePicker` with 10 styles (range glass, wheel date, week strip, month/year, quick chips, slot grid, alarm repeat, realistic analog clock dial with hour/minute/ticking second hands, time wheel, duration), plus `SchedulePicker`.
+- **Date & Time Pickers** — 26 demos grouped date first, then schedule, then time: `LiquidGlassCalendar` (month page-flip, tap/slide range, Done pill morph), `SchedulePicker`, and `SpringDateTimePicker` with 24 styles (range glass, wheel date, week strip, month/year, quick chips, liquid pour range, brushstroke range, glass capsule morph calendar, lens glide calendar, page curl calendar, arch week, moon phase date, cylinder drum, slot grid, alarm repeat, drag-to-book timeline, realistic analog clock dial with hour/minute/ticking second hands, time wheel, duration, liquid ruler dial, sun/moon sky arc, hour-to-minute morph clock, flip clock, odometer duration).
 **Sliders** — `SpringSlider` (15 styles: aurora, ruler, orb, wave, liquidGlass, gooey, waveTide, magneticSnap, neonGlow, bubblePop, rangeDual, verticalGlass, elasticRope, particleTrail, arcSlider)
 
 **Buttons and actions** — `SpringActionButton`, `SlideToConfirm`, `HoldToConfirm`,

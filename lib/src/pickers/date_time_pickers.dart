@@ -14,6 +14,14 @@ import '../theme/spring_palettes.dart';
 enum SpringDateTimeStyle {
   rangeGlass, wheelDate, clockDial, timeWheel, weekStrip,
   monthYear, duration, quickChips, slotGrid, alarmRepeat,
+  // Best-of research additions, grouped date / schedule / time in the
+  // gallery: liquid pour and brushstroke ranges, capsule morph, lens
+  // glide, page curl, arch week, moon phase, cylinder drum, drag
+  // timeline, liquid ruler, sky arc, hour-minute morph, flip clock
+  // and odometer.
+  liquidPour, brushstroke, capsuleMorph, lensGlide, pageCurl,
+  archWeek, moonPhase, cylinderDrum, dragTimeline, rulerDial,
+  skyArc, hourMinuteMorph, flipClock, odometer,
 }
 
 /// A premium animated date/time picker. Palette-aware (every selected
@@ -800,6 +808,24 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                   key: ValueKey(endLabel),
                   style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13))),
           ]));
+        case SpringDateTimeStyle.liquidPour:
+        case SpringDateTimeStyle.brushstroke:
+        case SpringDateTimeStyle.capsuleMorph:
+        case SpringDateTimeStyle.lensGlide:
+        case SpringDateTimeStyle.pageCurl:
+        case SpringDateTimeStyle.archWeek:
+        case SpringDateTimeStyle.moonPhase:
+        case SpringDateTimeStyle.cylinderDrum:
+        case SpringDateTimeStyle.dragTimeline:
+        case SpringDateTimeStyle.rulerDial:
+        case SpringDateTimeStyle.skyArc:
+        case SpringDateTimeStyle.hourMinuteMorph:
+        case SpringDateTimeStyle.flipClock:
+        case SpringDateTimeStyle.odometer:
+          return _BestDateTimePicker(
+            style: widget.style,
+            onChanged: widget.onChanged,
+          );
       }
     }));
   }
@@ -920,4 +946,2132 @@ class _SpringDrumState extends State<_SpringDrum> {
       ),
     ]));
   }
+}
+
+/// Best-of research styles, kept in their own state so the original
+/// twelve pickers above stay untouched. Every style is mechanically
+/// distinct: liquid pours along the range, a light brushstroke follows
+/// the finger, a capsule morphs into a calendar, a glass lens glides
+/// between dates, pages curl, the week arches, the moon changes phase,
+/// a cylinder drum magnifies, a timeline block drags, a ruler dial
+/// sloshes, the sky follows the hour, clock faces morph hour to
+/// minute, digits flip and odometer columns roll.
+class _BestDateTimePicker extends StatefulWidget {
+  const _BestDateTimePicker({required this.style, this.onChanged});
+  final SpringDateTimeStyle style;
+  final ValueChanged<DateTime>? onChanged;
+  @override
+  State<_BestDateTimePicker> createState() => _BestDateTimePickerState();
+}
+
+class _BestDateTimePickerState extends State<_BestDateTimePicker> {
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static const _monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  static const _week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _weekFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  int _day = 16;
+  int _start = 12;
+  int _end = 17;
+  bool _pickingEnd = false;
+  int? _anchor;
+  Offset? _finger;
+  bool _capsuleOpen = false;
+  int _month = 11;
+  int _monthDir = 1;
+  int _archSel = 3;
+  double _archDrag = 0;
+  double _drumPos = 15;
+  double _blockStart = 9.5;
+  double _blockLen = 1.5;
+  int _shake = 0;
+  double _rulerMin = 630;
+  double _slosh = 0;
+  double _skyHour = 10.5;
+  bool _minuteMode = false;
+  int _hour = 10;
+  int _minute = 30;
+  bool _pm = false;
+  int _flipMin = 630;
+  int _odoMin = 90;
+
+  void _emit() {
+    widget.onChanged?.call(DateTime(2026, _month + 1, _day.clamp(1, 28),
+        _pm ? (_hour % 12) + 12 : _hour % 12, _minute));
+  }
+
+  BoxDecoration _card(BuildContext context, {double radius = 24}) =>
+      BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: context.springIsDark
+              ? Colors.white.withValues(alpha: 0.14)
+              : context.springPrimary.withValues(alpha: 0.10),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black
+                .withValues(alpha: context.springIsDark ? 0.28 : 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          )
+        ],
+      );
+
+  LinearGradient _grad(BuildContext context, bool selected, bool inRange) {
+    if (selected) return context.springFlood;
+    if (inRange) {
+      final tint = context.springPrimary
+          .withValues(alpha: context.springIsDark ? 0.30 : 0.16);
+      return LinearGradient(colors: [tint, tint]);
+    }
+    final surface = context.springSurface;
+    return LinearGradient(colors: [surface, surface]);
+  }
+
+  Widget _header(BuildContext context, String title, String value) =>
+      Row(children: [
+        Expanded(
+          child: Text(title,
+              style: TextStyle(
+                  color: context.springInk,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16)),
+        ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 340),
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (c, a) => ScaleTransition(
+            scale: Tween(begin: 0.82, end: 1.0).animate(a),
+            child: SlideTransition(
+              position:
+                  Tween(begin: const Offset(0, 0.45), end: Offset.zero)
+                      .animate(a),
+              child: c,
+            ),
+          ),
+          child: Container(
+            key: ValueKey(value),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              gradient: context.springFlood,
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+            ),
+            child: Text(value,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13)),
+          ),
+        ),
+      ]);
+
+  Widget _foot(BuildContext context, String text) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 320),
+        transitionBuilder: (child, a) => SlideTransition(
+          position: Tween(begin: const Offset(0, 0.5), end: Offset.zero)
+              .animate(a),
+          child: child,
+        ),
+        child: Text(text,
+            key: ValueKey(text),
+            style: TextStyle(
+                color: context.springPrimary,
+                fontWeight: FontWeight.w900,
+                fontSize: 13)),
+      );
+
+  Widget _dayCell(BuildContext context, int d, bool selected, bool inRange,
+      VoidCallback onTap) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedScale(
+        scale: selected ? 1.06 : 1,
+        duration: const Duration(milliseconds: 340),
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: _grad(context, selected, inRange),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.35)
+                  : context.springSubInk.withValues(alpha: 0.10),
+              width: 0.8,
+            ),
+          ),
+          child: Text('$d',
+              style: TextStyle(
+                  color: selected ? Colors.white : context.springInk,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14)),
+        ),
+      ),
+    );
+  }
+
+  /// December 2026 grid (day 1 is a Tuesday, Monday-first header).
+  /// [overlay] paints above the cells, e.g. the liquid ribbon.
+  Widget _decGrid(BuildContext context,
+      {required Widget Function(int d) cell, Widget? overlay}) {
+    return LayoutBuilder(builder: (context, c) {
+      final grid = Column(children: [
+        Row(children: [
+          for (final d in _week)
+            Expanded(
+              child: Center(
+                child: Text(d,
+                    style: TextStyle(
+                        color: context.springSubInk,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800)),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        for (var row = 0; row < 5; row++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(children: [
+              for (var col = 0; col < 7; col++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: (row * 7 + col) < 1 || (row * 7 + col) > 31
+                        ? const SizedBox(height: 42)
+                        : cell(row * 7 + col),
+                  ),
+                ),
+            ]),
+          ),
+      ]);
+      if (overlay == null) return grid;
+      return Stack(children: [grid, Positioned.fill(child: overlay)]);
+    });
+  }
+
+  Offset _cellCenter(int d, double width) {
+    final idx = d; // day 1 -> column 1, row 0
+    final col = idx % 7;
+    final row = idx ~/ 7;
+    return Offset((col + 0.5) * width / 7, 26 + row * 48 + 21);
+  }
+
+  int? _dayAt(Offset local, double width) {
+    final col = (local.dx / (width / 7)).floor();
+    final row = ((local.dy - 26) / 48).floor();
+    if (col < 0 || col > 6 || row < 0 || row > 4) return null;
+    final d = row * 7 + col;
+    if (d < 1 || d > 31) return null;
+    return d;
+  }
+
+  void _rangeTap(int d) {
+    setState(() {
+      if (!_pickingEnd) {
+        _start = d;
+        _end = d;
+        _pickingEnd = true;
+      } else {
+        if (d < _start) {
+          _end = _start;
+          _start = d;
+        } else {
+          _end = d;
+        }
+        _pickingEnd = false;
+      }
+      _day = d;
+    });
+    _emit();
+  }
+
+  void _rangeSlideStart(Offset local, double width) {
+    final d = _dayAt(local, width);
+    if (d == null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _anchor = d;
+      _start = d;
+      _end = d;
+      _pickingEnd = false;
+      _day = d;
+      _finger = local;
+    });
+  }
+
+  void _rangeSlide(Offset local, double width) {
+    final d = _dayAt(local, width);
+    final anchor = _anchor;
+    setState(() => _finger = local);
+    if (d == null || anchor == null) return;
+    final lo = d < anchor ? d : anchor;
+    final hi = d < anchor ? anchor : d;
+    if (lo == _start && hi == _end) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _start = lo;
+      _end = hi;
+      _day = d;
+    });
+    _emit();
+  }
+
+  String get _nights =>
+      _end == _start ? '1 day' : '${_end - _start} nights';
+  String get _timeLabel =>
+      '$_hour:${_minute.toString().padLeft(2, '0')} ${_pm ? 'PM' : 'AM'}';
+
+  static String _fmtMin(double mins) {
+    final total = mins.round() % 1440;
+    final h24 = total ~/ 60;
+    final h = h24 % 12 == 0 ? 12 : h24 % 12;
+    return '$h:${(total % 60).toString().padLeft(2, '0')} ${h24 >= 12 ? 'PM' : 'AM'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    switch (widget.style) {
+      case SpringDateTimeStyle.liquidPour:
+        return _liquidPour(context);
+      case SpringDateTimeStyle.brushstroke:
+        return _brushstroke(context);
+      case SpringDateTimeStyle.capsuleMorph:
+        return _capsule(context);
+      case SpringDateTimeStyle.lensGlide:
+        return _lens(context);
+      case SpringDateTimeStyle.pageCurl:
+        return _pageCurl(context);
+      case SpringDateTimeStyle.archWeek:
+        return _arch(context);
+      case SpringDateTimeStyle.moonPhase:
+        return _moon(context);
+      case SpringDateTimeStyle.cylinderDrum:
+        return _cylinder(context);
+      case SpringDateTimeStyle.dragTimeline:
+        return _timeline(context);
+      case SpringDateTimeStyle.rulerDial:
+        return _ruler(context);
+      case SpringDateTimeStyle.skyArc:
+        return _sky(context);
+      case SpringDateTimeStyle.hourMinuteMorph:
+        return _hourMinute(context);
+      case SpringDateTimeStyle.flipClock:
+        return _flip(context);
+      case SpringDateTimeStyle.odometer:
+        return _odometer(context);
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  /// Liquid pours as one continuous ribbon from start to end date,
+  /// wrapping rows, with a droplet merging at the end.
+  Widget _liquidPour(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'December 2026',
+            _pickingEnd ? 'Pick end date' : _nights),
+        const SizedBox(height: 14),
+        LayoutBuilder(builder: (context, c) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) =>
+                _rangeSlideStart(d.localPosition, c.maxWidth),
+            onHorizontalDragUpdate: (d) =>
+                _rangeSlide(d.localPosition, c.maxWidth),
+            onHorizontalDragEnd: (_) =>
+                setState(() { _anchor = null; _finger = null; }),
+            child: _decGrid(
+              context,
+              cell: (d) => _dayCell(
+                context,
+                d,
+                d == _start || d == _end,
+                false,
+                () => _rangeTap(d),
+              ),
+              overlay: IgnorePointer(
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('pour-$_start-$_end'),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 650),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, _) => CustomPaint(
+                    painter: _RibbonPainter(
+                      points: [
+                        for (var d = _start; d <= _end; d++)
+                          _cellCenter(d, c.maxWidth)
+                      ],
+                      progress: t,
+                      color: context.springPrimary,
+                      accent: context.springAccent,
+                      width: 30,
+                      glow: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+        _foot(context,
+            _pickingEnd ? 'Dec $_start → slide or tap the end' : 'Dec $_start → Dec $_end · $_nights'),
+      ]),
+    );
+  }
+
+  /// A stroke of light follows the finger across the glass calendar
+  /// and settles as the range band.
+  Widget _brushstroke(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'December 2026',
+            _pickingEnd ? 'Pick end date' : _nights),
+        const SizedBox(height: 14),
+        LayoutBuilder(builder: (context, c) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) =>
+                _rangeSlideStart(d.localPosition, c.maxWidth),
+            onHorizontalDragUpdate: (d) =>
+                _rangeSlide(d.localPosition, c.maxWidth),
+            onHorizontalDragEnd: (_) =>
+                setState(() { _anchor = null; _finger = null; }),
+            child: _decGrid(
+              context,
+              cell: (d) => _dayCell(
+                context,
+                d,
+                d == _start || d == _end,
+                d > _start && d < _end,
+                () => _rangeTap(d),
+              ),
+              overlay: IgnorePointer(
+                child: CustomPaint(
+                  painter: _RibbonPainter(
+                    points: [
+                      for (var d = _start; d <= _end; d++)
+                        _cellCenter(d, c.maxWidth),
+                      if (_finger != null) _finger!,
+                    ],
+                    progress: 1,
+                    color: context.springAccent,
+                    accent: context.springPrimary,
+                    width: 10,
+                    glow: true,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+        _foot(context, 'Paint the range · Dec $_start → Dec $_end'),
+      ]),
+    );
+  }
+
+  /// A glass capsule swells and morphs open into a calendar, then
+  /// drains back into the capsule on Done.
+  Widget _capsule(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _capsuleOpen = !_capsuleOpen);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutBack,
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              gradient: _capsuleOpen
+                  ? LinearGradient(colors: [
+                      context.springPrimary.withValues(alpha: 0.18),
+                      context.springPrimary.withValues(alpha: 0.08),
+                    ])
+                  : context.springFlood,
+              borderRadius: BorderRadius.circular(_capsuleOpen ? 20 : 99),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+            ),
+            child: Row(children: [
+              Icon(Icons.calendar_month_rounded,
+                  color: _capsuleOpen ? context.springPrimary : Colors.white),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('$_day December 2026',
+                    style: TextStyle(
+                        color: _capsuleOpen
+                            ? context.springInk
+                            : Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16)),
+              ),
+              AnimatedRotation(
+                turns: _capsuleOpen ? 0.5 : 0,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutBack,
+                child: Icon(Icons.keyboard_arrow_down_rounded,
+                    color:
+                        _capsuleOpen ? context.springPrimary : Colors.white),
+              ),
+            ]),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 560),
+          curve: Curves.easeOutBack,
+          alignment: Alignment.topCenter,
+          child: _capsuleOpen
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Column(children: [
+                    _decGrid(
+                      context,
+                      cell: (d) => _dayCell(context, d, d == _day, false,
+                          () {
+                        setState(() => _day = d);
+                        _emit();
+                      }),
+                    ),
+                    GestureDetector(
+                      onTap: () =>
+                          setState(() => _capsuleOpen = false),
+                      child: Container(
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: context.springFlood,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: const Text('Done',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                  ]),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ]),
+    );
+  }
+
+  /// One clear glass lens glides and stretches between dates; the
+  /// date under it reads larger and sharp.
+  Widget _lens(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'December 2026', 'Dec $_day'),
+        const SizedBox(height: 14),
+        LayoutBuilder(builder: (context, c) {
+          final cellW = c.maxWidth / 7;
+          final centre = _cellCenter(_day, c.maxWidth);
+          return Stack(children: [
+            _decGrid(
+              context,
+              cell: (d) => _dayCell(context, d, false, false, () {
+                setState(() => _day = d);
+                _emit();
+              }),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 560),
+              curve: Curves.easeOutBack,
+              left: centre.dx - cellW * 0.62,
+              top: centre.dy - 27,
+              width: cellW * 1.24,
+              height: 54,
+              child: IgnorePointer(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: context.springPrimary
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                            color: context.springPrimary, width: 1.4),
+                      ),
+                      child: Text('$_day',
+                          style: TextStyle(
+                              color: context.springIsDark
+                                  ? Colors.white
+                                  : context.springDeep,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]);
+        }),
+        _foot(context,
+            '${_weekFull[DateTime(2026, 12, _day).weekday - 1]} · $_day December'),
+      ]),
+    );
+  }
+
+  /// Month page curls from the corner like real paper while the
+  /// month name rolls in the swipe direction.
+  Widget _pageCurl(BuildContext context) {
+    final first = DateTime(2026, _month + 1, 1);
+    final offset = first.weekday - 1;
+    final days = DateTime(2026, _month + 2, 0).day;
+    final rows = ((offset + days) / 7).ceil();
+    void move(int dir) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _month = (_month + dir).clamp(0, 11);
+        _monthDir = dir;
+        if (_day > DateTime(2026, _month + 2, 0).day) {
+          _day = DateTime(2026, _month + 2, 0).day;
+        }
+      });
+      _emit();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        Row(children: [
+          IconButton(
+            onPressed: () => move(-1),
+            icon: Icon(Icons.chevron_left_rounded,
+                color: context.springPrimary),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 420),
+              transitionBuilder: (child, a) => SlideTransition(
+                position: Tween(
+                        begin: Offset(0.6 * _monthDir, 0), end: Offset.zero)
+                    .animate(a),
+                child: child,
+              ),
+              child: Text('${_monthsFull[_month]} 2026',
+                  key: ValueKey(_month),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: context.springInk,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 17)),
+            ),
+          ),
+          IconButton(
+            onPressed: () => move(1),
+            icon: Icon(Icons.chevron_right_rounded,
+                color: context.springPrimary),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        GestureDetector(
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -160) move(1);
+            if (v > 160) move(-1);
+          },
+          child: Stack(children: [
+            Column(children: [
+              Row(children: [
+                for (final d in _week)
+                  Expanded(
+                    child: Center(
+                      child: Text(d,
+                          style: TextStyle(
+                              color: context.springSubInk,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              for (var row = 0; row < rows; row++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(children: [
+                    for (var col = 0; col < 7; col++)
+                      Expanded(
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 2),
+                          child: (row * 7 + col - offset) < 1 ||
+                                  (row * 7 + col - offset) > days
+                              ? const SizedBox(height: 42)
+                              : _dayCell(
+                                  context,
+                                  row * 7 + col - offset,
+                                  row * 7 + col - offset == _day,
+                                  false, () {
+                                  setState(() =>
+                                      _day = row * 7 + col - offset);
+                                  _emit();
+                                }),
+                        ),
+                      ),
+                  ]),
+                ),
+            ]),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('curl-$_month-$_monthDir'),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 640),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, _) => CustomPaint(
+                    painter: _CurlPainter(
+                      progress: t,
+                      dir: _monthDir,
+                      dark: context.springIsDark,
+                      primary: context.springPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        _foot(context, 'Swipe or tap arrows · $_day ${_months[_month]}'),
+      ]),
+    );
+  }
+
+  /// Week days ride an arch; the selected day sits high at the
+  /// centre and neighbours descend the curve. Slide to shift.
+  Widget _arch(BuildContext context) {
+    const base = 21;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'This week', 'Dec ${base + _archSel}'),
+        const SizedBox(height: 10),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (d) {
+            _archDrag += d.delta.dx;
+            if (_archDrag.abs() > 42) {
+              final step = _archDrag > 0 ? -1 : 1;
+              final next = (_archSel + step).clamp(0, 6);
+              if (next != _archSel) {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _archSel = next;
+                  _day = base + next;
+                });
+                _emit();
+              }
+              _archDrag = 0;
+            }
+          },
+          onHorizontalDragEnd: (_) => _archDrag = 0,
+          child: SizedBox(
+            height: 128,
+            child: LayoutBuilder(builder: (context, c) {
+              final slot = c.maxWidth / 7;
+              return Stack(children: [
+                for (var i = 0; i < 7; i++)
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 520),
+                    curve: Curves.easeOutBack,
+                    left: i * slot + 3,
+                    top: 6 + (i - _archSel).abs() * 13.0,
+                    width: slot - 6,
+                    height: 104 - (i - _archSel).abs() * 9.0,
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _archSel = i;
+                          _day = base + i;
+                        });
+                        _emit();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        decoration: BoxDecoration(
+                          gradient: _grad(context, i == _archSel, false),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: i == _archSel
+                                ? Colors.white.withValues(alpha: 0.35)
+                                : context.springSubInk
+                                    .withValues(alpha: 0.10),
+                            width: 0.8,
+                          ),
+                          boxShadow: i == _archSel
+                              ? [
+                                  BoxShadow(
+                                      color: context.springDeep
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 7))
+                                ]
+                              : const [],
+                        ),
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(_week[(base + i - 1) % 7],
+                                  style: TextStyle(
+                                      color: i == _archSel
+                                          ? Colors.white
+                                          : context.springSubInk,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 4),
+                              Text('${base + i}',
+                                  style: TextStyle(
+                                      color: i == _archSel
+                                          ? Colors.white
+                                          : context.springInk,
+                                      fontSize: i == _archSel ? 24 : 19,
+                                      fontWeight: FontWeight.w900)),
+                            ]),
+                      ),
+                    ),
+                  ),
+              ]);
+            }),
+          ),
+        ),
+        _foot(context, 'Slide the arch · Dec ${base + _archSel}'),
+      ]),
+    );
+  }
+
+  /// The moon reshapes through its real phase as the date changes.
+  Widget _moon(BuildContext context) {
+    void move(int dir) {
+      HapticFeedback.selectionClick();
+      setState(() => _day = (_day + dir).clamp(1, 31));
+      _emit();
+    }
+
+    final phase = ((_day + 9) % 30) / 30;
+    final phaseName = phase < 0.06 || phase > 0.94
+        ? 'New moon'
+        : phase < 0.44
+            ? 'Waxing'
+            : phase < 0.56
+                ? 'Full moon'
+                : 'Waning';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Moon phase date', 'Dec $_day'),
+        const SizedBox(height: 8),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -120) move(1);
+            if (v > 120) move(-1);
+          },
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconButton(
+              onPressed: () => move(-1),
+              icon: Icon(Icons.chevron_left_rounded,
+                  color: context.springPrimary),
+            ),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: phase),
+              duration: const Duration(milliseconds: 620),
+              curve: Curves.easeOutCubic,
+              builder: (context, p, _) => CustomPaint(
+                size: const Size(118, 118),
+                painter: _MoonPainter(
+                  phase: p,
+                  primary: context.springPrimary,
+                  deep: context.springDeep,
+                  accent: context.springAccent,
+                  dark: context.springIsDark,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () => move(1),
+              icon: Icon(Icons.chevron_right_rounded,
+                  color: context.springPrimary),
+            ),
+          ]),
+        ),
+        _foot(context,
+            '${_weekFull[DateTime(2026, 12, _day).weekday - 1]} $_day Dec · $phaseName'),
+      ]),
+    );
+  }
+
+  /// One big cylinder drum: values curve away in 3D, the centre sits
+  /// under a magnifying glass band, ends stretch like rubber.
+  Widget _cylinder(BuildContext context) {
+    final centre = _drumPos.round().clamp(1, 31);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Pick a day', '$centre Dec 2026'),
+        const SizedBox(height: 6),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragUpdate: (d) {
+            setState(() {
+              var next = _drumPos - d.delta.dy / 34;
+              // Rubber ends: past 1 / 31 the drum only stretches.
+              if (next < 1) next = 1 + (next - 1) * 0.25;
+              if (next > 31) next = 31 + (next - 31) * 0.25;
+              _drumPos = next;
+            });
+          },
+          onVerticalDragEnd: (_) {
+            HapticFeedback.selectionClick();
+            setState(() {
+              _drumPos = _drumPos.round().clamp(1, 31).toDouble();
+              _day = _drumPos.round();
+            });
+            _emit();
+          },
+          child: SizedBox(
+            height: 190,
+            child: Stack(alignment: Alignment.center, children: [
+              for (var off = -3; off <= 3; off++)
+                Builder(builder: (context) {
+                  final value = centre + off;
+                  if (value < 1 || value > 31) {
+                    return const SizedBox.shrink();
+                  }
+                  final delta = value - _drumPos;
+                  final tilt = (delta * 0.42).clamp(-1.15, 1.15);
+                  return Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, 0.0016)
+                      ..multiply(Matrix4.translationValues(0, delta * 46, 0))
+                      ..rotateX(tilt),
+                    child: Text('$value',
+                        style: TextStyle(
+                          color: off == 0
+                              ? context.springPrimary
+                              : context.springSubInk.withValues(
+                                  alpha:
+                                      (1 - delta.abs() * 0.24).clamp(0.18, 1)),
+                          fontSize: off == 0 ? 40 : 30,
+                          fontWeight: FontWeight.w900,
+                        )),
+                  );
+                }),
+              IgnorePointer(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                    child: Container(
+                      width: 150,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: context.springPrimary
+                            .withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                            color: context.springPrimary
+                                .withValues(alpha: 0.45),
+                            width: 0.8),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        _foot(context,
+            '${_weekFull[DateTime(2026, 12, centre).weekday - 1]} · $centre December'),
+      ]),
+    );
+  }
+
+  /// Drag a glass booking block down the day timeline; it snaps to
+  /// 15 minutes and shakes back out of the busy hour.
+  Widget _timeline(BuildContext context) {
+    const top = 8.0;
+    const bottom = 18.0;
+    const height = 264.0;
+    double yFor(double hour) => (hour - top) / (bottom - top) * height;
+    String fmt(double hour) => _fmtMin(hour * 60);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Drag to book',
+            '${fmt(_blockStart)} · ${_blockLen}h'),
+        const SizedBox(height: 12),
+        TweenAnimationBuilder<double>(
+          key: ValueKey('shake-$_shake'),
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 420),
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(
+                _shake == 0 ? 0 : math.sin(t * math.pi * 6) * 7 * (1 - t),
+                0),
+            child: child,
+          ),
+          child: SizedBox(
+            height: height,
+            child: LayoutBuilder(builder: (context, c) {
+              return Stack(children: [
+                for (var h = 8; h <= 18; h += 2)
+                  Positioned(
+                    top: yFor(h.toDouble()) - 7,
+                    left: 0,
+                    right: 0,
+                    child: Row(children: [
+                      SizedBox(
+                        width: 52,
+                        child: Text(fmt(h.toDouble()),
+                            style: TextStyle(
+                                color: context.springSubInk,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                      Expanded(
+                        child: Container(
+                          height: 1,
+                          color: context.springSubInk
+                              .withValues(alpha: 0.16),
+                        ),
+                      ),
+                    ]),
+                  ),
+                // Busy hour band.
+                Positioned(
+                  left: 58,
+                  right: 0,
+                  top: yFor(12),
+                  height: yFor(13) - yFor(12),
+                  child: Container(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 10),
+                    decoration: BoxDecoration(
+                      color: context.springSubInk.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text('Busy · 12:00 PM',
+                        style: TextStyle(
+                            color: context.springSubInk,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  left: 58,
+                  right: 0,
+                  top: yFor(_blockStart),
+                  height: yFor(_blockStart + _blockLen) - yFor(_blockStart),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragUpdate: (d) {
+                      final deltaH =
+                          d.delta.dy / height * (bottom - top);
+                      var next = _blockStart + deltaH;
+                      next = (next * 4).round() / 4;
+                      next = next.clamp(top, bottom - _blockLen);
+                      final overlapsBusy =
+                          next < 13 && next + _blockLen > 12;
+                      if (overlapsBusy) {
+                        if (_shake == 0 || next != _blockStart) {
+                          HapticFeedback.mediumImpact();
+                          setState(() => _shake++);
+                        }
+                        return;
+                      }
+                      if (next != _blockStart) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _blockStart = next);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        gradient: context.springFlood,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 0.8),
+                        boxShadow: [
+                          BoxShadow(
+                              color: context.springDeep
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5))
+                        ],
+                      ),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Booked block',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13)),
+                            Text(
+                                '${fmt(_blockStart)} → ${fmt(_blockStart + _blockLen)}',
+                                style: TextStyle(
+                                    color:
+                                        Colors.white.withValues(alpha: 0.85),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12)),
+                          ]),
+                    ),
+                  ),
+                ),
+              ]);
+            }),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _foot(context, 'Drag the block · busy hour shakes it back'),
+      ]),
+    );
+  }
+
+  /// Curved ruler rolls under a fixed needle while liquid sloshes
+  /// in the dial, lagging the drag and wobbling to rest.
+  Widget _ruler(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Liquid ruler', _fmtMin(_rulerMin)),
+        const SizedBox(height: 12),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (d) {
+            setState(() {
+              _rulerMin =
+                  (_rulerMin - d.delta.dx * 1.6).clamp(360, 1320);
+              _slosh = (_slosh + d.delta.dx * 0.012).clamp(-1, 1);
+            });
+          },
+          onHorizontalDragEnd: (_) {
+            HapticFeedback.selectionClick();
+            setState(() {
+              _rulerMin = (_rulerMin / 5).round() * 5;
+              _minute = _rulerMin.round() % 60;
+              _hour = (_rulerMin ~/ 60) % 12 == 0
+                  ? 12
+                  : (_rulerMin ~/ 60) % 12;
+              _pm = _rulerMin >= 720;
+            });
+            _emit();
+          },
+          child: SizedBox(
+            height: 150,
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('slosh-${_rulerMin.round()}'),
+              tween: Tween(begin: _slosh, end: 0),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.elasticOut,
+              builder: (context, slosh, _) => CustomPaint(
+                size: const Size(double.infinity, 150),
+                painter: _RulerPainter(
+                  minutes: _rulerMin,
+                  slosh: slosh,
+                  primary: context.springPrimary,
+                  deep: context.springDeep,
+                  accent: context.springAccent,
+                  ink: context.springSubInk,
+                  dark: context.springIsDark,
+                ),
+              ),
+            ),
+          ),
+        ),
+        _foot(context, 'Drag the ruler · needle stays, liquid sloshes'),
+      ]),
+    );
+  }
+
+  /// Sun and moon ride an arc and the whole sky changes with the
+  /// hour: dawn, day, dusk, night with stars.
+  Widget _sky(BuildContext context) {
+    final h = _skyHour;
+    final dayness = (math.sin((h - 6) / 12 * math.pi)).clamp(0.0, 1.0);
+    final top = Color.lerp(context.springDeep, context.springPrimary,
+        0.25 + 0.75 * dayness)!;
+    final bottom = Color.lerp(
+        context.springDeep.withValues(alpha: 0.85),
+        context.springAccent.withValues(alpha: 0.55),
+        dayness)!;
+    final isDay = h >= 6 && h < 18;
+    final arcT = isDay ? (h - 6) / 12 : ((h + 6) % 24) / 12;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Sky arc time', _fmtMin(h * 60)),
+        const SizedBox(height: 12),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (d) {
+            setState(() {
+              _skyHour = (_skyHour + d.delta.dx / 26) % 24;
+              if (_skyHour < 0) _skyHour += 24;
+            });
+          },
+          onHorizontalDragEnd: (_) {
+            HapticFeedback.selectionClick();
+            setState(() {
+              _hour = _skyHour.floor() % 12 == 0
+                  ? 12
+                  : _skyHour.floor() % 12;
+              _minute = ((_skyHour % 1) * 60).round() % 60;
+              _pm = _skyHour >= 12;
+            });
+            _emit();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            height: 168,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [top, bottom],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.25), width: 0.8),
+            ),
+            child: LayoutBuilder(builder: (context, c) {
+              final x = 24 + arcT * (c.maxWidth - 48);
+              final y = 118 - math.sin(arcT * math.pi) * 82;
+              return Stack(children: [
+                for (var i = 0; i < 18; i++)
+                  Positioned(
+                    left: (i * 53 % 300) / 300 * c.maxWidth,
+                    top: 10 + (i * 37 % 70).toDouble(),
+                    child: AnimatedOpacity(
+                      opacity: isDay ? 0.12 : 0.9,
+                      duration: const Duration(milliseconds: 500),
+                      child: Container(
+                        width: i % 4 == 0 ? 3 : 2,
+                        height: i % 4 == 0 ? 3 : 2,
+                        decoration: const BoxDecoration(
+                            shape: BoxShape.circle, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  left: x - 21,
+                  top: y - 21,
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: isDay
+                          ? [context.springAccent, context.springPrimary]
+                          : [Colors.white, context.springPrimary]),
+                      boxShadow: [
+                        BoxShadow(
+                            color: (isDay
+                                    ? context.springAccent
+                                    : Colors.white)
+                                .withValues(alpha: 0.55),
+                            blurRadius: 20,
+                            spreadRadius: 2)
+                      ],
+                    ),
+                    child: Icon(
+                        isDay
+                            ? Icons.wb_sunny_rounded
+                            : Icons.nightlight_round,
+                        color: Colors.white,
+                        size: 22),
+                  ),
+                ),
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  bottom: 12,
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final label in const ['6 AM', '12 PM', '6 PM', '12 AM'])
+                          Text(label,
+                              style: TextStyle(
+                                  color:
+                                      Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800)),
+                      ]),
+                ),
+              ]);
+            }),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _foot(context,
+            h < 5
+                ? 'Night · stars out'
+                : h < 8
+                    ? 'Dawn · sky warms'
+                    : h < 17
+                        ? 'Daytime'
+                        : h < 20
+                            ? 'Dusk · sky cools'
+                            : 'Night · stars out'),
+      ]),
+    );
+  }
+
+  /// Pick the hour and the face morphs into minutes; tap the hour in
+  /// the readout to morph back.
+  Widget _hourMinute(BuildContext context) {
+    void pick(Offset local) {
+      const c = Offset(105, 105);
+      final v = local - c;
+      if (v.distance < 16) return;
+      var a = math.atan2(v.dy, v.dx) + math.pi / 2;
+      if (a < 0) a += math.pi * 2;
+      final idx = (a / (math.pi * 2) * 12).round() % 12;
+      HapticFeedback.selectionClick();
+      setState(() {
+        if (_minuteMode) {
+          _minute = idx * 5;
+        } else {
+          _hour = idx == 0 ? 12 : idx;
+        }
+      });
+      _emit();
+    }
+
+    final handAngle = _minuteMode
+        ? (_minute / 60) * math.pi * 2 - math.pi / 2
+        : (_hour % 12) / 12 * math.pi * 2 - math.pi / 2;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        Row(children: [
+          Expanded(
+            child: Text(_minuteMode ? 'Pick minutes' : 'Pick hour',
+                style: TextStyle(
+                    color: context.springInk,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16)),
+          ),
+          GestureDetector(
+            onTap: () => setState(() => _minuteMode = false),
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                gradient: context.springFlood,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(_timeLabel,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13)),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTapDown: (d) => pick(d.localPosition),
+          onPanUpdate: (d) => pick(d.localPosition),
+          onPanEnd: (_) {
+            if (!_minuteMode) {
+              setState(() => _minuteMode = true);
+            }
+          },
+          child: SizedBox(
+            width: 210,
+            height: 210,
+            child: Stack(alignment: Alignment.center, children: [
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.springSurface,
+                  border: Border.all(
+                      color: context.springPrimary.withValues(alpha: 0.25),
+                      width: 0.8),
+                ),
+              ),
+              for (var i = 0; i < 12; i++)
+                Positioned(
+                  left: 105 +
+                      78 * math.cos(i / 12 * math.pi * 2 - math.pi / 2) -
+                      17,
+                  top: 105 +
+                      78 * math.sin(i / 12 * math.pi * 2 - math.pi / 2) -
+                      17,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 460),
+                    switchInCurve: Curves.easeOutBack,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, a) => ScaleTransition(
+                      scale: Tween(begin: 0.4, end: 1.0).animate(a),
+                      child: RotationTransition(
+                        turns: Tween(begin: 0.12, end: 0.0).animate(a),
+                        child: child,
+                      ),
+                    ),
+                    child: Container(
+                      key: ValueKey('face-$_minuteMode-$i'),
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: _grad(
+                            context,
+                            _minuteMode
+                                ? _minute == i * 5
+                                : _hour == (i == 0 ? 12 : i),
+                            false),
+                      ),
+                      child: Text(
+                          _minuteMode
+                              ? (i * 5).toString().padLeft(2, '0')
+                              : '${i == 0 ? 12 : i}',
+                          style: TextStyle(
+                              color: (_minuteMode
+                                      ? _minute == i * 5
+                                      : _hour == (i == 0 ? 12 : i))
+                                  ? Colors.white
+                                  : context.springInk,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12)),
+                    ),
+                  ),
+                ),
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: handAngle),
+                duration: const Duration(milliseconds: 560),
+                curve: Curves.easeOutBack,
+                builder: (context, a, child) =>
+                    Transform.rotate(angle: a, child: child),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    width: _minuteMode ? 82 : 58,
+                    height: _minuteMode ? 4 : 7,
+                    margin: EdgeInsets.only(
+                        right: 105 - (_minuteMode ? 82 : 58) + 12),
+                    decoration: BoxDecoration(
+                      color: context.springDeep,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                width: 15,
+                height: 15,
+                decoration: BoxDecoration(
+                  gradient: context.springFlood,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.2),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final pm in const [false, true])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _pm = pm);
+                  _emit();
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 320),
+                  width: 64,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: _grad(context, _pm == pm, false),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(pm ? 'PM' : 'AM',
+                      style: TextStyle(
+                          color: _pm == pm
+                              ? Colors.white
+                              : context.springInk,
+                          fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        _foot(context,
+            _minuteMode ? 'Tap the time to change hour' : 'Release to morph into minutes'),
+      ]),
+    );
+  }
+
+  /// Mechanical flip-clock digits; step by 15 minutes and each
+  /// changed digit flips its top half down.
+  Widget _flip(BuildContext context) {
+    void step(int delta) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _flipMin = (_flipMin + delta) % 1440;
+        if (_flipMin < 0) _flipMin += 1440;
+        _hour = (_flipMin ~/ 60) % 12 == 0 ? 12 : (_flipMin ~/ 60) % 12;
+        _minute = _flipMin % 60;
+        _pm = _flipMin >= 720;
+      });
+      _emit();
+    }
+
+    final h = (_flipMin ~/ 60) % 12 == 0 ? 12 : (_flipMin ~/ 60) % 12;
+    final digits = [
+      h ~/ 10,
+      h % 10,
+      (_flipMin % 60) ~/ 10,
+      _flipMin % 10,
+    ];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Flip clock', _fmtMin(_flipMin.toDouble())),
+        const SizedBox(height: 16),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -120) step(15);
+            if (v > 120) step(-15);
+          },
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _FlipDigit(digit: digits[0]),
+            const SizedBox(width: 6),
+            _FlipDigit(digit: digits[1]),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(':',
+                  style: TextStyle(
+                      color: context.springPrimary,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900)),
+            ),
+            _FlipDigit(digit: digits[2]),
+            const SizedBox(width: 6),
+            _FlipDigit(digit: digits[3]),
+            const SizedBox(width: 10),
+            Text(_flipMin >= 720 ? 'PM' : 'AM',
+                style: TextStyle(
+                    color: context.springPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final delta in const [-15, 15])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: GestureDetector(
+                onTap: () => step(delta),
+                child: Container(
+                  width: 92,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: _grad(context, delta > 0, false),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                        color: context.springSubInk
+                            .withValues(alpha: 0.12),
+                        width: 0.8),
+                  ),
+                  child: Text(delta > 0 ? '+15 min' : '−15 min',
+                      style: TextStyle(
+                          color: delta > 0
+                              ? Colors.white
+                              : context.springInk,
+                          fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
+
+  /// Odometer duration: every digit column rolls like a real
+  /// counter, tens turning only as units wrap.
+  Widget _odometer(BuildContext context) {
+    void step(int delta) {
+      HapticFeedback.selectionClick();
+      setState(() => _odoMin = (_odoMin + delta).clamp(0, 720));
+    }
+
+    final h = _odoMin ~/ 60;
+    final m = _odoMin % 60;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(context),
+      child: Column(children: [
+        _header(context, 'Odometer duration', '${h}h ${m}m'),
+        const SizedBox(height: 16),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _OdoDigit(value: h ~/ 10),
+          _OdoDigit(value: h % 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text('h',
+                style: TextStyle(
+                    color: context.springSubInk,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900)),
+          ),
+          _OdoDigit(value: m ~/ 10),
+          _OdoDigit(value: m % 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text('m',
+                style: TextStyle(
+                    color: context.springSubInk,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900)),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final delta in const [-15, -5, 5, 15])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: GestureDetector(
+                onTap: () => step(delta),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  width: 66,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: _grad(context, delta > 0, false),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                        color: context.springSubInk
+                            .withValues(alpha: 0.12),
+                        width: 0.8),
+                  ),
+                  child: Text(delta > 0 ? '+$delta' : '$delta',
+                      style: TextStyle(
+                          color: delta > 0
+                              ? Colors.white
+                              : context.springInk,
+                          fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        _foot(context, 'Starts 10:30 AM · ends ${_fmtMin(630 + _odoMin.toDouble())}'),
+      ]),
+    );
+  }
+}
+
+/// One flip-clock digit: the top half folds down over the new digit.
+class _FlipDigit extends StatelessWidget {
+  const _FlipDigit({required this.digit});
+  final int digit;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget half(bool top) => ClipRect(
+          child: Align(
+            alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+            heightFactor: 0.5,
+            child: Container(
+              width: 52,
+              height: 72,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: context.springIsDark
+                      ? [
+                          context.springDeep.withValues(alpha: 0.85),
+                          context.springDeep.withValues(alpha: 0.55),
+                        ]
+                      : [
+                          context.springPrimary.withValues(alpha: 0.16),
+                          context.springPrimary.withValues(alpha: 0.08),
+                        ],
+                ),
+              ),
+              child: Text('$digit',
+                  style: TextStyle(
+                      color: context.springIsDark
+                          ? Colors.white
+                          : context.springDeep,
+                      fontSize: 42,
+                      fontWeight: FontWeight.w900)),
+            ),
+          ),
+        );
+    return Container(
+      width: 52,
+      height: 72,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.30),
+            width: 0.8),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(children: [
+          Column(children: [half(true), half(false)]),
+          TweenAnimationBuilder<double>(
+            key: ValueKey('flip-$digit'),
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeInOutCubic,
+            builder: (context, t, child) => Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0018)
+                ..rotateX(-t * math.pi * 0.92),
+              child: child,
+            ),
+            child: half(true),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 35,
+            child: Container(
+                height: 2,
+                color: Colors.black.withValues(alpha: 0.25)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One odometer column: a strip of 0-9 rolling to the value.
+class _OdoDigit extends StatelessWidget {
+  const _OdoDigit({required this.value});
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 62,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: context.springSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color: context.springPrimary.withValues(alpha: 0.28),
+            width: 0.8),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value.toDouble()),
+          duration: const Duration(milliseconds: 620),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, _) => Stack(children: [
+            for (var i = 0; i <= 9; i++)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: (i - v) * 62,
+                height: 62,
+                child: Center(
+                  child: Text('$i',
+                      style: TextStyle(
+                          color: context.springIsDark
+                              ? Colors.white
+                              : context.springDeep,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w900)),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Continuous ribbon through range cell centres. With [glow] it is a
+/// thin stroke of light; otherwise a thick liquid pour with a
+/// droplet at the leading end.
+class _RibbonPainter extends CustomPainter {
+  const _RibbonPainter({
+    required this.points,
+    required this.progress,
+    required this.color,
+    required this.accent,
+    required this.width,
+    required this.glow,
+  });
+  final List<Offset> points;
+  final double progress;
+  final Color color;
+  final Color accent;
+  final double width;
+  final bool glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      final prev = points[i - 1];
+      final next = points[i];
+      if ((next.dy - prev.dy).abs() > 1 && next.dx < prev.dx) {
+        // Row wrap: curve down and back like liquid finding the row.
+        path.cubicTo(prev.dx + 26, prev.dy, next.dx - 26, next.dy,
+            next.dx, next.dy);
+      } else {
+        path.lineTo(next.dx, next.dy);
+      }
+    }
+    var drawPath = path;
+    Offset? tip;
+    if (progress < 1) {
+      final metrics = path.computeMetrics().toList();
+      if (metrics.isNotEmpty) {
+        final metric = metrics.first;
+        final len = metric.length * progress;
+        drawPath = metric.extractPath(0, len);
+        tip = metric.getTangentForOffset(len)?.position;
+      }
+    } else {
+      tip = points.last;
+    }
+    if (glow) {
+      canvas.drawPath(
+        drawPath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width + 10
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = color.withValues(alpha: 0.28)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+    }
+    canvas.drawPath(
+      drawPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color.withValues(alpha: glow ? 0.85 : 0.34),
+    );
+    if (tip != null) {
+      canvas.drawCircle(
+        tip,
+        glow ? 7 : 13,
+        Paint()..color = accent.withValues(alpha: 0.90),
+      );
+      canvas.drawCircle(
+        tip + const Offset(-3, -3),
+        glow ? 2.4 : 4,
+        Paint()..color = Colors.white.withValues(alpha: 0.75),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RibbonPainter old) =>
+      old.points != points ||
+      old.progress != progress ||
+      old.color != color ||
+      old.accent != accent;
+}
+
+/// Paper page curl from one top corner, shrinking as the new month
+/// settles.
+class _CurlPainter extends CustomPainter {
+  const _CurlPainter({
+    required this.progress,
+    required this.dir,
+    required this.dark,
+    required this.primary,
+  });
+  final double progress;
+  final int dir;
+  final bool dark;
+  final Color primary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final curl = (1 - progress) * size.width * 0.72;
+    if (curl < 2) return;
+    final fromRight = dir > 0;
+    final cornerX = fromRight ? size.width : 0.0;
+    final foldX = fromRight ? size.width - curl : curl;
+    final foldY = curl * 0.62;
+    final page = Path()
+      ..moveTo(cornerX, 0)
+      ..lineTo(foldX, 0)
+      ..quadraticBezierTo(
+          fromRight ? foldX + curl * 0.18 : foldX - curl * 0.18,
+          foldY * 0.55,
+          fromRight ? size.width - curl * 0.22 : curl * 0.22,
+          foldY)
+      ..lineTo(cornerX, foldY)
+      ..close();
+    canvas.drawPath(
+      page,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(foldX, 0),
+          Offset(cornerX, foldY),
+          [
+            primary.withValues(alpha: dark ? 0.30 : 0.20),
+            Colors.white.withValues(alpha: dark ? 0.20 : 0.85),
+          ],
+        ),
+    );
+    canvas.drawLine(
+      Offset(foldX, 0),
+      Offset(fromRight ? size.width - curl * 0.22 : curl * 0.22, foldY),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.22)
+        ..strokeWidth = 1.4,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CurlPainter old) =>
+      old.progress != progress || old.dir != dir || old.dark != dark;
+}
+
+/// Moon disc with phase shadow and a soft halo.
+class _MoonPainter extends CustomPainter {
+  const _MoonPainter({
+    required this.phase,
+    required this.primary,
+    required this.deep,
+    required this.accent,
+    required this.dark,
+  });
+  final double phase;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 8;
+    canvas.drawCircle(
+      centre,
+      radius + 6,
+      Paint()
+        ..color = accent.withValues(alpha: 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    // Stars.
+    final starPaint = Paint()
+      ..color = (dark ? Colors.white : primary).withValues(alpha: 0.65);
+    for (var i = 0; i < 14; i++) {
+      final x = (i * 41 % 110).toDouble() + 4;
+      final y = (i * 29 % 110).toDouble() + 4;
+      if ((Offset(x, y) - centre).distance > radius + 3) {
+        canvas.drawCircle(Offset(x, y), i % 4 == 0 ? 1.8 : 1.1, starPaint);
+      }
+    }
+    final moonRect = Rect.fromCircle(center: centre, radius: radius);
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          centre + Offset(-radius * 0.35, -radius * 0.35),
+          radius * 1.5,
+          [Colors.white, accent.withValues(alpha: 0.85), primary],
+        ),
+    );
+    // Craters.
+    final crater = Paint()
+      ..color = deep.withValues(alpha: 0.16);
+    canvas.drawCircle(centre + const Offset(-14, 8), 8, crater);
+    canvas.drawCircle(centre + const Offset(12, -16), 6, crater);
+    canvas.drawCircle(centre + const Offset(18, 14), 5, crater);
+    // Phase shadow: an offset disc clipped to the moon.
+    final shift = math.cos(phase * math.pi * 2) * radius * 1.55;
+    canvas.save();
+    canvas.clipPath(Path()..addOval(moonRect));
+    canvas.drawCircle(
+      centre + Offset(shift, 0),
+      radius * 0.96,
+      Paint()
+        ..color = (dark ? const Color(0xFF101E33) : deep)
+            .withValues(alpha: 0.88),
+    );
+    canvas.restore();
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = Colors.white.withValues(alpha: 0.45),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MoonPainter old) =>
+      old.phase != phase || old.dark != dark || old.primary != primary;
+}
+
+/// Ruler ticks rolling under a fixed needle, liquid fill sloshing
+/// below with a sine surface.
+class _RulerPainter extends CustomPainter {
+  const _RulerPainter({
+    required this.minutes,
+    required this.slosh,
+    required this.primary,
+    required this.deep,
+    required this.accent,
+    required this.ink,
+    required this.dark,
+  });
+  final double minutes;
+  final double slosh;
+  final Color primary;
+  final Color deep;
+  final Color accent;
+  final Color ink;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    const pxPerMin = 2.2;
+    // Liquid fill with sloshing surface.
+    final level = size.height * 0.58;
+    final wave = Path()..moveTo(0, size.height);
+    for (var x = 0.0; x <= size.width; x += 8) {
+      final y = level +
+          math.sin(x / size.width * math.pi * 2.4 + slosh * 3) *
+              (3 + slosh.abs() * 9) +
+          (x / size.width - 0.5) * slosh * 26;
+      wave.lineTo(x, y);
+    }
+    wave
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.save();
+    canvas.clipRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)));
+    canvas.drawPath(
+      wave,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, level),
+          Offset(0, size.height),
+          [
+            primary.withValues(alpha: 0.55),
+            deep.withValues(alpha: 0.85),
+          ],
+        ),
+    );
+    // Ticks: every 15 min small, every hour tall with a label.
+    final startMin = minutes - cx / pxPerMin;
+    final firstTick = (startMin / 15).floor() * 15;
+    for (var m = firstTick; m < minutes + cx / pxPerMin + 15; m += 15) {
+      if (m < 360 || m > 1320) continue;
+      final x = cx + (m - minutes) * pxPerMin;
+      final hourTick = m % 60 == 0;
+      canvas.drawLine(
+        Offset(x, 18),
+        Offset(x, hourTick ? 52 : 38),
+        Paint()
+          ..color = (hourTick ? primary : ink)
+              .withValues(alpha: hourTick ? 0.95 : 0.55)
+          ..strokeWidth = hourTick ? 2.4 : 1.4
+          ..strokeCap = StrokeCap.round,
+      );
+      if (hourTick) {
+        final h24 = m ~/ 60;
+        final h = h24 % 12 == 0 ? 12 : h24 % 12;
+        final painter = TextPainter(
+          text: TextSpan(
+            text: '$h',
+            style: TextStyle(
+                color: ink, fontSize: 12, fontWeight: FontWeight.w900),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        painter.paint(canvas, Offset(x - painter.width / 2, 56));
+      }
+    }
+    canvas.restore();
+    // Fixed needle.
+    canvas.drawLine(
+      Offset(cx, 8),
+      Offset(cx, 66),
+      Paint()
+        ..color = accent
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(Offset(cx, 8), 5, Paint()..color = accent);
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) =>
+      old.minutes != minutes || old.slosh != slosh || old.dark != dark;
 }
