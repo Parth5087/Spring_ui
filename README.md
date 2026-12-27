@@ -255,6 +255,17 @@ packageDelivered, discountTag, priceDrop, clipCoupon, paymentSuccess,
 easyReturns, heartBeat, pillPop, dnaSpin, syringeFill, tempRise,
 doctorCall, labSpin, crossBuild, breathBloom, stepRing, receiptPrint)
 
+**Feed Motion** — 6 demos covering every option in each set:
+`SpringTiltShineCard` (glare, metallic, holographic, cosmos, galaxy,
+etched shine over a solid card edge), `SpringClipChart` (line, area
+and bars revealed by clip rect, drag scrubbing with crosshair tooltip),
+`SpringExpandableCard` (fullscreen, dialog and sheet morphs with spring
+overshoot and drag-to-dismiss), `SpringPullRefresh` (fixed, follow and
+unFollow indicator motion), `SpringFeedOtp` (slingshot, blob, sigil,
+nexus, lightning, liquid, motion and standard OTP choreographies) and
+`SpringSnackBarView` (all 36 snackbar styles rendered inline, no
+Overlay, with countdown progress, close and action)
+
 **Loaders** — `LoaderPack`, `SkeletonTripCard`, `TypingDots`,
 `PulseRings`, `BatteryCharge`, `MicroBoard56`
 

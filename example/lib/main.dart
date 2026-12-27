@@ -810,6 +810,25 @@ final List<_Category> _categories = [
           () => const SpringMicroAnimation(scene: SpringMicroScene.receiptPrint)),
     ],
   ),
+  _Category(
+    name: 'Feed Motion',
+    blurb: 'Tilt shine, clip charts, morph, refresh, OTP, snackbars',
+    icon: Icons.dynamic_feed_rounded,
+    demos: [
+      _Demo('Tilt Shine Card', 'Drag across · 6 shine finishes',
+          () => const _FeedDemo(kind: 'tilt')),
+      _Demo('Clip Reveal Chart', 'Drag to scrub · line, area, bars',
+          () => const _FeedDemo(kind: 'chart')),
+      _Demo('Expandable Morph Card', 'Tap to morph · drag down to close',
+          () => const _FeedDemo(kind: 'expand')),
+      _Demo('Pull Refresh Motion', 'Pull down · fixed, follow, unFollow',
+          () => const _FeedDemo(kind: 'pull')),
+      _Demo('Feed OTP Styles', 'Tap keypad · enter 1234 · 8 styles',
+          () => const _FeedDemo(kind: 'otp')),
+      _Demo('Snackbar Style Gallery', 'Swipe away · all 36 styles inline',
+          () => const _FeedDemo(kind: 'snack')),
+    ],
+  ),
 ];
 
 /// Copyable usage snippet for every demo, keyed by demo title.
@@ -1795,6 +1814,38 @@ const Map<String, String> _demoSnippets = {
   'Receipt Print Scene': r'''SpringMicroAnimation(
   scene: SpringMicroScene.receiptPrint,
   // color: Colors.teal,
+)''',
+  'Tilt Shine Card': r'''SpringTiltShineCard(
+  style: SpringShineStyle.holographic,
+  title: 'Spring Pass',
+  // color: Colors.teal,
+)''',
+  'Clip Reveal Chart': r'''SpringClipChart(
+  style: SpringClipChartStyle.area,
+  points: [8, 11, 9, 13, 12, 16, 18, 15, 20, 24],
+  // color: Colors.teal,
+)''',
+  'Expandable Morph Card': r'''SpringExpandableCard(
+  mode: SpringExpandMode.fullscreen,
+  title: 'Aurora Trip',
+  // color: Colors.teal,
+)''',
+  'Pull Refresh Motion': r'''SpringPullRefresh(
+  motion: SpringPullMotion.unFollow,
+  // color: Colors.teal,
+)''',
+  'Feed OTP Styles': r'''SpringFeedOtp(
+  style: SpringFeedOtpStyle.slingshot,
+  onVerified: () {},
+  // color: Colors.teal,
+)''',
+  'Snackbar Style Gallery': r'''SpringSnackBarView(
+  style: SpringSnackStyle.aurora,
+  type: SpringSnackType.primary,
+  title: 'Saved',
+  message: 'Your changes are live',
+  actionLabel: 'UNDO',
+  onAction: () {},
 )''',
 };
 
@@ -3191,4 +3242,84 @@ class _StateDemo<T> extends StatefulWidget {
 class _StateDemoState<T> extends State<_StateDemo<T>> {
   late T _v=widget.initial;
   @override Widget build(BuildContext context)=>Align(alignment:Alignment.centerLeft,child:widget.builder(_v,(v)=>setState(()=>_v=v)));
+}
+
+/// Feed Motion demo with a selector for every option in the style set.
+class _FeedDemo extends StatefulWidget {
+  const _FeedDemo({required this.kind});
+  final String kind;
+  @override
+  State<_FeedDemo> createState() => _FeedDemoState();
+}
+
+class _FeedDemoState extends State<_FeedDemo> {
+  int _index = 0;
+
+  List<String> get _labels => switch (widget.kind) {
+        'tilt' => [
+            for (final s in SpringShineStyle.values) s.name,
+          ],
+        'chart' => [
+            for (final s in SpringClipChartStyle.values) s.name,
+          ],
+        'expand' => [
+            for (final s in SpringExpandMode.values) s.name,
+          ],
+        'pull' => [
+            for (final s in SpringPullMotion.values) s.name,
+          ],
+        'otp' => [
+            for (final s in SpringFeedOtpStyle.values) s.name,
+          ],
+        _ => [
+            for (final s in SpringSnackStyle.values) s.name,
+          ],
+      };
+
+  Widget get _widget => switch (widget.kind) {
+        'tilt' => SpringTiltShineCard(
+            style: SpringShineStyle.values[_index],
+          ),
+        'chart' => SpringClipChart(
+            style: SpringClipChartStyle.values[_index],
+          ),
+        'expand' => SpringExpandableCard(
+            mode: SpringExpandMode.values[_index],
+          ),
+        'pull' => SpringPullRefresh(
+            motion: SpringPullMotion.values[_index],
+          ),
+        'otp' => SpringFeedOtp(
+            style: SpringFeedOtpStyle.values[_index],
+          ),
+        _ => SpringSnackBarView(
+            style: SpringSnackStyle.values[_index],
+          ),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = _labels;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _widget,
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          alignment: WrapAlignment.center,
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              ChoiceChip(
+                label: Text(labels[i], style: const TextStyle(fontSize: 11)),
+                selected: i == _index,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => setState(() => _index = i),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
