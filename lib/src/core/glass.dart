@@ -60,8 +60,9 @@ class Glass {
 /// The package glass: real glass with a minor transparency, used
 /// everywhere glass appears (the B showcase style).
 ///
-/// BackdropFilter blur 24 behind a diagonal palette tint (primary
-/// top-left, accent bottom-right) so the glass reads even on a clean
+/// BackdropFilter blur 24 behind a diagonal primary-only tint
+/// (stronger top-left, softer bottom-right, no accent/yellow) so
+/// the glass reads even on a clean
 /// background with no coloured blobs behind it, a white gradient
 /// shine border bright at the top and soft at the bottom, a radial
 /// inner glow from the top-left, a bright top highlight line, and a
@@ -88,7 +89,6 @@ class GlassBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
     final primary = context.springPrimary;
-    final accent = context.springAccent;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -127,7 +127,7 @@ class GlassBox extends StatelessWidget {
                       colors: [
                         primary.withValues(alpha: dark ? 0.28 : 0.22),
                         Colors.white.withValues(alpha: dark ? 0.10 : 0.38),
-                        accent.withValues(alpha: dark ? 0.22 : 0.18),
+                        primary.withValues(alpha: dark ? 0.14 : 0.10),
                       ],
                       stops: const [0, 0.55, 1],
                     ),

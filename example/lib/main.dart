@@ -3438,8 +3438,8 @@ class _MeshBackground extends StatelessWidget {
             right: -60,
             child: _glow(
                 320,
-                context.springAccent
-                    .withValues(alpha: dark ? 0.16 : 0.28)),
+                context.springPrimary
+                    .withValues(alpha: dark ? 0.16 : 0.18)),
           ),
         ],
       ),
