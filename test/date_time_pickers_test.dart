@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spring_ui/spring_ui.dart';
 
-/// Date & Time Pickers audit tests: every one of the 25 demos renders
+/// Date & Time Pickers audit tests: every one of the 29 demos renders
 /// without overflow/exception at phone and narrow widths in both
 /// themes, and the key interactions emit the value they show.
 Widget _host(Widget child, {bool dark = false, double width = 358}) {
@@ -217,6 +217,69 @@ void main() {
       expect(picked!.hour, 18);
       expect(picked!.minute, 0);
       expect(find.textContaining('Sunset'), findsOneWidget);
+    });
+
+    testWidgets('spiral flip turns to January', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.spiralFlip,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('Flip page'));
+      await tester.pump(const Duration(milliseconds: 1300));
+      expect(picked?.month, 1);
+      expect(find.text('January'), findsWidgets);
+    });
+
+    testWidgets('orbit tap flies the day to the front', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.orbitDate,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('20'));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked?.month, 12);
+      expect(picked?.day, 20);
+    });
+
+    testWidgets('origami unfolds then picks a day', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.origamiMonth,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('Unfold month'));
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.tap(find.text('20').at(2));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.month, 12);
+      expect(picked?.day, 20);
+    });
+
+    testWidgets('water clock chip fills to 6 PM', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.waterClock,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('6 PM'));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked?.hour, 18);
+      expect(picked?.minute, 0);
+      expect(find.textContaining('Evening full'), findsOneWidget);
     });
 
     testWidgets('flip clock +15 steps and emits', (tester) async {
