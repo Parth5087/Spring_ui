@@ -11518,6 +11518,15 @@ class _NextGenNavBarState extends State<NextGenNavBar>
       }
     }
     final diameter = math.min(54.0, slot * 0.94);
+    final scaleX = 1 + squash - stretch * 0.55;
+    final scaleY = 1 - squash + stretch;
+    // The squashed ball widens past its slot at the first/last tab, so
+    // its centre eases inward just enough to keep the whole ball
+    // inside the bar corners; at rest it sits exactly on the slot.
+    final ballHalf = diameter / 2 * scaleX;
+    final ballCentre = centre
+        .clamp(ballHalf + 5, width - ballHalf - 5)
+        .toDouble();
     final ballCentreY = 67 - lift;
     final dir = (_to - _from).sign;
     final ballIndex = _pos.round().clamp(0, widget.items.length - 1);
@@ -11532,19 +11541,56 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           child: ClipRRect(
             borderRadius: BorderRadius.circular(29),
             child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: dark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.white.withValues(alpha: 0.45),
+                  // Liquid glass: bright at the top edge, clearer
+                  // toward the bottom, thin bright rim all round.
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: dark
+                        ? [
+                            Colors.white.withValues(alpha: 0.20),
+                            Colors.white.withValues(alpha: 0.06),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.78),
+                            Colors.white.withValues(alpha: 0.42),
+                          ],
+                  ),
                   borderRadius: BorderRadius.circular(29),
                   border: Border.all(
                     color: Colors.white.withValues(
-                      alpha: dark ? 0.28 : 0.85,
+                      alpha: dark ? 0.42 : 0.95,
                     ),
-                    width: 1.2,
+                    width: 1.1,
                   ),
+                ),
+                child: Stack(
+                  children: [
+                    // Specular light caught along the top edge.
+                    Positioned(
+                      left: 29,
+                      right: 29,
+                      top: 1,
+                      height: 1.2,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0),
+                              Colors.white.withValues(
+                                alpha: dark ? 0.65 : 0.95,
+                              ),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -11552,7 +11598,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
         ),
         // Soft shadow under the ball, shrinking as it rises.
         Positioned(
-          left: centre - diameter * (0.42 - lift / 220),
+          left: (ballCentre - diameter * (0.42 - lift / 220))
+              .clamp(6.0, width - diameter * (0.84 - lift / 110) - 6)
+              .toDouble(),
           top: 88,
           width: diameter * (0.84 - lift / 110),
           height: 7,
@@ -11569,7 +11617,11 @@ class _NextGenNavBarState extends State<NextGenNavBar>
         if (travelling && lift > 4)
           for (var d = 0; d < 2; d++)
             Positioned(
-              left: centre - dir * (diameter / 2 + 8 + d * 13) - (5 - d * 1.5),
+              left: (ballCentre -
+                      dir * (diameter / 2 + 8 + d * 13) -
+                      (5 - d * 1.5))
+                  .clamp(4.0, width - (10 - d * 3) - 4)
+                  .toDouble(),
               top: ballCentreY + 8 + d * 7,
               width: 10 - d * 3,
               height: 10 - d * 3,
@@ -11622,34 +11674,51 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           ),
         // The hopping ball, carrying the selected icon.
         Positioned(
-          left: centre - diameter / 2,
+          left: ballCentre - diameter / 2,
           top: ballCentreY - diameter / 2,
           width: diameter,
           height: diameter,
           child: Transform.scale(
-            scaleX: 1 + squash - stretch * 0.55,
-            scaleY: 1 - squash + stretch,
+            scaleX: scaleX,
+            scaleY: scaleY,
             alignment: Alignment.bottomCenter,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: context.springFlood,
+                // Liquid-glass orb: light pools top-left, deepens to
+                // the palette deep at the lower rim.
+                gradient: RadialGradient(
+                  center: const Alignment(-0.38, -0.48),
+                  radius: 1.05,
+                  colors: [
+                    Color.lerp(context.springPrimary, Colors.white, 0.38)!,
+                    context.springPrimary,
+                    context.springDeep,
+                  ],
+                  stops: const [0, 0.55, 1],
+                ),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: dark ? 0.35 : 0.65),
-                  width: 1.2,
+                  color: Colors.white.withValues(alpha: dark ? 0.55 : 0.75),
+                  width: 1.1,
                 ),
               ),
               child: Stack(
                 children: [
+                  // Soft pooled highlight, fading out — no hard chip.
                   Positioned(
-                    left: diameter * 0.16,
-                    top: diameter * 0.10,
-                    width: diameter * 0.34,
-                    height: diameter * 0.20,
+                    left: diameter * 0.08,
+                    top: diameter * 0.04,
+                    width: diameter * 0.52,
+                    height: diameter * 0.40,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.38),
-                        borderRadius: BorderRadius.circular(99),
+                        gradient: RadialGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0.42),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
+                        shape: BoxShape.circle,
                       ),
                     ),
                   ),
@@ -11675,12 +11744,18 @@ class _NextGenNavBarState extends State<NextGenNavBar>
   Widget _liquidNotch(BuildContext context, double width, double slot) {
     final dark = context.springIsDark;
     final m = _motion;
-    final centre = _centre(slot).clamp(42.0, width - 42).toDouble();
-    final notchHalf = 32 + m * 16;
-    final depth = 24 * (1 - m) + 3;
     const barTop = 34.0;
     const barHeight = 60.0;
     final disc = math.min(48.0, slot * 0.86);
+    // Disc stays centred on its slot; the clamp only keeps the whole
+    // disc inside the bar at the first/last tab. The notch outline
+    // itself melts into the corner radius (see _liquidNotchPath), so
+    // no spike pokes out at the start/end corners.
+    final centre = _centre(slot)
+        .clamp(disc / 2 + 6, width - disc / 2 - 6)
+        .toDouble();
+    final notchHalf = 30 + m * 14;
+    final depth = 23 * (1 - m) + 3;
     final discCentreY = barTop - 8 + m * 24;
     final discIndex = _pos.round().clamp(0, widget.items.length - 1);
     final clipper = _LiquidNotchClipper(
@@ -11699,7 +11774,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           child: ClipPath(
             clipper: clipper,
             child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
               child: const SizedBox.expand(),
             ),
           ),
@@ -11714,14 +11789,20 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               centreX: centre,
               half: notchHalf,
               depth: depth,
-              fill: Color.lerp(
-                dark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.white.withValues(alpha: 0.45),
+              // Liquid glass: bright top edge fading clearer below,
+              // with a whisper of the palette in the glass.
+              fillTop: Color.lerp(
+                Colors.white.withValues(alpha: dark ? 0.22 : 0.80),
                 context.springPrimary,
-                0.08,
+                0.10,
               )!,
-              rim: Colors.white.withValues(alpha: dark ? 0.28 : 0.85),
+              fillBottom: Color.lerp(
+                Colors.white.withValues(alpha: dark ? 0.06 : 0.42),
+                context.springPrimary,
+                0.06,
+              )!,
+              rimTop: Colors.white.withValues(alpha: dark ? 0.62 : 0.98),
+              rimBottom: Colors.white.withValues(alpha: dark ? 0.20 : 0.65),
             ),
           ),
         ),
@@ -11771,24 +11852,38 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           height: disc,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: context.springFlood,
+              gradient: RadialGradient(
+                center: const Alignment(-0.38, -0.48),
+                radius: 1.05,
+                colors: [
+                  Color.lerp(context.springPrimary, Colors.white, 0.38)!,
+                  context.springPrimary,
+                  context.springDeep,
+                ],
+                stops: const [0, 0.55, 1],
+              ),
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.35 : 0.65),
-                width: 1.2,
+                color: Colors.white.withValues(alpha: dark ? 0.55 : 0.75),
+                width: 1.1,
               ),
             ),
             child: Stack(
               children: [
                 Positioned(
-                  left: disc * 0.16,
-                  top: disc * 0.10,
-                  width: disc * 0.34,
-                  height: disc * 0.20,
+                  left: disc * 0.08,
+                  top: disc * 0.04,
+                  width: disc * 0.52,
+                  height: disc * 0.40,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.38),
-                      borderRadius: BorderRadius.circular(99),
+                      gradient: RadialGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: 0.42),
+                          Colors.white.withValues(alpha: 0),
+                        ],
+                      ),
+                      shape: BoxShape.circle,
                     ),
                   ),
                 ),
@@ -11810,45 +11905,55 @@ class _NextGenNavBarState extends State<NextGenNavBar>
 }
 
 /// Bar outline with a concave liquid notch scooped from the top edge.
+///
+/// The top edge is one continuous liquid profile: at every x it is the
+/// deeper of the corner rounding and the cosine notch scoop. When the
+/// notch travels to the first/last tab it therefore melts smoothly
+/// into the corner radius instead of crossing it and poking a sharp
+/// spike out of the start/end corner.
 Path _liquidNotchPath(Size size, double centreX, double half, double depth) {
   const radius = 28.0;
-  final path = Path()
-    ..moveTo(radius, 0)
-    ..lineTo(centreX - half, 0)
-    ..cubicTo(
-      centreX - half * 0.55,
-      0,
-      centreX - half * 0.62,
-      depth,
-      centreX,
-      depth,
-    )
-    ..cubicTo(
-      centreX + half * 0.62,
-      depth,
-      centreX + half * 0.55,
-      0,
-      centreX + half,
-      0,
-    )
-    ..lineTo(size.width - radius, 0)
+  final width = size.width;
+  final height = size.height;
+  final cx = centreX.clamp(24.0, width - 24).toDouble();
+
+  double topY(double x) {
+    // Corner rounding: 0 along the straight top, radius at the sides.
+    var corner = 0.0;
+    if (x < radius) {
+      final dx = radius - x;
+      corner = radius - math.sqrt(radius * radius - dx * dx);
+    } else if (x > width - radius) {
+      final dx = x - (width - radius);
+      corner = radius - math.sqrt(radius * radius - dx * dx);
+    }
+    // Notch scoop: cosine dip, flat at the centre and at both lips.
+    // Each side narrows near a bar end so the scoop never leaves it.
+    final dx = x - cx;
+    final side = dx < 0
+        ? math.min(half, cx - 2)
+        : math.min(half, width - cx - 2);
+    var scoop = 0.0;
+    if (side > 0 && dx.abs() < side) {
+      scoop = depth * (0.5 + 0.5 * math.cos(math.pi * dx / side));
+    }
+    return math.max(corner, scoop);
+  }
+
+  final path = Path()..moveTo(0, topY(0));
+  for (var x = 2.0; x < width; x += 2) {
+    path.lineTo(x, topY(x));
+  }
+  path
+    ..lineTo(width, topY(width))
+    ..lineTo(width, height - radius)
     ..arcToPoint(
-      Offset(size.width, radius),
+      Offset(width - radius, height),
       radius: const Radius.circular(radius),
     )
-    ..lineTo(size.width, size.height - radius)
+    ..lineTo(radius, height)
     ..arcToPoint(
-      Offset(size.width - radius, size.height),
-      radius: const Radius.circular(radius),
-    )
-    ..lineTo(radius, size.height)
-    ..arcToPoint(
-      Offset(0, size.height - radius),
-      radius: const Radius.circular(radius),
-    )
-    ..lineTo(0, radius)
-    ..arcToPoint(
-      const Offset(radius, 0),
+      Offset(0, height - radius),
       radius: const Radius.circular(radius),
     )
     ..close();
@@ -11879,26 +11984,64 @@ class _LiquidNotchPainter extends CustomPainter {
     required this.centreX,
     required this.half,
     required this.depth,
-    required this.fill,
-    required this.rim,
+    required this.fillTop,
+    required this.fillBottom,
+    required this.rimTop,
+    required this.rimBottom,
   });
 
   final double centreX;
   final double half;
   final double depth;
-  final Color fill;
-  final Color rim;
+  final Color fillTop;
+  final Color fillBottom;
+  final Color rimTop;
+  final Color rimBottom;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = _liquidNotchPath(size, centreX, half, depth);
-    canvas.drawPath(path, Paint()..color = fill);
+    final bounds = Offset.zero & size;
     canvas.drawPath(
       path,
       Paint()
-        ..color = rim
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [fillTop, fillBottom],
+        ).createShader(bounds),
+    );
+    // Inner specular: a brighter rim just inside the edge, clipped to
+    // the glass so the light reads as caught in the material.
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            rimTop.withValues(alpha: 0.34),
+            rimBottom.withValues(alpha: 0),
+          ],
+        ).createShader(bounds)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.restore();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [rimTop, rimBottom],
+        ).createShader(bounds)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..strokeJoin = StrokeJoin.round,
     );
   }
 
@@ -11907,8 +12050,10 @@ class _LiquidNotchPainter extends CustomPainter {
       old.centreX != centreX ||
       old.half != half ||
       old.depth != depth ||
-      old.fill != fill ||
-      old.rim != rim;
+      old.fillTop != fillTop ||
+      old.fillBottom != fillBottom ||
+      old.rimTop != rimTop ||
+      old.rimBottom != rimBottom;
 }
 
 class _NextGenWavePainter extends CustomPainter {
