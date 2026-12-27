@@ -229,7 +229,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             gradient: context.springFlood,
             boxShadow: [
               BoxShadow(
-                color: SpringColors.shadeColorTwo.withValues(alpha: 0.35),
+                color: context.springDeep.withValues(alpha: 0.35),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -259,7 +259,10 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           Row(
             children: [
               Text('December',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                  style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      color: context.springInk)),
               SizedBox(width: 6),
               Text('2026',
                   style: TextStyle(
@@ -271,12 +274,12 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: SpringColors.primaryColor.withValues(alpha: 0.14),
+                    color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.22 : 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text('$_count days',
-                      style: const TextStyle(
-                          color: SpringColors.shadeColorTwo,
+                      style: TextStyle(
+                          color: context.springPrimary,
                           fontWeight: FontWeight.w800,
                           fontSize: 12)),
                 ),
@@ -368,7 +371,9 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
           ),
           SizedBox(height: 8),
           Text(
-            'Tap a start date, then an end date — or slide your finger to select a range.',
+            _end == null
+                ? 'Now tap the end date.'
+                : 'Tap a start date, then an end date — or slide your finger to select a range.',
             textAlign: TextAlign.center,
             style: TextStyle(color: context.springSubInk, fontSize: 12),
           ),
@@ -396,7 +401,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             bottom: 4,
             child: Container(
               decoration: BoxDecoration(
-                color: SpringColors.primaryColor.withValues(alpha: 0.16),
+                color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.28 : 0.16),
                 borderRadius: BorderRadius.horizontal(
                   left: Radius.circular(bandLeftRound ? 999 : 0),
                   right: Radius.circular(bandRightRound ? 999 : 0),
@@ -420,7 +425,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: SpringColors.shadeColorTwo.withValues(alpha: 0.40),
+                    color: context.springDeep.withValues(alpha: 0.40),
                     blurRadius: 14,
                     offset: const Offset(0, 6),
                   ),
@@ -437,7 +442,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
             color: isEndpoint
                 ? Colors.white
-                : (inRange ? SpringColors.shadeColorTwo : context.springInk),
+                : (inRange ? context.springPrimary : context.springInk),
           ),
         ),
       ],
@@ -2015,13 +2020,24 @@ class _SchedulePickerState extends State<SchedulePicker> {
                       duration: Duration(milliseconds: 380),
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(vertical: 13),
+                      // Always a gradient (flood when selected, theme
+                      // surface pair otherwise) so the card follows
+                      // dark/light theme and never stays white in dark
+                      // mode with invisible white text on it.
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
-                        gradient: i == _day ? context.springFlood : null,
-                        color: i == _day ? null : Colors.white,
+                        gradient: i == _day
+                            ? context.springFlood
+                            : LinearGradient(colors: [
+                                context.springSurface,
+                                context.springSurface,
+                              ]),
                         border: Border.all(
-                            color:
-                                SpringColors.primaryColor.withValues(alpha: 0.16)),
+                            color: i == _day
+                                ? Colors.white.withValues(alpha: 0.35)
+                                : context.springSubInk
+                                    .withValues(alpha: 0.10),
+                            width: 0.8),
                       ),
                       child: Column(
                         children: [
@@ -2047,8 +2063,8 @@ class _SchedulePickerState extends State<SchedulePicker> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: i == _day
-                                  ? SpringColors.accentYellow
-                                  : SpringColors.primaryColor
+                                  ? context.springAccent
+                                  : context.springPrimary
                                       .withValues(alpha: 0.35),
                             ),
                           ),
@@ -2075,8 +2091,17 @@ class _SchedulePickerState extends State<SchedulePicker> {
                       const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: i == _slot ? context.springFlood : null,
-                    color: i == _slot ? null : context.springSurface,
+                    gradient: i == _slot
+                        ? context.springFlood
+                        : LinearGradient(colors: [
+                            context.springSurface,
+                            context.springSurface,
+                          ]),
+                    border: Border.all(
+                        color: i == _slot
+                            ? Colors.white.withValues(alpha: 0.35)
+                            : context.springSubInk.withValues(alpha: 0.10),
+                        width: 0.8),
                   ),
                   child: Text(_slots[i],
                       style: TextStyle(

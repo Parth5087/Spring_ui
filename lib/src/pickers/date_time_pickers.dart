@@ -41,6 +41,10 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
   int _year = 2026;
   int _rangeStart = 12;
   int _rangeEnd = 17;
+  // Tap-tap state: after the first tap the range is open and the
+  // next tap closes it; a tap on a closed range starts a new one.
+  bool _rangePickingEnd = false;
+  int? _rangeAnchor;
   int _hour = 10;
   int _minute = 30;
   bool _pm = false;
@@ -162,25 +166,65 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
   }
 
   void _rangeTap(int d) {
-    setState(() {
-      if (d < _rangeStart || _rangeStart == _rangeEnd) { _rangeStart = d; _rangeEnd = d; }
-      else { _rangeEnd = d; }
-    });
-    _pickDay(d);
-  }
-
-  /// Horizontal slide across the calendar extends the range from its
-  /// anchor; horizontal-only, so vertical page scroll never selects.
-  void _rangeSlide(Offset local, double width) {
-    const rowH = 48.0; // 42 cell + 6 gap
-    final col = (local.dx / (width / 7)).floor().clamp(0, 6);
-    final row = (local.dy / rowH).floor().clamp(0, 4);
-    final d = row * 7 + col + 1;
-    if (d > 31 || d == _rangeEnd) return;
     HapticFeedback.selectionClick();
     setState(() {
-      if (d >= _rangeStart) { _rangeEnd = d; }
-      else { _rangeEnd = _rangeStart; _rangeStart = d; }
+      if (!_rangePickingEnd) {
+        _rangeStart = d;
+        _rangeEnd = d;
+        _rangePickingEnd = true;
+      } else {
+        if (d < _rangeStart) {
+          _rangeEnd = _rangeStart;
+          _rangeStart = d;
+        } else {
+          _rangeEnd = d;
+        }
+        _rangePickingEnd = false;
+      }
+      _day = d;
+    });
+    _emit();
+  }
+
+  /// Date under a point in the range grid. December 2026 starts on a
+  /// Tuesday, so with a Monday-first header day 1 sits in column 1.
+  int? _rangeDayAt(Offset local, double width) {
+    const rowH = 48.0; // 42 cell + 6 gap
+    final col = (local.dx / (width / 7)).floor();
+    final row = (local.dy / rowH).floor();
+    if (col < 0 || col > 6 || row < 0 || row > 4) return null;
+    final d = row * 7 + col; // col 1 on row 0 is day 1
+    if (d < 1 || d > 31) return null;
+    return d;
+  }
+
+  /// Slide selection: the finger-down date anchors the range and the
+  /// slide extends it in either direction, across rows. Horizontal
+  /// drag only, so vertical page scroll never selects.
+  void _rangeSlideStart(Offset local, double width) {
+    final d = _rangeDayAt(local, width);
+    if (d == null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _rangeAnchor = d;
+      _rangeStart = d;
+      _rangeEnd = d;
+      _rangePickingEnd = false;
+      _day = d;
+    });
+  }
+
+  void _rangeSlide(Offset local, double width) {
+    final d = _rangeDayAt(local, width);
+    final anchor = _rangeAnchor;
+    if (d == null || anchor == null) return;
+    final lo = d < anchor ? d : anchor;
+    final hi = d < anchor ? anchor : d;
+    if (lo == _rangeStart && hi == _rangeEnd) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _rangeStart = lo;
+      _rangeEnd = hi;
       _day = d;
     });
     _emit();
@@ -208,17 +252,20 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
       switch (widget.style) {
         case SpringDateTimeStyle.rangeGlass:
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
-            _header(context, 'December 2026', '${_rangeEnd - _rangeStart + 1} nights'),
+            _header(context, 'December 2026', _rangePickingEnd ? 'Pick end date' : _rangeEnd == _rangeStart ? '1 day' : '${_rangeEnd - _rangeStart} nights'),
             const SizedBox(height: 14),
             Row(children: [for (final d in _week) Expanded(child: Center(child: Text(d, style: TextStyle(color: context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800))))]),
             const SizedBox(height: 8),
             LayoutBuilder(builder: (context, c) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: (d) => _rangeSlideStart(d.localPosition, c.maxWidth),
               onHorizontalDragUpdate: (d) => _rangeSlide(d.localPosition, c.maxWidth),
+              onHorizontalDragEnd: (_) => _rangeAnchor = null,
               child: Column(children: [
                 for (var row = 0; row < 5; row++) Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(children: [
                   for (var col = 0; col < 7; col++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: () {
-                    final d = row * 7 + col + 1;
-                    if (d > 31) return const SizedBox(height: 42);
+                    final d = row * 7 + col; // Dec 1 2026 is a Tuesday
+                    if (d < 1 || d > 31) return const SizedBox(height: 42);
                     final sel = d == _rangeStart || d == _rangeEnd;
                     return _cell(context, '$d', sel, () => _rangeTap(d),
                         inRange: d > _rangeStart && d < _rangeEnd, height: 42);
@@ -229,8 +276,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
             AnimatedSwitcher(duration: const Duration(milliseconds: 300),
               transitionBuilder: (child, a) => SlideTransition(
                   position: Tween(begin: const Offset(0, 0.5), end: Offset.zero).animate(a), child: child),
-              child: Text('Dec $_rangeStart → Dec $_rangeEnd',
-                  key: ValueKey('$_rangeStart-$_rangeEnd'),
+              child: Text(_rangePickingEnd ? 'Dec $_rangeStart → tap the end date' : 'Dec $_rangeStart → Dec $_rangeEnd',
+                  key: ValueKey('$_rangeStart-$_rangeEnd-$_rangePickingEnd'),
                   style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900))),
           ]));
         case SpringDateTimeStyle.wheelDate:
@@ -238,9 +285,11 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
             _header(context, 'Pick a date', '$_day ${_months[_month]} $_year'),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _drum([for (var i = 1; i <= 31; i++) '$i'], _day - 1, (i) => _pickDay(i + 1), width: 64),
-              _drum(_months, _month, (i) { setState(() => _month = i); _emit(); }, width: 82),
-              _drum([for (var i = 2024; i <= 2030; i++) '$i'], _year - 2024, (i) { setState(() => _year = 2024 + i); _emit(); }, width: 82),
+              _drum([for (var i = 1; i <= 31; i++) '$i'], _day - 1, (i) => _pickDay(i + 1), width: 60),
+              const SizedBox(width: 8),
+              _drum(_months, _month, (i) { setState(() => _month = i); _emit(); }, width: 78),
+              const SizedBox(width: 8),
+              _drum([for (var i = 2024; i <= 2030; i++) '$i'], _year - 2024, (i) { setState(() => _year = 2024 + i); _emit(); }, width: 78),
             ]),
           ]));
         case SpringDateTimeStyle.clockDial:
@@ -303,10 +352,12 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
             _header(context, 'Time', _timeLabel),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _drum([for (var i = 1; i <= 12; i++) '$i'], _hour - 1, (i) { setState(() => _hour = i + 1); _emit(); }, width: 64),
-              Text(':', style: TextStyle(color: context.springPrimary, fontSize: 28, fontWeight: FontWeight.w900)),
-              _drum([for (var i = 0; i < 60; i += 5) i.toString().padLeft(2, '0')], _minute ~/ 5, (i) { setState(() => _minute = i * 5); _emit(); }, width: 64),
-              _drum(const ['AM', 'PM'], _pm ? 1 : 0, (i) { setState(() => _pm = i == 1); _emit(); }, width: 64),
+              _drum([for (var i = 1; i <= 12; i++) '$i'], _hour - 1, (i) { setState(() => _hour = i + 1); _emit(); }, width: 60),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(':', style: TextStyle(color: context.springPrimary, fontSize: 28, fontWeight: FontWeight.w900))),
+              _drum([for (var i = 0; i < 60; i += 5) i.toString().padLeft(2, '0')], _minute ~/ 5, (i) { setState(() => _minute = i * 5); _emit(); }, width: 60),
+              const SizedBox(width: 8),
+              _drum(const ['AM', 'PM'], _pm ? 1 : 0, (i) { setState(() => _pm = i == 1); _emit(); }, width: 60),
             ]),
           ]));
         case SpringDateTimeStyle.weekStrip:
@@ -369,8 +420,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker> {
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
             _header(context, 'Duration', '${_durationH}h ${_durationM}m'),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) => setState(() => _durationH = i), width: 76),
-              _drum([for (var i = 0; i < 60; i += 5) '${i}m'], _durationM ~/ 5, (i) => setState(() => _durationM = i * 5), width: 76),
+              _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) => setState(() => _durationH = i), width: 72),
+              const SizedBox(width: 8),
+              _drum([for (var i = 0; i < 60; i += 5) '${i}m'], _durationM ~/ 5, (i) => setState(() => _durationM = i * 5), width: 72),
             ]),
             const SizedBox(height: 6),
             // Gradient fill glides to the new fraction (min sliver keeps
@@ -472,7 +524,9 @@ class _SpringDrumState extends State<_SpringDrum> {
   Widget build(BuildContext context) {
     return SizedBox(width: widget.width, height: 150, child: Stack(alignment: Alignment.center, children: [
       // Clean glass selection lens: thin rim, no shadow streak.
-      Container(height: 48, decoration: BoxDecoration(
+      // Lens is inset from the drum edges so neighbouring drums'
+      // lenses never touch or overlap.
+      Container(height: 48, margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(
           color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.20 : 0.12),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: context.springPrimary.withValues(alpha: 0.38), width: 0.8))),
