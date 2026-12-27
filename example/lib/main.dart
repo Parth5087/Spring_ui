@@ -2320,8 +2320,9 @@ class _GlassShowcaseState extends State<_GlassShowcase>
         ),
         const SizedBox(height: 3),
         Text(
-          'Two glass recipes on the same stage. Tap both nav bars, '
-          'change the palette, pull the bulb for day and night.',
+          'Option A won: the shine recipe is now the package glass '
+          'everywhere. Tap both nav bars, change the palette, pull '
+          'the bulb for day and night.',
           style: TextStyle(color: context.springSubInk, height: 1.4),
         ),
         const SizedBox(height: 14),
@@ -2336,7 +2337,7 @@ class _GlassShowcaseState extends State<_GlassShowcase>
         ),
         const SizedBox(height: 10),
         Text(
-          'Pick A or B: the winner becomes the package glass.',
+          'A is now the package glass used across the whole app.',
           style: TextStyle(
             color: context.springPrimary,
             fontWeight: FontWeight.w800,
@@ -2410,7 +2411,7 @@ class _GlassShowcaseState extends State<_GlassShowcase>
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          recipe ? 'A · Shine Recipe' : 'B · Spring Glass',
+                          recipe ? 'A · Shine Recipe' : 'B · Package Glass',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -2423,7 +2424,7 @@ class _GlassShowcaseState extends State<_GlassShowcase>
                         child: Text(
                           recipe
                               ? 'Blur 24 · shine border · sweep · glow'
-                              : 'Current · blur 18 · frosted gradient',
+                              : 'GlassBox · blur 24 · shine border · sweep · glow',
                           style: TextStyle(color: subInk, fontSize: 12),
                         ),
                       ),
@@ -2480,7 +2481,11 @@ class _GlassShowcaseState extends State<_GlassShowcase>
       ),
     );
     if (!recipe) {
-      return SizedBox(height: 118, child: GlassBox(child: content));
+      return SizedBox(
+        height: 118,
+        width: double.infinity,
+        child: GlassBox(child: content),
+      );
     }
     final t = _controller.value;
     return ClipRRect(
