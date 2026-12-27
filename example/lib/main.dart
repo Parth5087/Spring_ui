@@ -445,7 +445,7 @@ final List<_Category> _categories = [
     blurb: 'Date first, then schedule, then time',
     icon: Icons.calendar_month_rounded,
     demos: [
-      _Demo('Liquid Glass Calendar', 'Flip months · tap or slide a range · Done morphs', () => const LiquidGlassCalendar()),
+      _Demo('Liquid Glass Calendar', 'Tap or slide a range · Done morphs', () => const LiquidGlassCalendar()),
       _Demo('Date Range Glass', 'Tap start then end · slide across rows', () => SpringDateTimePicker(style:SpringDateTimeStyle.rangeGlass,onChanged:(_ ){})),
       _Demo('Wheel Date Picker', 'Spin 3D drums · weekday updates live', () => SpringDateTimePicker(style:SpringDateTimeStyle.wheelDate,onChanged:(_ ){})),
       _Demo('Week Strip Picker', 'Swipe strip · tapped day lifts and tilts', () => SpringDateTimePicker(style:SpringDateTimeStyle.weekStrip,onChanged:(_ ){})),
