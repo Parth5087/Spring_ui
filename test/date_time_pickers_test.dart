@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spring_ui/spring_ui.dart';
 
-/// Date & Time Pickers audit tests: every one of the 23 demos renders
+/// Date & Time Pickers audit tests: every one of the 25 demos renders
 /// without overflow/exception at phone and narrow widths in both
 /// themes, and the key interactions emit the value they show.
 Widget _host(Widget child, {bool dark = false, double width = 358}) {
@@ -172,6 +172,45 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pump(const Duration(milliseconds: 700));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tear-off picks a day then tears to January',
+        (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.tearOff,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('20').first);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.month, 12);
+      expect(picked?.day, 20);
+      await tester.tap(find.text('Tear off page'));
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(picked?.month, 1);
+      expect(picked?.day, 20);
+      expect(find.text('January'), findsWidgets);
+    });
+
+    testWidgets('sundial tap near dusk emits evening time',
+        (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.sundial,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      final rect = tester.getRect(find.byType(SpringDateTimePicker));
+      await tester.tapAt(
+          Offset(rect.right - 52, rect.top + 150));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked, isNotNull);
+      expect(picked!.hour, greaterThanOrEqualTo(15));
     });
 
     testWidgets('flip clock +15 steps and emits', (tester) async {
