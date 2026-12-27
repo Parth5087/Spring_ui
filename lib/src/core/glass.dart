@@ -57,14 +57,16 @@ class Glass {
   }
 }
 
-/// The package glass: the shine recipe used everywhere glass appears.
+/// The package glass: real glass with a minor transparency, used
+/// everywhere glass appears (the B showcase style).
 ///
-/// ClipRRect at [radius], BackdropFilter blur 24, a white gradient
-/// shine border (0.45 fading to 0.10 in dark theme, brighter in
-/// light), a soft radial inner glow from the top-left, and a faint
-/// tint from the selected palette (so `color:` overrides recolour
-/// it). The glow sits behind [child], so content stays sharp. No
-/// moving shine band: the glass is still.
+/// BackdropFilter blur 24 behind a diagonal palette tint (primary
+/// top-left, accent bottom-right) so the glass reads even on a clean
+/// background with no coloured blobs behind it, a white gradient
+/// shine border bright at the top and soft at the bottom, a radial
+/// inner glow from the top-left, a bright top highlight line, and a
+/// soft outer shadow for depth. Still glass: no moving shine band,
+/// and every layer sits behind [child] so content stays sharp.
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
@@ -86,7 +88,21 @@ class GlassBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
     final primary = context.springPrimary;
-    return ClipRRect(
+    final accent = context.springAccent;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: dark
+                ? Colors.black.withValues(alpha: 0.35)
+                : primary.withValues(alpha: 0.18),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ImageFilter.blur(
@@ -105,21 +121,50 @@ class GlassBox extends StatelessWidget {
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.6, -0.8),
-                      radius: 1.2,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                       colors: [
-                        Color.lerp(
-                          Colors.white,
-                          primary,
-                          dark ? 0.25 : 0.12,
-                        )!.withValues(alpha: dark ? 0.25 : 0.45),
-                        primary.withValues(alpha: dark ? 0.08 : 0.06),
+                        primary.withValues(alpha: dark ? 0.28 : 0.22),
+                        Colors.white.withValues(alpha: dark ? 0.10 : 0.38),
+                        accent.withValues(alpha: dark ? 0.22 : 0.18),
+                      ],
+                      stops: const [0, 0.55, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.7, -0.9),
+                      radius: 1.1,
+                      colors: [
+                        Colors.white.withValues(
+                          alpha: dark ? 0.28 : 0.55,
+                        ),
                         Colors.white.withValues(alpha: 0),
                       ],
                     ),
-                    color: Colors.white.withValues(
-                      alpha: dark ? 0.08 : 0.42,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 1,
+                left: radius * 0.6,
+                right: radius * 0.6,
+                child: Container(
+                  height: 1.5,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.white.withValues(alpha: 0),
+                        Colors.white.withValues(
+                          alpha: dark ? 0.65 : 0.95,
+                        ),
+                        Colors.white.withValues(alpha: 0),
+                      ],
                     ),
                   ),
                 ),
@@ -131,6 +176,7 @@ class GlassBox extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
