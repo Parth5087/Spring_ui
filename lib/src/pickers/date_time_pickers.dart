@@ -15,11 +15,10 @@ enum SpringDateTimeStyle {
   rangeGlass, wheelDate, clockDial, timeWheel, weekStrip,
   monthYear, duration, quickChips, slotGrid, alarmRepeat,
   // Best-of research additions, grouped date / schedule / time in the
-  // gallery: liquid pour and brushstroke ranges, capsule morph, lens
-  // glide, page curl, arch week, moon phase, cylinder drum, drag
-  // timeline, liquid ruler, sky arc, hour-minute morph, flip clock
-  // and odometer.
-  liquidPour, brushstroke, capsuleMorph, lensGlide, pageCurl,
+  // gallery: capsule morph, lens glide, page curl, arch week, moon
+  // phase, cylinder drum, drag timeline, liquid ruler, sky arc,
+  // hour-minute morph, flip clock and odometer.
+  capsuleMorph, lensGlide, pageCurl,
   archWeek, moonPhase, cylinderDrum, dragTimeline, rulerDial,
   skyArc, hourMinuteMorph, flipClock, odometer,
 }
@@ -114,6 +113,69 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
       _weekFull[DateTime(_year, _month + 1, _day).weekday - 1];
 
   /// Clean glass card: thin rim, one soft shadow (no streaks).
+  @override
+  void initState() {
+    super.initState();
+    _flip = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 760));
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  int _daysIn(int month) => DateTime(2026, month + 2, 0).day;
+
+  /// Starts turning the page toward [dir] (+1 next month, -1 previous).
+  /// The target month becomes current at once (header/footer/emit agree
+  /// with where the page lands); the flip itself is driven by [_flip]
+  /// 0 -> 1, either by the arrow animation or the finger drag.
+  void _beginFlip(int dir) {
+    _flipFrom = _month;
+    _month = (_month + dir) % 12;
+    if (_month < 0) _month += 12;
+    _monthDir = dir;
+    if (_day > _daysIn(_month)) _day = _daysIn(_month);
+    _flipping = true;
+    _flip.value = 0;
+  }
+
+  void _finishFlip({required bool commit}) {
+    if (!mounted) return;
+    setState(() {
+      if (!commit) {
+        _month = _flipFrom;
+        if (_day > _daysIn(_month)) _day = _daysIn(_month);
+      }
+      _flipping = false;
+      _flipDragged = false;
+      _flipDragDx = 0;
+      _flip.value = 0;
+    });
+    if (commit) _emit();
+  }
+
+  void _turnPage(int dir) {
+    if (_flipping) return;
+    HapticFeedback.selectionClick();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      setState(() {
+        _beginFlip(dir);
+        _flipping = false;
+      });
+      _emit();
+      return;
+    }
+    setState(() => _beginFlip(dir));
+    _flip
+        .animateTo(1,
+            duration: const Duration(milliseconds: 760),
+            curve: Curves.easeInOutCubic)
+        .whenComplete(() => _finishFlip(commit: true));
+  }
+
   BoxDecoration _card(BuildContext context, {double radius = 24}) => BoxDecoration(
         color: context.springOpaqueCard,
         borderRadius: BorderRadius.circular(radius),
@@ -825,8 +887,6 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                   key: ValueKey(endLabel),
                   style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13))),
           ]));
-        case SpringDateTimeStyle.liquidPour:
-        case SpringDateTimeStyle.brushstroke:
         case SpringDateTimeStyle.capsuleMorph:
         case SpringDateTimeStyle.lensGlide:
         case SpringDateTimeStyle.pageCurl:
@@ -967,9 +1027,9 @@ class _SpringDrumState extends State<_SpringDrum> {
 
 /// Best-of research styles, kept in their own state so the original
 /// twelve pickers above stay untouched. Every style is mechanically
-/// distinct: liquid pours along the range, a light brushstroke follows
-/// the finger, a capsule morphs into a calendar, a glass lens glides
-/// between dates, pages curl, the week arches, the moon changes phase,
+/// distinct: a capsule morphs into a calendar, a glass lens glides
+/// between dates, the month page flips like real paper, the week
+/// arches, the moon changes phase,
 /// a cylinder drum magnifies, a timeline block drags, a ruler dial
 /// sloshes, the sky follows the hour, clock faces morph hour to
 /// minute, digits flip and odometer columns roll.
@@ -981,21 +1041,25 @@ class _BestDateTimePicker extends StatefulWidget {
   State<_BestDateTimePicker> createState() => _BestDateTimePickerState();
 }
 
-class _BestDateTimePickerState extends State<_BestDateTimePicker> {
+class _BestDateTimePickerState extends State<_BestDateTimePicker>
+    with SingleTickerProviderStateMixin {
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static const _monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   static const _week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _weekFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   int _day = 16;
-  int _start = 12;
-  int _end = 17;
-  bool _pickingEnd = false;
-  int? _anchor;
-  Offset? _finger;
   bool _capsuleOpen = false;
   int _month = 11;
   int _monthDir = 1;
+  // Real page flip: the outgoing (next) or incoming (previous) month
+  // page rotates in 3D around the left spine while the other month
+  // sits underneath, so the turn reads like turning a calendar page.
+  late final AnimationController _flip;
+  int _flipFrom = 11;
+  bool _flipping = false;
+  bool _flipDragged = false;
+  double _flipDragDx = 0;
   int _archSel = 3;
   double _archDrag = 0;
   double _drumPos = 15;
@@ -1193,68 +1257,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
     return Offset((col + 0.5) * width / 7, 26 + row * 48 + 21);
   }
 
-  int? _dayAt(Offset local, double width) {
-    final col = (local.dx / (width / 7)).floor();
-    final row = ((local.dy - 26) / 48).floor();
-    if (col < 0 || col > 6 || row < 0 || row > 4) return null;
-    final d = row * 7 + col;
-    if (d < 1 || d > 31) return null;
-    return d;
-  }
-
-  void _rangeTap(int d) {
-    setState(() {
-      if (!_pickingEnd) {
-        _start = d;
-        _end = d;
-        _pickingEnd = true;
-      } else {
-        if (d < _start) {
-          _end = _start;
-          _start = d;
-        } else {
-          _end = d;
-        }
-        _pickingEnd = false;
-      }
-      _day = d;
-    });
-    _emit();
-  }
-
-  void _rangeSlideStart(Offset local, double width) {
-    final d = _dayAt(local, width);
-    if (d == null) return;
-    HapticFeedback.selectionClick();
-    setState(() {
-      _anchor = d;
-      _start = d;
-      _end = d;
-      _pickingEnd = false;
-      _day = d;
-      _finger = local;
-    });
-  }
-
-  void _rangeSlide(Offset local, double width) {
-    final d = _dayAt(local, width);
-    final anchor = _anchor;
-    setState(() => _finger = local);
-    if (d == null || anchor == null) return;
-    final lo = d < anchor ? d : anchor;
-    final hi = d < anchor ? anchor : d;
-    if (lo == _start && hi == _end) return;
-    HapticFeedback.selectionClick();
-    setState(() {
-      _start = lo;
-      _end = hi;
-      _day = d;
-    });
-    _emit();
-  }
-
-  String get _nights =>
-      _end == _start ? '1 day' : '${_end - _start} nights';
   String get _timeLabel =>
       '$_hour:${_minute.toString().padLeft(2, '0')} ${_pm ? 'PM' : 'AM'}';
 
@@ -1268,10 +1270,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
   @override
   Widget build(BuildContext context) {
     switch (widget.style) {
-      case SpringDateTimeStyle.liquidPour:
-        return _liquidPour(context);
-      case SpringDateTimeStyle.brushstroke:
-        return _brushstroke(context);
       case SpringDateTimeStyle.capsuleMorph:
         return _capsule(context);
       case SpringDateTimeStyle.lensGlide:
@@ -1299,118 +1297,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
       default:
         return const SizedBox.shrink();
     }
-  }
-
-  /// Liquid pours as one continuous ribbon from start to end date,
-  /// wrapping rows, with a droplet merging at the end.
-  Widget _liquidPour(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _card(context),
-      child: Column(children: [
-        _header(context, 'December 2026',
-            _pickingEnd ? 'Pick end date' : _nights),
-        const SizedBox(height: 14),
-        LayoutBuilder(builder: (context, c) {
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: (d) =>
-                _rangeSlideStart(d.localPosition, c.maxWidth),
-            onHorizontalDragUpdate: (d) =>
-                _rangeSlide(d.localPosition, c.maxWidth),
-            onHorizontalDragEnd: (_) =>
-                setState(() { _anchor = null; _finger = null; }),
-            child: _decGrid(
-              context,
-              cell: (d) => _dayCell(
-                context,
-                d,
-                d == _start || d == _end,
-                false,
-                () => _rangeTap(d),
-                clear: d >= _start && d <= _end,
-              ),
-              overlay: IgnorePointer(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey('pour-$_start-$_end'),
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 650),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, t, _) => CustomPaint(
-                    painter: _RibbonPainter(
-                      points: [
-                        for (var d = _start; d <= _end; d++)
-                          _cellCenter(d, c.maxWidth)
-                      ],
-                      progress: t,
-                      color: context.springPrimary,
-                      accent: context.springAccent,
-                      width: 30,
-                      glow: false,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
-        _foot(context,
-            _pickingEnd ? 'Dec $_start → slide or tap the end' : 'Dec $_start → Dec $_end · $_nights'),
-      ]),
-    );
-  }
-
-  /// A stroke of light follows the finger across the glass calendar
-  /// and settles as the range band.
-  Widget _brushstroke(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _card(context),
-      child: Column(children: [
-        _header(context, 'December 2026',
-            _pickingEnd ? 'Pick end date' : _nights),
-        const SizedBox(height: 14),
-        LayoutBuilder(builder: (context, c) {
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: (d) =>
-                _rangeSlideStart(d.localPosition, c.maxWidth),
-            onHorizontalDragUpdate: (d) =>
-                _rangeSlide(d.localPosition, c.maxWidth),
-            onHorizontalDragEnd: (_) =>
-                setState(() { _anchor = null; _finger = null; }),
-            child: _decGrid(
-              context,
-              cell: (d) => _dayCell(
-                context,
-                d,
-                d == _start || d == _end,
-                false,
-                () => _rangeTap(d),
-                clear: d >= _start && d <= _end,
-              ),
-              overlay: IgnorePointer(
-                child: CustomPaint(
-                  painter: _RibbonPainter(
-                    points: [
-                      for (var d = _start; d <= _end; d++)
-                        _cellCenter(d, c.maxWidth),
-                      if (_finger != null) _finger!,
-                    ],
-                    progress: 1,
-                    color: context.springAccent,
-                    accent: context.springPrimary,
-                    width: 10,
-                    glow: true,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
-        _foot(context, 'Paint the range · Dec $_start → Dec $_end'),
-      ]),
-    );
   }
 
   /// A glass capsule swells and morphs open into a calendar, then
@@ -1566,33 +1452,109 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
     );
   }
 
-  /// Month page curls from the corner like real paper while the
-  /// month name rolls in the swipe direction.
-  Widget _pageCurl(BuildContext context) {
-    final first = DateTime(2026, _month + 1, 1);
-    final offset = first.weekday - 1;
-    final days = DateTime(2026, _month + 2, 0).day;
-    final rows = ((offset + days) / 7).ceil();
-    void move(int dir) {
-      HapticFeedback.selectionClick();
-      setState(() {
-        _month = (_month + dir) % 12;
-        if (_month < 0) _month += 12;
-        _monthDir = dir;
-        if (_day > DateTime(2026, _month + 2, 0).day) {
-          _day = DateTime(2026, _month + 2, 0).day;
-        }
-      });
-      _emit();
-    }
+  /// One month as a paper page: week header plus a fixed six-row
+  /// grid, so every month page is exactly the same size while it
+  /// turns. [back] renders the reverse of the sheet — the same grid
+  /// showing through faintly under a paper tint.
+  Widget _monthPage(BuildContext context, int month,
+      {bool interactive = false, bool back = false}) {
+    final offset = DateTime(2026, month + 1, 1).weekday - 1;
+    final days = _daysIn(month);
+    final dark = context.springIsDark;
+    final page = Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+      decoration: BoxDecoration(
+        color: context.springOpaqueCard,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark
+              ? Colors.white.withValues(alpha: 0.16)
+              : context.springPrimary.withValues(alpha: 0.14),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.34 : 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(children: [
+        Row(children: [
+          for (final d in _week)
+            Expanded(
+              child: Center(
+                child: Text(d,
+                    style: TextStyle(
+                        color: context.springSubInk,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800)),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        for (var row = 0; row < 6; row++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(children: [
+              for (var col = 0; col < 7; col++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: (row * 7 + col - offset) < 1 ||
+                            (row * 7 + col - offset) > days
+                        ? const SizedBox(height: 42)
+                        : _dayCell(
+                            context,
+                            row * 7 + col - offset,
+                            interactive &&
+                                row * 7 + col - offset == _day,
+                            false, () {
+                            if (!interactive) return;
+                            setState(
+                                () => _day = row * 7 + col - offset);
+                            _emit();
+                          }),
+                  ),
+                ),
+            ]),
+          ),
+      ]),
+    );
+    if (!back) return page;
+    // Reverse of the sheet: print shows through faintly, paper tint
+    // on top. The 3D rotation mirrors it, exactly like a real page.
+    return Stack(children: [
+      page,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: Container(
+            decoration: BoxDecoration(
+              color: (dark ? const Color(0xFF1C1C22) : Colors.white)
+                  .withValues(alpha: 0.84),
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
 
+  /// The month page turns like real paper: drag it (or tap an arrow)
+  /// and the whole page flips in 3D around the left spine — front
+  /// face, edge-on at halfway, then the faint show-through back —
+  /// revealing the next month underneath, with a moving cast shadow.
+  /// Releasing a short drag lets the page fall back to where it was.
+  Widget _pageCurl(BuildContext context) {
+    final dark = context.springIsDark;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
       child: Column(children: [
         Row(children: [
           IconButton(
-            onPressed: () => move(-1),
+            onPressed: () => _turnPage(-1),
             icon: Icon(Icons.chevron_left_rounded,
                 color: context.springPrimary),
           ),
@@ -1615,80 +1577,160 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
             ),
           ),
           IconButton(
-            onPressed: () => move(1),
+            onPressed: () => _turnPage(1),
             icon: Icon(Icons.chevron_right_rounded,
                 color: context.springPrimary),
           ),
         ]),
         const SizedBox(height: 6),
-        GestureDetector(
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v < -160) move(1);
-            if (v > 160) move(-1);
-          },
-          child: Stack(children: [
-            Column(children: [
-              Row(children: [
-                for (final d in _week)
-                  Expanded(
-                    child: Center(
-                      child: Text(d,
-                          style: TextStyle(
-                              color: context.springSubInk,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 8),
-              for (var row = 0; row < rows; row++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(children: [
-                    for (var col = 0; col < 7; col++)
-                      Expanded(
-                        child: Padding(
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 2),
-                          child: (row * 7 + col - offset) < 1 ||
-                                  (row * 7 + col - offset) > days
-                              ? const SizedBox(height: 42)
-                              : _dayCell(
-                                  context,
-                                  row * 7 + col - offset,
-                                  row * 7 + col - offset == _day,
-                                  false, () {
-                                  setState(() =>
-                                      _day = row * 7 + col - offset);
-                                  _emit();
-                                }),
+        LayoutBuilder(builder: (context, c) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (_) {
+              _flipDragDx = 0;
+              _flipDragged = false;
+            },
+            onHorizontalDragUpdate: (d) {
+              if (MediaQuery.disableAnimationsOf(context)) return;
+              _flipDragDx += d.delta.dx;
+              if (!_flipping && _flipDragDx.abs() > 10) {
+                // Finger has grabbed the page: start the turn in the
+                // drag direction and follow the finger from here.
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _beginFlip(_flipDragDx < 0 ? 1 : -1);
+                  _flipDragged = true;
+                });
+              }
+              if (_flipping && _flipDragged) {
+                _flip.value =
+                    (_flipDragDx.abs() / (c.maxWidth * 0.72))
+                        .clamp(0.0, 1.0);
+              }
+            },
+            onHorizontalDragEnd: (d) {
+              if (!_flipping || !_flipDragged) return;
+              final v = d.primaryVelocity ?? 0;
+              final flung = _monthDir > 0 ? v < -220 : v > 220;
+              final commit = flung || _flip.value > 0.35;
+              final remaining = commit
+                  ? (1 - _flip.value)
+                  : _flip.value;
+              _flip
+                  .animateTo(commit ? 1 : 0,
+                      duration: Duration(
+                          milliseconds:
+                              (120 + 560 * remaining).round()),
+                      curve: Curves.easeOutCubic)
+                  .whenComplete(() => _finishFlip(commit: commit));
+            },
+            onHorizontalDragCancel: () {
+              if (_flipping && _flipDragged) {
+                _flip
+                    .animateTo(0,
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutCubic)
+                    .whenComplete(() => _finishFlip(commit: false));
+              }
+            },
+            child: AnimatedBuilder(
+              animation: _flip,
+              builder: (context, _) {
+                if (!_flipping) {
+                  return _monthPage(context, _month,
+                      interactive: true);
+                }
+                final t = _flip.value;
+                // Next month: the old page turns away around the left
+                // spine. Previous month: the incoming page turns in
+                // from the left, back face first.
+                final turningMonth =
+                    _monthDir > 0 ? _flipFrom : _month;
+                final underMonth =
+                    _monthDir > 0 ? _month : _flipFrom;
+                final angle = _monthDir > 0
+                    ? -math.pi * t
+                    : -math.pi * (1 - t);
+                final showBack = angle.abs() > math.pi / 2;
+                final lift = math.sin(math.pi * t);
+                return Stack(clipBehavior: Clip.none, children: [
+                  // Month underneath, shaded by the turning page.
+                  _monthPage(context, underMonth),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.black
+                                  .withValues(alpha: 0.30 * lift),
+                              Colors.black.withValues(alpha: 0),
+                            ],
+                            stops: const [0, 0.55],
+                          ),
                         ),
                       ),
-                  ]),
-                ),
-            ]),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey('curl-$_month-$_monthDir'),
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 640),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, t, _) => CustomPaint(
-                    painter: _CurlPainter(
-                      progress: t,
-                      dir: _monthDir,
-                      dark: context.springIsDark,
-                      primary: context.springPrimary,
                     ),
                   ),
-                ),
-              ),
+                  // The turning page itself, hinged on the left spine.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Transform(
+                        alignment: Alignment.centerLeft,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.0011)
+                          ..rotateY(angle),
+                        child: Stack(children: [
+                          _monthPage(context, turningMonth,
+                              back: showBack),
+                          // Light falls across the sheet as it turns:
+                          // bright near the spine, shaded at the free
+                          // edge, strongest edge-on.
+                          Positioned.fill(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius:
+                                    BorderRadius.circular(18),
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.white.withValues(
+                                        alpha: (dark ? 0.10 : 0.22) *
+                                            lift),
+                                    Colors.black.withValues(
+                                        alpha: 0.26 * lift),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Spine crease.
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: 10,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(colors: [
+                                  Colors.black
+                                      .withValues(alpha: 0.20),
+                                  Colors.black.withValues(alpha: 0),
+                                ]),
+                              ),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ]);
+              },
             ),
-          ]),
-        ),
-        _foot(context, 'Swipe or tap arrows · $_day ${_months[_month]}'),
+          );
+        }),
+        _foot(context,
+            'Drag the page to flip · $_day ${_months[_month]}'),
       ]),
     );
   }
@@ -2800,154 +2842,6 @@ class _OdoDigit extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Continuous ribbon through range cell centres. With [glow] it is a
-/// thin stroke of light; otherwise a thick liquid pour with a
-/// droplet at the leading end.
-class _RibbonPainter extends CustomPainter {
-  const _RibbonPainter({
-    required this.points,
-    required this.progress,
-    required this.color,
-    required this.accent,
-    required this.width,
-    required this.glow,
-  });
-  final List<Offset> points;
-  final double progress;
-  final Color color;
-  final Color accent;
-  final double width;
-  final bool glow;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 1; i < points.length; i++) {
-      final prev = points[i - 1];
-      final next = points[i];
-      if ((next.dy - prev.dy).abs() > 1 && next.dx < prev.dx) {
-        // Row wrap: curve down and back like liquid finding the row.
-        path.cubicTo(prev.dx + 26, prev.dy, next.dx - 26, next.dy,
-            next.dx, next.dy);
-      } else {
-        path.lineTo(next.dx, next.dy);
-      }
-    }
-    var drawPath = path;
-    Offset? tip;
-    if (progress < 1) {
-      final metrics = path.computeMetrics().toList();
-      if (metrics.isNotEmpty) {
-        final metric = metrics.first;
-        final len = metric.length * progress;
-        drawPath = metric.extractPath(0, len);
-        tip = metric.getTangentForOffset(len)?.position;
-      }
-    } else {
-      tip = points.last;
-    }
-    if (glow) {
-      canvas.drawPath(
-        drawPath,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width + 10
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = color.withValues(alpha: 0.28)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      );
-    }
-    canvas.drawPath(
-      drawPath,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = color.withValues(alpha: glow ? 0.85 : 0.34),
-    );
-    if (tip != null) {
-      canvas.drawCircle(
-        tip,
-        glow ? 7 : 13,
-        Paint()..color = accent.withValues(alpha: 0.90),
-      );
-      canvas.drawCircle(
-        tip + const Offset(-3, -3),
-        glow ? 2.4 : 4,
-        Paint()..color = Colors.white.withValues(alpha: 0.75),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RibbonPainter old) =>
-      old.points != points ||
-      old.progress != progress ||
-      old.color != color ||
-      old.accent != accent;
-}
-
-/// Paper page curl from one top corner, shrinking as the new month
-/// settles.
-class _CurlPainter extends CustomPainter {
-  const _CurlPainter({
-    required this.progress,
-    required this.dir,
-    required this.dark,
-    required this.primary,
-  });
-  final double progress;
-  final int dir;
-  final bool dark;
-  final Color primary;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final curl = (1 - progress) * size.width * 0.72;
-    if (curl < 2) return;
-    final fromRight = dir > 0;
-    final cornerX = fromRight ? size.width : 0.0;
-    final foldX = fromRight ? size.width - curl : curl;
-    final foldY = curl * 0.62;
-    final page = Path()
-      ..moveTo(cornerX, 0)
-      ..lineTo(foldX, 0)
-      ..quadraticBezierTo(
-          fromRight ? foldX + curl * 0.18 : foldX - curl * 0.18,
-          foldY * 0.55,
-          fromRight ? size.width - curl * 0.22 : curl * 0.22,
-          foldY)
-      ..lineTo(cornerX, foldY)
-      ..close();
-    canvas.drawPath(
-      page,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(foldX, 0),
-          Offset(cornerX, foldY),
-          [
-            primary.withValues(alpha: dark ? 0.30 : 0.20),
-            Colors.white.withValues(alpha: dark ? 0.20 : 0.85),
-          ],
-        ),
-    );
-    canvas.drawLine(
-      Offset(foldX, 0),
-      Offset(fromRight ? size.width - curl * 0.22 : curl * 0.22, foldY),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.22)
-        ..strokeWidth = 1.4,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CurlPainter old) =>
-      old.progress != progress || old.dir != dir || old.dark != dark;
 }
 
 /// Moon disc with phase shadow and a soft halo.

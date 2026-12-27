@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spring_ui/spring_ui.dart';
 
-/// Date & Time Pickers audit tests: every one of the 26 demos renders
+/// Date & Time Pickers audit tests: every one of the 24 demos renders
 /// without overflow/exception at phone and narrow widths in both
 /// themes, and the key interactions emit the value they show.
 Widget _host(Widget child, {bool dark = false, double width = 358}) {
@@ -65,7 +65,7 @@ void main() {
       await _pump(
         tester,
         SpringDateTimePicker(
-          style: SpringDateTimeStyle.liquidPour,
+          style: SpringDateTimeStyle.capsuleMorph,
           color: Colors.teal,
           onChanged: (_) {},
         ),
@@ -247,6 +247,66 @@ void main() {
       await tester.pump();
       expect(start?.day, 10);
       expect(end?.day, 12);
+      expect(tester.takeException(), isNull);
+    });
+
+
+    testWidgets('page curl arrow flips Dec to Jan and emits January',
+        (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.pageCurl,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      expect(find.text('December 2026'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      // Mid-flip both month pages exist: the turning December sheet
+      // over the January page underneath.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('January 2026'), findsOneWidget);
+      expect(find.text('31'), findsWidgets);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(picked?.month, 1);
+      expect(find.text('Drag the page to flip · 16 Jan'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('page curl drag flips, short drag falls back',
+        (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.pageCurl,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      // Short slow drag on the page: it starts to turn, then falls
+      // back to December without emitting.
+      var gesture =
+          await tester.startGesture(tester.getCenter(find.text('20')));
+      for (var i = 0; i < 3; i++) {
+        await gesture.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(picked, isNull);
+      // Long drag across the page commits the flip to January.
+      gesture =
+          await tester.startGesture(tester.getCenter(find.text('20')));
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(-70, 0));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('January 2026'), findsOneWidget);
+      expect(picked?.month, 1);
       expect(tester.takeException(), isNull);
     });
 
