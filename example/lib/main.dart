@@ -2176,42 +2176,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                         index: i,
                         child: PressScale(
                           onTap: () => _open(_categories[i]),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(26),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                // Palette blobs behind the glass, like
-                                // the B showcase stage, so the shine
-                                // glass reads in light theme too
-                                // instead of looking plain white.
-                                Positioned(
-                                  left: -46,
-                                  top: -52,
-                                  child: Container(
-                                    width: 132,
-                                    height: 132,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: context.springPrimary
-                                          .withValues(alpha: 0.55),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: -52,
-                                  bottom: -58,
-                                  child: Container(
-                                    width: 138,
-                                    height: 138,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: context.springAccent
-                                          .withValues(alpha: 0.55),
-                                    ),
-                                  ),
-                                ),
-                                GlassBox(
+                          child: GlassBox(
                                   radius: 26,
                                   padding: const EdgeInsets.all(18),
                                   child: Column(
@@ -2248,9 +2213,6 @@ class _HomeScreenState extends State<_HomeScreen> {
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
                         ),
                       ),
                   ],
@@ -2324,8 +2286,9 @@ class _GlassShowcaseState extends State<_GlassShowcase>
         ),
         const SizedBox(height: 4),
         Text(
-          'Two glass recipes on the same stage. Tap both nav bars, '
-          'change the palette, pull the bulb for day and night.',
+          'Two glass recipes, clean and transparent with no coloured '
+          'background. Tap both nav bars, change the palette, pull '
+          'the bulb for day and night.',
           style: TextStyle(color: context.springSubInk, height: 1.4),
         ),
         const SizedBox(height: 14),
@@ -2340,8 +2303,6 @@ class _GlassShowcaseState extends State<_GlassShowcase>
                 _GlassStage(
                   label: 'A · Shine Recipe',
                   note: 'Blur 24 · shine border · glow',
-                  alwaysDark: true,
-                  wave: wave,
                   child: _ShowcasePanel(
                     manual: true,
                     index: _indexA,
@@ -2353,8 +2314,6 @@ class _GlassShowcaseState extends State<_GlassShowcase>
                 _GlassStage(
                   label: 'B · Package Glass',
                   note: 'GlassBox · blur 24 · shine border · glow',
-                  alwaysDark: false,
-                  wave: wave,
                   child: _ShowcasePanel(
                     manual: false,
                     index: _indexB,
@@ -2384,100 +2343,54 @@ class _GlassStage extends StatelessWidget {
   const _GlassStage({
     required this.label,
     required this.note,
-    required this.alwaysDark,
-    required this.wave,
     required this.child,
   });
 
   final String label;
   final String note;
-  final bool alwaysDark;
-  final double wave;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final dark = alwaysDark || context.springIsDark;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: Container(
-        color: dark
-            ? Color.lerp(context.springDeep, Colors.black, 0.45)
-            : context.springSurface,
-        child: Stack(
+    // Clean transparent stage: no coloured blobs or panel behind
+    // the glass, just the app background showing through.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Positioned(
-              left: -50 + 18 * wave,
-              top: 54 + 10 * wave,
-              child: _GlassBlob(size: 190, color: context.springPrimary),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 7,
+              ),
+              decoration: BoxDecoration(
+                gradient: context.springFlood,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-            Positioned(
-              right: -70 - 14 * wave,
-              bottom: -70 + 10 * wave,
-              child: _GlassBlob(size: 220, color: context.springAccent),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: context.springFlood,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        note,
-                        style: TextStyle(
-                          color: dark
-                              ? Colors.white.withValues(alpha: 0.72)
-                              : context.springSubInk,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 54),
-                  child,
-                ],
+            Text(
+              note,
+              style: TextStyle(
+                color: context.springSubInk,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _GlassBlob extends StatelessWidget {
-  const _GlassBlob({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        const SizedBox(height: 14),
+        child,
+      ],
     );
   }
 }
@@ -2497,7 +2410,7 @@ class _ShowcasePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = manual || context.springIsDark;
+    final dark = context.springIsDark;
     final ink = dark ? Colors.white : context.springInk;
     final subInk = dark
         ? Colors.white.withValues(alpha: 0.72)
@@ -2535,16 +2448,16 @@ class _ShowcasePanel extends StatelessWidget {
                 tileMode: TileMode.mirror,
               ),
               child: CustomPaint(
-                foregroundPainter: const _ShowcaseShinePainter(),
+                foregroundPainter: _ShowcaseShinePainter(dark: dark),
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: Colors.white.withValues(alpha: dark ? 0.08 : 0.42),
                     gradient: RadialGradient(
                       center: const Alignment(-0.6, -0.8),
                       radius: 1.2,
                       colors: [
-                        Colors.white.withValues(alpha: 0.25),
+                        Colors.white.withValues(alpha: dark ? 0.25 : 0.45),
                         Colors.white.withValues(alpha: 0),
                       ],
                     ),
@@ -2665,7 +2578,9 @@ class _ShowcaseNav extends StatelessWidget {
 }
 
 class _ShowcaseShinePainter extends CustomPainter {
-  const _ShowcaseShinePainter();
+  const _ShowcaseShinePainter({required this.dark});
+
+  final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2677,8 +2592,8 @@ class _ShowcaseShinePainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Colors.white.withValues(alpha: 0.45),
-          Colors.white.withValues(alpha: 0.10),
+          Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
+          Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
         ],
       ).createShader(rect);
     canvas.drawRRect(
@@ -2688,7 +2603,8 @@ class _ShowcaseShinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ShowcaseShinePainter oldDelegate) =>
+      oldDelegate.dark != dark;
 }
 
 class _CategoryScreen extends StatefulWidget {
