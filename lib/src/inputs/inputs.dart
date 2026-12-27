@@ -241,9 +241,16 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             children: [
               const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               const SizedBox(width: 8),
-              Text('Dec $_lo–$_hi · $_count days',
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 340),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.centerLeft,
+                child: SpringRollingText('Dec $_lo–$_hi · $_count days',
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15)),
+              ),
               const SizedBox(width: 8),
               const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
             ],
@@ -278,11 +285,16 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                     color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.22 : 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('$_count days',
-                      style: TextStyle(
-                          color: context.springPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12)),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 340),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.centerRight,
+                    child: SpringRollingText('$_count days',
+                        style: TextStyle(
+                            color: context.springPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12)),
+                  ),
                 ),
               const SizedBox(width: 8),
               PressScale(
@@ -2042,22 +2054,13 @@ class _SchedulePickerState extends State<SchedulePicker> {
             Icon(Icons.event_available_rounded,
                 size: 19, color: context.springPrimary),
             const SizedBox(width: 8),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 360),
-              transitionBuilder: (child, a) => SlideTransition(
-                position:
-                    Tween(begin: const Offset(0, 0.55), end: Offset.zero)
-                        .animate(a),
-                child: child,
-              ),
-              child: Text(
-                '${_days[_day].$1} ${_days[_day].$2} Dec · ${_slots[_slot]}',
-                key: ValueKey('$_day-$_slot'),
-                style: TextStyle(
-                    color: context.springInk,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 15),
-              ),
+            SpringRollingText(
+              '${_days[_day].$1} ${_days[_day].$2} Dec · ${_slots[_slot]}',
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                  color: context.springInk,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15),
             ),
           ],
         ),

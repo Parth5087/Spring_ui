@@ -379,6 +379,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('range label transition never shows old+new together',
+        (tester) async {
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+            style: SpringDateTimeStyle.rangeGlass, onChanged: (_) {}),
+      );
+      expect(find.text('5 nights'), findsOneWidget);
+      await tester.tap(find.text('1'));
+      // Mid-transition: outgoing label must be nearly gone and the
+      // incoming one not yet readable (no overlapping text).
+      await tester.pump(const Duration(milliseconds: 170));
+      final opacities = tester
+          .widgetList<FadeTransition>(find.byType(FadeTransition))
+          .map((w) => w.opacity.value)
+          .toList();
+      expect(opacities, isNotEmpty);
+      expect(opacities.every((o) => o <= 0.25), isTrue,
+          reason: 'old and new labels overlapped: $opacities');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Pick end date'), findsOneWidget);
+      expect(find.text('5 nights'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('clock dial selects hour then minute on the dial',
+        (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+            style: SpringDateTimeStyle.clockDial,
+            onChanged: (d) => picked = d),
+      );
+      expect(find.text('Hour'), findsOneWidget);
+      expect(find.text('Minute'), findsOneWidget);
+      await tester.tap(find.text('3'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.hour, 3);
+      await tester.tap(find.text('Minute'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('12'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.hour, 3);
+      expect(picked?.minute, 0);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('calendar Done collapses and reopens', (tester) async {
       await _pump(tester, const LiquidGlassCalendar());
       await tester.tap(find.text('Done'));

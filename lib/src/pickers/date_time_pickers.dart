@@ -72,6 +72,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   // 11 -> 12 glides forward instead of spinning back around.
   double _handAngle = (10 % 12) / 12 * math.pi * 2 - math.pi / 2;
   double _minuteAngle = 30 / 60 * math.pi * 2 - math.pi / 2;
+  // Real clock selection: the dial edits hour first, then minute.
+  bool _dialMinuteMode = false;
   // Quartz second hand: one tick per second with a small overshoot.
   AnimationController? _seconds;
   static const _months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -179,7 +181,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     ]);
   }
 
-  Widget _cell(BuildContext context, String text, bool selected, VoidCallback onTap, {bool inRange = false, double height = 44, bool enabled = true}) {
+  Widget _cell(BuildContext context, String text, bool selected, VoidCallback onTap, {bool inRange = false, double height = 44, bool enabled = true, bool check = false}) {
     return GestureDetector(
       onTap: enabled ? () { HapticFeedback.selectionClick(); onTap(); } : null,
       child: AnimatedScale(
@@ -212,7 +214,13 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               decoration: enabled ? null : TextDecoration.lineThrough,
               decorationColor: context.springSubInk.withValues(alpha: 0.5),
             ),
-            child: Text(text),
+            child: check && selected
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                    const SizedBox(width: 3),
+                    Text(text),
+                  ])
+                : Text(text),
           ),
         ),
       ),
@@ -222,15 +230,15 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   /// Value pill rolls (slide + scale) on change — never fades out.
   Widget _header(BuildContext context, String title, String value) => Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: context.springInk, fontWeight: FontWeight.w900, fontSize: 16))),
-        AnimatedSwitcher(duration: const Duration(milliseconds: 340),
-            switchInCurve: Curves.easeOutBack, switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (c, a) => ScaleTransition(
-                scale: Tween(begin: 0.82, end: 1.0).animate(a),
-                child: SlideTransition(position: Tween(begin: const Offset(0, 0.45), end: Offset.zero).animate(a), child: c)),
-            child: Container(key: ValueKey(value), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8)),
-                child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)))),
+        // One pill whose width morphs; only its label rolls, old text
+        // fully out before new text in (never overlapping).
+        Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8)),
+            child: AnimatedSize(duration: const Duration(milliseconds: 340),
+                curve: Curves.easeOutCubic, alignment: Alignment.centerRight,
+                child: SpringRollingText(value,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)))),
       ]);
 
   Widget _drum(List<String> items, int index, ValueChanged<int> onPick, {double width = 76}) =>
@@ -342,19 +350,44 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     _emit();
   }
 
+  double _shortestDelta(double target, double current) {
+    var delta = (target - current) % (math.pi * 2);
+    if (delta > math.pi) delta -= math.pi * 2;
+    return delta;
+  }
+
+  // Hour hand sits between numerals by the minutes, like a real clock.
+  double get _hourTarget =>
+      ((_hour % 12) + _minute / 60) / 12 * math.pi * 2 - math.pi / 2;
+
   void _dialPick(Offset local) {
     const c = Offset(110, 110);
     final v = local - c;
     if (v.distance < 18) return; // dead zone around the hub
     var a = math.atan2(v.dy, v.dx) + math.pi / 2;
     if (a < 0) a += math.pi * 2;
+    if (_dialMinuteMode) {
+      // Minute hand: drag around the rim, snaps to 5 minutes.
+      final m = ((a / (math.pi * 2) * 60 / 5).round() * 5) % 60;
+      if (m == _minute) return;
+      HapticFeedback.selectionClick();
+      final target = m / 60 * math.pi * 2 - math.pi / 2;
+      setState(() {
+        _minute = m;
+        _minuteAngle += _shortestDelta(target, _minuteAngle);
+        _handAngle += _shortestDelta(_hourTarget, _handAngle);
+      });
+      _emit();
+      return;
+    }
     final h = (a / (math.pi * 2) * 12).round() % 12;
     final next = h == 0 ? 12 : h;
-    if (next != _hour) HapticFeedback.selectionClick();
-    final target = (next % 12) / 12 * math.pi * 2 - math.pi / 2;
-    var delta = (target - _handAngle) % (math.pi * 2);
-    if (delta > math.pi) delta -= math.pi * 2;
-    setState(() { _hour = next; _handAngle += delta; });
+    if (next == _hour) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _hour = next;
+      _handAngle += _shortestDelta(_hourTarget, _handAngle);
+    });
     _emit();
   }
 
@@ -363,7 +396,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     final target = m / 60 * math.pi * 2 - math.pi / 2;
     var delta = (target - _minuteAngle) % (math.pi * 2);
     if (delta > math.pi) delta -= math.pi * 2;
-    setState(() { _minute = m; _minuteAngle += delta; });
+    setState(() { _minute = m; _minuteAngle += delta;
+      _handAngle += _shortestDelta(_hourTarget, _handAngle); });
     _emit();
   }
 
@@ -428,12 +462,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 ])),
               ]),
             )),
-            AnimatedSwitcher(duration: const Duration(milliseconds: 320),
-              transitionBuilder: (child, a) => SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.5), end: Offset.zero).animate(a), child: child),
-              child: Text(_rangePickingEnd ? 'Dec $_rangeStart → tap the end date' : 'Dec $_rangeStart → Dec $_rangeEnd',
-                  key: ValueKey('$_rangeStart-$_rangeEnd-$_rangePickingEnd'),
-                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900))),
+            SpringRollingText(
+                _rangePickingEnd ? 'Dec $_rangeStart → tap the end date' : 'Dec $_rangeStart → Dec $_rangeEnd',
+                style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)),
           ]));
         case SpringDateTimeStyle.wheelDate:
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
@@ -447,18 +478,15 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               _drum([for (var i = 2024; i <= 2030; i++) '$i'], _year - 2024, (i) { setState(() { _year = 2024 + i; _clampDay(); }); _emit(); }, width: 78),
             ]),
             const SizedBox(height: 4),
-            AnimatedSwitcher(duration: const Duration(milliseconds: 320),
-              transitionBuilder: (child, a) => SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.6), end: Offset.zero).animate(a), child: child),
-              child: Text('$_weekdayLabel, $_day ${_monthsFull[_month]} $_year',
-                  key: ValueKey('$_day-$_month-$_year'),
-                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13))),
+            SpringRollingText('$_weekdayLabel, $_day ${_monthsFull[_month]} $_year',
+                style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
           ]));
         case SpringDateTimeStyle.weekStrip:
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
             _header(context, 'This week', 'Dec $_day'),
             const SizedBox(height: 14),
             SingleChildScrollView(scrollDirection: Axis.horizontal, physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
               child: Row(children: [
                 for (var i = 0; i < 14; i++) Padding(padding: const EdgeInsets.only(right: 8), child: _rise(i, GestureDetector(
                   onTap: () => _pickDay(i + 10),
@@ -522,11 +550,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year = (_year - 1).clamp(2024, 2030); _yearDir = -1; _clampDay(); }); _emit(); },
                   icon: Icon(Icons.chevron_left_rounded, color: context.springPrimary)),
-              AnimatedSwitcher(duration: const Duration(milliseconds: 360),
-                transitionBuilder: (child, a) => SlideTransition(
-                    position: Tween(begin: Offset(0.55 * _yearDir, 0), end: Offset.zero).animate(a), child: child),
-                child: Text('$_year', key: ValueKey(_year),
-                    style: TextStyle(color: context.springInk, fontSize: 20, fontWeight: FontWeight.w900))),
+              SpringRollingText('$_year', axis: Axis.horizontal,
+                  direction: _yearDir.toDouble(),
+                  style: TextStyle(color: context.springInk, fontSize: 20, fontWeight: FontWeight.w900)),
               IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year = (_year + 1).clamp(2024, 2030); _yearDir = 1; _clampDay(); }); _emit(); },
                   icon: Icon(Icons.chevron_right_rounded, color: context.springPrimary)),
             ]),
@@ -589,8 +615,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             const SizedBox(height: 14),
             for (var row = 0; row < 3; row++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
               for (var col = 0; col < 4; col++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _rise(row * 4 + col, Stack(alignment: Alignment.center, children: [
-                  _cell(context, _slots[row * 4 + col], _slot == row * 4 + col,
+                child: _rise(row * 4 + col, _cell(context, _slots[row * 4 + col], _slot == row * 4 + col,
                       () {
                         final t = _slots[row * 4 + col].split(':');
                         setState(() {
@@ -601,22 +626,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                         });
                         _emit();
                       },
-                      height: 42, enabled: !_fullSlots.contains(row * 4 + col)),
-                  if (_slot == row * 4 + col)
-                    Positioned(
-                      top: 3, right: 5,
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey('slot-check-$_slot'),
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 420),
-                        curve: Curves.easeOutBack,
-                        builder: (context, t, _) => Transform.scale(
-                          scale: t,
-                          child: const Icon(Icons.check_rounded, size: 13, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                ])))),
+                      height: 42, check: true, enabled: !_fullSlots.contains(row * 4 + col))))),
             ])),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: context.springAccent)),
@@ -662,12 +672,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                     child: Text(_week[i][0], style: TextStyle(color: _repeat.contains(i) ? Colors.white : context.springInk, fontWeight: FontWeight.w900)))))),
             ]),
             const SizedBox(height: 12),
-            AnimatedSwitcher(duration: const Duration(milliseconds: 320),
-              transitionBuilder: (child, a) => SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.5), end: Offset.zero).animate(a), child: child),
-              child: Text(_repeat.length == 7 ? 'Every day' : _repeat.length == 5 ? 'Weekdays' : _repeat.isEmpty ? 'One time only' : '${_repeat.length} days a week',
-                  key: ValueKey(_repeat.length),
-                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900))),
+            SpringRollingText(
+                _repeat.length == 7 ? 'Every day' : _repeat.length == 5 ? 'Weekdays' : _repeat.isEmpty ? 'One time only' : '${_repeat.length} days a week',
+                style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)),
           ]));
         case SpringDateTimeStyle.clockDial:
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
@@ -676,6 +683,13 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             GestureDetector(
               onTapDown: (d) => _dialPick(d.localPosition),
               onPanUpdate: (d) => _dialPick(d.localPosition),
+              // Like a real time picker: releasing the hour hand
+              // moves selection on to the minute hand.
+              onPanEnd: (_) {
+                if (!_dialMinuteMode) {
+                  setState(() => _dialMinuteMode = true);
+                }
+              },
               child: SizedBox(width: 220, height: 220, child: Stack(alignment: Alignment.center, children: [
                 // Bezel: metallic ring with a soft top light.
                 Container(decoration: BoxDecoration(shape: BoxShape.circle,
@@ -712,8 +726,10 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                               : context.springSubInk.withValues(alpha: 0.10), width: 0.8)),
                       child: Text('$i', style: TextStyle(color: i == _hour ? Colors.white : context.springInk, fontWeight: FontWeight.w900, fontSize: 13))))),
                 // Minute hand (long, slim) under the hour hand (short, bold).
-                _hand(context, _minuteAngle, 86, 4, context.springPrimary.withValues(alpha: 0.85)),
-                _hand(context, _handAngle, 58, 7, context.springDeep),
+                _hand(context, _minuteAngle, 86, _dialMinuteMode ? 6 : 4,
+                    context.springPrimary.withValues(alpha: _dialMinuteMode ? 1 : 0.85)),
+                _hand(context, _handAngle, 58, _dialMinuteMode ? 6 : 8,
+                    _dialMinuteMode ? context.springDeep.withValues(alpha: 0.75) : context.springDeep),
                 // Quartz second hand: ticks each second with overshoot.
                 if (_seconds != null)
                   AnimatedBuilder(
@@ -751,15 +767,22 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               ])),
             ),
             const SizedBox(height: 12),
-            // Minute quarters — the dial sets the hour, these sweep the
-            // minute hand around to the quarter.
+            // Hour / Minute selector: both hands are set on the dial
+            // itself; this only chooses which hand the drag moves.
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (final m in const [0, 15, 30, 45]) Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: SizedBox(width: 52, child: _cell(context, ':${m.toString().padLeft(2, '0')}', _minute == m,
-                    () => _pickMinute(m), height: 38)),
-              ),
+              SizedBox(width: 92, child: _cell(context, 'Hour', !_dialMinuteMode,
+                  () => setState(() => _dialMinuteMode = false), height: 38)),
+              const SizedBox(width: 8),
+              SizedBox(width: 92, child: _cell(context, 'Minute', _dialMinuteMode,
+                  () => setState(() => _dialMinuteMode = true), height: 38)),
             ]),
+            const SizedBox(height: 8),
+            SpringRollingText(
+                _dialMinuteMode
+                    ? 'Drag the minute hand · 5-minute steps'
+                    : 'Drag the hour hand · then minutes',
+                style: TextStyle(color: context.springPrimary,
+                    fontWeight: FontWeight.w900, fontSize: 13)),
             const SizedBox(height: 10),
             _amPm(context),
           ]));
@@ -781,12 +804,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               const SizedBox(width: 8),
               _drum(const ['AM', 'PM'], _pm ? 1 : 0, (i) { setState(() => _pm = i == 1); _emit(); }, width: 60),
             ]),
-            AnimatedSwitcher(duration: const Duration(milliseconds: 320),
-              transitionBuilder: (child, a) => SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.6), end: Offset.zero).animate(a), child: child),
-              child: Text(_pm ? 'Evening · $_timeLabel' : 'Morning · $_timeLabel',
-                  key: ValueKey(_timeLabel),
-                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13))),
+            SpringRollingText(_pm ? 'Evening · $_timeLabel' : 'Morning · $_timeLabel',
+                style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
           ]));
         case SpringDateTimeStyle.duration:
           final fraction = ((_durationH * 60 + _durationM) / 720).clamp(0.0, 1.0);
@@ -817,12 +836,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                           boxShadow: [BoxShadow(color: context.springDeep.withValues(alpha: 0.40), blurRadius: 8, offset: const Offset(0, 3))]))),
             ])),
             const SizedBox(height: 12),
-            AnimatedSwitcher(duration: const Duration(milliseconds: 320),
-              transitionBuilder: (child, a) => SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.6), end: Offset.zero).animate(a), child: child),
-              child: Text('Starts 10:30 AM · ends $endLabel',
-                  key: ValueKey(endLabel),
-                  style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13))),
+            SpringRollingText('Starts 10:30 AM · ends $endLabel',
+                style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
           ]));
         case SpringDateTimeStyle.capsuleMorph:
         case SpringDateTimeStyle.lensGlide:
@@ -1012,7 +1027,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   int _flipMin = 630;
   int _odoMin = 90;
   int _odoDir = 1;
-  double _moonTurns = 25 / 30;
+  double _moonTurns = 16 / 30;
   double _moonDragDx = 0;
   bool _drumDragging = false;
   bool _blockDragging = false;
@@ -1130,29 +1145,21 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   fontWeight: FontWeight.w900,
                   fontSize: 16)),
         ),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 340),
-          switchInCurve: Curves.easeOutBack,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (c, a) => ScaleTransition(
-            scale: Tween(begin: 0.82, end: 1.0).animate(a),
-            child: SlideTransition(
-              position:
-                  Tween(begin: const Offset(0, 0.45), end: Offset.zero)
-                      .animate(a),
-              child: c,
-            ),
+        // One pill whose width morphs; only its label rolls, old text
+        // fully out before new text in (never overlapping).
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            gradient: context.springFlood,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35), width: 0.8),
           ),
-          child: Container(
-            key: ValueKey(value),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              gradient: context.springFlood,
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.35), width: 0.8),
-            ),
-            child: Text(value,
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 340),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.centerRight,
+            child: SpringRollingText(value,
                 style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -1161,19 +1168,12 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         ),
       ]);
 
-  Widget _foot(BuildContext context, String text) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        transitionBuilder: (child, a) => SlideTransition(
-          position: Tween(begin: const Offset(0, 0.5), end: Offset.zero)
-              .animate(a),
-          child: child,
-        ),
-        child: Text(text,
-            key: ValueKey(text),
-            style: TextStyle(
-                color: context.springPrimary,
-                fontWeight: FontWeight.w900,
-                fontSize: 13)),
+  Widget _foot(BuildContext context, String text) => SpringRollingText(
+        text,
+        style: TextStyle(
+            color: context.springPrimary,
+            fontWeight: FontWeight.w900,
+            fontSize: 13),
       );
 
   Widget _dayCell(BuildContext context, int d, bool selected, bool inRange,
@@ -1565,22 +1565,13 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 color: context.springPrimary),
           ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
-              transitionBuilder: (child, a) => SlideTransition(
-                position: Tween(
-                        begin: Offset(0.6 * _monthDir, 0), end: Offset.zero)
-                    .animate(a),
-                child: child,
-              ),
-              child: Text('${_monthsFull[_month]} 2026',
-                  key: ValueKey(_month),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      color: context.springInk,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17)),
-            ),
+            child: SpringRollingText('${_monthsFull[_month]} 2026',
+                axis: Axis.horizontal,
+                direction: _monthDir.toDouble(),
+                style: TextStyle(
+                    color: context.springInk,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17)),
           ),
           IconButton(
             onPressed: () => _turnPage(1),
@@ -1780,9 +1771,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     duration: const Duration(milliseconds: 520),
                     curve: Curves.easeOutBack,
                     left: i * slot + 3,
-                    top: 6 + (i - _archSel).abs() * 13.0,
+                    top: 6 + math.min((i - _archSel).abs(), 3) * 11.0,
                     width: slot - 6,
-                    height: 104 - (i - _archSel).abs() * 9.0,
+                    height: 104 - math.min((i - _archSel).abs(), 3) * 8.0,
                     child: GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
@@ -1960,7 +1951,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             _drumDragging = false;
             _drumPos = _drumPos.round().clamp(1, 31).toDouble();
           }),
-          child: SizedBox(
+          child: ClipRect(child: SizedBox(
             height: 190,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _drumPos),
@@ -1969,7 +1960,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               builder: (context, pos, _) => Stack(
                   alignment: Alignment.center,
                   children: [
-              for (var off = -3; off <= 3; off++)
+              for (var off = -2; off <= 2; off++)
                 Builder(builder: (context) {
                   final value = pos.round() + off;
                   if (value < 1 || value > 31) {
@@ -1981,7 +1972,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     alignment: Alignment.center,
                     transform: Matrix4.identity()
                       ..setEntry(3, 2, 0.0016)
-                      ..multiply(Matrix4.translationValues(0, delta * 46, 0))
+                      ..multiply(Matrix4.translationValues(0, delta * 42, 0))
                       ..rotateX(tilt),
                     child: Text('$value',
                         style: TextStyle(
@@ -1994,7 +1985,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                       (1 - delta.abs() * 0.24).clamp(0.18, 1)),
                           // Continuous size: no 30 -> 40 pop as the
                           // centre value changes mid-spin.
-                          fontSize: 30 + 10 * (1 - delta.abs().clamp(0.0, 1.0)),
+                          fontSize: 28 + 10 * (1 - delta.abs().clamp(0.0, 1.0)),
                           fontWeight: FontWeight.w900,
                         )),
                   );
@@ -2003,7 +1994,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: BackdropFilter(
-                    filter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                    filter: ui.ImageFilter.blur(sigmaX: 0.01, sigmaY: 0.01),
                     child: Container(
                       width: 150,
                       height: 58,
@@ -2022,8 +2013,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               ),
                   ]),
             ),
-          ),
+          )),
         ),
+        const SizedBox(height: 6),
         _foot(context,
             '${_weekFull[DateTime(2026, 12, centre).weekday - 1]} · $centre December'),
       ]),
@@ -2035,8 +2027,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _timeline(BuildContext context) {
     const top = 8.0;
     const bottom = 18.0;
-    const height = 264.0;
-    double yFor(double hour) => (hour - top) / (bottom - top) * height;
+    const height = 300.0;
+    // Plot inset so first/last hour labels never clip.
+    double yFor(double hour) => 12 + (hour - top) / (bottom - top) * (height - 24);
     String fmt(double hour) => _fmtMin(hour * 60);
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2066,11 +2059,11 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     right: 0,
                     child: Row(children: [
                       SizedBox(
-                        width: 52,
-                        child: Text(fmt(h.toDouble()),
+                        width: 62,
+                        child: Text(fmt(h.toDouble()), maxLines: 1, softWrap: false,
                             style: TextStyle(
                                 color: context.springSubInk,
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w800)),
                       ),
                       Expanded(
@@ -2084,7 +2077,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   ),
                 // Busy hour band.
                 Positioned(
-                  left: 58,
+                  left: 68,
                   right: 0,
                   top: yFor(12),
                   height: yFor(13) - yFor(12),
@@ -2107,7 +2100,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   // only on release (240ms lag felt like rubber).
                   duration: Duration(milliseconds: _blockDragging ? 1 : 420),
                   curve: Curves.easeOutCubic,
-                  left: 58,
+                  left: 68,
                   right: 0,
                   top: yFor(_blockStart),
                   height: yFor(_blockStart + _blockLen) - yFor(_blockStart),
@@ -2168,7 +2161,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     onVerticalDragCancel: () =>
                         setState(() => _blockDragging = false),
                     child: Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
                         gradient: context.springFlood,
                         borderRadius: BorderRadius.circular(14),
@@ -2183,22 +2177,14 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                               offset: const Offset(0, 5))
                         ],
                       ),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Booked block',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13)),
-                            Text(
-                                '${fmt(_blockStart)} → ${fmt(_blockStart + _blockLen)}',
-                                style: TextStyle(
-                                    color:
-                                        Colors.white.withValues(alpha: 0.85),
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12)),
-                          ]),
+                      child: Text(
+                          'Booked · ${fmt(_blockStart)} → ${fmt(_blockStart + _blockLen)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12.5)),
                     ),
                   ),
                 ),
@@ -2521,19 +2507,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   top: 105 +
                       78 * math.sin(i / 12 * math.pi * 2 - math.pi / 2) -
                       17,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 420),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, a) => ScaleTransition(
-                      scale: Tween(begin: 0.72, end: 1.0).animate(a),
-                      child: RotationTransition(
-                        turns: Tween(begin: 0.04, end: 0.0).animate(a),
-                        child: child,
-                      ),
-                    ),
+                  child: SpringSequentialSwitcher(
+                    switchKey: 'face-$_minuteMode-$i',
                     child: Container(
-                      key: ValueKey('face-$_minuteMode-$i'),
                       width: 34,
                       height: 34,
                       alignment: Alignment.center,
@@ -3009,7 +2985,7 @@ class _MoonPainter extends CustomPainter {
       centre,
       radius + 6,
       Paint()
-        ..color = accent.withValues(alpha: 0.20)
+        ..color = primary.withValues(alpha: 0.22)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
     // Stars.
@@ -3030,12 +3006,12 @@ class _MoonPainter extends CustomPainter {
         ..shader = ui.Gradient.radial(
           centre + Offset(-radius * 0.35, -radius * 0.35),
           radius * 1.5,
-          [Colors.white, accent.withValues(alpha: 0.85), primary],
+          [Colors.white, const Color(0xFFDCEBFF), primary],
         ),
     );
     // Craters.
     final crater = Paint()
-      ..color = deep.withValues(alpha: 0.16);
+      ..color = deep.withValues(alpha: 0.22);
     canvas.drawCircle(centre + const Offset(-14, 8), 8, crater);
     canvas.drawCircle(centre + const Offset(12, -16), 6, crater);
     canvas.drawCircle(centre + const Offset(18, 14), 5, crater);
@@ -3048,7 +3024,7 @@ class _MoonPainter extends CustomPainter {
       radius * 0.96,
       Paint()
         ..color = (dark ? const Color(0xFF101E33) : deep)
-            .withValues(alpha: 0.88),
+            .withValues(alpha: 0.62),
     );
     canvas.restore();
     canvas.drawCircle(
@@ -3057,7 +3033,7 @@ class _MoonPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.8
-        ..color = Colors.white.withValues(alpha: 0.45),
+        ..color = Colors.white.withValues(alpha: 0.75),
     );
   }
 

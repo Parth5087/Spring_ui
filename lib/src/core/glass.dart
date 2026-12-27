@@ -271,6 +271,138 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
+/// Sequential switcher for changing labels: the outgoing child fades
+/// fully out before the incoming one fades/slides in, so old and new
+/// text are never readable on top of each other mid-transition (the
+/// default [AnimatedSwitcher] stack shows both at full opacity).
+/// Layout size follows only the current child, so a surrounding
+/// [AnimatedSize] morphs smoothly instead of jumping to the wider of
+/// the two labels.
+class SpringSequentialSwitcher extends StatelessWidget {
+  const SpringSequentialSwitcher({
+    super.key,
+    required this.switchKey,
+    required this.child,
+    this.axis = Axis.vertical,
+    this.direction = 1,
+    this.alignment = Alignment.center,
+  });
+
+  /// Identity of [child]; changing it runs the transition.
+  final Object switchKey;
+
+  /// The current child.
+  final Widget child;
+
+  /// Slide axis for the incoming child.
+  final Axis axis;
+
+  /// Slide direction sign along [axis].
+  final double direction;
+
+  /// Where outgoing/incoming children sit inside the current size.
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 340),
+        switchInCurve: Curves.linear,
+        switchOutCurve: Curves.linear,
+        layoutBuilder: (currentChild, previousChildren) => Stack(
+          alignment: alignment,
+          clipBehavior: Clip.none,
+          children: [
+            for (final previous in previousChildren)
+              Positioned.fill(
+                child: Align(alignment: alignment, child: previous),
+              ),
+            if (currentChild != null) currentChild,
+          ],
+        ),
+        transitionBuilder: (child, animation) {
+          // Incoming: invisible until 45%, then fades/slides in.
+          // Outgoing runs in reverse: fades to zero by 45% while still
+          // in place, then slides away already invisible. The two are
+          // therefore never both readable at once.
+          final fade = CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.45, 1, curve: Curves.easeOut),
+          );
+          final slide = Tween<Offset>(
+            begin: axis == Axis.vertical
+                ? Offset(0, 0.9 * direction)
+                : Offset(0.9 * direction, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
+          ));
+          return FadeTransition(
+            opacity: fade,
+            child: SlideTransition(position: slide, child: child),
+          );
+        },
+        child: KeyedSubtree(key: ValueKey(switchKey), child: child),
+      ),
+    );
+  }
+}
+
+/// A label that rolls to its new value without old/new overlap; see
+/// [SpringSequentialSwitcher].
+class SpringRollingText extends StatelessWidget {
+  const SpringRollingText(
+    this.text, {
+    super.key,
+    this.style,
+    this.textAlign = TextAlign.center,
+    this.axis = Axis.vertical,
+    this.direction = 1,
+  });
+
+  /// The current label.
+  final String text;
+
+  /// Label style.
+  final TextStyle? style;
+
+  /// Label alignment; also anchors the outgoing label.
+  final TextAlign textAlign;
+
+  /// Slide axis for the incoming label.
+  final Axis axis;
+
+  /// Slide direction sign along [axis].
+  final double direction;
+
+  @override
+  Widget build(BuildContext context) {
+    final alignment = switch (textAlign) {
+      TextAlign.left || TextAlign.start => Alignment.centerLeft,
+      TextAlign.right || TextAlign.end => Alignment.centerRight,
+      _ => Alignment.center,
+    };
+    return SpringSequentialSwitcher(
+      switchKey: text,
+      axis: axis,
+      direction: direction,
+      alignment: alignment,
+      child: Text(
+        text,
+        style: style,
+        textAlign: textAlign,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
 /// A number that rolls like an odometer when its value changes.
 class RollingNumber extends StatelessWidget {
   const RollingNumber({super.key, required this.value, required this.style});
@@ -279,24 +411,8 @@ class RollingNumber extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 320),
-      transitionBuilder: (child, animation) {
-        final slide = Tween<Offset>(
-          begin: const Offset(0, 0.65),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack));
-        return ClipRect(
-          child: SlideTransition(
-            position: slide,
-            child: FadeTransition(opacity: animation, child: child),
-          ),
-        );
-      },
-      child: Text('$value', key: ValueKey<int>(value), style: style),
-    );
-  }
+  Widget build(BuildContext context) =>
+      SpringRollingText('$value', style: style);
 }
 
 /// Internal helper: wraps a gradient in a [BoxDecoration].
