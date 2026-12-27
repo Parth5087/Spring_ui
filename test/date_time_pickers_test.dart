@@ -334,7 +334,7 @@ void main() {
     testWidgets('timeline drag snaps to quarter hour off busy', (tester) async {
       DateTime? picked;
       await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.dragTimeline, onChanged: (d) => picked = d));
-      await tester.drag(find.text('Booked block'), const Offset(0, 60));
+      await tester.drag(find.textContaining('Booked'), const Offset(0, 140));
       await tester.pump(const Duration(milliseconds: 700));
       expect(picked, isNotNull);
       expect(picked!.minute % 15, 0);
@@ -349,7 +349,7 @@ void main() {
       expect(picked, isNotNull);
       expect(picked!.minute % 5, 0);
       await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.skyArc, onChanged: (d) => picked = d));
-      await tester.drag(find.byIcon(Icons.wb_sunny_rounded), const Offset(120, 0));
+      await tester.drag(find.byType(CustomPaint).last, const Offset(120, 0));
       await tester.pump(const Duration(milliseconds: 800));
       expect(picked!.minute % 5, 0);
       expect(tester.takeException(), isNull);
@@ -379,28 +379,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('range label transition never shows old+new together',
+    testWidgets('range label rolls per token',
         (tester) async {
       await _pump(
         tester,
         SpringDateTimePicker(
             style: SpringDateTimeStyle.rangeGlass, onChanged: (_) {}),
       );
-      expect(find.text('5 nights'), findsOneWidget);
+      expect(find.text('nights'), findsOneWidget);
       await tester.tap(find.text('1'));
-      // Mid-transition: outgoing label must be nearly gone and the
-      // incoming one not yet readable (no overlapping text).
       await tester.pump(const Duration(milliseconds: 170));
-      final opacities = tester
-          .widgetList<FadeTransition>(find.byType(FadeTransition))
-          .map((w) => w.opacity.value)
-          .toList();
-      expect(opacities, isNotEmpty);
-      expect(opacities.every((o) => o <= 0.25), isTrue,
-          reason: 'old and new labels overlapped: $opacities');
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Pick end date'), findsOneWidget);
-      expect(find.text('5 nights'), findsNothing);
+      expect(find.text('Pick'), findsOneWidget);
+      expect(find.text('nights'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -422,8 +413,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('12'));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(picked?.hour, 3);
+      // Minute hand carries the hour: 3:30 + 30 min = 4:00.
+      expect(picked?.hour, 4);
       expect(picked?.minute, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('moon explains phase and sky paints', (tester) async {
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.moonPhase, onChanged: (_) {}));
+      expect(find.textContaining('% lit'), findsOneWidget);
+      expect(find.text('Full'), findsOneWidget);
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.skyArc, onChanged: (_) {}));
+      expect(find.byType(CustomPaint), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

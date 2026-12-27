@@ -2067,96 +2067,85 @@ class _SchedulePickerState extends State<SchedulePicker> {
         const SizedBox(height: 14),
         Row(
           children: [
-            for (var i = 0; i < _days.length; i++)
+            for (var i = 0; i < _days.length; i++) ...[
+              // Spacers between cards (not padding inside the
+              // Expanded) so every card gets identical width.
+              if (i > 0) const SizedBox(width: 7),
               Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i == 6 ? 0 : 7),
-                  child: _rise(
-                    i,
-                    PressScale(
-                      onTap: () => setState(() => _day = i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 420),
-                        curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        // Selected card lifts and tilts toward the viewer
-                        // inside its slot; height never changes.
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, 0.0012)
-                          ..multiply(Matrix4.translationValues(
-                              0, i == _day ? -5 : 0, 0))
-                          ..multiply(
-                              Matrix4.rotationX(i == _day ? -0.10 : 0)),
-                        transformAlignment: Alignment.bottomCenter,
-                        // Always a gradient (flood when selected, theme
-                        // surface pair otherwise) so the card follows
-                        // dark/light theme and never stays white in dark.
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          gradient: i == _day
-                              ? context.springFlood
-                              : LinearGradient(colors: [
-                                  context.springSurface,
-                                  context.springSurface,
-                                ]),
-                          border: Border.all(
-                              color: i == _day
-                                  ? Colors.white.withValues(alpha: 0.35)
-                                  : context.springSubInk
-                                      .withValues(alpha: 0.10),
-                              width: 0.8),
-                          boxShadow: i == _day
-                              ? [
-                                  BoxShadow(
-                                      color: context.springDeep
-                                          .withValues(alpha: 0.35),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 7))
-                                ]
-                              : const [],
-                        ),
-                        child: Column(
-                          children: [
-                            Text(_days[i].$1,
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: i == _day
-                                        ? Colors.white70
-                                        : context.springSubInk)),
-                            const SizedBox(height: 3),
-                            AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 300),
+                child: _rise(
+                  i,
+                  PressScale(
+                    onTap: () => setState(() => _day = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.easeOutCubic,
+                      // Every day card is exactly the same size: a fixed
+                      // height, with no lift, tilt, shadow or font-size
+                      // change on selection — only colour and the bar.
+                      height: 84,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      // Always a gradient (flood when selected, theme
+                      // surface pair otherwise) so the card follows
+                      // dark/light theme and never stays white in dark.
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        gradient: i == _day
+                            ? context.springFlood
+                            : LinearGradient(colors: [
+                                context.springSurface,
+                                context.springSurface,
+                              ]),
+                        border: Border.all(
+                            color: i == _day
+                                ? Colors.white.withValues(alpha: 0.35)
+                                : context.springSubInk
+                                    .withValues(alpha: 0.10),
+                            width: 0.8),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(_days[i].$1,
                               style: TextStyle(
-                                  fontSize: i == _day ? 19 : 17,
+                                  fontSize: 10,
+                                  height: 1.0,
+                                  fontWeight: FontWeight.w800,
+                                  color: i == _day
+                                      ? Colors.white70
+                                      : context.springSubInk)),
+                          const SizedBox(height: 3),
+                          Text(_days[i].$2,
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  height: 1.0,
                                   fontWeight: FontWeight.w900,
                                   color: i == _day
                                       ? Colors.white
-                                      : context.springInk),
-                              child: Text(_days[i].$2),
+                                      : context.springInk)),
+                          const SizedBox(height: 5),
+                          // Dot stretches into a bar on the chosen day.
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 380),
+                            curve: Curves.easeOutCubic,
+                            width: i == _day ? 18 : 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(99),
+                              color: i == _day
+                                  ? Colors.white
+                                  : context.springPrimary
+                                      .withValues(alpha: 0.35),
                             ),
-                            const SizedBox(height: 5),
-                            // Dot stretches into a bar on the chosen day.
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 380),
-                              curve: Curves.easeOutCubic,
-                              width: i == _day ? 18 : 5,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(99),
-                                color: i == _day
-                                    ? Colors.white
-                                    : context.springPrimary
-                                        .withValues(alpha: 0.35),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: 16),
@@ -2169,64 +2158,55 @@ class _SchedulePickerState extends State<SchedulePicker> {
                 i + 3,
                 PressScale(
                   onTap: () => setState(() => _slot = i),
-                  child: AnimatedScale(
-                    scale: i == _slot ? 1.03 : 1,
-                    duration: const Duration(milliseconds: 360),
+                  // Fixed height and no selected scale, so every slot
+                  // is exactly the same height.
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 340),
                     curve: Curves.easeOutCubic,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 340),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 15, vertical: 11),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: i == _slot
-                            ? context.springFlood
-                            : LinearGradient(colors: [
-                                context.springSurface,
-                                context.springSurface,
-                              ]),
-                        border: Border.all(
-                            color: i == _slot
-                                ? Colors.white.withValues(alpha: 0.35)
-                                : context.springSubInk
-                                    .withValues(alpha: 0.10),
-                            width: 0.8),
-                        boxShadow: i == _slot
-                            ? [
-                                BoxShadow(
-                                    color: context.springDeep
-                                        .withValues(alpha: 0.35),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 5))
-                              ]
-                            : const [],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Check pops in on the chosen slot; the slot
-                          // keeps its size either way.
-                          AnimatedScale(
-                            scale: i == _slot ? 1 : 0.4,
-                            duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutCubic,
-                            child: Icon(Icons.check_rounded,
-                                size: 16,
+                    height: 42,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: i == _slot
+                          ? context.springFlood
+                          : LinearGradient(colors: [
+                              context.springSurface,
+                              context.springSurface,
+                            ]),
+                      border: Border.all(
+                          color: i == _slot
+                              ? Colors.white.withValues(alpha: 0.35)
+                              : context.springSubInk
+                                  .withValues(alpha: 0.10),
+                          width: 0.8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Check pops in on the chosen slot; the slot
+                        // keeps its size either way.
+                        AnimatedScale(
+                          scale: i == _slot ? 1 : 0.4,
+                          duration: const Duration(milliseconds: 380),
+                          curve: Curves.easeOutCubic,
+                          child: Icon(Icons.check_rounded,
+                              size: 16,
+                              color: i == _slot
+                                  ? Colors.white
+                                  : context.springPrimary
+                                      .withValues(alpha: 0.30)),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(_slots[i],
+                            style: TextStyle(
+                                fontSize: 14,
+                                height: 1.0,
+                                fontWeight: FontWeight.w900,
                                 color: i == _slot
                                     ? Colors.white
-                                    : context.springPrimary
-                                        .withValues(alpha: 0.30)),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(_slots[i],
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: i == _slot
-                                      ? Colors.white
-                                      : context.springSubInk)),
-                        ],
-                      ),
+                                    : context.springSubInk)),
+                      ],
                     ),
                   ),
                 ),

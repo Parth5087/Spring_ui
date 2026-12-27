@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -352,9 +353,10 @@ class SpringSequentialSwitcher extends StatelessWidget {
   }
 }
 
-/// A label that rolls to its new value without old/new overlap; see
-/// [SpringSequentialSwitcher].
-class SpringRollingText extends StatelessWidget {
+/// A label that rolls per token: only the word/number that changed
+/// slides up or down, unchanged text stays perfectly still — e.g.
+/// "10:30 AM" -> "10:45 AM" rolls only "45".
+class SpringRollingText extends StatefulWidget {
   const SpringRollingText(
     this.text, {
     super.key,
@@ -370,34 +372,117 @@ class SpringRollingText extends StatelessWidget {
   /// Label style.
   final TextStyle? style;
 
-  /// Label alignment; also anchors the outgoing label.
+  /// Label alignment.
   final TextAlign textAlign;
 
-  /// Slide axis for the incoming label.
+  /// Slide axis for changed tokens.
   final Axis axis;
 
-  /// Slide direction sign along [axis].
+  /// Fallback slide direction when no numeric direction is known.
   final double direction;
 
   @override
+  State<SpringRollingText> createState() => _SpringRollingTextState();
+}
+
+class _SpringRollingTextState extends State<SpringRollingText> {
+  String _old = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _old = widget.text;
+  }
+
+  @override
+  void didUpdateWidget(SpringRollingText old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) _old = old.text;
+  }
+
+  // Split keeping separators: words, numbers and punctuation are
+  // separate tokens so "Dec 12 -> Dec 23" rolls only "23".
+  static List<String> _tokens(String text) => RegExp(r'[A-Za-z]+|\d+(?:\.\d+)?|\s+|.')
+      .allMatches(text)
+      .map((m) => m.group(0)!)
+      .toList();
+
+  double _dirFor(String? before, String after) {
+    final a = before == null ? null : double.tryParse(before);
+    final b = double.tryParse(after);
+    if (a != null && b != null && a != b) return b > a ? 1 : -1;
+    return widget.direction;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final alignment = switch (textAlign) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final tokens = _tokens(widget.text);
+    final oldTokens = _tokens(_old);
+    final alignment = switch (widget.textAlign) {
       TextAlign.left || TextAlign.start => Alignment.centerLeft,
       TextAlign.right || TextAlign.end => Alignment.centerRight,
       _ => Alignment.center,
     };
-    return SpringSequentialSwitcher(
-      switchKey: text,
-      axis: axis,
-      direction: direction,
+    return AnimatedSize(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
       alignment: alignment,
-      child: Text(
-        text,
-        style: style,
-        textAlign: textAlign,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < tokens.length; i++)
+            if (tokens[i].trim().isEmpty)
+              Text(tokens[i], style: widget.style, maxLines: 1)
+            else
+              ClipRect(
+                child: AnimatedSwitcher(
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 380),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      for (final prev in previous)
+                        Positioned.fill(
+                          child: Align(
+                              alignment: Alignment.center, child: prev),
+                        ),
+                      if (current != null) current,
+                    ],
+                  ),
+                  transitionBuilder: (child, animation) {
+                    final isNew =
+                        (child.key as ValueKey<String>).value ==
+                            't$i-${tokens[i]}';
+                    final dir = _dirFor(
+                        i < oldTokens.length ? oldTokens[i] : null,
+                        tokens[i]);
+                    final begin = widget.axis == Axis.vertical
+                        ? Offset(0, (isNew ? 0.95 : -0.95) * dir)
+                        : Offset((isNew ? 0.95 : -0.95) * dir, 0);
+                    return SlideTransition(
+                      position: Tween<Offset>(begin: begin, end: Offset.zero)
+                          .animate(animation),
+                      child: FadeTransition(
+                        opacity: Tween<double>(begin: 0.25, end: 1)
+                            .animate(animation),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Text(
+                    tokens[i],
+                    key: ValueKey('t$i-${tokens[i]}'),
+                    style: widget.style,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+              ),
+        ],
       ),
     );
   }
