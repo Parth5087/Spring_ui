@@ -21,9 +21,10 @@ flutter create --platforms=ios,android .
 
 ## App icon and name
 
-The app shows on the home screen as **Spring UI** with a premium icon:
-a white spring coil and bouncing accent ball inside a liquid-glass
-rounded square on the Spring Blue navy gradient. Vector source:
+The app shows on the home screen as **Spring UI** with a clean,
+minimal icon: one spring coil (a helix seen from the side) in white
+fading to light blue, centred on the Spring Blue navy gradient — no
+plates, ball, glass square or text. Vector source:
 [`assets/icon/spring_ui_icon.svg`](assets/icon/spring_ui_icon.svg).
 
 The `ios/` and `android/` folders are local to each machine and the

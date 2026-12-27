@@ -17,10 +17,11 @@
 /// flutter run --release
 /// ```
 ///
-/// Design: a white spring coil with a bouncing accent ball inside a
-/// liquid-glass rounded square on the Spring Blue navy gradient
-/// (`#071A33` to `#2862BD`, glow `#4584F7`, accent `#F5B921`). The
-/// same artwork is kept as vector source in
+/// Design: one clean spring coil — a true helix seen from the side,
+/// white fading to light blue — centred on the Spring Blue navy
+/// gradient (`#071A33` to `#12468C`, soft `#4584F7` glow). Nothing
+/// else: no plates, ball, glass square or text, so it stays readable
+/// at home-screen size. The same artwork is kept as vector source in
 /// `assets/icon/spring_ui_icon.svg`.
 import 'dart:io';
 import 'dart:math' as math;
@@ -59,37 +60,27 @@ double _smooth(double edge0, double edge1, double x) {
   return t * t * (3.0 - 2.0 * t);
 }
 
-/// Coverage of a shape whose signed distance is [d] (negative inside),
-/// antialiased over [aa] design units.
-double _cover(double d, double aa) => 1.0 - _smooth(-aa, aa, d);
-
-/// Signed distance to a rounded rectangle centred at (cx, cy) with
-/// half-size (hx, hy) and corner radius [r].
-double _roundedRect(double x, double y, double cx, double cy, double hx,
-    double hy, double r) {
-  final double qx = (x - cx).abs() - (hx - r);
-  final double qy = (y - cy).abs() - (hy - r);
-  final double ax = math.max(qx, 0.0);
-  final double ay = math.max(qy, 0.0);
-  return math.sqrt(ax * ax + ay * ay) + math.min(math.max(qx, qy), 0.0) - r;
-}
-
 // ---------------------------------------------------------------------------
 // Icon artwork, drawn in a 1024 x 1024 design space.
 // ---------------------------------------------------------------------------
 
 const List<double> _navyDeep = <double>[7, 26, 51, 255]; // #071A33
 const List<double> _navy = <double>[11, 58, 93, 255]; // #0B3A5D
-const List<double> _deep = <double>[40, 98, 189, 255]; // #2862BD
+const List<double> _deep = <double>[18, 70, 140, 255]; // #12468C
 const List<double> _primary = <double>[69, 132, 247, 255]; // #4584F7
-const List<double> _accent = <double>[245, 185, 33, 255]; // #F5B921
 const List<double> _white = <double>[255, 255, 255, 255];
-const List<double> _coilEnd = <double>[170, 205, 255, 255];
+const List<double> _coilEnd = <double>[140, 190, 255, 255]; // #8CBEFF
 
-/// Centre x of the spring coil at design y (coil spans y 300..730).
-double _coilX(double y) {
-  final double t = (y - 300.0) / 430.0;
-  return 512.0 + math.sin(t * math.pi * 6.0) * 150.0;
+/// Point on the spring coil at parameter [t] (0..1): a helix seen
+/// from the side — three full turns, the cosine term giving each
+/// loop its elliptical depth so it reads as a real coil, not a
+/// zigzag. The coil spans roughly y 286..738, x 344..680.
+List<double> _coilPoint(double t) {
+  final double theta = t * math.pi * 6.0; // three turns
+  return <double>[
+    512.0 + math.sin(theta) * 168.0,
+    330.0 + t * 364.0 - math.cos(theta) * 44.0,
+  ];
 }
 
 // Coil coverage is rasterised by stamping discs along the curve:
@@ -120,11 +111,10 @@ void _buildCoilBuffers() {
   if (_coilCover != null) return;
   final List<double> coil = List<double>.filled(1024 * 1024, 0.0);
   final List<double> shadow = List<double>.filled(1024 * 1024, 0.0);
-  for (int i = 0; i <= 2000; i++) {
-    final double y = 300.0 + (i / 2000.0) * 430.0;
-    final double x = _coilX(y);
-    _stamp(coil, x, y, 29.0, 1.6);
-    if (i % 4 == 0) _stamp(shadow, x, y + 20.0, 35.0, 18.0);
+  for (int i = 0; i <= 3000; i++) {
+    final List<double> point = _coilPoint(i / 3000.0);
+    _stamp(coil, point[0], point[1], 27.0, 1.6);
+    if (i % 4 == 0) _stamp(shadow, point[0], point[1] + 16.0, 30.0, 16.0);
   }
   _coilCover = coil;
   _shadowCover = shadow;
@@ -147,59 +137,32 @@ double _sample(List<double> buffer, double x, double y) {
 
 /// Renders one pixel at design coordinates (x, y).
 /// [foregroundOnly] renders the transparent adaptive-icon foreground
-/// (coil, bars and ball only, no background or glass square).
+/// (the coil only, no background gradient).
 List<double> _pixel(double x, double y, bool foregroundOnly) {
-  const double aa = 1.6;
   List<double> col = <double>[0, 0, 0, 0];
 
   if (!foregroundOnly) {
-    // Diagonal Spring Blue gradient with a primary glow top-left.
-    final double t = (x / 1024.0) * 0.55 + (y / 1024.0) * 0.45;
+    // Diagonal Spring Blue gradient with a soft primary glow
+    // top-left. Full-bleed: iOS/Android apply their own mask.
+    final double t = (x / 1024.0) * 0.35 + (y / 1024.0) * 0.65;
     col = t < 0.5
         ? _lerp(_navyDeep, _navy, t * 2.0)
         : _lerp(_navy, _deep, (t - 0.5) * 2.0);
     final double glowD =
-        math.sqrt(math.pow(x - 225.0, 2) + math.pow(y - 164.0, 2)) / 870.0;
+        math.sqrt(math.pow(x - 300.0, 2) + math.pow(y - 220.0, 2)) / 780.0;
     final double glow = math.pow(math.max(0.0, 1.0 - glowD), 2).toDouble();
-    col = _lerp(col, _primary, glow * 0.55);
-
-    // Liquid-glass rounded square: faint fill, bright rim, sheen.
-    final double glass = _roundedRect(x, y, 512, 512, 362, 362, 210);
-    final double fill = _cover(glass, aa);
-    col = _over(col, <double>[255, 255, 255, 26.0 * fill]);
-    final double rim = _cover(glass.abs() - 1.5, aa);
-    col = _over(col, <double>[255, 255, 255, 95.0 * rim]);
-    // Diagonal sheen band inside the glass.
-    final double sheenBand = (x + y * 0.62 - 760.0).abs();
-    final double sheen = (1.0 - _smooth(120.0, 330.0, sheenBand)) * fill;
-    col = _over(col, <double>[255, 255, 255, 22.0 * sheen]);
+    col = _lerp(col, _primary, glow * 0.45);
   }
 
-  // Soft shadow under the coil.
+  // Soft shadow under the coil, for a little depth.
   final double shadow = _sample(_shadowCover!, x, y);
-  col = _over(col, <double>[3, 12, 28, 110.0 * shadow]);
+  col = _over(col, <double>[2, 10, 30, 100.0 * shadow]);
 
-  // Top and bottom plates the spring sits between.
-  final double topBar = _roundedRect(x, y, 512, 255, 140, 17, 17);
-  col = _over(col, <double>[255, 255, 255, 240.0 * _cover(topBar, aa)]);
-  final double bottomBar = _roundedRect(x, y, 512, 769, 140, 17, 17);
-  col = _over(col, <double>[255, 255, 255, 205.0 * _cover(bottomBar, aa)]);
-
-  // The spring coil, white fading to light blue.
-  final double coilT = ((y - 300.0) / 430.0).clamp(0.0, 1.0).toDouble();
+  // The spring coil, white at the top fading to light blue.
+  final double coilT = ((y - 286.0) / 452.0).clamp(0.0, 1.0).toDouble();
   final List<double> coilCol = _lerp(_white, _coilEnd, coilT);
   coilCol[3] = 255.0 * _sample(_coilCover!, x, y);
   col = _over(col, coilCol);
-
-  // Bouncing accent ball at the top-right of the spring.
-  final double ballD =
-      math.sqrt(math.pow(x - 706.0, 2) + math.pow(y - 238.0, 2)) - 62.0;
-  final List<double> ballCol = List<double>.of(_accent);
-  ballCol[3] = 255.0 * _cover(ballD, aa);
-  col = _over(col, ballCol);
-  final double shineD =
-      math.sqrt(math.pow(x - 682.0, 2) + math.pow(y - 214.0, 2)) - 20.0;
-  col = _over(col, <double>[255, 230, 150, 255.0 * _cover(shineD, aa)]);
 
   return col;
 }
