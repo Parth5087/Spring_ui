@@ -5030,8 +5030,8 @@ class _GlassPrismCardState extends State<GlassPrismCard> {
                     ),
                   ],
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
+                child: GlassBox(
+                  radius: 28,
                   child: Stack(
                     children: [
                       Positioned.fill(

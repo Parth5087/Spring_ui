@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1580,121 +1579,23 @@ class _SpringButtonState extends State<SpringButton>
     Widget button;
     switch (widget.style) {
       case SpringButtonStyle.glass:
-        button = ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: Container(
-              height: height,
-              width: w,
-              padding: const EdgeInsets.symmetric(horizontal: 26),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withValues(alpha: dark ? 0.18 : 0.55),
-                    context.springPrimary
-                        .withValues(alpha: dark ? 0.22 : 0.18),
-                  ],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: dark ? 0.30 : 0.65),
-                  width: 0.8,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: _content(ink),
-            ),
+        // Exact package glass: blur 24, shine border, radial glow.
+        button = GlassBox(
+          radius: 18,
+          child: SizedBox(
+            height: height,
+            width: w,
+            child: Center(child: _content(ink)),
           ),
         );
       case SpringButtonStyle.liquidGlass:
-        button = ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              height: height,
-              width: w,
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: dark ? 0.28 : 0.65),
-                    Colors.white.withValues(alpha: dark ? 0.06 : 0.25),
-                    context.springPrimary
-                        .withValues(alpha: dark ? 0.20 : 0.12),
-                  ],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: dark ? 0.42 : 0.75),
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.springPrimary
-                        .withValues(alpha: dark ? 0.35 : 0.18),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Specular top rim.
-                  Positioned(
-                    top: 4,
-                    left: 30,
-                    right: 30,
-                    child: Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.white.withValues(alpha: 0),
-                            Colors.white.withValues(alpha: 0.45),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Highlight sweep on press.
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 450),
-                    curve: Curves.easeOutCubic,
-                    left: _pressed ? 220 : -70,
-                    top: 0,
-                    bottom: 0,
-                    width: 46,
-                    child: Transform.rotate(
-                      angle: 0.35,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0),
-                              Colors.white.withValues(alpha: 0.30),
-                              Colors.white.withValues(alpha: 0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  _content(ink),
-                ],
-              ),
-            ),
+        // Same exact glass in a capsule; only the shape differs.
+        button = GlassBox(
+          radius: 999,
+          child: SizedBox(
+            height: height,
+            width: w,
+            child: Center(child: _content(ink)),
           ),
         );
       case SpringButtonStyle.neumorphic:

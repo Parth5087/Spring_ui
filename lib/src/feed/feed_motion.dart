@@ -2564,16 +2564,12 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
           ),
         _ => BoxDecoration(
             color: glass
-                ? Colors.white.withValues(alpha: dark ? 0.14 : 0.55)
+                ? Colors.transparent
                 : lightSurface
                     ? Colors.white
                     : typeColor,
             borderRadius: BorderRadius.circular(radius),
-            border: glass
-                ? Border.all(
-                    color: Colors.white.withValues(alpha: 0.45),
-                  )
-                : null,
+            border: null,
             boxShadow: style == SpringSnackStyle.floating ||
                     style == SpringSnackStyle.card ||
                     style == SpringSnackStyle.threeDimensional
@@ -2777,13 +2773,8 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
     );
 
     if (glass) {
-      snack = ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: snack,
-        ),
-      );
+      // Exact package glass: blur 24, shine border, radial glow.
+      snack = GlassBox(radius: radius, child: snack);
     }
     if (style == SpringSnackStyle.diagonal) {
       snack = ClipPath(

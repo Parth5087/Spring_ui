@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/glass.dart';
@@ -200,33 +199,25 @@ class _SpringModernInputState extends State<SpringModernInput>
 
   Widget _glassShell(BuildContext context, Widget child,
       {double radius = 22, Color? border, double glow = 0}) {
+    // Exact package glass (blur 24, shine border, radial glow);
+    // only the focus rim/glow state is layered on top.
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [BoxShadow(
+        boxShadow: [
+          BoxShadow(
             color: (border ?? context.springPrimary).withValues(alpha: glow),
-            blurRadius: 30, spreadRadius: 2)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: context.springIsDark
-                      ? [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0.05)]
-                      : [Colors.white.withValues(alpha: 0.82), Colors.white.withValues(alpha: 0.55)]),
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(
-                  color: border ?? Colors.white.withValues(alpha: context.springIsDark ? 0.28 : 0.9),
-                  width: border == null ? 1 : 1.7),
-            ),
-            child: child,
+            blurRadius: 30,
+            spreadRadius: 2,
           ),
-        ),
+        ],
+      ),
+      child: GlassBox(
+        radius: radius,
+        borderColor: border,
+        child: child,
       ),
     );
   }

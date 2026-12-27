@@ -330,27 +330,12 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                     clipBehavior: Clip.none,
                     children: [
                       // Bar: white in light, smoked #2C2C2E in dark.
+                      // Exact package glass bar (blur 24, shine
+                      // border, radial glow); lens/icons above it.
                       Positioned.fill(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(height / 2),
-                            color: dark
-                                ? const Color(0xFF2C2C2E)
-                                : Colors.white,
-                            border: Border.all(
-                              color: dark
-                                  ? Colors.white.withValues(alpha: 0.14)
-                                  : Colors.black.withValues(alpha: 0.08),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                    alpha: dark ? 0.45 : 0.10),
-                                blurRadius: 24,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
+                        child: GlassBox(
+                          radius: height / 2,
+                          child: const SizedBox.expand(),
                         ),
                       ),
                       // Pill/lens BELOW icons, driven by the same
@@ -11182,24 +11167,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           right: 8,
           top: 10,
           height: 64,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: dark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.white.withValues(alpha: 0.42),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: Colors.white
-                        .withValues(alpha: dark ? 0.28 : 0.85),
-                    width: 1.2,
-                  ),
-                ),
-              ),
-            ),
+          child: GlassBox(
+            radius: 999,
+            child: const SizedBox.expand(),
           ),
         ),
         Positioned(
@@ -11810,63 +11780,12 @@ class _NextGenNavBarState extends State<NextGenNavBar>
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Clear glass body: blurred backdrop, faint palette tint.
+          // Exact package glass orb: blur 24, shine border,
+          // radial glow. Palette rim and icon stay above it.
           Positioned.fill(
-            child: ClipOval(
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.35, -0.45),
-                      radius: 1.1,
-                      colors: [
-                        Colors.white.withValues(alpha: dark ? 0.30 : 0.55),
-                        primary.withValues(alpha: dark ? 0.16 : 0.12),
-                        deep.withValues(alpha: dark ? 0.14 : 0.08),
-                      ],
-                      stops: const [0, 0.55, 1],
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Soft pooled highlight top-left, fading out — no chip.
-          Positioned(
-            left: size * 0.10,
-            top: size * 0.05,
-            width: size * 0.50,
-            height: size * 0.36,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: dark ? 0.50 : 0.75),
-                    Colors.white.withValues(alpha: 0),
-                  ],
-                ),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          // Palette light refracted along the lower inside edge.
-          Positioned(
-            left: size * 0.18,
-            right: size * 0.18,
-            bottom: size * 0.05,
-            height: size * 0.22,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    primary.withValues(alpha: dark ? 0.38 : 0.30),
-                    primary.withValues(alpha: 0),
-                  ],
-                ),
-                shape: BoxShape.circle,
-              ),
+            child: GlassBox(
+              radius: size / 2,
+              child: const SizedBox.expand(),
             ),
           ),
           // Thin palette rim, with a bright inner hairline inside it.
@@ -11908,6 +11827,30 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               size: iconSize,
             ),
           ),
+          if (widget.items[index].badge > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: context.springAccent,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+                child: Center(
+                  child: Text(
+                    '${widget.items[index].badge}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: context.springDeep,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -11960,62 +11903,9 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           right: 0,
           top: 38,
           height: 58,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(29),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  // Liquid glass: bright at the top edge, clearer
-                  // toward the bottom, thin bright rim all round.
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: dark
-                        ? [
-                            Colors.white.withValues(alpha: 0.20),
-                            Colors.white.withValues(alpha: 0.06),
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: 0.78),
-                            Colors.white.withValues(alpha: 0.42),
-                          ],
-                  ),
-                  borderRadius: BorderRadius.circular(29),
-                  border: Border.all(
-                    color: Colors.white.withValues(
-                      alpha: dark ? 0.42 : 0.95,
-                    ),
-                    width: 1.1,
-                  ),
-                ),
-                child: Stack(
-                  children: [
-                    // Specular light caught along the top edge.
-                    Positioned(
-                      left: 29,
-                      right: 29,
-                      top: 1,
-                      height: 1.2,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0),
-                              Colors.white.withValues(
-                                alpha: dark ? 0.65 : 0.95,
-                              ),
-                              Colors.white.withValues(alpha: 0),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          child: GlassBox(
+            radius: 29,
+            child: const SizedBox.expand(),
           ),
         ),
         // Soft shadow under the ball, shrinking as it rises.
@@ -12151,7 +12041,7 @@ class _NextGenNavBarState extends State<NextGenNavBar>
           child: ClipPath(
             clipper: clipper,
             child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: const SizedBox.expand(),
             ),
           ),
@@ -12168,18 +12058,12 @@ class _NextGenNavBarState extends State<NextGenNavBar>
               depth: depth,
               // Liquid glass: bright top edge fading clearer below,
               // with a whisper of the palette in the glass.
-              fillTop: Color.lerp(
-                Colors.white.withValues(alpha: dark ? 0.22 : 0.80),
-                context.springPrimary,
-                0.10,
-              )!,
-              fillBottom: Color.lerp(
-                Colors.white.withValues(alpha: dark ? 0.06 : 0.42),
-                context.springPrimary,
-                0.06,
-              )!,
-              rimTop: Colors.white.withValues(alpha: dark ? 0.62 : 0.98),
-              rimBottom: Colors.white.withValues(alpha: dark ? 0.20 : 0.65),
+              // Exact shine recipe values (GlassBox cannot clip
+              // to the notch path, so the painter mirrors it).
+              fillTop: Colors.white.withValues(alpha: dark ? 0.08 : 0.42),
+              fillBottom: Colors.white.withValues(alpha: dark ? 0.08 : 0.42),
+              rimTop: Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
+              rimBottom: Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
             ),
           ),
         ),
@@ -12346,6 +12230,22 @@ class _LiquidNotchPainter extends CustomPainter {
           colors: [fillTop, fillBottom],
         ).createShader(bounds),
     );
+    // Radial inner glow from the top-left, as in GlassBox.
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.6, -0.8),
+          radius: 1.2,
+          colors: [
+            Colors.white.withValues(alpha: 0.25),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(bounds),
+    );
+    canvas.restore();
     // Inner specular: a brighter rim just inside the edge, clipped to
     // the glass so the light reads as caught in the material.
     canvas.save();
@@ -12670,11 +12570,9 @@ class _GlassyTabs extends StatelessWidget {
   final List<String> labels; final int index; final ValueChanged<int> onChanged; final Color? color; final int variant;
   @override Widget build(BuildContext context) {
     final palette = color == null ? context.springPalette : SpringPalette.fromColor(color!);
-    return LayoutBuilder(builder:(context,c){
+    return springCustomize(color: color, child: LayoutBuilder(builder:(context,c){
       final slot=c.maxWidth/labels.length;
-      return Container(height: variant==5?58:52, decoration: BoxDecoration(
-        color: context.springSurface, borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha:.35))),
+      return GlassBox(radius: 999, child: SizedBox(height: variant==5?58:52,
         child: Stack(children:[
           AnimatedPositioned(duration: const Duration(milliseconds:520), curve: Curves.easeOutCubic,
             left: slot*index+5, top:5, width: slot-10, height: (variant==5?58:52)-10,
@@ -12689,7 +12587,7 @@ class _GlassyTabs extends StatelessWidget {
               if(variant==7) AnimatedContainer(duration:const Duration(milliseconds:360),width:i==index?18:5,height:5,
                 decoration:BoxDecoration(gradient:palette.flood,borderRadius:BorderRadius.circular(99))),
             ]))))]),
-        ]));
-    });
+        ])));
+    }));
   }
 }

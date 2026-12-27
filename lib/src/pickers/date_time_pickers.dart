@@ -398,7 +398,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     return springCustomize(color: widget.color, child: Builder(builder: (context) {
       switch (widget.style) {
         case SpringDateTimeStyle.rangeGlass:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'December 2026', _rangePickingEnd ? 'Pick end date' : _rangeEnd == _rangeStart ? '1 day' : '${_rangeEnd - _rangeStart} nights'),
             const SizedBox(height: 14),
             Row(children: [for (final d in _week) Expanded(child: Center(child: Text(d, style: TextStyle(color: context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800))))]),

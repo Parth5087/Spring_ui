@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2642,50 +2641,13 @@ Widget _springMorphShell({
       onTap: onTap,
       child: Opacity(
         opacity: onTap == null ? 0.45 : 1,
-        // Clean glass disc: backdrop blur, one soft top-light gradient,
-        // one rim — no side shadows, no multicolour border.
-        child: Container(
+        // Exact package glass disc: blur 24, shine border, glow.
+        child: SizedBox(
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black
-                    .withValues(alpha: context.springIsDark ? 0.35 : 0.08),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipOval(
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: context.springIsDark
-                        ? [
-                            Colors.white.withValues(alpha: 0.16),
-                            Colors.white.withValues(alpha: 0.06),
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: 0.82),
-                            Colors.white.withValues(alpha: 0.58),
-                          ],
-                  ),
-                  border: Border.all(
-                    color: context.springIsDark
-                        ? Colors.white.withValues(alpha: 0.28)
-                        : context.springSubInk.withValues(alpha: 0.12),
-                  ),
-                ),
-                child: Center(child: child),
-              ),
-            ),
+          child: GlassBox(
+            radius: size / 2,
+            child: Center(child: child),
           ),
         ),
       ),

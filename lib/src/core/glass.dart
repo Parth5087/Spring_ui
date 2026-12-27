@@ -31,7 +31,7 @@ class Glass {
         end: Alignment.bottomRight,
         colors: dark
             ? [
-                Colors.white.withValues(alpha: 0.14),
+                Colors.white.withValues(alpha: 0.08),
                 base.withValues(alpha: 0.10),
                 Colors.white.withValues(alpha: 0.05),
               ]
@@ -42,7 +42,7 @@ class Glass {
               ],
       ),
       border: Border.all(
-        color: Colors.white.withValues(alpha: dark ? 0.32 : 0.85),
+        color: Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
       ),
       boxShadow: [
         BoxShadow(
@@ -71,11 +71,16 @@ class GlassBox extends StatelessWidget {
     required this.child,
     this.radius = 28,
     this.padding,
+    this.borderColor,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry? padding;
+
+  /// Optional focus/state rim colour. Null keeps the exact white
+  /// gradient shine border (0.45 to 0.10 in dark theme).
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +98,7 @@ class GlassBox extends StatelessWidget {
           foregroundPainter: _ShineBorderPainter(
             radius: radius,
             dark: dark,
+            borderColor: borderColor,
           ),
           child: Stack(
             children: [
@@ -134,10 +140,15 @@ class GlassBox extends StatelessWidget {
 /// bottom-right. Dark theme uses the recipe's white 0.45 to 0.10;
 /// light theme runs brighter so the rim still reads on pale stages.
 class _ShineBorderPainter extends CustomPainter {
-  const _ShineBorderPainter({required this.radius, required this.dark});
+  const _ShineBorderPainter({
+    required this.radius,
+    required this.dark,
+    this.borderColor,
+  });
 
   final double radius;
   final bool dark;
+  final Color? borderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -148,10 +159,15 @@ class _ShineBorderPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
-          Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
-        ],
+        colors: borderColor == null
+            ? [
+                Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
+                Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
+              ]
+            : [
+                borderColor!,
+                borderColor!.withValues(alpha: 0.35),
+              ],
       ).createShader(rect);
     final innerRadius = radius > 0.75 ? radius - 0.75 : radius;
     canvas.drawRRect(
@@ -165,7 +181,9 @@ class _ShineBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ShineBorderPainter oldDelegate) =>
-      oldDelegate.radius != radius || oldDelegate.dark != dark;
+      oldDelegate.radius != radius ||
+      oldDelegate.dark != dark ||
+      oldDelegate.borderColor != borderColor;
 }
 
 /// The press feel for every button: 0.965 scale, spring back, haptic tick.
