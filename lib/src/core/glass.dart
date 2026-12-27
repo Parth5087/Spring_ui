@@ -61,59 +61,26 @@ class Glass {
 ///
 /// ClipRRect at [radius], BackdropFilter blur 24, a white gradient
 /// shine border (0.45 fading to 0.10 in dark theme, brighter in
-/// light), a soft radial inner glow from the top-left, a faint tint
-/// from the selected palette (so `color:` overrides recolour it),
-/// and a light band that sweeps across every four seconds. The
-/// sweep and glow sit behind [child], so content stays sharp.
-class GlassBox extends StatefulWidget {
+/// light), a soft radial inner glow from the top-left, and a faint
+/// tint from the selected palette (so `color:` overrides recolour
+/// it). The glow sits behind [child], so content stays sharp. No
+/// moving shine band: the glass is still.
+class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
     required this.child,
     this.radius = 28,
     this.padding,
-    this.sweep = true,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry? padding;
 
-  /// Whether the shine band sweeps across. Turn off for tiny or
-  /// densely repeated glass where motion would distract.
-  final bool sweep;
-
-  @override
-  State<GlassBox> createState() => _GlassBoxState();
-}
-
-class _GlassBoxState extends State<GlassBox>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _shine = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 4),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!widget.sweep || MediaQuery.disableAnimationsOf(context)) {
-      _shine.stop();
-    } else if (!_shine.isAnimating) {
-      _shine.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _shine.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
     final primary = context.springPrimary;
-    final radius = widget.radius;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
@@ -151,35 +118,9 @@ class _GlassBoxState extends State<GlassBox>
                   ),
                 ),
               ),
-              if (widget.sweep)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: _shine,
-                      builder: (context, _) {
-                        final p = (_shine.value / 0.4).clamp(0.0, 1.0);
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment(-3 + 5 * p, -1),
-                              end: Alignment(-1 + 5 * p, 1),
-                              colors: [
-                                Colors.white.withValues(alpha: 0),
-                                Colors.white.withValues(
-                                  alpha: dark ? 0.20 : 0.35,
-                                ),
-                                Colors.white.withValues(alpha: 0),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
               Padding(
-                padding: widget.padding ?? EdgeInsets.zero,
-                child: widget.child,
+                padding: padding ?? EdgeInsets.zero,
+                child: child,
               ),
             ],
           ),
