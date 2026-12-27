@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spring_ui/spring_ui.dart';
+
+/// Date & Time Pickers audit tests: every one of the 26 demos renders
+/// without overflow/exception at phone and narrow widths in both
+/// themes, and the key interactions emit the value they show.
+Widget _host(Widget child, {bool dark = false, double width = 358}) {
+  return MaterialApp(
+    theme: ThemeData(
+      brightness: dark ? Brightness.dark : Brightness.light,
+    ),
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: Center(child: SizedBox(width: width, child: child)),
+      ),
+    ),
+  );
+}
+
+Future<void> _pump(WidgetTester tester, Widget child,
+    {bool dark = false, double width = 358}) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(_host(child, dark: dark, width: width));
+  // Let entrance animations run; never pumpAndSettle (the clock dial
+  // second hand repeats forever by design).
+  await tester.pump(const Duration(milliseconds: 900));
+  expect(tester.takeException(), isNull);
+}
+
+void main() {
+  group('every style renders clean', () {
+    for (final style in SpringDateTimeStyle.values) {
+      testWidgets('$style light + dark + narrow', (tester) async {
+        await _pump(
+          tester,
+          SpringDateTimePicker(style: style, onChanged: (_) {}),
+        );
+        await _pump(
+          tester,
+          SpringDateTimePicker(style: style, onChanged: (_) {}),
+          dark: true,
+        );
+        await _pump(
+          tester,
+          SpringDateTimePicker(style: style, onChanged: (_) {}),
+          width: 288,
+        );
+      });
+    }
+
+    testWidgets('LiquidGlassCalendar + SchedulePicker render clean',
+        (tester) async {
+      await _pump(tester, const LiquidGlassCalendar());
+      await _pump(tester, const LiquidGlassCalendar(), dark: true);
+      await _pump(tester, const LiquidGlassCalendar(), width: 288);
+      await _pump(tester, const SchedulePicker());
+      await _pump(tester, const SchedulePicker(), dark: true);
+      await _pump(tester, const SchedulePicker(), width: 288);
+    });
+
+    testWidgets('color override renders clean', (tester) async {
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.liquidPour,
+          color: Colors.teal,
+          onChanged: (_) {},
+        ),
+      );
+    });
+  });
+
+  group('interactions emit what they show', () {
+    testWidgets('range tap-tap picks start then end', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.rangeGlass,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('20'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Pick end date'), findsOneWidget);
+      await tester.tap(find.text('25'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.day, 25);
+      expect(find.text('5 nights'), findsOneWidget);
+    });
+
+    testWidgets('slot grid emits the tapped slot time', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.slotGrid,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('14:30'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.hour, 14);
+      expect(picked?.minute, 30);
+    });
+
+    testWidgets('full slot cannot be picked', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.slotGrid,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('09:30')); // full slot
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked, isNull);
+    });
+
+    testWidgets('week strip shows real weekdays (Dec 10 2026 = Thu)',
+        (tester) async {
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.weekStrip,
+          onChanged: (_) {},
+        ),
+      );
+      expect(find.text('Thu'), findsWidgets);
+      expect(find.text('10'), findsOneWidget);
+    });
+
+    testWidgets('arch week shows real weekdays (Dec 21 2026 = Mon)',
+        (tester) async {
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.archWeek,
+          onChanged: (_) {},
+        ),
+      );
+      expect(find.text('Mon'), findsOneWidget);
+      expect(find.text('21'), findsOneWidget);
+    });
+
+    testWidgets('schedule shows real weekdays (Dec 22 2026 = Tue)',
+        (tester) async {
+      await _pump(tester, const SchedulePicker());
+      expect(find.text('Tue'), findsOneWidget);
+      expect(find.text('22'), findsOneWidget);
+    });
+
+    testWidgets('capsule opens, picks a day, Done closes', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.capsuleMorph,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('16 December 2026'));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.tap(find.text('31'));
+      await tester.pump(const Duration(milliseconds: 400));
+      // Dec 31 must emit Dec 31, not clamp to the 28th.
+      expect(picked?.day, 31);
+      await tester.tap(find.text('Done'));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('flip clock +15 steps and emits', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.flipClock,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('+15 min'));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(picked?.hour, 10);
+      expect(picked?.minute, 45);
+    });
+
+    testWidgets('odometer +15 emits end time', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.odometer,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.text('+15'));
+      await tester.pump(const Duration(milliseconds: 700));
+      // 10:30 + 90 + 15 = 12:15.
+      expect(picked?.hour, 12);
+      expect(picked?.minute, 15);
+    });
+
+    testWidgets('alarm repeat toggle emits', (tester) async {
+      var calls = 0;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.alarmRepeat,
+          onChanged: (_) => calls++,
+        ),
+      );
+      await tester.tap(find.text('S').first);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(calls, 1);
+    });
+
+    testWidgets('calendar Done collapses and reopens', (tester) async {
+      await _pump(tester, const LiquidGlassCalendar());
+      await tester.tap(find.text('Done'));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.textContaining('days'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

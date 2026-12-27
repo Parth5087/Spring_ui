@@ -2185,8 +2185,8 @@ class _SchedulePickerState extends State<SchedulePicker> {
   int _day = 2;
   int _slot = 1;
   static const _days = [
-    ('Mon', '22'), ('Tue', '23'), ('Wed', '24'), ('Thu', '25'),
-    ('Fri', '26'), ('Sat', '27'), ('Sun', '28'),
+    ('Tue', '22'), ('Wed', '23'), ('Thu', '24'), ('Fri', '25'),
+    ('Sat', '26'), ('Sun', '27'), ('Mon', '28'),
   ];
   static const _slots = ['7:00 AM', '7:40 AM', '8:15 AM', '3:15 PM', '4:00 PM'];
 

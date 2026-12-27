@@ -67,6 +67,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   int _durationM = 30;
   int _slot = 2;
   int _yearDir = 1;
+  int _bellSwing = 0;
   final Set<int> _repeat = {0, 1, 2, 3, 4};
   // Cumulative hand angles: always take the shortest sweep, so
   // 11 -> 12 glides forward instead of spinning back around.
@@ -99,7 +100,14 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     super.dispose();
   }
 
-  void _emit() => widget.onChanged?.call(DateTime(_year, _month + 1, _day, _pm ? (_hour % 12) + 12 : _hour % 12, _minute));
+  int get _daysInMonth => DateTime(_year, _month + 2, 0).day;
+  void _clampDay() { if (_day > _daysInMonth) _day = _daysInMonth; }
+  void _emit() => widget.onChanged?.call(DateTime(_year, _month + 1, _day.clamp(1, _daysInMonth), _pm ? (_hour % 12) + 12 : _hour % 12, _minute));
+  void _emitDuration() {
+    final end = DateTime(_year, _month + 1, _day, 10, 30)
+        .add(Duration(hours: _durationH, minutes: _durationM));
+    widget.onChanged?.call(end);
+  }
   void _pickDay(int d) { HapticFeedback.selectionClick(); setState(() => _day = d); _emit(); }
   String get _timeLabel => '$_hour:${_minute.toString().padLeft(2, '0')} ${_pm ? 'PM' : 'AM'}';
   String get _weekdayLabel =>
@@ -435,9 +443,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _drum([for (var i = 1; i <= 31; i++) '$i'], _day - 1, (i) => _pickDay(i + 1), width: 60),
               const SizedBox(width: 8),
-              _drum(_months, _month, (i) { setState(() => _month = i); _emit(); }, width: 78),
+              _drum(_months, _month, (i) { setState(() { _month = i; _clampDay(); }); _emit(); }, width: 78),
               const SizedBox(width: 8),
-              _drum([for (var i = 2024; i <= 2030; i++) '$i'], _year - 2024, (i) { setState(() => _year = 2024 + i); _emit(); }, width: 78),
+              _drum([for (var i = 2024; i <= 2030; i++) '$i'], _year - 2024, (i) { setState(() { _year = 2024 + i; _clampDay(); }); _emit(); }, width: 78),
             ]),
             const SizedBox(height: 4),
             AnimatedSwitcher(duration: const Duration(milliseconds: 320),
@@ -473,7 +481,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                             ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 7))]
                             : const []),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(_week[i % 7], style: TextStyle(color: i + 10 == _day ? Colors.white : context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800)),
+                      Text(_week[(i + 3) % 7], style: TextStyle(color: i + 10 == _day ? Colors.white : context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 300),
                         style: TextStyle(color: i + 10 == _day ? Colors.white : context.springInk,
@@ -509,18 +517,18 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                     child: c,
                   ),
                   child: _cell(context, _months[row * 4 + col], _month == row * 4 + col,
-                      () { setState(() => _month = row * 4 + col); _emit(); }),
+                      () { setState(() { _month = row * 4 + col; _clampDay(); }); _emit(); }),
                 )))),
             ])),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year--; _yearDir = -1; }); _emit(); },
+              IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year = (_year - 1).clamp(2024, 2030); _yearDir = -1; _clampDay(); }); _emit(); },
                   icon: Icon(Icons.chevron_left_rounded, color: context.springPrimary)),
               AnimatedSwitcher(duration: const Duration(milliseconds: 360),
                 transitionBuilder: (child, a) => SlideTransition(
                     position: Tween(begin: Offset(0.55 * _yearDir, 0), end: Offset.zero).animate(a), child: child),
                 child: Text('$_year', key: ValueKey(_year),
                     style: TextStyle(color: context.springInk, fontSize: 20, fontWeight: FontWeight.w900))),
-              IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year++; _yearDir = 1; }); _emit(); },
+              IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year = (_year + 1).clamp(2024, 2030); _yearDir = 1; _clampDay(); }); _emit(); },
                   icon: Icon(Icons.chevron_right_rounded, color: context.springPrimary)),
             ]),
           ]));
@@ -584,7 +592,16 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               for (var col = 0; col < 4; col++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: _rise(row * 4 + col, Stack(alignment: Alignment.center, children: [
                   _cell(context, _slots[row * 4 + col], _slot == row * 4 + col,
-                      () { setState(() => _slot = row * 4 + col); _emit(); },
+                      () {
+                        final t = _slots[row * 4 + col].split(':');
+                        setState(() {
+                          _slot = row * 4 + col;
+                          _hour = int.parse(t[0]) % 12 == 0 ? 12 : int.parse(t[0]) % 12;
+                          _minute = int.parse(t[1]);
+                          _pm = int.parse(t[0]) >= 12;
+                        });
+                        _emit();
+                      },
                       height: 42, enabled: !_fullSlots.contains(row * 4 + col)),
                   if (_slot == row * 4 + col)
                     Positioned(
@@ -615,7 +632,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             const SizedBox(height: 10),
             // Bell swings with a decaying pendulum whenever repeat changes.
             TweenAnimationBuilder<double>(
-              key: ValueKey('bell-${_repeat.length}'),
+              key: ValueKey('bell-$_bellSwing'),
               tween: Tween(begin: 0, end: 1),
               duration: const Duration(milliseconds: 900),
               curve: Curves.linear,
@@ -630,7 +647,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               for (var i = 0; i < 7; i++) _rise(i, GestureDetector(
-                onTap: () { HapticFeedback.selectionClick(); setState(() => _repeat.contains(i) ? _repeat.remove(i) : _repeat.add(i)); },
+                onTap: () { HapticFeedback.selectionClick(); setState(() { _repeat.contains(i) ? _repeat.remove(i) : _repeat.add(i); _bellSwing++; }); _emit(); },
                 child: AnimatedScale(scale: _repeat.contains(i) ? 1.10 : 1,
                   duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
                   child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic,
@@ -781,9 +798,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
             _header(context, 'Duration', '${_durationH}h ${_durationM}m'),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) => setState(() => _durationH = i), width: 72),
+              _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) { setState(() => _durationH = i); _emitDuration(); }, width: 72),
               const SizedBox(width: 8),
-              _drum([for (var i = 0; i < 60; i += 5) '${i}m'], _durationM ~/ 5, (i) => setState(() => _durationM = i * 5), width: 72),
+              _drum([for (var i = 0; i < 60; i += 5) '${i}m'], _durationM ~/ 5, (i) { setState(() => _durationM = i * 5); _emitDuration(); }, width: 72),
             ]),
             const SizedBox(height: 6),
             // Gradient fill glides with a knob riding its leading edge
@@ -985,6 +1002,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
   double _blockStart = 9.5;
   double _blockLen = 1.5;
   int _shake = 0;
+  bool _inBusy = false;
+  double _faceAngle = (10 % 12) / 12 * math.pi * 2 - math.pi / 2;
   double _rulerMin = 630;
   double _slosh = 0;
   double _skyHour = 10.5;
@@ -996,7 +1015,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
   int _odoMin = 90;
 
   void _emit() {
-    widget.onChanged?.call(DateTime(2026, _month + 1, _day.clamp(1, 28),
+    widget.onChanged?.call(DateTime(2026, _month + 1,
+        _day.clamp(1, DateTime(2026, _month + 2, 0).day),
         _pm ? (_hour % 12) + 12 : _hour % 12, _minute));
   }
 
@@ -1087,7 +1107,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
       );
 
   Widget _dayCell(BuildContext context, int d, bool selected, bool inRange,
-      VoidCallback onTap) {
+      VoidCallback onTap, {bool clear = false}) {
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -1103,7 +1123,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
           height: 42,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            gradient: _grad(context, selected, inRange),
+            gradient: clear && !selected
+              ? const LinearGradient(
+                  colors: [Colors.transparent, Colors.transparent])
+              : _grad(context, selected, inRange),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected
@@ -1158,7 +1181,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
           ),
       ]);
       if (overlay == null) return grid;
-      return Stack(children: [grid, Positioned.fill(child: overlay)]);
+      // Ribbon paints behind the cells so day numbers stay sharp.
+      return Stack(children: [Positioned.fill(child: overlay), grid]);
     });
   }
 
@@ -1304,6 +1328,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
                 d == _start || d == _end,
                 false,
                 () => _rangeTap(d),
+                clear: d >= _start && d <= _end,
               ),
               overlay: IgnorePointer(
                 child: TweenAnimationBuilder<double>(
@@ -1360,8 +1385,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
                 context,
                 d,
                 d == _start || d == _end,
-                d > _start && d < _end,
+                false,
                 () => _rangeTap(d),
+                clear: d >= _start && d <= _end,
               ),
               overlay: IgnorePointer(
                 child: CustomPaint(
@@ -1441,7 +1467,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 560),
-          curve: Curves.easeOutBack,
+          curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: _capsuleOpen
               ? Padding(
@@ -1550,7 +1576,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
     void move(int dir) {
       HapticFeedback.selectionClick();
       setState(() {
-        _month = (_month + dir).clamp(0, 11);
+        _month = (_month + dir) % 12;
+        if (_month < 0) _month += 12;
         _monthDir = dir;
         if (_day > DateTime(2026, _month + 2, 0).day) {
           _day = DateTime(2026, _month + 2, 0).day;
@@ -1743,7 +1770,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
                         child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(_week[(base + i - 1) % 7],
+                              Text(_week[i % 7],
                                   style: TextStyle(
                                       color: i == _archSel
                                           ? Colors.white
@@ -1775,7 +1802,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
   Widget _moon(BuildContext context) {
     void move(int dir) {
       HapticFeedback.selectionClick();
-      setState(() => _day = (_day + dir).clamp(1, 31));
+      setState(() => _day = ((_day - 1 + dir) % 31 + 31) % 31 + 1);
       _emit();
     }
 
@@ -2012,15 +2039,25 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
                       final overlapsBusy =
                           next < 13 && next + _blockLen > 12;
                       if (overlapsBusy) {
-                        if (_shake == 0 || next != _blockStart) {
+                        if (!_inBusy) {
+                          _inBusy = true;
                           HapticFeedback.mediumImpact();
                           setState(() => _shake++);
                         }
                         return;
                       }
+                      _inBusy = false;
                       if (next != _blockStart) {
                         HapticFeedback.selectionClick();
-                        setState(() => _blockStart = next);
+                        setState(() {
+                          _blockStart = next;
+                          _hour = next.floor() % 12 == 0
+                              ? 12
+                              : next.floor() % 12;
+                          _minute = ((next % 1) * 60).round();
+                          _pm = next >= 12;
+                        });
+                        _emit();
                       }
                     },
                     child: Container(
@@ -2101,7 +2138,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
           child: SizedBox(
             height: 150,
             child: TweenAnimationBuilder<double>(
-              key: ValueKey('slosh-${_rulerMin.round()}'),
               tween: Tween(begin: _slosh, end: 0),
               duration: const Duration(milliseconds: 900),
               curve: Curves.elasticOut,
@@ -2195,9 +2231,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
                       ),
                     ),
                   ),
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
+                Positioned(
                   left: x - 21,
                   top: y - 21,
                   child: Container(
@@ -2272,7 +2306,11 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
       if (a < 0) a += math.pi * 2;
       final idx = (a / (math.pi * 2) * 12).round() % 12;
       HapticFeedback.selectionClick();
+      final target = idx / 12 * math.pi * 2 - math.pi / 2;
+      var delta = (target - _faceAngle) % (math.pi * 2);
+      if (delta > math.pi) delta -= math.pi * 2;
       setState(() {
+        _faceAngle += delta;
         if (_minuteMode) {
           _minute = idx * 5;
         } else {
@@ -2282,9 +2320,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
       _emit();
     }
 
-    final handAngle = _minuteMode
-        ? (_minute / 60) * math.pi * 2 - math.pi / 2
-        : (_hour % 12) / 12 * math.pi * 2 - math.pi / 2;
+    final handAngle = _faceAngle;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
@@ -2550,6 +2586,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
     void step(int delta) {
       HapticFeedback.selectionClick();
       setState(() => _odoMin = (_odoMin + delta).clamp(0, 720));
+      widget.onChanged?.call(
+          DateTime(2026, 12, _day, 10, 30).add(Duration(minutes: _odoMin)));
     }
 
     final h = _odoMin ~/ 60;
@@ -2619,14 +2657,28 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker> {
   }
 }
 
-/// One flip-clock digit: the top half folds down over the new digit.
-class _FlipDigit extends StatelessWidget {
+/// One flip-clock digit: the old top half folds down over the new
+/// digit, landing as the new bottom half.
+class _FlipDigit extends StatefulWidget {
   const _FlipDigit({required this.digit});
   final int digit;
+  @override
+  State<_FlipDigit> createState() => _FlipDigitState();
+}
+
+class _FlipDigitState extends State<_FlipDigit> {
+  int _prev = 0;
+  @override
+  void initState() { super.initState(); _prev = widget.digit; }
+  @override
+  void didUpdateWidget(_FlipDigit old) {
+    super.didUpdateWidget(old);
+    if (old.digit != widget.digit) _prev = old.digit;
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget half(bool top) => ClipRect(
+    Widget half(bool top, [int? value]) => ClipRect(
           child: Align(
             alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
             heightFactor: 0.5,
@@ -2649,7 +2701,7 @@ class _FlipDigit extends StatelessWidget {
                         ],
                 ),
               ),
-              child: Text('$digit',
+              child: Text('${value ?? widget.digit}',
                   style: TextStyle(
                       color: context.springIsDark
                           ? Colors.white
@@ -2672,20 +2724,22 @@ class _FlipDigit extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Stack(children: [
           Column(children: [half(true), half(false)]),
-          TweenAnimationBuilder<double>(
-            key: ValueKey('flip-$digit'),
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 520),
-            curve: Curves.easeInOutCubic,
-            builder: (context, t, child) => Transform(
-              alignment: Alignment.bottomCenter,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0018)
-                ..rotateX(-t * math.pi * 0.92),
-              child: child,
+          if (_prev != widget.digit)
+            TweenAnimationBuilder<double>(
+              key: ValueKey('flip-${widget.digit}'),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 460),
+              curve: Curves.easeInCubic,
+              onEnd: () { if (mounted) setState(() => _prev = widget.digit); },
+              builder: (context, t, child) => Transform(
+                alignment: Alignment.bottomCenter,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0018)
+                  ..rotateX(-t * math.pi / 2),
+                child: child,
+              ),
+              child: half(true, _prev),
             ),
-            child: half(true),
-          ),
           Positioned(
             left: 0,
             right: 0,
