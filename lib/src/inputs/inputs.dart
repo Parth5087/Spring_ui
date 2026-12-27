@@ -169,7 +169,12 @@ class LiquidGlassCalendar extends StatefulWidget {
 }
 
 class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
-  final DateTime _month = DateTime(2026, 12);
+  DateTime _month = DateTime(2026, 12);
+  int _flipDir = 1;
+  static const _monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
   int? _start = 12;
   int? _end = 17;
   int? _dragAnchor;
@@ -191,6 +196,20 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
         DateTime(_month.year, _month.month, _hi!),
       );
     }
+  }
+
+  /// Page-flip to the neighbouring month; selection days clamp into
+  /// shorter months so the range never points past the last day.
+  void _shiftMonth(int dir) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _flipDir = dir;
+      _month = DateTime(_month.year, _month.month + dir);
+      final last = _daysInMonth;
+      if (_start != null && _start! > last) _start = last;
+      if (_end != null && _end! > last) _end = last;
+    });
+    _emit();
   }
 
   void _tapDay(int day) {
@@ -219,7 +238,30 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
 
   @override
   Widget build(BuildContext context) {
-    if (_collapsed && _lo != null && _hi != null) {
+    // Done collapses the calendar into its pill with a spring morph;
+    // tapping the pill grows it back. Nothing jumps or disappears.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 480),
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, a) => ScaleTransition(
+        scale: Tween(begin: 0.86, end: 1.0).animate(a),
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.08), end: Offset.zero)
+              .animate(a),
+          child: child,
+        ),
+      ),
+      child: (_collapsed && _lo != null && _hi != null)
+          ? KeyedSubtree(
+              key: const ValueKey('cal-collapsed'),
+              child: _collapsedPill(context))
+          : KeyedSubtree(
+              key: const ValueKey('cal-open'), child: _openCalendar(context)),
+    );
+  }
+
+  Widget _collapsedPill(BuildContext context) {
       return PressScale(
         onTap: () => setState(() => _collapsed = false),
         child: Container(
@@ -240,7 +282,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             children: [
               const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               const SizedBox(width: 8),
-              Text('Dec $_lo–$_hi · $_count days',
+              Text('${_monthNames[_month.month - 1].substring(0, 3)} $_lo–$_hi · $_count days',
                   style: const TextStyle(
                       color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
               const SizedBox(width: 8),
@@ -251,6 +293,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
       );
     }
 
+  Widget _openCalendar(BuildContext context) {
     return GlassBox(
       radius: 30,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
@@ -258,18 +301,63 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
         children: [
           Row(
             children: [
-              Text('December',
-                  style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                      color: context.springInk)),
-              SizedBox(width: 6),
-              Text('2026',
-                  style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      color: context.springSubInk.withValues(alpha: 0.55))),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 380),
+                transitionBuilder: (child, a) => SlideTransition(
+                  position: Tween(
+                          begin: Offset(0.35 * _flipDir, 0), end: Offset.zero)
+                      .animate(a),
+                  child: child,
+                ),
+                child: Row(
+                  key: ValueKey(_month),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_monthNames[_month.month - 1],
+                        style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: context.springInk)),
+                    const SizedBox(width: 6),
+                    Text('${_month.year}',
+                        style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                            color:
+                                context.springSubInk.withValues(alpha: 0.55))),
+                  ],
+                ),
+                  ),
+                ),
+              ),
               const Spacer(),
+              for (final dir in const [-1, 1])
+                PressScale(
+                  onTap: () => _shiftMonth(dir),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: context.springSurface,
+                      border: Border.all(
+                          color:
+                              context.springSubInk.withValues(alpha: 0.12),
+                          width: 0.8),
+                    ),
+                    child: Icon(
+                        dir < 0
+                            ? Icons.chevron_left_rounded
+                            : Icons.chevron_right_rounded,
+                        size: 20,
+                        color: context.springPrimary),
+                  ),
+                ),
               if (_count > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -277,11 +365,18 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                     color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.22 : 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('$_count days',
-                      style: TextStyle(
-                          color: context.springPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12)),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 320),
+                    transitionBuilder: (child, a) => ScaleTransition(
+                        scale: Tween(begin: 0.7, end: 1.0).animate(a),
+                        child: child),
+                    child: Text('$_count days',
+                        key: ValueKey(_count),
+                        style: TextStyle(
+                            color: context.springPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12)),
+                  ),
                 ),
               const SizedBox(width: 8),
               PressScale(
@@ -318,7 +413,35 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
             ],
           ),
           const SizedBox(height: 6),
-          LayoutBuilder(
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 520),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (current, previous) =>
+                Stack(children: [...previous, if (current != null) current]),
+            transitionBuilder: (child, a) => AnimatedBuilder(
+              animation: a,
+              builder: (context, c) {
+                final t = a.value;
+                final incoming =
+                    (child.key as ValueKey<DateTime>?)?.value == _month;
+                final angle =
+                    (incoming ? (1 - t) : t) * 0.85 * _flipDir *
+                        (incoming ? 1 : -1);
+                return Transform(
+                  alignment: _flipDir > 0
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0014)
+                    ..rotateY(angle),
+                  child: c,
+                );
+              },
+              child: child,
+            ),
+            child: LayoutBuilder(
+            key: ValueKey(_month),
             builder: (context, c) {
               final rows = ((_firstWeekday + _daysInMonth) / 7).ceil();
               return GestureDetector(
@@ -369,13 +492,23 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
               );
             },
           ),
-          SizedBox(height: 8),
-          Text(
-            _end == null
-                ? 'Now tap the end date.'
-                : 'Tap a start date, then an end date — or slide your finger to select a range.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: context.springSubInk, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            transitionBuilder: (child, a) => SlideTransition(
+                position:
+                    Tween(begin: const Offset(0, 0.5), end: Offset.zero)
+                        .animate(a),
+                child: child),
+            child: Text(
+              _end == null
+                  ? 'Now tap the end date.'
+                  : 'Tap a start date, then an end date — or slide your finger to select a range.',
+              key: ValueKey(_end == null),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: context.springSubInk, fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -390,62 +523,116 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
     final isEndpoint = isStart || isEnd;
     final bandLeftRound = isStart || col == 0;
     final bandRightRound = isEnd || col == 6;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        if (inRange)
-          Positioned(
-            left: isStart ? 4 : 0,
-            right: isEnd ? 4 : 0,
-            top: 4,
-            bottom: 4,
-            child: Container(
-              decoration: BoxDecoration(
-                color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.28 : 0.16),
-                borderRadius: BorderRadius.horizontal(
-                  left: Radius.circular(bandLeftRound ? 999 : 0),
-                  right: Radius.circular(bandRightRound ? 999 : 0),
+    final isToday =
+        _month.year == 2026 && _month.month == 12 && day == 27;
+    // Days rise in with a stagger whenever the month page flips.
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('cal-$_month-$day'),
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 480 + math.min(day, 24) * 16),
+      curve: Interval(
+          (math.min(day, 24) * 16) / (480 + math.min(day, 24) * 16), 1,
+          curve: Curves.easeOutBack),
+      builder: (context, t, child) => Transform.translate(
+        offset: Offset(0, (1 - t) * 12),
+        child: Transform.scale(scale: 0.86 + 0.14 * t, child: child),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (inRange)
+            Positioned(
+              left: isStart ? 4 : 0,
+              right: isEnd ? 4 : 0,
+              top: 4,
+              bottom: 4,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  color: context.springPrimary
+                      .withValues(alpha: context.springIsDark ? 0.28 : 0.16),
+                  borderRadius: BorderRadius.horizontal(
+                    left: Radius.circular(bandLeftRound ? 999 : 0),
+                    right: Radius.circular(bandRightRound ? 999 : 0),
+                  ),
+                ),
+              ),
+            ),
+          // Pulse ring settles around a freshly picked endpoint.
+          if (isEndpoint)
+            TweenAnimationBuilder<double>(
+              key: ValueKey('cal-pulse-$day-$_lo-$_hi'),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 640),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, _) => Container(
+                width: 42 + 14 * t,
+                height: 42 + 14 * t,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: context.springPrimary
+                        .withValues(alpha: 0.55 * (1 - t) + 0.10),
+                    width: 2 - 1.2 * t,
+                  ),
+                ),
+              ),
+            ),
+          AnimatedScale(
+            scale: isEndpoint ? 1 : 0.16,
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutBack,
+            child: AnimatedOpacity(
+              opacity: isEndpoint ? 1 : 0.30,
+              duration: const Duration(milliseconds: 260),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: context.springFlood,
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springDeep.withValues(alpha: 0.40),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        AnimatedScale(
-          scale: isEndpoint ? 1 : 0.85,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutBack,
-          child: AnimatedOpacity(
-            opacity: isEndpoint ? 1 : 0,
-            duration: Duration(milliseconds: 220),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: context.springFlood,
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.springDeep.withValues(alpha: 0.40),
-                    blurRadius: 14,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '$day',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight:
+                      isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
+                  color: isEndpoint
+                      ? Colors.white
+                      : (inRange ? context.springPrimary : context.springInk),
+                ),
               ),
-            ),
+              // Today marker dot under the number.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 320),
+                width: isToday ? 5 : 0,
+                height: 5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isEndpoint ? Colors.white : context.springAccent,
+                ),
+              ),
+            ],
           ),
-        ),
-        Text(
-          '$day',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight:
-                isEndpoint || inRange ? FontWeight.w900 : FontWeight.w600,
-            color: isEndpoint
-                ? Colors.white
-                : (inRange ? context.springPrimary : context.springInk),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -2003,72 +2190,139 @@ class _SchedulePickerState extends State<SchedulePicker> {
   ];
   static const _slots = ['7:00 AM', '7:40 AM', '8:15 AM', '3:15 PM', '4:00 PM'];
 
+  /// Staggered entrance: rise + grow, no fading.
+  Widget _rise(int index, Widget child) {
+    final delay = index * 45;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + delay),
+      curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutBack),
+      builder: (context, t, c) => Transform.translate(
+        offset: Offset(0, (1 - t) * 16),
+        child: Transform.scale(scale: 0.88 + 0.12 * t, child: c),
+      ),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Live summary rolls whenever the day or slot changes.
+        Row(
+          children: [
+            Icon(Icons.event_available_rounded,
+                size: 19, color: context.springPrimary),
+            const SizedBox(width: 8),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 360),
+              transitionBuilder: (child, a) => SlideTransition(
+                position:
+                    Tween(begin: const Offset(0, 0.55), end: Offset.zero)
+                        .animate(a),
+                child: child,
+              ),
+              child: Text(
+                '${_days[_day].$1} ${_days[_day].$2} Dec · ${_slots[_slot]}',
+                key: ValueKey('$_day-$_slot'),
+                style: TextStyle(
+                    color: context.springInk,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
         Row(
           children: [
             for (var i = 0; i < _days.length; i++)
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: i == 6 ? 0 : 7),
-                  child: PressScale(
-                    onTap: () => setState(() => _day = i),
-                    child: AnimatedContainer(
-                      duration: Duration(milliseconds: 380),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      // Always a gradient (flood when selected, theme
-                      // surface pair otherwise) so the card follows
-                      // dark/light theme and never stays white in dark
-                      // mode with invisible white text on it.
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        gradient: i == _day
-                            ? context.springFlood
-                            : LinearGradient(colors: [
-                                context.springSurface,
-                                context.springSurface,
-                              ]),
-                        border: Border.all(
-                            color: i == _day
-                                ? Colors.white.withValues(alpha: 0.35)
-                                : context.springSubInk
-                                    .withValues(alpha: 0.10),
-                            width: 0.8),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(_days[i].$1,
+                  child: _rise(
+                    i,
+                    PressScale(
+                      onTap: () => setState(() => _day = i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        // Selected card lifts and tilts toward the viewer
+                        // inside its slot; height never changes.
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.0012)
+                          ..multiply(Matrix4.translationValues(
+                              0, i == _day ? -5 : 0, 0))
+                          ..multiply(
+                              Matrix4.rotationX(i == _day ? -0.10 : 0)),
+                        transformAlignment: Alignment.bottomCenter,
+                        // Always a gradient (flood when selected, theme
+                        // surface pair otherwise) so the card follows
+                        // dark/light theme and never stays white in dark.
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: i == _day
+                              ? context.springFlood
+                              : LinearGradient(colors: [
+                                  context.springSurface,
+                                  context.springSurface,
+                                ]),
+                          border: Border.all(
+                              color: i == _day
+                                  ? Colors.white.withValues(alpha: 0.35)
+                                  : context.springSubInk
+                                      .withValues(alpha: 0.10),
+                              width: 0.8),
+                          boxShadow: i == _day
+                              ? [
+                                  BoxShadow(
+                                      color: context.springDeep
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 7))
+                                ]
+                              : const [],
+                        ),
+                        child: Column(
+                          children: [
+                            Text(_days[i].$1,
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: i == _day
+                                        ? Colors.white70
+                                        : context.springSubInk)),
+                            const SizedBox(height: 3),
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 300),
                               style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: i == _day
-                                      ? Colors.white70
-                                      : context.springSubInk)),
-                          SizedBox(height: 3),
-                          Text(_days[i].$2,
-                              style: TextStyle(
-                                  fontSize: 17,
+                                  fontSize: i == _day ? 19 : 17,
                                   fontWeight: FontWeight.w900,
                                   color: i == _day
                                       ? Colors.white
-                                      : context.springInk)),
-                          const SizedBox(height: 4),
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i == _day
-                                  ? context.springAccent
-                                  : context.springPrimary
-                                      .withValues(alpha: 0.35),
+                                      : context.springInk),
+                              child: Text(_days[i].$2),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 5),
+                            // Dot stretches into a bar on the chosen day.
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 380),
+                              curve: Curves.easeOutBack,
+                              width: i == _day ? 18 : 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(99),
+                                color: i == _day
+                                    ? Colors.white
+                                    : context.springPrimary
+                                        .withValues(alpha: 0.35),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -2082,33 +2336,70 @@ class _SchedulePickerState extends State<SchedulePicker> {
           runSpacing: 9,
           children: [
             for (var i = 0; i < _slots.length; i++)
-              PressScale(
-                onTap: () => setState(() => _slot = i),
-                child: AnimatedContainer(
-                  duration: Duration(milliseconds: 360),
-                  curve: Curves.easeOutCubic,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    gradient: i == _slot
-                        ? context.springFlood
-                        : LinearGradient(colors: [
-                            context.springSurface,
-                            context.springSurface,
-                          ]),
-                    border: Border.all(
-                        color: i == _slot
-                            ? Colors.white.withValues(alpha: 0.35)
-                            : context.springSubInk.withValues(alpha: 0.10),
-                        width: 0.8),
+              _rise(
+                i + 3,
+                PressScale(
+                  onTap: () => setState(() => _slot = i),
+                  child: AnimatedScale(
+                    scale: i == _slot ? 1.05 : 1,
+                    duration: const Duration(milliseconds: 360),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 340),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 15, vertical: 11),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: i == _slot
+                            ? context.springFlood
+                            : LinearGradient(colors: [
+                                context.springSurface,
+                                context.springSurface,
+                              ]),
+                        border: Border.all(
+                            color: i == _slot
+                                ? Colors.white.withValues(alpha: 0.35)
+                                : context.springSubInk
+                                    .withValues(alpha: 0.10),
+                            width: 0.8),
+                        boxShadow: i == _slot
+                            ? [
+                                BoxShadow(
+                                    color: context.springDeep
+                                        .withValues(alpha: 0.35),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 5))
+                              ]
+                            : const [],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Check pops in on the chosen slot; the slot
+                          // keeps its size either way.
+                          AnimatedScale(
+                            scale: i == _slot ? 1 : 0.4,
+                            duration: const Duration(milliseconds: 380),
+                            curve: Curves.easeOutBack,
+                            child: Icon(Icons.check_rounded,
+                                size: 16,
+                                color: i == _slot
+                                    ? Colors.white
+                                    : context.springPrimary
+                                        .withValues(alpha: 0.30)),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(_slots[i],
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: i == _slot
+                                      ? Colors.white
+                                      : context.springSubInk)),
+                        ],
+                      ),
+                    ),
                   ),
-                  child: Text(_slots[i],
-                      style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: i == _slot
-                              ? Colors.white
-                              : context.springSubInk)),
                 ),
               ),
           ],
