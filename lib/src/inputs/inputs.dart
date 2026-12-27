@@ -173,6 +173,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
   int? _start = 12;
   int? _end = 17;
   int? _dragAnchor;
+  int? _downDay;
   bool _collapsed = false;
 
   int get _daysInMonth => DateTime(_month.year, _month.month + 1, 0).day;
@@ -323,12 +324,23 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
               final rows = ((_firstWeekday + _daysInMonth) / 7).ceil();
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                // Capture the exact cell under the finger at pointer-down.
+                // DragStart only fires after the touch-slop distance, so
+                // anchoring there shifted the range start into the
+                // neighbouring date whenever the finger began near a
+                // cell edge.
+                onHorizontalDragDown: (d) {
+                  _downDay = _dayAt(d.localPosition, c.maxWidth);
+                },
+                onHorizontalDragCancel: () => _downDay = null,
                 onTapUp: (d) {
-                  final day = _dayAt(d.localPosition, c.maxWidth);
+                  final day = _downDay ?? _dayAt(d.localPosition, c.maxWidth);
+                  _downDay = null;
                   if (day != null) _tapDay(day);
                 },
                 onHorizontalDragStart: (d) {
-                  final day = _dayAt(d.localPosition, c.maxWidth);
+                  final day =
+                      _downDay ?? _dayAt(d.localPosition, c.maxWidth);
                   if (day == null) return;
                   _dragAnchor = day;
                   setState(() {
@@ -347,6 +359,7 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 },
                 onHorizontalDragEnd: (_) {
                   _dragAnchor = null;
+                  _downDay = null;
                   _emit();
                 },
                 child: SizedBox(

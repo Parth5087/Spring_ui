@@ -219,6 +219,37 @@ void main() {
       expect(calls, 1);
     });
 
+    testWidgets('calendar slide anchors on the finger-down date',
+        (tester) async {
+      DateTime? start;
+      DateTime? end;
+      await _pump(
+        tester,
+        LiquidGlassCalendar(
+          onRangeChanged: (s, e) {
+            start = s;
+            end = e;
+          },
+        ),
+      );
+      // Press near the right edge of the 10 cell, then slide two cells
+      // right. The drag recogniser only fires after touch slop, by
+      // which point the finger is over the 11 cell — the range must
+      // still start on the 10 the finger first touched.
+      final centre = tester.getCenter(find.text('10'));
+      final gesture =
+          await tester.startGesture(centre + const Offset(20, 0));
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      await gesture.moveBy(const Offset(62, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      expect(start?.day, 10);
+      expect(end?.day, 12);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('calendar Done collapses and reopens', (tester) async {
       await _pump(tester, const LiquidGlassCalendar());
       await tester.tap(find.text('Done'));
