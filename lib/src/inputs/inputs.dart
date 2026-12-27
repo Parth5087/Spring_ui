@@ -2149,9 +2149,10 @@ class _SchedulePickerState extends State<SchedulePicker> {
           ],
         ),
         const SizedBox(height: 16),
+        // Small chips, sized to their label — never full width.
         Wrap(
-          spacing: 9,
-          runSpacing: 9,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (var i = 0; i < _slots.length; i++)
               _rise(
@@ -2163,9 +2164,8 @@ class _SchedulePickerState extends State<SchedulePicker> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 340),
                     curve: Curves.easeOutCubic,
-                    height: 42,
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
                       gradient: i == _slot
@@ -2181,32 +2181,16 @@ class _SchedulePickerState extends State<SchedulePicker> {
                                   .withValues(alpha: 0.10),
                           width: 0.8),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Check pops in on the chosen slot; the slot
-                        // keeps its size either way.
-                        AnimatedScale(
-                          scale: i == _slot ? 1 : 0.4,
-                          duration: const Duration(milliseconds: 380),
-                          curve: Curves.easeOutCubic,
-                          child: Icon(Icons.check_rounded,
-                              size: 16,
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(_slots[i],
+                          style: TextStyle(
+                              fontSize: 13,
+                              height: 1.0,
+                              fontWeight: FontWeight.w900,
                               color: i == _slot
                                   ? Colors.white
-                                  : context.springPrimary
-                                      .withValues(alpha: 0.30)),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(_slots[i],
-                            style: TextStyle(
-                                fontSize: 14,
-                                height: 1.0,
-                                fontWeight: FontWeight.w900,
-                                color: i == _slot
-                                    ? Colors.white
-                                    : context.springSubInk)),
-                      ],
+                                  : context.springSubInk)),
                     ),
                   ),
                 ),

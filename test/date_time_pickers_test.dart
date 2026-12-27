@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spring_ui/spring_ui.dart';
 
-/// Date & Time Pickers audit tests: every one of the 24 demos renders
+/// Date & Time Pickers audit tests: every one of the 23 demos renders
 /// without overflow/exception at phone and narrow widths in both
 /// themes, and the key interactions emit the value they show.
 Widget _host(Widget child, {bool dark = false, double width = 358}) {
@@ -311,15 +311,6 @@ void main() {
     });
 
 
-    testWidgets('moon drag follows finger and steps the date', (tester) async {
-      DateTime? picked;
-      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.moonPhase, onChanged: (d) => picked = d));
-      await tester.drag(find.byType(CustomPaint).first, const Offset(-140, 0));
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(picked, isNotNull);
-      expect(picked!.day, greaterThan(16));
-      expect(tester.takeException(), isNull);
-    });
 
     testWidgets('cylinder drum drag snaps and emits', (tester) async {
       DateTime? picked;
@@ -419,14 +410,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('moon explains phase and sky paints', (tester) async {
-      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.moonPhase, onChanged: (_) {}));
-      expect(find.textContaining('% lit'), findsOneWidget);
-      expect(find.text('Full'), findsOneWidget);
-      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.skyArc, onChanged: (_) {}));
-      expect(find.byType(CustomPaint), findsWidgets);
-      expect(tester.takeException(), isNull);
-    });
 
     testWidgets('calendar Done collapses and reopens', (tester) async {
       await _pump(tester, const LiquidGlassCalendar());
@@ -435,5 +418,24 @@ void main() {
       expect(find.textContaining('days'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+    testWidgets('rolling text rolls per digit, timeline durations custom',
+        (tester) async {
+      await _pump(tester, const SpringRollingText('2024'));
+      await tester.pumpWidget(_host(const SpringRollingText('2025')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.dragTimeline,
+          durations: const [0.5, 3],
+          onChanged: (_) {},
+        ),
+      );
+      expect(find.text('0.5h'), findsOneWidget);
+      expect(find.text('3h'), findsOneWidget);
+    });
+
   });
 }

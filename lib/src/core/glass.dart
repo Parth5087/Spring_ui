@@ -387,6 +387,7 @@ class SpringRollingText extends StatefulWidget {
 
 class _SpringRollingTextState extends State<SpringRollingText> {
   String _old = '';
+  double _rollDir = 1;
 
   @override
   void initState() {
@@ -397,20 +398,37 @@ class _SpringRollingTextState extends State<SpringRollingText> {
   @override
   void didUpdateWidget(SpringRollingText old) {
     super.didUpdateWidget(old);
-    if (old.text != widget.text) _old = old.text;
+    if (old.text != widget.text) {
+      _old = old.text;
+      // Direction from the first changed number as a whole, so
+      // 2024 -> 2025 rolls only the 4 into the 5, and 2029 -> 2030
+      // still rolls upward even though 9 -> 0.
+      _rollDir = widget.direction;
+      final before = RegExp(r'\d+(?:\.\d+)?')
+          .allMatches(old.text).map((m) => double.parse(m.group(0)!)).toList();
+      final after = RegExp(r'\d+(?:\.\d+)?')
+          .allMatches(widget.text).map((m) => double.parse(m.group(0)!)).toList();
+      for (var i = 0; i < before.length && i < after.length; i++) {
+        if (before[i] != after[i]) {
+          _rollDir = after[i] > before[i] ? 1 : -1;
+          break;
+        }
+      }
+    }
   }
 
-  // Split keeping separators: words, numbers and punctuation are
-  // separate tokens so "Dec 12 -> Dec 23" rolls only "23".
-  static List<String> _tokens(String text) => RegExp(r'[A-Za-z]+|\d+(?:\.\d+)?|\s+|.')
+  // Split keeping separators: words roll whole, but every digit is
+  // its own token, so 2024 -> 2025 rolls only the last digit and
+  // 10:30 -> 10:45 rolls only the 3 and the 5.
+  static List<String> _tokens(String text) => RegExp(r'[A-Za-z]+|\d|\s+|.')
       .allMatches(text)
       .map((m) => m.group(0)!)
       .toList();
 
   double _dirFor(String? before, String after) {
-    final a = before == null ? null : double.tryParse(before);
-    final b = double.tryParse(after);
-    if (a != null && b != null && a != b) return b > a ? 1 : -1;
+    // Digits follow the whole-number direction; words use the
+    // caller's direction.
+    if (RegExp(r'^\d$').hasMatch(after)) return _rollDir;
     return widget.direction;
   }
 
