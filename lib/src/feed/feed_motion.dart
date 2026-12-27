@@ -27,6 +27,15 @@ enum SpringShineStyle {
 
   /// Etched metal with crisp diffraction lines.
   etched,
+
+  /// Silver metallic band.
+  silver,
+
+  /// Gold metallic band.
+  gold,
+
+  /// No shine.
+  none,
 }
 
 /// Chart shapes for [SpringClipChart].
@@ -39,6 +48,48 @@ enum SpringClipChartStyle {
 
   /// Bars revealed by a clip rect.
   bars,
+
+  /// Grouped bars, two series side by side.
+  groupedBars,
+
+  /// Stacked area, two series.
+  stackedArea,
+
+  /// Step line.
+  stepLine,
+
+  /// Line with dashed target reference line and legend.
+  dashedTarget,
+
+  /// Donut pie with centre total.
+  donut,
+
+  /// Semicircle gauge pie.
+  semicircle,
+
+  /// Compact sparkline, no axes.
+  sparkline,
+
+  /// Radar web.
+  radar,
+
+  /// Radial gauge with segmented thresholds.
+  gauge,
+
+  /// Concentric progress rings.
+  rings,
+
+  /// Intensity heatmap grid.
+  heatmap,
+
+  /// Conversion funnel with drop-off badges.
+  funnel,
+
+  /// OHLC candlesticks.
+  candlestick,
+
+  /// Scatter bubbles.
+  scatter,
 }
 
 /// Expansion targets for [SpringExpandableCard].
@@ -51,6 +102,21 @@ enum SpringExpandMode {
 
   /// Morphs to a bottom sheet panel.
   sheet,
+
+  /// Morphs to custom bounds.
+  custom,
+}
+
+/// Spring physics presets for [SpringExpandableCard].
+enum SpringExpandPhysics {
+  /// Fast, minimal overshoot.
+  snappy,
+
+  /// Pronounced overshoot.
+  bouncy,
+
+  /// Slow, gentle settle.
+  gentle,
 }
 
 /// Indicator motion for [SpringPullRefresh].
@@ -64,6 +130,23 @@ enum SpringPullMotion {
   /// Follows until fully revealed, then holds at the edge.
   unFollow,
 }
+
+/// Indicator appearances for [SpringPullRefresh].
+enum SpringPullIndicator {
+  classic,
+  material,
+  cupertino,
+  bezier,
+  bezierCircle,
+  waterDrop,
+  waterDropMaterial,
+  phoenix,
+  taurus,
+  delivery,
+}
+
+/// Layout position for [SpringPullRefresh].
+enum SpringPullPosition { above, behind, custom }
 
 /// OTP choreographies for [SpringFeedOtp].
 enum SpringFeedOtpStyle {
@@ -90,6 +173,12 @@ enum SpringFeedOtpStyle {
 
   /// Clean classic slots with scale and fade entry.
   standard,
+
+  /// Slingshot avatar through a widening portal to a profile card.
+  slingshotAvatar,
+
+  /// Custom-builder style slots with obscured glyphs.
+  custom,
 }
 
 /// Snackbar finishes for [SpringSnackBarView] (36 styles).
@@ -142,6 +231,8 @@ enum SpringSnackType {
   secondary,
   dark,
   light,
+  gradient,
+  custom,
 }
 
 /// A 3D card that tilts toward the finger with a solid edge between its
@@ -229,10 +320,14 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                           ..setEntry(3, 2, 0.0012)
                           ..rotateX(-_tilt.dy * 0.55)
                           ..rotateY(_tilt.dx * 0.65 + spin);
-                        return Transform(
-                          alignment: Alignment.center,
-                          transform: matrix,
-                          child: child,
+                        final scale = _tilt == Offset.zero ? 1.0 : 1.03;
+                        return Transform.scale(
+                          scale: scale,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: matrix,
+                            child: child,
+                          ),
                         );
                       },
                       child: SizedBox(
@@ -240,6 +335,20 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                         height: size.height,
                         child: Stack(
                           children: [
+                            Positioned.fill(
+                              child: Transform.translate(
+                                offset: Offset(
+                                  -_tilt.dx * 26,
+                                  16 - _tilt.dy * 18,
+                                ),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(24),
+                                    color: deep.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                              ),
+                            ),
                             for (var i = 5; i >= 1; i--)
                               Positioned.fill(
                                 child: Transform.translate(
@@ -287,10 +396,16 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                                         children: [
                                           Row(
                                             children: [
-                                              Icon(
-                                                Icons.bolt_rounded,
-                                                color: accent,
-                                                size: 28,
+                                              Transform.translate(
+                                                offset: Offset(
+                                                  _tilt.dx * 22,
+                                                  _tilt.dy * 22,
+                                                ),
+                                                child: Icon(
+                                                  Icons.bolt_rounded,
+                                                  color: accent,
+                                                  size: 28,
+                                                ),
                                               ),
                                               const Spacer(),
                                               const Icon(
@@ -417,6 +532,22 @@ class _ShinePainter extends CustomPainter {
           Colors.white.withValues(alpha: 0.25),
         ]);
         _glitter(canvas, size, 180);
+      case SpringShineStyle.silver:
+        _band(canvas, size, [
+          Colors.white.withValues(alpha: 0),
+          const Color(0xFFE8ECF1).withValues(alpha: 0.85),
+          const Color(0xFF9AA7B8).withValues(alpha: 0.55),
+          Colors.white.withValues(alpha: 0),
+        ]);
+      case SpringShineStyle.gold:
+        _band(canvas, size, [
+          Colors.white.withValues(alpha: 0),
+          const Color(0xFFFFE29A).withValues(alpha: 0.9),
+          const Color(0xFFC9A227).withValues(alpha: 0.6),
+          Colors.white.withValues(alpha: 0),
+        ]);
+      case SpringShineStyle.none:
+        break;
       case SpringShineStyle.etched:
         final paint = Paint()
           ..color = Colors.white.withValues(alpha: 0.20)
@@ -638,6 +769,13 @@ class _ClipChartPainter extends CustomPainter {
         canvas.drawLine(Offset(x, y), Offset(x + 5, y), gridPaint);
       }
     }
+    if (style != SpringClipChartStyle.line &&
+        style != SpringClipChartStyle.area &&
+        style != SpringClipChartStyle.bars) {
+      _paintExtra(canvas, size, plot, maxV);
+      if (scrub != null) _paintScrub(canvas, size, plot, maxV, at);
+      return;
+    }
     canvas.save();
     canvas.clipRect(
       Rect.fromLTRB(
@@ -751,6 +889,351 @@ class _ClipChartPainter extends CustomPainter {
     }
   }
 
+  void _paintScrub(
+    Canvas canvas,
+    Size size,
+    Rect plot,
+    double maxV,
+    Offset Function(int) at,
+  ) {
+    final p = at(scrub!);
+    canvas.drawLine(
+      Offset(p.dx, plot.top),
+      Offset(p.dx, plot.bottom),
+      Paint()
+        ..color = accent.withValues(alpha: 0.7)
+        ..strokeWidth = 1.5,
+    );
+    canvas.drawCircle(p, 7, Paint()..color = accent);
+    canvas.drawCircle(p, 3.5, Paint()..color = Colors.white);
+  }
+
+  void _paintExtra(Canvas canvas, Size size, Rect plot, double maxV) {
+    final cols = [primary, accent, deep, const Color(0xFF34D399),
+      const Color(0xFFFF8A65)];
+    final centre = plot.center;
+    final total = points.reduce((a, b) => a + b);
+    void label(String text, Offset o, Color c, double fs) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: c,
+            fontSize: fs,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, o - Offset(tp.width / 2, tp.height / 2));
+    }
+
+    switch (style) {
+      case SpringClipChartStyle.groupedBars:
+      case SpringClipChartStyle.stackedArea:
+      case SpringClipChartStyle.stepLine:
+      case SpringClipChartStyle.dashedTarget:
+      case SpringClipChartStyle.sparkline:
+        final slot = plot.width / points.length;
+        if (style == SpringClipChartStyle.groupedBars) {
+          for (var i = 0; i < points.length; i++) {
+            for (var k = 0; k < 2; k++) {
+              final v = k == 0 ? points[i] : points[i] * 0.62;
+              final h = plot.height * v / maxV * progress;
+              canvas.drawRRect(
+                RRect.fromRectAndRadius(
+                  Rect.fromLTWH(
+                    plot.left + slot * i + slot * (0.08 + k * 0.42),
+                    plot.bottom - h,
+                    slot * 0.36,
+                    h,
+                  ),
+                  const Radius.circular(5),
+                ),
+                Paint()..color = cols[k],
+              );
+            }
+          }
+        } else {
+          Offset at2(int i, double f) => Offset(
+                plot.left + plot.width * i / (points.length - 1),
+                plot.bottom - plot.height * points[i] * f / maxV,
+              );
+          canvas.save();
+          canvas.clipRect(
+            Rect.fromLTRB(plot.left, 0,
+                plot.left + plot.width * progress, size.height),
+          );
+          if (style == SpringClipChartStyle.stackedArea) {
+            for (final f in [1.0, 0.55]) {
+              final path = Path()..moveTo(at2(0, f).dx, at2(0, f).dy);
+              for (var i = 1; i < points.length; i++) {
+                path.lineTo(at2(i, f).dx, at2(i, f).dy);
+              }
+              path
+                ..lineTo(plot.right, plot.bottom)
+                ..lineTo(plot.left, plot.bottom)
+                ..close();
+              canvas.drawPath(
+                path,
+                Paint()
+                  ..color = (f == 1.0 ? primary : accent)
+                      .withValues(alpha: 0.45),
+              );
+            }
+          } else {
+            final path = Path()..moveTo(at2(0, 1).dx, at2(0, 1).dy);
+            for (var i = 1; i < points.length; i++) {
+              if (style == SpringClipChartStyle.stepLine) {
+                path.lineTo(at2(i, 1).dx, at2(i - 1, 1).dy);
+              }
+              path.lineTo(at2(i, 1).dx, at2(i, 1).dy);
+            }
+            canvas.drawPath(
+              path,
+              Paint()
+                ..color = primary
+                ..style = PaintingStyle.stroke
+                ..strokeWidth =
+                    style == SpringClipChartStyle.sparkline ? 2.4 : 3
+                ..strokeCap = StrokeCap.round,
+            );
+            if (style == SpringClipChartStyle.dashedTarget) {
+              final y = plot.bottom - plot.height * 0.78;
+              for (var x = plot.left; x < plot.right; x += 12) {
+                canvas.drawLine(
+                  Offset(x, y),
+                  Offset(x + 7, y),
+                  Paint()
+                    ..color = accent
+                    ..strokeWidth = 2,
+                );
+              }
+              label('Goal', Offset(plot.left + 22, y - 12), accent, 12);
+            }
+          }
+          canvas.restore();
+        }
+        // Legend pills.
+        for (var k = 0; k < 2; k++) {
+          final o = Offset(plot.left + 10 + k * 92, 12);
+          canvas.drawCircle(o, 5, Paint()..color = cols[k]);
+          label(k == 0 ? 'Series A' : 'Series B',
+              o + const Offset(38, 0), ink, 11);
+        }
+      case SpringClipChartStyle.donut:
+      case SpringClipChartStyle.semicircle:
+        final r = math.min(plot.width, plot.height) / 2 - 6;
+        final rect = Rect.fromCircle(center: centre, radius: r);
+        var start = -math.pi / 2;
+        final sweepTotal =
+            (style == SpringClipChartStyle.donut ? math.pi * 2 : math.pi) *
+                progress;
+        final slices = [54.0, 28.0, 18.0];
+        for (var i = 0; i < slices.length; i++) {
+          final sweep = sweepTotal * slices[i] / 100;
+          canvas.drawArc(
+            rect,
+            start,
+            sweep - 0.04,
+            false,
+            Paint()
+              ..color = cols[i]
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 26
+              ..strokeCap = StrokeCap.butt,
+          );
+          start += sweep;
+        }
+        label(
+          style == SpringClipChartStyle.donut ? '54%' : '72%',
+          centre,
+          ink,
+          22,
+        );
+      case SpringClipChartStyle.radar:
+        final r = plot.height / 2 - 8;
+        for (var ring = 1; ring <= 3; ring++) {
+          final path = Path();
+          for (var i = 0; i <= 6; i++) {
+            final a = -math.pi / 2 + i * math.pi / 3;
+            final o = centre +
+                Offset(math.cos(a), math.sin(a)) * (r * ring / 3);
+            i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+          }
+          canvas.drawPath(
+            path,
+            Paint()
+              ..color = grid
+              ..style = PaintingStyle.stroke,
+          );
+        }
+        final data = Path();
+        for (var i = 0; i <= 6; i++) {
+          final a = -math.pi / 2 + i * math.pi / 3;
+          final v = points[i % points.length] / maxV * progress;
+          final o = centre + Offset(math.cos(a), math.sin(a)) * (r * v);
+          i == 0 ? data.moveTo(o.dx, o.dy) : data.lineTo(o.dx, o.dy);
+        }
+        canvas.drawPath(
+          data,
+          Paint()..color = primary.withValues(alpha: 0.35),
+        );
+        canvas.drawPath(
+          data,
+          Paint()
+            ..color = primary
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6,
+        );
+      case SpringClipChartStyle.gauge:
+        final r = plot.width / 3;
+        final rect = Rect.fromCircle(
+          center: Offset(centre.dx, plot.bottom - 10),
+          radius: r,
+        );
+        for (var i = 0; i < 3; i++) {
+          canvas.drawArc(
+            rect,
+            math.pi + i * math.pi / 3,
+            math.pi / 3 - 0.05,
+            false,
+            Paint()
+              ..color = cols[i].withValues(alpha: 0.35)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 18,
+          );
+        }
+        canvas.drawArc(
+          rect,
+          math.pi,
+          math.pi * 0.72 * progress,
+          false,
+          Paint()
+            ..color = primary
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 18
+            ..strokeCap = StrokeCap.round,
+        );
+        label('72', Offset(centre.dx, plot.bottom - 34), ink, 26);
+      case SpringClipChartStyle.rings:
+        for (var i = 0; i < 3; i++) {
+          final r = 58.0 - i * 17;
+          final rect = Rect.fromCircle(center: centre, radius: r);
+          canvas.drawArc(
+            rect,
+            0,
+            math.pi * 2,
+            false,
+            Paint()
+              ..color = cols[i].withValues(alpha: 0.18)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 11,
+          );
+          canvas.drawArc(
+            rect,
+            -math.pi / 2,
+            math.pi * 2 * (0.85 - i * 0.18) * progress,
+            false,
+            Paint()
+              ..color = cols[i]
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 11
+              ..strokeCap = StrokeCap.round,
+          );
+        }
+      case SpringClipChartStyle.heatmap:
+        const colsN = 10;
+        const rowsN = 5;
+        final cw = plot.width / colsN;
+        final ch = plot.height / rowsN;
+        final rnd = math.Random(7);
+        for (var y = 0; y < rowsN; y++) {
+          for (var x = 0; x < colsN; x++) {
+            final v = rnd.nextDouble();
+            if ((x + y * colsN) / (colsN * rowsN) > progress) continue;
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(
+                  plot.left + x * cw + 2,
+                  plot.top + y * ch + 2,
+                  cw - 4,
+                  ch - 4,
+                ),
+                const Radius.circular(5),
+              ),
+              Paint()
+                ..color = primary.withValues(alpha: 0.12 + v * 0.8),
+            );
+          }
+        }
+      case SpringClipChartStyle.funnel:
+        final stages = [100.0, 72.0, 48.0, 30.0];
+        for (var i = 0; i < stages.length; i++) {
+          final w = plot.width * stages[i] / 100 * progress;
+          final h = plot.height / stages.length - 8;
+          final rect = Rect.fromLTWH(
+            centre.dx - w / 2,
+            plot.top + i * (h + 8),
+            w,
+            h,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect, const Radius.circular(8)),
+            Paint()..color = cols[i],
+          );
+          label('${stages[i].round()}%', rect.center, Colors.white, 13);
+        }
+      case SpringClipChartStyle.candlestick:
+        final slot = plot.width / points.length;
+        for (var i = 0; i < points.length; i++) {
+          final open = points[i];
+          final close = i + 1 < points.length ? points[i + 1] : open + 2;
+          final up = close >= open;
+          final c = up ? const Color(0xFF34D399) : const Color(0xFFFF6B6B);
+          final x = plot.left + slot * (i + 0.5);
+          double yOf(double v) =>
+              plot.bottom - plot.height * v / maxV * progress;
+          canvas.drawLine(
+            Offset(x, yOf(math.max(open, close) + 2)),
+            Offset(x, yOf(math.min(open, close) - 2)),
+            Paint()
+              ..color = c
+              ..strokeWidth = 2,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTRB(
+                x - slot * 0.28,
+                yOf(math.max(open, close)),
+                x + slot * 0.28,
+                yOf(math.min(open, close)),
+              ),
+              const Radius.circular(3),
+            ),
+            Paint()..color = c,
+          );
+        }
+      case SpringClipChartStyle.scatter:
+        final rnd = math.Random(11);
+        for (var i = 0; i < 26; i++) {
+          if (i / 26 > progress) break;
+          final o = Offset(
+            plot.left + rnd.nextDouble() * plot.width,
+            plot.top + rnd.nextDouble() * plot.height,
+          );
+          canvas.drawCircle(
+            o,
+            4 + rnd.nextDouble() * 9,
+            Paint()..color = cols[i % cols.length].withValues(alpha: 0.55),
+          );
+        }
+      default:
+        break;
+    }
+    if (total == 0) return;
+  }
+
   @override
   bool shouldRepaint(_ClipChartPainter old) =>
       old.progress != progress ||
@@ -768,6 +1251,7 @@ class SpringExpandableCard extends StatefulWidget {
   const SpringExpandableCard({
     super.key,
     this.mode = SpringExpandMode.fullscreen,
+    this.physics = SpringExpandPhysics.bouncy,
     this.title = 'Aurora Trip',
     this.subtitle = 'Tap to expand · drag down to close',
     this.color,
@@ -775,6 +1259,9 @@ class SpringExpandableCard extends StatefulWidget {
 
   /// Expansion target.
   final SpringExpandMode mode;
+
+  /// Spring physics preset.
+  final SpringExpandPhysics physics;
 
   /// Card title.
   final String title;
@@ -808,7 +1295,22 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
     if (_c.value > 0.5) {
       _c.animateTo(0, curve: Curves.easeOutCubic);
     } else {
-      _c.animateTo(1, curve: Curves.easeOutBack);
+      _c.animateTo(
+        1,
+        curve: switch (widget.physics) {
+          SpringExpandPhysics.snappy => Curves.easeOutCubic,
+          SpringExpandPhysics.bouncy => Curves.easeOutBack,
+          SpringExpandPhysics.gentle => Curves.easeInOutCubic,
+        },
+        duration: switch (widget.physics) {
+          SpringExpandPhysics.snappy =>
+            const Duration(milliseconds: 380),
+          SpringExpandPhysics.bouncy =>
+            const Duration(milliseconds: 650),
+          SpringExpandPhysics.gentle =>
+            const Duration(milliseconds: 900),
+        },
+      );
     }
   }
 
@@ -822,6 +1324,7 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
             SpringExpandMode.fullscreen => 420.0,
             SpringExpandMode.dialog => 300.0,
             SpringExpandMode.sheet => 340.0,
+            SpringExpandMode.custom => 260.0,
           };
           return AnimatedBuilder(
             animation: _c,
@@ -830,9 +1333,11 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
               final eased = t.clamp(0.0, 1.0);
               final height = ui.lerpDouble(120, targetHeight, eased)!;
               final radius = ui.lerpDouble(24, 12, eased)!;
-              final widthFactor = widget.mode == SpringExpandMode.dialog
-                  ? ui.lerpDouble(1, 0.86, eased)!
-                  : 1.0;
+              final widthFactor = switch (widget.mode) {
+                SpringExpandMode.dialog => ui.lerpDouble(1, 0.86, eased)!,
+                SpringExpandMode.custom => ui.lerpDouble(1, 0.72, eased)!,
+                _ => 1.0,
+              };
               return Align(
                 alignment: widget.mode == SpringExpandMode.sheet
                     ? Alignment.bottomCenter
@@ -966,11 +1471,19 @@ class SpringPullRefresh extends StatefulWidget {
   const SpringPullRefresh({
     super.key,
     this.motion = SpringPullMotion.unFollow,
+    this.indicator = SpringPullIndicator.classic,
+    this.position = SpringPullPosition.above,
     this.color,
   });
 
   /// Indicator motion style.
   final SpringPullMotion motion;
+
+  /// Indicator appearance.
+  final SpringPullIndicator indicator;
+
+  /// Layout position.
+  final SpringPullPosition position;
 
   /// Optional colour override; null follows the selected palette.
   final Color? color;
@@ -1023,6 +1536,26 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
     } else {
       setState(() => _pull = 0);
     }
+  }
+
+  Widget? _indicatorIcon(BuildContext context, double revealed) {
+    final icon = switch (widget.indicator) {
+      SpringPullIndicator.classic => null,
+      SpringPullIndicator.material => Icons.arrow_downward_rounded,
+      SpringPullIndicator.cupertino => Icons.more_horiz_rounded,
+      SpringPullIndicator.bezier => Icons.waves_rounded,
+      SpringPullIndicator.bezierCircle => Icons.circle_outlined,
+      SpringPullIndicator.waterDrop => Icons.water_drop_rounded,
+      SpringPullIndicator.waterDropMaterial => Icons.opacity_rounded,
+      SpringPullIndicator.phoenix => Icons.local_fire_department_rounded,
+      SpringPullIndicator.taurus => Icons.pets_rounded,
+      SpringPullIndicator.delivery => Icons.delivery_dining_rounded,
+    };
+    if (icon == null) return null;
+    return Transform.rotate(
+      angle: _refreshing ? 0 : revealed * math.pi,
+      child: Icon(icon, color: Colors.white),
+    );
   }
 
   @override
@@ -1083,7 +1616,8 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                                     Icons.check_rounded,
                                     color: Colors.white,
                                   )
-                                : AnimatedBuilder(
+                                : _indicatorIcon(context, revealed) ??
+                                    AnimatedBuilder(
                                     animation: _spin,
                                     builder: (context, child) =>
                                         Transform.rotate(
@@ -1173,7 +1707,7 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
   }
 }
 
-/// A four-digit OTP entry with eight choreographies. Tap the keypad;
+/// A four-digit OTP entry with ten choreographies. Tap the keypad;
 /// `1234` verifies with the style's finale, anything else shakes as an
 /// error. Follows the selected palette, or [color] when given.
 class SpringFeedOtp extends StatefulWidget {
@@ -1409,6 +1943,7 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
         case SpringFeedOtpStyle.blob:
           offset = Offset((i - 1.5) * 14 * t, -10 * math.sin(t * math.pi));
         case SpringFeedOtpStyle.slingshot:
+        case SpringFeedOtpStyle.slingshotAvatar:
           offset = Offset(0, -26 * math.sin(t * math.pi));
         default:
           offset = Offset(0, -6 * math.sin(t * math.pi + i));
@@ -1462,7 +1997,11 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
                 ),
               Center(
                 child: Text(
-                  filled ? _code[i] : '',
+                  filled
+                      ? (widget.style == SpringFeedOtpStyle.custom
+                          ? '●'
+                          : _code[i])
+                      : '',
                   style: TextStyle(
                     color: widget.style == SpringFeedOtpStyle.liquid
                         ? Colors.white
@@ -1710,6 +2249,40 @@ class _OtpFxPainter extends CustomPainter {
               ..strokeWidth = 2,
           );
         }
+      case SpringFeedOtpStyle.slingshotAvatar:
+        final open = 18.0 + filled * 14.0;
+        canvas.drawCircle(
+          Offset(centre.dx, centre.dy - 52),
+          open,
+          Paint()
+            ..color = accent.withValues(alpha: 0.35)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3,
+        );
+        canvas.drawCircle(
+          Offset(
+            centre.dx,
+            centre.dy - 52 - (phase == _OtpPhase.verifying ? 30 * t : 0),
+          ),
+          13,
+          Paint()..color = primary,
+        );
+        canvas.drawCircle(
+          Offset(
+            centre.dx,
+            centre.dy - 56 - (phase == _OtpPhase.verifying ? 30 * t : 0),
+          ),
+          5,
+          Paint()..color = Colors.white,
+        );
+      case SpringFeedOtpStyle.custom:
+        for (var i = 0; i < filled; i++) {
+          canvas.drawCircle(
+            slotCentres[i] + const Offset(0, -46),
+            4,
+            Paint()..color = accent,
+          );
+        }
       case SpringFeedOtpStyle.liquid:
       case SpringFeedOtpStyle.standard:
         break;
@@ -1811,6 +2384,8 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
         SpringSnackType.secondary => context.springDeep,
         SpringSnackType.dark => const Color(0xFF1F2937),
         SpringSnackType.light => const Color(0xFFF8FAFC),
+        SpringSnackType.gradient => context.springAccent,
+        SpringSnackType.custom => context.springPrimary,
       };
 
   IconData get _icon => switch (widget.type) {
@@ -1822,6 +2397,8 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
         SpringSnackType.secondary => Icons.star_rounded,
         SpringSnackType.dark => Icons.dark_mode_rounded,
         SpringSnackType.light => Icons.light_mode_rounded,
+        SpringSnackType.gradient => Icons.gradient_rounded,
+        SpringSnackType.custom => Icons.tune_rounded,
       };
 
   @override

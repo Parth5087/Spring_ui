@@ -815,15 +815,15 @@ final List<_Category> _categories = [
     blurb: 'Tilt shine, clip charts, morph, refresh, OTP, snackbars',
     icon: Icons.dynamic_feed_rounded,
     demos: [
-      _Demo('Tilt Shine Card', 'Drag across · 6 shine finishes',
+      _Demo('Tilt Shine Card', 'Drag across · 9 shine finishes, parallax, spin',
           () => const _FeedDemo(kind: 'tilt')),
-      _Demo('Clip Reveal Chart', 'Drag to scrub · line, area, bars',
+      _Demo('Clip Reveal Chart', 'Drag to scrub · 17 chart types',
           () => const _FeedDemo(kind: 'chart')),
-      _Demo('Expandable Morph Card', 'Tap to morph · drag down to close',
+      _Demo('Expandable Morph Card', 'Tap to morph · fullscreen/dialog/sheet/custom',
           () => const _FeedDemo(kind: 'expand')),
-      _Demo('Pull Refresh Motion', 'Pull down · fixed, follow, unFollow',
+      _Demo('Pull Refresh Motion', 'Pull down · 3 motions × 10 indicators',
           () => const _FeedDemo(kind: 'pull')),
-      _Demo('Feed OTP Styles', 'Tap keypad · enter 1234 · 8 styles',
+      _Demo('Feed OTP Styles', 'Tap keypad · enter 1234 · 10 styles',
           () => const _FeedDemo(kind: 'otp')),
       _Demo('Snackbar Style Gallery', 'Swipe away · all 36 styles inline',
           () => const _FeedDemo(kind: 'snack')),
@@ -3266,7 +3266,9 @@ class _FeedDemoState extends State<_FeedDemo> {
             for (final s in SpringExpandMode.values) s.name,
           ],
         'pull' => [
-            for (final s in SpringPullMotion.values) s.name,
+            for (final ind in SpringPullIndicator.values)
+              for (final mo in SpringPullMotion.values)
+                '${mo.name}·${ind.name}',
           ],
         'otp' => [
             for (final s in SpringFeedOtpStyle.values) s.name,
@@ -3287,7 +3289,10 @@ class _FeedDemoState extends State<_FeedDemo> {
             mode: SpringExpandMode.values[_index],
           ),
         'pull' => SpringPullRefresh(
-            motion: SpringPullMotion.values[_index],
+            motion: SpringPullMotion
+                .values[_index % SpringPullMotion.values.length],
+            indicator: SpringPullIndicator
+                .values[_index ~/ SpringPullMotion.values.length],
           ),
         'otp' => SpringFeedOtp(
             style: SpringFeedOtpStyle.values[_index],
