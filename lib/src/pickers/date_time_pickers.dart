@@ -1043,10 +1043,15 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   // and it rips away, revealing next month underneath.
   late final AnimationController _tear;
   bool _tearDragging = false;
+  int _tearTick = 0;
   // Sundial: sun travels the top arc 6 AM to 6 PM, the gnomon shadow
   // sweeps the stone dial and reads the time.
   double _sunHour = 10.5;
   bool _sunDragging = false;
+  int _sunTick = 21;
+  // Ambient sundial life: drifting clouds, turning rays, twinkling
+  // stars. Only runs for the sundial style.
+  late final AnimationController _ambient;
 
   void _emit() {
     widget.onChanged?.call(DateTime(2026, _month + 1,
@@ -1065,13 +1070,19 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     _flip = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 980));
     _tear = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 720));
+        vsync: this, duration: const Duration(milliseconds: 880));
+    _ambient = AnimationController(
+        vsync: this, duration: const Duration(seconds: 16));
+    if (widget.style == SpringDateTimeStyle.sundial) {
+      _ambient.repeat();
+    }
   }
 
   @override
   void dispose() {
     _flip.dispose();
     _tear.dispose();
+    _ambient.dispose();
     super.dispose();
   }
 
@@ -1749,105 +1760,136 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     );
   }
 
-  /// Week days ride an arch; the selected day sits high at the
-  /// centre and neighbours descend the curve. Slide to shift.
-  /// One desk-calendar sheet for [month]. [interactive] sheets let
-  /// the day be tapped; the sheet underneath is display-only.
+  /// One sheet of the tear-off pad for [month]: warm paper in both
+  /// themes (a real desk pad does not turn navy at night), a big
+  /// month title, circular day cells with no boxes, and a pull
+  /// handle on the live sheet. [lift] deepens the shadow as the
+  /// sheet bends away from the pad.
   Widget _tearSheet(BuildContext context, int month,
-      {required bool interactive}) {
+      {required bool interactive, double lift = 0}) {
     final firstWeekday = DateTime(2026, month + 1, 1).weekday - 1;
     final days = _daysIn(month);
-    final paper = context.springIsDark
-        ? const Color(0xFF16283F)
-        : const Color(0xFFFFFBF2);
+    const ink = Color(0xFF1B2A44);
+    const muted = Color(0xFF7A8699);
+    final paperTop = context.springIsDark
+        ? const Color(0xFFF8F2E4)
+        : const Color(0xFFFFFCF4);
+    final paperBottom = context.springIsDark
+        ? const Color(0xFFEFE4CC)
+        : const Color(0xFFF6EDD8);
     return Container(
       decoration: BoxDecoration(
-        color: paper,
-        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [paperTop, paperBottom],
+        ),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(6),
+          bottom: Radius.circular(20),
+        ),
         border: Border.all(
-          color: context.springPrimary.withValues(alpha: 0.22),
+          color: Colors.black.withValues(alpha: 0.08),
           width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.20 + lift * 0.14),
+            blurRadius: 14 + lift * 26,
+            offset: Offset(0, 6 + lift * 18),
           ),
         ],
       ),
-      child: Column(children: [
-        // Perforation: punched holes the sheet rips along.
-        SizedBox(
-          height: 22,
-          child: CustomPaint(
-            painter: _PerforationPainter(
-              color: context.springSubInk.withValues(alpha: 0.55),
-            ),
-            child: const SizedBox.expand(),
-          ),
+      child: Stack(children: [
+        // Faint paper fibres so the sheet reads as paper, not a card.
+        const Positioned.fill(
+          child: CustomPaint(painter: _PaperPainter()),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: Row(children: [
-            Expanded(
-              child: Text(
-                _monthsFull[month],
-                style: TextStyle(
-                  color: context.springInk,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 24,
-                ),
-              ),
-            ),
-            Text(
-              '2026',
-              style: TextStyle(
-                color: context.springPrimary,
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-              ),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(children: [
-            for (final d in _week)
-              Expanded(
-                child: Center(
+        Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
                   child: Text(
-                    d,
-                    style: TextStyle(
-                      color: context.springSubInk,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                    _monthsFull[month],
+                    style: const TextStyle(
+                      color: ink,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 27,
+                      letterSpacing: -0.6,
+                      height: 1,
                     ),
                   ),
                 ),
-              ),
-          ]),
-        ),
-        const SizedBox(height: 6),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-          child: Column(children: [
-            for (var row = 0; row < 6; row++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Row(children: [
-                  for (var col = 0; col < 7; col++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: context.springPrimary
+                          .withValues(alpha: 0.45),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    '2026',
+                    style: TextStyle(
+                      color: context.springDeep,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      _week[i].substring(0, 1),
+                      style: TextStyle(
+                        color: i >= 5
+                            ? context.springPrimary
+                            : muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Column(children: [
+              for (var row = 0; row < 6; row++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Row(children: [
+                    for (var col = 0; col < 7; col++)
+                      Expanded(
                         child: Builder(builder: (context) {
-                          final day = row * 7 + col - firstWeekday + 1;
+                          final day =
+                              row * 7 + col - firstWeekday + 1;
                           if (day < 1 || day > days) {
                             return const SizedBox(height: 36);
                           }
-                          final selected = day == _day.clamp(1, days);
+                          final selected =
+                              day == _day.clamp(1, days);
+                          final weekend = col >= 5;
                           return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: interactive
                                 ? () {
                                     HapticFeedback.selectionClick();
@@ -1855,34 +1897,99 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                     _emit();
                                   }
                                 : null,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeOutCubic,
+                            child: SizedBox(
                               height: 36,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                gradient: _grad(context, selected, false),
-                                borderRadius: BorderRadius.circular(11),
-                              ),
-                              child: Text(
-                                '$day',
-                                style: TextStyle(
-                                  color: selected
-                                      ? Colors.white
-                                      : context.springInk,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
+                              child: Center(
+                                child: AnimatedScale(
+                                  scale: selected ? 1.12 : 1,
+                                  duration: const Duration(
+                                      milliseconds: 380),
+                                  curve: Curves.easeOutBack,
+                                  child: AnimatedContainer(
+                                    duration: const Duration(
+                                        milliseconds: 320),
+                                    curve: Curves.easeOutCubic,
+                                    width: 32,
+                                    height: 32,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: selected
+                                          ? context.springFlood
+                                          : const LinearGradient(
+                                              colors: [
+                                                Colors.transparent,
+                                                Colors.transparent,
+                                              ],
+                                            ),
+                                      boxShadow: selected
+                                          ? [
+                                              BoxShadow(
+                                                color: context
+                                                    .springDeep
+                                                    .withValues(
+                                                        alpha: 0.45),
+                                                blurRadius: 10,
+                                                offset:
+                                                    const Offset(0, 4),
+                                              ),
+                                            ]
+                                          : const [],
+                                    ),
+                                    child: Text(
+                                      '$day',
+                                      style: TextStyle(
+                                        color: selected
+                                            ? Colors.white
+                                            : weekend
+                                                ? context.springDeep
+                                                : ink,
+                                        fontWeight: selected
+                                            ? FontWeight.w900
+                                            : FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           );
                         }),
                       ),
-                    ),
-                ]),
-              ),
-          ]),
-        ),
+                  ]),
+                ),
+            ]),
+          ),
+          const Spacer(),
+          // Pull handle: the affordance, only on the live sheet.
+          if (interactive)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(children: [
+                Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: ink.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Pull to tear',
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+              ]),
+            )
+          else
+            const SizedBox(height: 30),
+        ]),
       ]),
     );
   }
@@ -1894,95 +2001,217 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
       if (_day > _daysIn(_month)) _day = _daysIn(_month);
       _tear.value = 0;
       _tearDragging = false;
+      _tearTick = 0;
     });
     _emit();
   }
 
   void _tearAway() {
-    if (_tear.isAnimating) return;
+    if (_tear.isAnimating && _tear.value > 0.98) return;
     HapticFeedback.mediumImpact();
     if (MediaQuery.disableAnimationsOf(context)) {
       _finishTear();
       return;
     }
+    // Gravity finish: the rip completes, then the sheet accelerates
+    // away like dropped paper instead of sliding at one speed.
+    final remaining = 1 - _tear.value;
     _tear
         .animateTo(1,
-            duration: const Duration(milliseconds: 760),
-            curve: const Cubic(0.35, 0, 0.2, 1))
+            duration:
+                Duration(milliseconds: (260 + 620 * remaining).round()),
+            curve: const Cubic(0.55, 0.05, 0.85, 0.4))
         .whenComplete(_finishTear);
   }
 
-  /// Tear-off desk calendar: pull the sheet down and it rips along
-  /// the perforation, crumples away with rotation and shadow, and
-  /// next month is revealed underneath. Tap a day to pick it.
+  void _tearSpringBack() {
+    _tearTick = 0;
+    _tear.animateTo(0,
+        duration: const Duration(milliseconds: 620),
+        curve: const Cubic(0.34, 1.35, 0.64, 1));
+  }
+
+  /// Tear-off desk calendar, rebuilt as a physical pad: a binding
+  /// stub stays attached at the top, the sheet bends toward you as
+  /// you pull, the rip runs left to right along the perforation
+  /// with haptic ticks, then the page falls away with gravity and
+  /// next month settles up from the pad. Tap a day to pick it.
   Widget _tearOff(BuildContext context) {
     final nextMonth = (_month + 1) % 12;
+    final weekday =
+        _weekFull[DateTime(2026, _month + 1, _day).weekday - 1];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
       child: Column(children: [
         _header(context, 'Tear-off calendar',
             '${_months[_month]} $_day'),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         ClipRect(
           child: SizedBox(
-            height: 352,
+            height: 364,
             child: AnimatedBuilder(
               animation: _tear,
               builder: (context, _) {
+                // Raw value may overshoot below zero on the spring
+                // back; that little bounce is the paper settling.
                 final t = _tear.value;
+                // Pull phase: finger-true stretch and bend while the
+                // rip runs. Fall phase: gravity takes the sheet.
+                final pull = (t / 0.38).clamp(0.0, 1.0);
+                final fall = ((t - 0.38) / 0.62).clamp(0.0, 1.0);
+                final drop = t <= 0.38
+                    ? t * 210
+                    : 80 + math.pow(fall, 1.7).toDouble() * 440;
+                final bend = math.sin(
+                    math.pi * (t * 1.12).clamp(-0.18, 1.0));
+                final settle = Curves.easeOutCubic
+                    .transform(t.clamp(0.0, 1.0));
                 return Stack(children: [
-                  // Next month underneath, settling to full size.
-                  Transform.scale(
-                    scale: 0.965 + 0.035 * t,
-                    alignment: Alignment.topCenter,
-                    child: Opacity(
-                      opacity: 0.72 + 0.28 * t,
-                      child: _tearSheet(context, nextMonth,
-                          interactive: false),
+                  // Pad stack: two sheet edges peeking out behind.
+                  Positioned(
+                    left: 7,
+                    right: 3,
+                    top: 30,
+                    bottom: 2,
+                    child: Transform.rotate(
+                      angle: 0.006,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE4D7B8),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
                     ),
                   ),
-                  // The sheet being torn: drops, drifts and twists
-                  // like paper letting go, jagged ripped top edge.
-                  Transform.translate(
-                    offset: Offset(t * 26, t * 372),
+                  Positioned(
+                    left: 3,
+                    right: 6,
+                    top: 26,
+                    bottom: 5,
                     child: Transform.rotate(
-                      angle: t * 0.055,
-                      alignment: Alignment.topLeft,
-                      child: ClipPath(
-                        clipper: _RippedEdgeClipper(t),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onVerticalDragStart: (_) =>
-                              _tearDragging = true,
-                          onVerticalDragUpdate: (d) {
-                            if (_tear.isAnimating) return;
-                            _tear.value = (_tear.value +
-                                    d.delta.dy / 240)
-                                .clamp(0.0, 1.0);
-                          },
-                          onVerticalDragEnd: (d) {
-                            _tearDragging = false;
-                            final fling =
-                                (d.primaryVelocity ?? 0) > 520;
-                            if (_tear.value > 0.34 || fling) {
-                              _tearAway();
-                            } else {
-                              _tear.animateTo(0,
-                                  duration: const Duration(
-                                      milliseconds: 460),
-                                  curve: Curves.easeOutBack);
-                            }
-                          },
-                          onVerticalDragCancel: () {
-                            _tearDragging = false;
-                            _tear.animateTo(0,
-                                duration: const Duration(
-                                    milliseconds: 460),
-                                curve: Curves.easeOutBack);
-                          },
-                          child: _tearSheet(context, _month,
-                              interactive: true),
+                      angle: -0.005,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1E7CF),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Next month on the pad, rising and brightening
+                  // into place as the top sheet leaves.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 20,
+                    bottom: 8,
+                    child: Transform.translate(
+                      offset: Offset(0, 7 * (1 - settle)),
+                      child: Transform.scale(
+                        scale: 0.972 + 0.028 * settle,
+                        alignment: Alignment.topCenter,
+                        child: Stack(children: [
+                          _tearSheet(context, nextMonth,
+                              interactive: false),
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(
+                                    alpha: 0.16 * (1 - settle)),
+                                borderRadius:
+                                    BorderRadius.circular(20),
+                              ),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  // Binding stub: stays on the pad, its lower edge
+                  // turning jagged as the rip runs across.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 30,
+                    child: ClipPath(
+                      clipper: _StubClipper(pull),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: context.springFlood,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(16),
+                          ),
+                        ),
+                        child: const CustomPaint(
+                          painter: _PerforationPainter(
+                            color: Color(0xCCFFFFFF),
+                          ),
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // The live sheet: bends toward the viewer while
+                  // pulled, rips along the perforation, then falls
+                  // with drift and twist like dropped paper.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 20,
+                    bottom: 8,
+                    child: Transform.translate(
+                      offset: Offset(
+                        fall * fall * 36,
+                        drop,
+                      ),
+                      child: Transform(
+                        alignment: Alignment.topCenter,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.0011)
+                          ..rotateX(-0.30 * bend)
+                          ..rotateZ(0.018 * pull +
+                              0.10 * fall * fall),
+                        child: ClipPath(
+                          clipper: _RippedEdgeClipper(pull),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onVerticalDragStart: (_) {
+                              _tearDragging = true;
+                              HapticFeedback.selectionClick();
+                            },
+                            onVerticalDragUpdate: (d) {
+                              if (_tear.isAnimating) return;
+                              _tear.value = (_tear.value +
+                                      d.delta.dy / 280)
+                                  .clamp(0.0, 1.0);
+                              // Fibres giving way, tick by tick.
+                              final tick =
+                                  (_tear.value / 0.12).floor();
+                              if (tick != _tearTick &&
+                                  _tear.value > 0.02) {
+                                _tearTick = tick;
+                                HapticFeedback.selectionClick();
+                              }
+                            },
+                            onVerticalDragEnd: (d) {
+                              _tearDragging = false;
+                              final fling =
+                                  (d.primaryVelocity ?? 0) > 420;
+                              if (_tear.value > 0.30 || fling) {
+                                _tearAway();
+                              } else {
+                                _tearSpringBack();
+                              }
+                            },
+                            onVerticalDragCancel: () {
+                              _tearDragging = false;
+                              _tearSpringBack();
+                            },
+                            child: _tearSheet(context, _month,
+                                interactive: true, lift: bend),
+                          ),
                         ),
                       ),
                     ),
@@ -1992,30 +2221,50 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(children: [
           Expanded(
             child: _foot(context,
-                'Pull the page down · it tears off'),
+                '$weekday · $_day ${_monthsFull[_month]}'),
           ),
-          GestureDetector(
-            onTap: _tearAway,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 9),
-              decoration: BoxDecoration(
-                gradient: context.springFlood,
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 0.8),
-              ),
-              child: const Text(
-                'Tear off page',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
+          Semantics(
+            button: true,
+            label: 'Tear off page',
+            child: GestureDetector(
+              onTap: _tearAway,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: context.springFlood,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      width: 0.8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.springDeep
+                          .withValues(alpha: 0.40),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.content_cut_rounded,
+                        color: Colors.white, size: 15),
+                    SizedBox(width: 6),
+                    Text(
+                      'Tear off page',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -2613,25 +2862,49 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     _emit();
   }
 
-  /// Sundial time: drag the sun along its arc and the gnomon shadow
-  /// sweeps the stone dial — long at dawn and dusk, short at noon.
-  /// The shadow is the clock hand; it reads 6 AM to 6 PM.
+  String get _sunPhase {
+    if (_sunHour < 7.5) return 'Sunrise';
+    if (_sunHour < 11) return 'Morning';
+    if (_sunHour < 13.5) return 'Midday';
+    if (_sunHour < 16.5) return 'Afternoon';
+    if (_sunHour < 17.8) return 'Golden hour';
+    return 'Sunset';
+  }
+
+  /// Sundial time, rebuilt as a living scene: the sun travels its
+  /// arc over hills and drifting clouds, and the brass gnomon's
+  /// shadow points AT the hour it reads — west in the morning,
+  /// north at noon, east in the evening — long and soft at the
+  /// ends of the day, short and sharp at midday. Drag the sun,
+  /// tap the dial, or use the quick chips; settles on 5 minutes.
   Widget _sundial(BuildContext context) {
     void pick(Offset local, Size size) {
-      final centre = Offset(size.width / 2, size.height * 0.58);
-      final v = local - centre;
-      if (v.distance < 18) return;
-      // Sun angle runs pi (6 AM, left) through top to 2pi (6 PM).
-      var a = math.atan2(v.dy, v.dx);
-      if (a > 0) a -= math.pi * 2; // lower half mirrors to the arc
-      final t = ((a + math.pi) / math.pi).clamp(0.0, 1.0);
-      final next = 6 + t * 12;
-      if ((next - _sunHour).abs() > 0.04) {
+      double next;
+      if (local.dy > 152) {
+        // Tapping the dial itself reads left-to-right, like the
+        // shadow sweeping across it.
+        final t =
+            ((local.dx - 28) / (size.width - 56)).clamp(0.0, 1.0);
+        next = 6 + t * 12;
+      } else {
+        final centre = Offset(size.width / 2, 146);
+        final v = local - centre;
+        if (v.distance < 18) return;
+        var a = math.atan2(v.dy, v.dx);
+        if (a > 0) a -= math.pi * 2;
+        final t = ((a + math.pi) / math.pi).clamp(0.0, 1.0);
+        next = 6 + t * 12;
+      }
+      // A soft tick every half hour the shadow crosses.
+      final tick = (next * 2).floor();
+      if (tick != _sunTick) {
+        _sunTick = tick;
         HapticFeedback.selectionClick();
       }
       setState(() => _sunHour = next);
     }
 
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
@@ -2639,7 +2912,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         _header(context, 'Sundial time', _fmtMin(_sunHour * 60)),
         const SizedBox(height: 12),
         LayoutBuilder(builder: (context, c) {
-          final size = Size(c.maxWidth, 238);
+          final size = Size(c.maxWidth, 252);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) {
@@ -2660,36 +2933,121 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               _sunSettle();
             },
             child: Container(
-              height: 238,
+              height: 252,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                     color: Colors.white.withValues(alpha: 0.22),
                     width: 0.8),
-              ),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: _sunHour),
-                duration:
-                    Duration(milliseconds: _sunDragging ? 1 : 640),
-                curve: Curves.easeOutCubic,
-                builder: (context, hour, _) => CustomPaint(
-                  painter: _SundialPainter(
-                    hour: hour,
-                    primary: context.springPrimary,
-                    deep: context.springDeep,
-                    accent: context.springAccent,
-                    ink: context.springInk,
-                    dark: context.springIsDark,
+                boxShadow: [
+                  BoxShadow(
+                    color: context.springDeep.withValues(alpha: 0.35),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
                   ),
-                  child: const SizedBox.expand(),
+                ],
+              ),
+              child: AnimatedBuilder(
+                animation: _ambient,
+                builder: (context, _) =>
+                    TweenAnimationBuilder<double>(
+                  tween: Tween(end: _sunHour),
+                  duration: Duration(
+                      milliseconds:
+                          (_sunDragging || reduced) ? 1 : 720),
+                  curve: const Cubic(0.22, 1, 0.36, 1),
+                  builder: (context, hour, _) => CustomPaint(
+                    painter: _SundialPainter(
+                      hour: hour,
+                      ambient: reduced ? 0 : _ambient.value,
+                      primary: context.springPrimary,
+                      deep: context.springDeep,
+                      accent: context.springAccent,
+                      dark: context.springIsDark,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
             ),
           );
         }),
-        const SizedBox(height: 8),
-        _foot(context,
-            'Drag the sun · shadow reads ${_fmtMin(_sunHour * 60)}'),
+        const SizedBox(height: 12),
+        // Quick chips: one tap to the day's landmarks, the sun
+        // glides there and the shadow sweeps with it.
+        Row(
+          children: [
+            for (final chip in const [
+              (6.0, '6 AM'),
+              (9.0, '9 AM'),
+              (12.0, '12 PM'),
+              (15.0, '3 PM'),
+              (18.0, '6 PM'),
+            ])
+              Expanded(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 3),
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _sunHour = chip.$1);
+                      _sunSettle();
+                    },
+                    child: AnimatedContainer(
+                      duration:
+                          const Duration(milliseconds: 340),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 8),
+                      alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: (_sunHour - chip.$1).abs() < 0.01
+                        ? context.springFlood
+                        : LinearGradient(colors: [
+                            context.springSurface,
+                            context.springSurface,
+                          ]),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: (_sunHour - chip.$1).abs() < 0.01
+                          ? Colors.white.withValues(alpha: 0.35)
+                          : context.springSubInk
+                              .withValues(alpha: 0.16),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    chip.$2,
+                    style: TextStyle(
+                      color: (_sunHour - chip.$1).abs() < 0.01
+                          ? Colors.white
+                          : context.springInk,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Icon(
+            _sunHour < 12
+                ? Icons.wb_twilight_rounded
+                : Icons.wb_sunny_rounded,
+            color: context.springPrimary,
+            size: 17,
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: _foot(context,
+                '$_sunPhase · shadow reads ${_fmtMin(_sunHour * 60)}'),
+          ),
+        ]),
       ]),
     );
   }
@@ -3633,7 +3991,8 @@ class _SkyPainter extends CustomPainter {
       old.hour != hour || old.primary != primary || old.deep != deep;
 }
 
-/// Punched perforation holes along the top of a tear-off sheet.
+/// Punched perforation holes along the binding stub of a tear-off
+/// sheet: a row of holes joined by a faint dashed tear line.
 class _PerforationPainter extends CustomPainter {
   const _PerforationPainter({required this.color});
   final Color color;
@@ -3646,11 +4005,12 @@ class _PerforationPainter extends CustomPainter {
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round;
     const step = 18.0;
-    for (var x = 12.0; x < size.width - 6; x += step) {
-      canvas.drawCircle(Offset(x, size.height / 2), 2.6, hole);
+    for (var x = 14.0; x < size.width - 6; x += step) {
+      canvas.drawCircle(Offset(x, size.height / 2), 2.8, hole);
       canvas.drawLine(
         Offset(x + 5, size.height / 2),
-        Offset(math.min(x + step - 5, size.width - 8), size.height / 2),
+        Offset(math.min(x + step - 5, size.width - 10),
+            size.height / 2),
         dash,
       );
     }
@@ -3660,21 +4020,83 @@ class _PerforationPainter extends CustomPainter {
   bool shouldRepaint(_PerforationPainter old) => old.color != color;
 }
 
-/// Jagged ripped top edge that grows as the sheet tears away.
+/// Faint deterministic paper fibres and a soft top shade, so a
+/// sheet reads as paper instead of a flat card.
+class _PaperPainter extends CustomPainter {
+  const _PaperPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndCorners(
+      rect,
+      topLeft: const Radius.circular(6),
+      topRight: const Radius.circular(6),
+      bottomLeft: const Radius.circular(20),
+      bottomRight: const Radius.circular(20),
+    ));
+    // Light falls from the top of the pad.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          rect.topCenter,
+          Offset(rect.center.dx, rect.top + 90),
+          [
+            Colors.white.withValues(alpha: 0.35),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ),
+    );
+    final fibre = Paint()
+      ..strokeWidth = 0.7
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 90; i++) {
+      final x = (math.sin(i * 127.1) * 0.5 + 0.5) * size.width;
+      final y = (math.cos(i * 311.7) * 0.5 + 0.5) * size.height;
+      final len = 5 + (i % 5) * 2.2;
+      final a = math.sin(i * 74.7) * 0.9;
+      fibre.color = (i.isEven
+              ? const Color(0xFF8A7A55)
+              : Colors.white)
+          .withValues(alpha: 0.10);
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x + math.cos(a) * len, y + math.sin(a) * len),
+        fibre,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PaperPainter old) => false;
+}
+
+/// Jagged ripped top edge of the tearing sheet. The rip runs left
+/// to right with [t]: ahead of the tear front the edge is still
+/// straight, behind it the paper fibres stand up in teeth.
 class _RippedEdgeClipper extends CustomClipper<Path> {
   const _RippedEdgeClipper(this.t);
   final double t;
 
   @override
   Path getClip(Size size) {
-    final depth = 4 + t * 10;
-    final path = Path()..moveTo(0, depth);
-    const teeth = 26;
+    final depth = 3 + t * 8;
+    final front = t * 1.18;
+    const teeth = 30;
+    final path = Path()..moveTo(0, 0);
     for (var i = 0; i <= teeth; i++) {
-      final x = size.width * i / teeth;
-      final jag = (i % 2 == 0 ? 0.0 : depth) +
-          math.sin(i * 2.39) * depth * 0.35;
-      path.lineTo(x, jag.clamp(0.0, depth * 1.5));
+      final xNorm = i / teeth;
+      final x = size.width * xNorm;
+      double y = 0;
+      if (xNorm < front) {
+        final jag = (i % 2 == 0 ? 0.25 : 1.0) * depth +
+            math.sin(i * 2.39) * depth * 0.30;
+        y = jag.clamp(0.0, depth * 1.35);
+      }
+      path.lineTo(x, y);
     }
     path
       ..lineTo(size.width, size.height)
@@ -3687,74 +4109,263 @@ class _RippedEdgeClipper extends CustomClipper<Path> {
   bool shouldReclip(_RippedEdgeClipper old) => old.t != t;
 }
 
-/// Stone sundial: sky wash, elliptical stone dial with hour ticks,
-/// triangular gnomon, and its shadow sweeping opposite the sun —
-/// long and soft at dawn/dusk, short and sharp at noon.
+/// The binding stub that stays on the pad: its lower edge turns
+/// jagged behind the same left-to-right tear front.
+class _StubClipper extends CustomClipper<Path> {
+  const _StubClipper(this.t);
+  final double t;
+
+  @override
+  Path getClip(Size size) {
+    final depth = 2 + t * 7;
+    final front = t * 1.18;
+    const teeth = 30;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0);
+    for (var i = teeth; i >= 0; i--) {
+      final xNorm = i / teeth;
+      final x = size.width * xNorm;
+      var y = size.height;
+      if (xNorm < front) {
+        final jag = (i % 2 == 0 ? 0.2 : 0.9) * depth +
+            math.cos(i * 2.11) * depth * 0.28;
+        y = size.height - jag.clamp(0.0, depth * 1.25);
+      }
+      path.lineTo(x, y);
+    }
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_StubClipper old) => old.t != t;
+}
+
+/// A living sundial scene: dawn-to-dusk sky with stars and
+/// drifting clouds, hills on the horizon, a stone dial with a
+/// brass rim and engraved hours, and the gnomon's shadow pointing
+/// at the hour it reads — west at dawn, north at noon, east at
+/// dusk, long and soft at the ends, short and sharp at midday.
 class _SundialPainter extends CustomPainter {
   const _SundialPainter({
     required this.hour,
+    required this.ambient,
     required this.primary,
     required this.deep,
     required this.accent,
-    required this.ink,
     required this.dark,
   });
   final double hour;
+
+  /// 0..1 looping ambient phase: clouds drift, rays turn, stars
+  /// twinkle. Zero when reduced motion is on.
+  final double ambient;
   final Color primary;
   final Color deep;
   final Color accent;
-  final Color ink;
   final bool dark;
+
+  Color _sky(List<Color> dawn, List<Color> day, List<Color> dusk,
+      double t, int stop) {
+    if (t < 0.5) {
+      return Color.lerp(dawn[stop], day[stop], t * 2)!;
+    }
+    return Color.lerp(day[stop], dusk[stop], (t - 0.5) * 2)!;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final t = ((hour - 6) / 12).clamp(0.0, 1.0);
     final sunAngle = math.pi + t * math.pi;
-    final centre = Offset(size.width / 2, size.height * 0.58);
+    final warmth = 1 - math.sin(t * math.pi);
+    final arcCentre = Offset(size.width / 2, 146);
+    final arcW = size.width - 72;
+    const arcH = 196.0;
     canvas.save();
     canvas.clipRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(20)));
-    // Sky wash warms at the ends of the day, cools at noon.
-    final warmth = 1 - math.sin(t * math.pi);
-    final skyTop = Color.lerp(
-        const Color(0xFF2E7FD9), const Color(0xFF3D4E8F), warmth)!;
-    final skyBottom = Color.lerp(
-        const Color(0xFFBFE3FF), const Color(0xFFF2A65A), warmth)!;
+        RRect.fromRectAndRadius(rect, const Radius.circular(22)));
+
+    // Sky: dawn violet-orange, midday blue, dusk ember.
+    const dawn = [
+      Color(0xFF2B3A67),
+      Color(0xFF7A5C8E),
+      Color(0xFFF2A65A),
+    ];
+    final day = dark
+        ? const [
+            Color(0xFF1D5FA8),
+            Color(0xFF4E97D8),
+            Color(0xFFBFE3FF),
+          ]
+        : const [
+            Color(0xFF2E7FD9),
+            Color(0xFF6FB6F2),
+            Color(0xFFDFF3FF),
+          ];
+    const dusk = [
+      Color(0xFF232B52),
+      Color(0xFF8E5570),
+      Color(0xFFF08A4B),
+    ];
     canvas.drawRect(
       rect,
       Paint()
         ..shader = ui.Gradient.linear(
-            rect.topCenter, rect.bottomCenter, [skyTop, skyBottom]),
+          rect.topCenter,
+          rect.bottomCenter,
+          [
+            _sky(dawn, day, dusk, t, 0),
+            _sky(dawn, day, dusk, t, 1),
+            _sky(dawn, day, dusk, t, 2),
+          ],
+          const [0, 0.55, 1],
+        ),
     );
-    // Dotted sun arc.
-    final arcRect = Rect.fromCenter(
-      center: centre,
-      width: size.width - 56,
-      height: size.height * 0.92,
-    );
-    final dot = Paint()..color = Colors.white.withValues(alpha: 0.55);
+
+    // Stars fade in at the ends of the day and twinkle gently.
+    if (warmth > 0.25) {
+      for (var i = 0; i < 42; i++) {
+        final x = (math.sin(i * 127.1) * 0.5 + 0.5) * size.width;
+        final y = (math.cos(i * 269.5) * 0.5 + 0.5) * size.height * 0.55;
+        final twinkle =
+            0.55 + 0.45 * math.sin(ambient * math.pi * 2 + i * 1.7);
+        canvas.drawCircle(
+          Offset(x, y),
+          i % 7 == 0 ? 1.7 : 1.1,
+          Paint()
+            ..color = Colors.white
+                .withValues(alpha: (warmth - 0.25) * twinkle),
+        );
+      }
+    }
+
+    // Drifting clouds: soft overlapping ellipses, warmer and
+    // dimmer at dawn and dusk.
+    final cloudColor = Color.lerp(
+        Colors.white, const Color(0xFFFFD9B0), warmth)!;
+    for (var i = 0; i < 3; i++) {
+      final drift =
+          ((ambient * (0.55 + i * 0.22) + i * 0.37) % 1.35) - 0.18;
+      final cx = drift * size.width;
+      final cy = 34.0 + i * 30;
+      final scale = 0.75 + i * 0.22;
+      final paint = Paint()
+        ..color = cloudColor
+            .withValues(alpha: 0.16 + (1 - warmth) * 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+      for (final blob in const [
+        Offset(0, 0),
+        Offset(26, 4),
+        Offset(-26, 5),
+        Offset(8, -8),
+      ]) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(cx + blob.dx * scale, cy + blob.dy),
+            width: 62 * scale,
+            height: 20 * scale,
+          ),
+          paint,
+        );
+      }
+    }
+
+    // Dotted sun path.
+    final dot = Paint()..color = Colors.white.withValues(alpha: 0.5);
     for (var i = 0; i <= 36; i++) {
       final a = math.pi + i / 36 * math.pi;
       canvas.drawCircle(
-        centre +
-            Offset(math.cos(a) * arcRect.width / 2,
-                math.sin(a) * arcRect.height / 2),
+        arcCentre +
+            Offset(math.cos(a) * arcW / 2,
+                math.sin(a) * arcH / 2),
         1.5,
         dot,
       );
     }
-    // Stone dial (ellipse in perspective) with rim and inner ring.
+
+    // The sun: layered glow, slowly turning rays, warm core. It
+    // is drawn before the dial so dawn and dusk dip behind it.
+    final sun = arcCentre +
+        Offset(math.cos(sunAngle) * arcW / 2,
+            math.sin(sunAngle) * arcH / 2);
+    canvas.drawCircle(
+      sun,
+      44,
+      Paint()
+        ..color = accent.withValues(alpha: 0.38 + warmth * 0.22)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
+    );
+    final rayPaint = Paint()
+      ..color = accent.withValues(alpha: 0.85)
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    final rayTurn = ambient * math.pi * 2;
+    for (var i = 0; i < 8; i++) {
+      final a = i / 8 * math.pi * 2 + rayTurn;
+      final len = 30 + 3 * math.sin(ambient * math.pi * 4 + i);
+      canvas.drawLine(
+        sun + Offset(math.cos(a) * 23, math.sin(a) * 23),
+        sun + Offset(math.cos(a) * len, math.sin(a) * len),
+        rayPaint,
+      );
+    }
+    canvas.drawCircle(
+      sun,
+      17,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          sun + const Offset(-5, -6),
+          30,
+          [Colors.white, accent, primary],
+          const [0, 0.55, 1],
+        ),
+    );
+    canvas.drawCircle(
+      sun,
+      17,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = Colors.white.withValues(alpha: 0.65),
+    );
+
+    // Horizon hills, two depths, behind the dial.
+    for (var layer = 0; layer < 2; layer++) {
+      final baseY = size.height - 58 + layer * 26;
+      final hill = Path()..moveTo(0, baseY);
+      for (var x = 0.0; x <= size.width; x += 8) {
+        final y = baseY -
+            14 -
+            math.sin(x / size.width * math.pi * (1.6 + layer) +
+                    layer * 2.1) *
+                12;
+        hill.lineTo(x, y);
+      }
+      hill
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        hill,
+        Paint()
+          ..color = deep.withValues(
+              alpha: layer == 0 ? 0.30 : 0.48),
+      );
+    }
+
+    // Stone dial in perspective with a brass rim.
     final dialRect = Rect.fromCenter(
-      center: centre + const Offset(0, 26),
-      width: size.width - 64,
-      height: 118,
+      center: Offset(size.width / 2, 186),
+      width: size.width - 56,
+      height: 104,
     );
     canvas.drawOval(
-      dialRect.translate(0, 7),
+      dialRect.translate(0, 9),
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.30)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        ..color = Colors.black.withValues(alpha: 0.38)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
     canvas.drawOval(
       dialRect,
@@ -3763,157 +4374,208 @@ class _SundialPainter extends CustomPainter {
           dialRect.topCenter,
           dialRect.bottomCenter,
           dark
-              ? [const Color(0xFF33506E), const Color(0xFF16283F)]
-              : [const Color(0xFFF4EDE0), const Color(0xFFD9CDB4)],
+              ? [const Color(0xFF41546F), const Color(0xFF22334D)]
+              : [const Color(0xFFF2E9D6), const Color(0xFFD8C9A8)],
         ),
     );
+    // Sunlight pool sliding across the stone with the sun.
+    canvas.save();
+    canvas.clipPath(Path()..addOval(dialRect));
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: dialRect.center +
+            Offset(math.cos(sunAngle) * dialRect.width * 0.22, -8),
+        width: dialRect.width * 0.85,
+        height: dialRect.height * 0.9,
+      ),
+      Paint()
+        ..color = accent.withValues(alpha: 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+    );
+    // Stone speckle.
+    for (var i = 0; i < 46; i++) {
+      final a = i * 2.399;
+      final r = 0.25 + (i % 9) / 12;
+      final p = dialRect.center +
+          Offset(math.cos(a) * dialRect.width / 2 * r,
+              math.sin(a) * dialRect.height / 2 * r);
+      canvas.drawCircle(
+        p,
+        1.1,
+        Paint()
+          ..color = (dark ? Colors.white : const Color(0xFF8A7A55))
+              .withValues(alpha: 0.14),
+      );
+    }
+    canvas.restore();
     canvas.drawOval(
       dialRect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = deep.withValues(alpha: 0.55),
+        ..strokeWidth = 3
+        ..shader = ui.Gradient.linear(
+          dialRect.topLeft,
+          dialRect.bottomRight,
+          [accent, primary, deep],
+        ),
     );
     canvas.drawOval(
-      dialRect.deflate(16),
+      dialRect.deflate(13),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = ink.withValues(alpha: 0.28),
+        ..strokeWidth = 1
+        ..color = (dark ? Colors.white : deep)
+            .withValues(alpha: 0.30),
     );
-    // Hour ticks and labels around the dial: 6 AM left, noon top
-    // of the ellipse, 6 PM right.
-    for (var h = 6; h <= 18; h++) {
-      final ht = (h - 6) / 12;
-      final a = math.pi + ht * math.pi;
-      final outer = dialRect.center +
-          Offset(math.cos(a) * dialRect.width / 2,
-              math.sin(a) * dialRect.height / 2);
-      final inner = dialRect.center +
-          Offset(math.cos(a) * (dialRect.width / 2 - 13),
-              math.sin(a) * (dialRect.height / 2 - 9));
+
+    // Engraved hours along the shadow's path: 6 west, 12 north,
+    // 6 east. Quarter ticks between, nearest hour lit.
+    final labelInk = dark ? Colors.white : const Color(0xFF33415C);
+    final nearest = hour.round().clamp(6, 18);
+    Offset onDial(double angle, double insetX, double insetY) =>
+        dialRect.center +
+        Offset(
+          math.cos(angle) * (dialRect.width / 2 - insetX),
+          math.sin(angle) * (dialRect.height / 2 - insetY),
+        );
+    for (var q = 0; q <= 48; q++) {
+      final a = math.pi + q / 48 * math.pi;
+      final isHour = q % 4 == 0;
       canvas.drawLine(
-        inner,
-        outer,
+        onDial(a, isHour ? 15 : 10, isHour ? 11 : 7),
+        onDial(a, 5, 4),
         Paint()
-          ..color = ink.withValues(alpha: h % 3 == 0 ? 0.85 : 0.45)
-          ..strokeWidth = h % 3 == 0 ? 2.4 : 1.3
+          ..color = labelInk.withValues(alpha: isHour ? 0.8 : 0.35)
+          ..strokeWidth = isHour ? 2.2 : 1.1
           ..strokeCap = StrokeCap.round,
       );
-      if (h % 3 == 0) {
-        final label = h == 12
-            ? '12'
-            : h < 12
-                ? '$h'
-                : '${h - 12}';
-        final tp = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: TextStyle(
-              color: ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-            ),
+    }
+    for (var h = 6; h <= 18; h++) {
+      final a = math.pi + (h - 6) / 12 * math.pi;
+      final major = h % 3 == 0;
+      final lit = h == nearest;
+      final label = h == 12
+          ? '12'
+          : h < 12
+              ? '$h'
+              : '${h - 12}';
+      final tp = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            color: lit ? primary : labelInk,
+            fontSize: lit ? 16 : (major ? 14 : 11),
+            fontWeight: FontWeight.w900,
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final pos = dialRect.center +
-            Offset(math.cos(a) * (dialRect.width / 2 - 30),
-                math.sin(a) * (dialRect.height / 2 - 24));
-        tp.paint(canvas, pos - Offset(tp.width / 2, tp.height / 2));
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final pos = onDial(a, 32, 24);
+      tp.paint(canvas, pos - Offset(tp.width / 2, tp.height / 2));
+      if (lit) {
+        canvas.drawCircle(
+          onDial(a, 20, 15),
+          3,
+          Paint()..color = accent,
+        );
       }
     }
-    // Gnomon shadow: opposite the sun, long at dawn/dusk.
-    final shadowAngle = sunAngle + math.pi;
-    final shadowLen = 34 + warmth * 74;
+
+    // The shadow points AT the hour it reads. Long and soft at
+    // dawn and dusk, short and sharp at noon, tip ringed.
+    final shadowAngle = sunAngle;
+    final rx = dialRect.width / 2 - 18;
+    final ry = dialRect.height / 2 - 12;
+    final maxLen = 1 /
+        math.sqrt(math.pow(math.cos(shadowAngle) / rx, 2) +
+            math.pow(math.sin(shadowAngle) / ry, 2));
+    final shadowLen = maxLen * (0.40 + 0.60 * warmth);
     final shadowEnd = dialRect.center +
         Offset(math.cos(shadowAngle) * shadowLen,
-            math.sin(shadowAngle) * shadowLen * 0.42);
-    final perp = Offset(-math.sin(shadowAngle), math.cos(shadowAngle));
-    final shadow = Path()
-      ..moveTo(dialRect.center.dx + perp.dx * 7,
-          dialRect.center.dy + perp.dy * 3)
+            math.sin(shadowAngle) * shadowLen);
+    final perp =
+        Offset(-math.sin(shadowAngle), math.cos(shadowAngle));
+    final wedge = Path()
+      ..moveTo(dialRect.center.dx + perp.dx * 8,
+          dialRect.center.dy + perp.dy * 4)
       ..lineTo(shadowEnd.dx, shadowEnd.dy)
-      ..lineTo(dialRect.center.dx - perp.dx * 7,
-          dialRect.center.dy - perp.dy * 3)
+      ..lineTo(dialRect.center.dx - perp.dx * 8,
+          dialRect.center.dy - perp.dy * 4)
       ..close();
     canvas.drawPath(
-      shadow,
+      wedge,
       Paint()
-        ..color = deep.withValues(alpha: 0.42)
-        ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal, 2 + warmth * 4),
+        ..color = deep.withValues(alpha: 0.40)
+        ..maskFilter =
+            MaskFilter.blur(BlurStyle.normal, 2 + warmth * 3.5),
     );
     canvas.drawLine(
       dialRect.center,
       shadowEnd,
       Paint()
-        ..color = deep.withValues(alpha: 0.75)
-        ..strokeWidth = 2.2
+        ..color = deep.withValues(alpha: 0.72)
+        ..strokeWidth = 2.4
         ..strokeCap = StrokeCap.round,
     );
-    // Triangular gnomon standing on the dial.
+    canvas.drawCircle(
+      shadowEnd,
+      4.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = accent,
+    );
+
+    // Brass gnomon: a fin standing on a small base plate, lit
+    // edge toward the sun.
+    final c = dialRect.center;
+    canvas.drawOval(
+      Rect.fromCenter(
+          center: c + const Offset(0, 5), width: 64, height: 16),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.28)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    final brass = Color.lerp(accent, primary, 0.35)!;
     final gnomon = Path()
-      ..moveTo(dialRect.center.dx - 26, dialRect.center.dy + 4)
-      ..lineTo(dialRect.center.dx + 4, dialRect.center.dy - 44)
-      ..lineTo(dialRect.center.dx + 10, dialRect.center.dy + 4)
+      ..moveTo(c.dx - 30, c.dy + 5)
+      ..lineTo(c.dx + 3, c.dy - 48)
+      ..lineTo(c.dx + 12, c.dy + 5)
       ..close();
     canvas.drawPath(
       gnomon,
       Paint()
         ..shader = ui.Gradient.linear(
-          dialRect.center + const Offset(-26, -44),
-          dialRect.center + const Offset(12, 6),
-          [primary, deep],
+          Offset(c.dx - 30, c.dy - 48),
+          Offset(c.dx + 14, c.dy + 6),
+          [brass, deep],
         ),
+    );
+    canvas.drawLine(
+      Offset(c.dx - 30, c.dy + 5),
+      Offset(c.dx + 3, c.dy - 48),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.75)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round,
     );
     canvas.drawPath(
       gnomon,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = Colors.white.withValues(alpha: 0.55),
+        ..strokeWidth = 1.1
+        ..color = Colors.white.withValues(alpha: 0.45),
     );
-    // Sun on its arc: glow, rays, warm disc.
-    final sun = centre +
-        Offset(math.cos(sunAngle) * arcRect.width / 2,
-            math.sin(sunAngle) * arcRect.height / 2);
-    canvas.drawCircle(
-      sun,
-      32,
-      Paint()
-        ..color = accent.withValues(alpha: 0.50)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15),
-    );
-    final ray = Paint()
-      ..color = accent.withValues(alpha: 0.9)
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 8; i++) {
-      final a = i / 8 * math.pi * 2 + hour * 0.2;
-      canvas.drawLine(
-        sun + Offset(math.cos(a) * 22, math.sin(a) * 22),
-        sun + Offset(math.cos(a) * 29, math.sin(a) * 29),
-        ray,
-      );
-    }
-    canvas.drawCircle(
-      sun,
-      17,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          sun + const Offset(-5, -5),
-          28,
-          [Colors.white, accent, primary],
-        ),
-    );
+    canvas.drawCircle(c, 4, Paint()..color = brass);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_SundialPainter old) =>
       old.hour != hour ||
+      old.ambient != ambient ||
       old.primary != primary ||
       old.deep != deep ||
+      old.accent != accent ||
       old.dark != dark;
 }

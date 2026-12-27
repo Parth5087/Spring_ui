@@ -211,6 +211,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       expect(picked, isNotNull);
       expect(picked!.hour, greaterThanOrEqualTo(15));
+      // Quick chip glides the sun to 6 PM and emits 18:00.
+      await tester.tap(find.text('6 PM'));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(picked!.hour, 18);
+      expect(picked!.minute, 0);
+      expect(find.textContaining('Sunset'), findsOneWidget);
     });
 
     testWidgets('flip clock +15 steps and emits', (tester) async {
