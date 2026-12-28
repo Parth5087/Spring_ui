@@ -275,8 +275,11 @@ saveWishlist, secureCheckout, trackOrder, outForDelivery,
 packageDelivered, discountTag, priceDrop, clipCoupon, paymentSuccess,
 easyReturns, heartBeat, pillPop, dnaSpin, syringeFill, tempRise,
 doctorCall, labSpin, crossBuild, breathBloom, stepRing, receiptPrint)
-and `SpringLiveWidget` (6 live widgets: brew, lineB, calm, fern,
-tempo, tide)
+and `SpringLiveWidget` (6 realistic live widgets: brew, lineB,
+calm, fern, tempo, tide — generated photo plates with smooth
+camera, light and particle motion; `usePhotoSprites: false`
+selects the fully custom-painted scenes; see
+`ASSET_LICENSE.md` for image provenance)
 
 **Feed Motion** — 6 demos covering every option in each set:
 `SpringTiltShineCard` (9 shine finishes over a solid card edge, with
