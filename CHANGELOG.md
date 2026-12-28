@@ -1,4 +1,28 @@
 ## 0.2.0
+- **Micro Animations live widgets realistic redo (23-28):** all six
+  `SpringLiveWidget` scenes repainted in far greater detail with
+  physics-like timelines (rise, hold/settle, fall, rest — no
+  ping-pong snap), still fully custom-painted with zero
+  dependencies and no image assets. Brew gains a glazed ceramic
+  cup on a saucer and scale over a wooden table, gooseneck kettle,
+  tapered pour stream with splash droplets and ripples, crema
+  swirl and bubble ring, layered steam and coffee beans. Line B
+  runs through a lit night skyline on ballast, sleepers and twin
+  rails with signals, accelerating and braking with a dwell at
+  each station, detailed train front with pantograph, destination
+  blind, lit doors while dwelling and headlight beams. Calm is a
+  volumetric orb with inner nebula, terminator shading, rim light,
+  breath rings and drifting particles. Fern unfurls nine veined
+  fronds from fiddlehead curls over granular soil in a speckled
+  terracotta pot, with gravity droplets, splash crowns, a layered
+  flower and a detailed butterfly. Tempo is a wooden metronome
+  with engraved brass scale, motion-blur needle ghosts, shaded
+  sliding bob and beat pulse at a true 120 BPM. Tide layers four
+  foam-crested wave depths under a cratered moon and lighthouse,
+  with a planked sailboat (billowing seamed sails, rigging, wake,
+  reflection) pitching on the swell. HTML preview
+  `live_widgets_preview.html` rebuilt to mirror the redo,
+  auto-playing all six in the 3x2 grid.
 - Fix `LiquidGlassNavBar` lens overflowing the bar ends: the
   travelling lens is wider than a slot, so at the first/last item
   (and under spring overshoot) it stuck out past the bar. The lens
