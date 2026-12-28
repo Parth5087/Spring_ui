@@ -570,20 +570,25 @@ class _LivePainter extends CustomPainter {
         canvas.restore();
       }
     }
-    // Flower blooms at full growth.
+    // A small yellow butterfly flutters in at full growth.
     final bloom = ((grow - 0.72) / 0.28).clamp(0.0, 1.0);
     if (bloom > 0) {
-      for (var i = 0; i < 6; i++) {
-        final a = i * math.pi / 3;
-        canvas.drawCircle(
-          Offset(potCx + math.cos(a) * w * 0.045 * bloom,
-              stemTop + math.sin(a) * w * 0.045 * bloom),
-          w * 0.042 * bloom,
-          Paint()..color = const Color(0xFFF9A8D4),
+      final flutter = math.sin(t * math.pi * 2 * 6) * 0.5 + 0.5;
+      final bx = potCx - w * 0.14;
+      final by = stemTop + h * 0.10 + math.sin(t * math.pi * 2 * 3) * 4;
+      for (final side in [-1, 1]) {
+        canvas.save();
+        canvas.translate(bx, by);
+        canvas.rotate(side * (0.5 + flutter * 0.45));
+        canvas.drawOval(
+          Rect.fromLTWH(side > 0 ? 0 : -w * 0.045 * bloom,
+              -w * 0.026 * bloom, w * 0.045 * bloom, w * 0.052 * bloom),
+          Paint()..color = const Color(0xFFFBBF24),
         );
+        canvas.restore();
       }
-      canvas.drawCircle(Offset(potCx, stemTop), w * 0.034 * bloom,
-          Paint()..color = const Color(0xFFFDE68A));
+      canvas.drawCircle(
+          Offset(bx, by), w * 0.011 * bloom, Paint()..color = Colors.brown);
     }
     // Terracotta pot.
     canvas.drawPath(
@@ -618,8 +623,8 @@ class _LivePainter extends CustomPainter {
     _header(canvas, size, 'Tempo', const Color(0xFFFCA5A5));
     final w = size.width;
     final h = size.height;
-    final pivot = Offset(w * 0.5, h * 0.78);
-    final radius = w * 0.38;
+    final pivot = Offset(w * 0.5, h * 0.72);
+    final radius = w * 0.40;
     // Beat dots light in sequence, 120 BPM = one beat each 0.5s,
     // the 8s loop holds 16 beats.
     final beat = (t * 16).floor();
@@ -692,13 +697,34 @@ class _LivePainter extends CustomPainter {
       ),
       Paint()..color = const Color(0xFFF87171),
     );
-    canvas.drawCircle(pivot, w * 0.045,
-        Paint()..color = const Color(0xFF2A0608));
-    _text(canvas, '120', Offset(w * 0.5, h * 0.90),
+    // Dark disc with a glowing ring holds the BPM readout, and
+    // the needle pivots from its centre like the recording.
+    final discR = w * 0.195;
+    canvas.drawCircle(
+      pivot,
+      discR * 1.18,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFEF4444).withValues(alpha: 0.45),
+            const Color(0xFFEF4444).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: pivot, radius: discR * 1.18)),
+    );
+    canvas.drawCircle(pivot, discR, Paint()..color = const Color(0xFF2A0608));
+    canvas.drawCircle(
+      pivot,
+      discR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.4
+        ..color = const Color(0xFFFCA5A5).withValues(alpha: 0.9),
+    );
+    _text(canvas, '120', Offset(w * 0.5, pivot.dy - h * 0.028),
         size: w * 0.115,
         weight: FontWeight.w700,
         align: TextAlign.center);
-    _text(canvas, 'BPM', Offset(w * 0.5, h * 0.955),
+    _text(canvas, 'BPM', Offset(w * 0.5, pivot.dy + h * 0.055),
         size: w * 0.04,
         color: Colors.white.withValues(alpha: 0.65),
         align: TextAlign.center);
@@ -801,8 +827,10 @@ class _LivePainter extends CustomPainter {
     _text(canvas, 'm', Offset(w * 0.07 + w * 0.17, h * 0.87),
         size: w * 0.05, color: const Color(0xFF93C5FD));
     _text(canvas, rising ? 'Rising' : 'Falling',
-        Offset(w * 0.07, h * 0.925),
-        size: w * 0.042, color: Colors.white.withValues(alpha: 0.7));
+        Offset(w * 0.93, h * 0.90),
+        size: w * 0.045,
+        color: Colors.white.withValues(alpha: 0.85),
+        align: TextAlign.right);
   }
 
   @override
