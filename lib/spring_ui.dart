@@ -11,6 +11,7 @@ export 'src/theme/spring_colors.dart';
 export 'src/theme/spring_palettes.dart';
 export 'src/core/glass.dart'
     hide SpringGradientBox, SpringSequentialSwitcher, SpringRollingText;
+export 'src/core/liquid_glass.dart';
 export 'src/navigation/navigation.dart';
 export 'src/inputs/inputs.dart';
 export 'src/inputs/modern_inputs.dart';

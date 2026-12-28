@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
+import '../core/liquid_glass.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
@@ -333,8 +334,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                       // Exact package glass bar (blur 24, shine
                       // border, radial glow); lens/icons above it.
                       Positioned.fill(
-                        child: GlassBox(
+                        child: SpringLiquidGlass(
                           radius: height / 2,
+                          frost: 0.45,
                           child: const SizedBox.expand(),
                         ),
                       ),
@@ -345,7 +347,16 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                         top: (height - h) / 2,
                         width: w,
                         height: h,
-                        child: _GlassLens(dark: dark, t: t),
+                        child: _GlassLens(
+                          dark: dark,
+                          t: t,
+                          barRect: Rect.fromLTWH(
+                            -left,
+                            -(height - h) / 2,
+                            c.maxWidth,
+                            height,
+                          ),
+                        ),
                       ),
                       // Icons ABOVE pill/lens. Shift, scale and
                       // label opacity all derive from the same
@@ -459,53 +470,46 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
 /// Selection pill/lens: at rest (t=0) a flat grey pill inside the bar;
 /// while sliding (t=1) a clean clear glass oval — plain thin rim only.
 class _GlassLens extends StatelessWidget {
-  const _GlassLens({required this.dark, required this.t});
+  const _GlassLens({
+    required this.dark,
+    required this.t,
+    required this.barRect,
+  });
 
   final bool dark;
   final double t;
+
+  /// The bar in lens-local coordinates, for the shader merge.
+  final Rect barRect;
 
   @override
   Widget build(BuildContext context) {
     final restFill =
         dark ? const Color(0xFF111113) : const Color(0xFFE9E9EB);
-    final lensFill = Colors.white.withValues(alpha: dark ? 0.04 : 0.05);
-    return CustomPaint(
-      painter: _ChromaticRimPainter(dark: dark, t: t),
-      child: Container(
+    if (t <= 0.02) {
+      // Resting pill: flat, exact, no glass.
+      return Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
-          color: Color.lerp(restFill, lensFill, t),
+          color: restFill,
         ),
-      ),
+      );
+    }
+    // Travelling lens: real refraction, wide oval, icon visible
+    // through it, and the field melts into the bar (merge) so
+    // the lens necks into the glass instead of floating on it.
+    return SpringLiquidGlass(
+      radius: 999,
+      refraction: 0.6 + 0.9 * t,
+      frost: 0.12,
+      shadow: false,
+      tint: Colors.white.withValues(alpha: 0.05 * t),
+      mergeRect: barRect,
+      mergeRadius: barRect.height / 2,
+      mergeStrength: t,
+      child: const SizedBox.expand(),
     );
   }
-}
-
-/// Plain thin rim all around, no colour tint.
-class _ChromaticRimPainter extends CustomPainter {
-  const _ChromaticRimPainter({required this.dark, required this.t});
-
-  final bool dark;
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (t <= 0.01) return;
-    final rect = (Offset.zero & size).deflate(0.75);
-    final rrect =
-        RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2));
-    // Sides: plain thin rim, no colour, no shadow.
-    final rim = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = (dark ? Colors.white : Colors.black)
-          .withValues(alpha: (dark ? 0.30 : 0.16) * t);
-    canvas.drawRRect(rrect, rim);
-  }
-
-  @override
-  bool shouldRepaint(_ChromaticRimPainter old) =>
-      old.dark != dark || old.t != t;
 }
 
 // ===========================================================================
@@ -2136,8 +2140,9 @@ class _MagneticDockState extends State<MagneticDock> {
           ),
         ),
         const SizedBox(height: 6),
-        GlassBox(
+        SpringLiquidGlass(
           radius: 30,
+          frost: 0.4,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: LayoutBuilder(
             builder: (context, c) {
@@ -8708,8 +8713,9 @@ class _MorphingEditToolbarState extends State<MorphingEditToolbar> {
                       return Center(
                         child: SizedBox(
                           width: width,
-                          child: GlassBox(
+                          child: SpringLiquidGlass(
                             radius: radius,
+                            frost: 0.4,
                             padding: const EdgeInsets.all(8),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

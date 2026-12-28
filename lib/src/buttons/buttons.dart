@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
+import '../core/liquid_glass.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
@@ -1579,10 +1580,11 @@ class _SpringButtonState extends State<SpringButton>
     Widget button;
     switch (widget.style) {
       case SpringButtonStyle.glass:
-        // Package glass with the liquid press feel.
-        button = GlassBox(
+        // Shader liquid glass: refraction, press dent, spring.
+        button = SpringLiquidGlass(
           radius: 18,
           interactive: true,
+          frost: 0.4,
           child: SizedBox(
             height: height,
             width: w,
@@ -1590,10 +1592,12 @@ class _SpringButtonState extends State<SpringButton>
           ),
         );
       case SpringButtonStyle.liquidGlass:
-        // Same glass in a capsule; only the shape differs.
-        button = GlassBox(
+        // Capsule with a stronger bend; only the shape differs.
+        button = SpringLiquidGlass(
           radius: 999,
           interactive: true,
+          refraction: 1.35,
+          frost: 0.25,
           child: SizedBox(
             height: height,
             width: w,

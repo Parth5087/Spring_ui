@@ -76,4 +76,30 @@ void glassTests() {
     await tester.pumpAndSettle();
     expect(find.text('press me'), findsOneWidget);
   });
+
+  testWidgets('SpringLiquidGlass renders child and merges safely',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SpringLiquidGlass(
+              radius: 999,
+              interactive: true,
+              mergeRect: Rect.fromLTWH(-40, -10, 280, 68),
+              mergeStrength: 0.8,
+              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              child: Text('liquid'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('liquid'), findsOneWidget);
+    await tester.press(find.text('liquid'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.text('liquid'), findsOneWidget);
+  });
 }

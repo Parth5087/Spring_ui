@@ -17,7 +17,16 @@ light themes, and motion that stays smooth on every phone.
   and squashes with a touch glow when `interactive: true`. Quality
   tiers (`SpringGlassQuality.premium/standard/minimal/solid`) trade
   effect for speed, and `SpringGlassGroup` lets nearby non-overlapping
-  glass share one backdrop capture per frame
+  glass share one backdrop capture per frame. Hero surfaces
+  (navigation bar and lens, dock, morphing toolbar, glass buttons)
+  go further with `SpringLiquidGlass`: an original fragment shader
+  refracts the backdrop across the bevel rim with chromatic
+  dispersion and a directional glint, a travelling lens melts into
+  its bar through a smooth-min merge field, and pressing dents the
+  surface under your finger with a spring settle. Call
+  `SpringLiquidGlass.preload()` before `runApp` for refraction from
+  the first frame; where shaders are unsupported it falls back to
+  the `GlassBox` recipe automatically
 - **Dark + light themes** — widgets adapt to `Theme` brightness
   automatically; smoked glass at night, bright frosted glass by day.
   Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes
