@@ -1,22 +1,16 @@
-import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'live_widget_sprites.dart';
-
 /// The six live home-screen style scenes for [SpringLiveWidget].
 ///
-/// By default each scene starts from a realistic generated
-/// photographic plate (embedded as compressed WebP data, so no
-/// asset-bundle setup and no dependencies) and animates it with
-/// smooth camera drift, parallax, light and particle overlays
-/// plus the live readout. Set
-/// [SpringLiveWidget.usePhotoSprites] to false for the fully
-/// custom-painted version of the same six scenes.
+/// Every scene is drawn entirely in code with [CustomPaint] —
+/// no image, video, GIF or asset of any kind. Layered materials,
+/// contact shadows, film grain, a slow cinematic camera drift,
+/// moving light and drifting particles give the painted scenes
+/// their realistic feel, and the live readout rolls per digit.
 ///
 /// Motion follows real timelines — rise, hold, settle, fall,
 /// rest — instead of ping-ponging back the way it came, and
@@ -64,7 +58,6 @@ class SpringLiveWidget extends StatefulWidget {
     super.key,
     required this.style,
     this.height = 320,
-    this.usePhotoSprites = true,
   });
 
   /// Which live widget to play.
@@ -72,13 +65,6 @@ class SpringLiveWidget extends StatefulWidget {
 
   /// Card height.
   final double height;
-
-  /// Whether to animate the realistic generated photo plate.
-  ///
-  /// When false, the original fully custom-painted scene is
-  /// used instead. The photo plates are embedded in the
-  /// package, so neither mode needs asset configuration.
-  final bool usePhotoSprites;
 
   @override
   State<SpringLiveWidget> createState() => _SpringLiveWidgetState();
@@ -145,17 +131,11 @@ class _SpringLiveWidgetState extends State<SpringLiveWidget>
             child: AnimatedBuilder(
               animation: _c,
               builder: (context, _) {
-                if (!widget.usePhotoSprites) {
-                  return CustomPaint(
-                    painter: _LivePainter(widget.style, _c.value),
-                    size: Size.infinite,
-                    isComplex: true,
-                    willChange: true,
-                  );
-                }
-                return _PhotoScene(
-                  style: widget.style,
-                  t: _c.value,
+                return CustomPaint(
+                  painter: _LivePainter(widget.style, _c.value),
+                  size: Size.infinite,
+                  isComplex: true,
+                  willChange: true,
                 );
               },
             ),
@@ -163,300 +143,6 @@ class _SpringLiveWidgetState extends State<SpringLiveWidget>
         ),
       ),
     );
-  }
-}
-
-
-/// Decoded photo plates, cached after first use.
-final Map<String, Uint8List> _spriteCache = {};
-
-Uint8List _spriteBytes(SpringLiveWidgetStyle style) {
-  return _spriteCache.putIfAbsent(
-    style.name,
-    () => base64Decode(springLiveWidgetSprites[style.name]!),
-  );
-}
-
-/// Realistic photo plate with smooth camera motion and a
-/// painted light/particle/readout overlay.
-class _PhotoScene extends StatelessWidget {
-  const _PhotoScene({required this.style, required this.t});
-
-  final SpringLiveWidgetStyle style;
-  final double t;
-
-  @override
-  Widget build(BuildContext context) {
-    final wave = math.sin(t * math.pi * 2);
-    final wave2 = math.sin(t * math.pi * 4 + 1.2);
-    var scale = 1.10;
-    var dx = 0.0;
-    var dy = 0.0;
-    var angle = 0.0;
-    switch (style) {
-      case SpringLiveWidgetStyle.brew:
-        scale = 1.10 + 0.022 * (0.5 + 0.5 * wave);
-        dx = -7 * wave;
-        dy = -3 * wave2;
-      case SpringLiveWidgetStyle.lineB:
-        // Slow push-in while the train crosses the frame.
-        scale = 1.09 + 0.045 * _seg(t, 0.04, 0.72);
-        dx = _lerp(12, -14, _seg(t, 0.04, 0.78));
-        dy = -2 * wave2;
-      case SpringLiveWidgetStyle.calm:
-        final breath = _riseHoldFall(t, 0, 0.375, 0.5, 0.875);
-        scale = 1.07 + 0.045 * breath;
-        dy = -5 * breath;
-      case SpringLiveWidgetStyle.fern:
-        scale = 1.09 + 0.018 * (0.5 + 0.5 * wave);
-        dx = 5 * wave;
-        angle = 0.0045 * wave;
-      case SpringLiveWidgetStyle.tempo:
-        final beat = math.pow(
-          0.5 + 0.5 * math.cos(t * math.pi * 32),
-          6,
-        ).toDouble();
-        scale = 1.09 + 0.012 * beat;
-        dy = -2.5 * beat;
-      case SpringLiveWidgetStyle.tide:
-        scale = 1.10 + 0.02 * (0.5 + 0.5 * wave);
-        dx = -8 * wave;
-        dy = 4 * wave2;
-        angle = 0.006 * wave;
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Transform.translate(
-          offset: Offset(dx, dy),
-          child: Transform.rotate(
-            angle: angle,
-            child: Transform.scale(
-              scale: scale,
-              child: Image.memory(
-                _spriteBytes(style),
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-          ),
-        ),
-        CustomPaint(
-          painter: _PhotoOverlayPainter(style, t),
-          size: Size.infinite,
-          isComplex: true,
-          willChange: true,
-        ),
-      ],
-    );
-  }
-}
-
-/// Light, particles and live readout over a photo plate.
-///
-/// Reuses the painted scene's header, rolling-digit and glow
-/// helpers so both modes share the same chrome and the same
-/// per-digit readout motion.
-class _PhotoOverlayPainter extends _LivePainter {
-  const _PhotoOverlayPainter(super.style, super.t);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final rect = Offset.zero & size;
-    // Readability gradients, top and bottom only; the middle
-    // of the photograph stays untouched.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.black.withValues(alpha: 0.42),
-            Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: 0.58),
-          ],
-          stops: const [0, 0.24, 0.68, 1],
-        ).createShader(rect),
-    );
-    _particles(canvas, size);
-    final (name, accent, label, prev, current, suffix, direction) =
-        _readout();
-    _header(canvas, size, name, accent);
-    _text(
-      canvas,
-      label,
-      Offset(w * 0.07, h * 0.905),
-      size: w * 0.043,
-      color: Colors.white.withValues(alpha: 0.92),
-      weight: FontWeight.w600,
-    );
-    final step = _step(1 / 60);
-    _rolling(
-      canvas,
-      center: Offset(w * 0.80, h * 0.905),
-      prev: prev,
-      current: current,
-      phase: step.phase,
-      fontSize: w * 0.062,
-      color: Colors.white,
-      suffix: suffix,
-      suffixColor: accent,
-      direction: direction,
-    );
-    _rim(canvas, size);
-  }
-
-  /// Scene-specific drifting light particles: steam motes,
-  /// platform sparkle, breath dust, dew, beat dust, sea spray.
-  void _particles(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final accent = switch (style) {
-      SpringLiveWidgetStyle.brew => const Color(0xFFF6A44A),
-      SpringLiveWidgetStyle.lineB => const Color(0xFF5EEAD4),
-      SpringLiveWidgetStyle.calm => const Color(0xFFC4B5FD),
-      SpringLiveWidgetStyle.fern => const Color(0xFF86EFAC),
-      SpringLiveWidgetStyle.tempo => const Color(0xFFF5C97B),
-      SpringLiveWidgetStyle.tide => const Color(0xFF7DD3FC),
-    };
-    for (var i = 0; i < 26; i++) {
-      final speed = 0.012 + _rand(i, 41) * 0.03;
-      final drift = (t * speed * 8 + _rand(i, 42)) % 1.0;
-      final x = (_rand(i, 43) * 0.92 + 0.04) * w +
-          math.sin(t * math.pi * 2 + i * 1.9) * 7;
-      final y = h * (0.92 - drift * 0.78);
-      final fade = math.sin(drift * math.pi);
-      final twinkle = 0.45 + 0.55 * math.sin(t * math.pi * 4 + i * 2.1);
-      canvas.drawCircle(
-        Offset(x, y),
-        i % 7 == 0 ? 2.1 : 1.15,
-        Paint()
-          ..color = accent.withValues(
-            alpha: (0.16 + 0.30 * fade) * twinkle.abs(),
-          ),
-      );
-    }
-    // One soft moving light bloom, like sun or a lamp breathing.
-    final bloomX = w * (0.5 + 0.20 * math.sin(t * math.pi * 2));
-    _glow(
-      canvas,
-      Offset(bloomX, h * 0.38),
-      w * 0.42,
-      accent,
-      0.10 + 0.035 * math.sin(t * math.pi * 4),
-    );
-  }
-
-  /// Name, accent, footer label and rolling readout values.
-  (
-    String,
-    Color,
-    String,
-    String,
-    String,
-    String,
-    int,
-  ) _readout() {
-    String pad(int v, int n) => v.toString().padLeft(n, '0');
-    switch (style) {
-      case SpringLiveWidgetStyle.brew:
-        int grams(double at) =>
-            (240 * _riseHoldFall(at, 0.04, 0.52, 0.80, 0.97)).round();
-        final now = grams(t);
-        final before = grams((t - 1 / 60 + 1) % 1);
-        return (
-          'Brew',
-          const Color(0xFFF6A44A),
-          'Tapri chai · pouring',
-          pad(before, 3),
-          pad(now, 3),
-          'g',
-          now >= before ? 1 : -1,
-        );
-      case SpringLiveWidgetStyle.lineB:
-        const stations = ['Lakeside', 'Old Town', 'Museum', 'Harbour'];
-        final index = (t * 4).floor() % 4;
-        final prevIndex = (((t - 1 / 60 + 1) % 1) * 4).floor() % 4;
-        return (
-          'Line B',
-          const Color(0xFF5EEAD4),
-          stations[index],
-          '${prevIndex + 1}',
-          '${index + 1}',
-          '/ 4',
-          1,
-        );
-      case SpringLiveWidgetStyle.calm:
-        final phase = t < 0.375
-            ? 'Inhale'
-            : t < 0.5
-                ? 'Hold'
-                : t < 0.875
-                    ? 'Exhale'
-                    : 'Rest';
-        final count = (t * 8).floor() % 8 + 1;
-        final prevCount = (((t - 1 / 60 + 1) % 1) * 8).floor() % 8 + 1;
-        return (
-          'Calm',
-          const Color(0xFFC4B5FD),
-          phase,
-          '$prevCount',
-          '$count',
-          's',
-          1,
-        );
-      case SpringLiveWidgetStyle.fern:
-        int moisture(double at) =>
-            (28 + 54 * _riseHoldFall(at, 0.04, 0.58, 0.84, 0.98))
-                .round();
-        final now = moisture(t);
-        final before = moisture((t - 1 / 60 + 1) % 1);
-        return (
-          'Fern',
-          const Color(0xFF86EFAC),
-          'Soil moisture',
-          pad(before, 2),
-          pad(now, 2),
-          '%',
-          now >= before ? 1 : -1,
-        );
-      case SpringLiveWidgetStyle.tempo:
-        final beat = (t * 16).floor() % 4 + 1;
-        final prevBeat = (((t - 1 / 60 + 1) % 1) * 16).floor() % 4 + 1;
-        return (
-          'Tempo',
-          const Color(0xFFF5C97B),
-          '120 BPM',
-          '$prevBeat',
-          '$beat',
-          '/ 4',
-          1,
-        );
-      case SpringLiveWidgetStyle.tide:
-        String height(double at) =>
-            (0.6 + 1.8 * (0.5 - 0.5 * math.cos(at * math.pi * 2)))
-                .toStringAsFixed(1);
-        final rising = math.sin(t * math.pi * 2) > 0;
-        return (
-          'Tide',
-          const Color(0xFF7DD3FC),
-          rising ? 'Rising tide' : 'Falling tide',
-          height((t - 1 / 60 + 1) % 1),
-          height(t),
-          'm',
-          rising ? 1 : -1,
-        );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PhotoOverlayPainter oldDelegate) {
-    return oldDelegate.style != style || oldDelegate.t != t;
   }
 }
 
@@ -532,6 +218,20 @@ class _LivePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // A slow cinematic camera over the painted scene: a gentle
+    // push-in, pan or roll per scene, always eased and always
+    // scaled just enough that no edge of the card is exposed.
+    // This is what makes the coding-only scenes feel filmed
+    // rather than flat, without any image asset.
+    final cam = _camera(size);
+    canvas.save();
+    canvas.translate(
+      size.width / 2 + cam.dx,
+      size.height / 2 + cam.dy,
+    );
+    canvas.rotate(cam.angle);
+    canvas.scale(cam.scale);
+    canvas.translate(-size.width / 2, -size.height / 2);
     switch (style) {
       case SpringLiveWidgetStyle.brew:
         _brew(canvas, size);
@@ -546,7 +246,136 @@ class _LivePainter extends CustomPainter {
       case SpringLiveWidgetStyle.tide:
         _tide(canvas, size);
     }
+    canvas.restore();
+    _atmosphere(canvas, size);
     _rim(canvas, size);
+  }
+
+  /// Eased camera offset, roll and zoom for this scene.
+  ({double dx, double dy, double angle, double scale}) _camera(
+    Size size,
+  ) {
+    final wave = math.sin(t * math.pi * 2);
+    final wave2 = math.sin(t * math.pi * 4 + 1.2);
+    final w = size.width;
+    switch (style) {
+      case SpringLiveWidgetStyle.brew:
+        // Slow push-in toward the pour, easing back at rest.
+        final push = _riseHoldFall(t, 0.02, 0.55, 0.82, 0.99);
+        return (
+          dx: -w * 0.012 * wave,
+          dy: -w * 0.006 * wave2,
+          angle: 0,
+          scale: 1.035 + 0.030 * push,
+        );
+      case SpringLiveWidgetStyle.lineB:
+        // Push-in and pan that follows the train's arrival.
+        final arrive = _seg(t, 0.04, 0.72);
+        return (
+          dx: _lerp(w * 0.020, -w * 0.022, arrive),
+          dy: -w * 0.004 * wave2,
+          angle: 0,
+          scale: 1.040 + 0.035 * arrive,
+        );
+      case SpringLiveWidgetStyle.calm:
+        // The whole frame breathes with the orb.
+        final breath = _riseHoldFall(t, 0, 0.375, 0.5, 0.875);
+        return (
+          dx: 0,
+          dy: -w * 0.010 * breath,
+          angle: 0,
+          scale: 1.030 + 0.038 * breath,
+        );
+      case SpringLiveWidgetStyle.fern:
+        // A barely-there sway, like air moving the leaves.
+        return (
+          dx: w * 0.010 * wave,
+          dy: -w * 0.004 * wave2,
+          angle: 0.0045 * wave,
+          scale: 1.045 + 0.014 * (0.5 + 0.5 * wave),
+        );
+      case SpringLiveWidgetStyle.tempo:
+        // A tiny pulse on every beat at 120 BPM.
+        final beat = math.pow(
+          0.5 + 0.5 * math.cos(t * math.pi * 32),
+          6,
+        ).toDouble();
+        return (
+          dx: 0,
+          dy: -w * 0.005 * beat,
+          angle: 0,
+          scale: 1.040 + 0.010 * beat,
+        );
+      case SpringLiveWidgetStyle.tide:
+        // The frame rolls and heaves with the swell.
+        return (
+          dx: -w * 0.014 * wave,
+          dy: w * 0.008 * wave2,
+          angle: 0.006 * wave,
+          scale: 1.045 + 0.016 * (0.5 + 0.5 * wave),
+        );
+    }
+  }
+
+  /// Photographed-feel finishing pass, painted in code: a soft
+  /// moving light bloom, drifting scene particles (steam motes,
+  /// platform sparkle, breath dust, dew, beat dust, sea spray),
+  /// a gentle top/bottom falloff and fine grain. Kept light so
+  /// the scene's own readout stays readable underneath.
+  void _atmosphere(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final accent = switch (style) {
+      SpringLiveWidgetStyle.brew => const Color(0xFFF6A44A),
+      SpringLiveWidgetStyle.lineB => const Color(0xFF5EEAD4),
+      SpringLiveWidgetStyle.calm => const Color(0xFFC4B5FD),
+      SpringLiveWidgetStyle.fern => const Color(0xFF86EFAC),
+      SpringLiveWidgetStyle.tempo => const Color(0xFFF5C97B),
+      SpringLiveWidgetStyle.tide => const Color(0xFF7DD3FC),
+    };
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0.16),
+            Colors.black.withValues(alpha: 0),
+            Colors.black.withValues(alpha: 0),
+            Colors.black.withValues(alpha: 0.22),
+          ],
+          stops: const [0, 0.22, 0.72, 1],
+        ).createShader(rect),
+    );
+    final bloomX = w * (0.5 + 0.20 * math.sin(t * math.pi * 2));
+    _glow(
+      canvas,
+      Offset(bloomX, h * 0.38),
+      w * 0.42,
+      accent,
+      0.09 + 0.03 * math.sin(t * math.pi * 4),
+    );
+    for (var i = 0; i < 24; i++) {
+      final speed = 0.012 + _rand(i, 41) * 0.03;
+      final drift = (t * speed * 8 + _rand(i, 42)) % 1.0;
+      final x = (_rand(i, 43) * 0.92 + 0.04) * w +
+          math.sin(t * math.pi * 2 + i * 1.9) * 7;
+      final y = h * (0.92 - drift * 0.78);
+      final fade = math.sin(drift * math.pi);
+      final twinkle =
+          0.45 + 0.55 * math.sin(t * math.pi * 4 + i * 2.1);
+      canvas.drawCircle(
+        Offset(x, y),
+        i % 7 == 0 ? 2.0 : 1.1,
+        Paint()
+          ..color = accent.withValues(
+            alpha: (0.13 + 0.26 * fade) * twinkle.abs(),
+          ),
+      );
+    }
+    _grain(canvas, size, 71, 0.035);
   }
 
   @override

@@ -13,26 +13,12 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(SpringLiveWidget), findsOneWidget);
+      // Coding only: the scene is custom-painted, with no image
+      // widget or asset anywhere in the card.
+      expect(find.byType(CustomPaint), findsWidgets);
+      expect(find.byType(Image), findsNothing);
       await tester.tap(find.byType(SpringLiveWidget));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(tester.takeException(), isNull);
-      // The realistic photo plate is the default mode.
-      expect(find.byType(Image), findsOneWidget);
-    });
-    testWidgets('SpringLiveWidget $style painted mode renders',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SpringLiveWidget(
-              style: style,
-              usePhotoSprites: false,
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(Image), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

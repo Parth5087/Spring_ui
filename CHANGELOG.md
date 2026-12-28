@@ -1,20 +1,22 @@
 ## 0.2.0
-- **Micro Animations live widgets photographic sprites (23-28):**
-  all six `SpringLiveWidget` scenes now default to realistic
-  generated photo plates — tapri chai pour, metro train at a
-  station, breathing orb over misty water, fern by a window,
-  wooden metronome and moonlit sailboat — animated with smooth
-  camera drift and parallax, scene-specific light and particle
-  overlays, and the same per-digit rolling readouts. The plates
-  are compressed WebP data embedded in the package (about
-  143 KB total), so there is still no dependency and no
-  asset-bundle setup for consumers. Provenance and licensing
-  are documented in `ASSET_LICENSE.md`: the images were
-  generated for this project, with no third-party stock, video
-  frames or copied artwork. Pass `usePhotoSprites: false` to
-  `SpringLiveWidget` for the previous fully custom-painted
-  scenes. `live_widgets_preview.html` mirrors the new mode with
-  all six cards autoplaying on one phone screen.
+- **Micro Animations live widgets coding-only realistic feel
+  (23-28):** the photographic sprite mode is removed entirely —
+  no generated images, no embedded WebP data, no
+  `usePhotoSprites` parameter and no `ASSET_LICENSE.md`. All six
+  `SpringLiveWidget` scenes are the detailed custom-painted real
+  places again (tapri chai stall, station arrival, breathing
+  orb, potted fern, wooden metronome, moonlit tide), now with a
+  realistic filmed feel added in code: a slow eased cinematic
+  camera per scene (push-in toward the pour, pan following the
+  train, frame breathing with the orb, leaf sway, a tiny pulse
+  on every 120 BPM beat, roll and heave with the swell), a
+  moving light bloom, drifting scene particles (steam motes,
+  platform sparkle, breath dust, dew, beat dust, sea spray),
+  top/bottom light falloff and fine film grain over the layered
+  materials and contact shadows. Zero dependencies and zero
+  image assets, as before. `live_widgets_preview.html` mirrors
+  the coding-only scenes with all six cards autoplaying on one
+  phone screen.
 - **Micro Animations live widgets real-scene redo (23-28):** all six
   `SpringLiveWidget` scenes rebuilt as detailed real places, still
   fully custom-painted with zero dependencies and no image assets,
