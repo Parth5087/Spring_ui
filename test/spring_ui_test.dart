@@ -32,6 +32,62 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
+  testWidgets('LiquidGlassNavBar lens stays inside bar at both ends',
+      (tester) async {
+    var index = 0;
+    Widget bar() => MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                child: LiquidGlassNavBar(
+                  items: const [
+                    NavItem(Icons.home_rounded, 'Home'),
+                    NavItem(Icons.route_rounded, 'Route'),
+                    NavItem(Icons.location_on_rounded, 'Track'),
+                    NavItem(Icons.notifications_rounded, 'Alerts'),
+                    NavItem(Icons.person_rounded, 'Profile'),
+                  ],
+                  index: index,
+                  onChanged: (i) => index = i,
+                ),
+              ),
+            ),
+          ),
+        );
+    await tester.pumpWidget(bar());
+
+    // Travel to the last item and check mid-flight (lens widest):
+    // the lens must not overflow the bar's right end, and the
+    // Profile icon must sit at the clamped lens centre.
+    await tester.tap(find.text('Profile'));
+    await tester.pumpWidget(bar());
+    await tester.pump(const Duration(milliseconds: 170));
+    var glasses = find.byType(SpringLiquidGlass);
+    expect(glasses, findsNWidgets(2)); // bar + travelling lens
+    var barRect = tester.getRect(glasses.first);
+    var lensRect = tester.getRect(glasses.last);
+    expect(lensRect.left, greaterThanOrEqualTo(barRect.left + 5.9));
+    expect(lensRect.right, lessThanOrEqualTo(barRect.right - 5.9));
+    await tester.pumpAndSettle();
+    // At rest the pill is clamped too, icon centred in it: Profile
+    // icon centre sits inward of its slot centre (bar right - 43).
+    final profileCentre =
+        tester.getCenter(find.byIcon(Icons.person_rounded)).dx;
+    expect(profileCentre, lessThan(barRect.right - 43));
+
+    // Same at the start end travelling back to Home.
+    await tester.tap(find.text('Home'));
+    await tester.pumpWidget(bar());
+    await tester.pump(const Duration(milliseconds: 170));
+    glasses = find.byType(SpringLiquidGlass);
+    barRect = tester.getRect(glasses.first);
+    lensRect = tester.getRect(glasses.last);
+    expect(lensRect.left, greaterThanOrEqualTo(barRect.left + 5.9));
+    expect(lensRect.right, lessThanOrEqualTo(barRect.right - 5.9));
+    await tester.pumpAndSettle();
+  });
+
   glassTests();
 }
 

@@ -322,11 +322,20 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                   final pos = _dragX != null ? dragPos() : _currentPos;
                   final t = _currentMorph;
                   final centre = inset + pos * slot + slot / 2;
-                  final w = (slot * 1.25) * (1 - t) +
-                      (slot * 1.62 * _stretch) * t;
+                  // The travelling lens is wider than a slot, so at
+                  // the first/last item its centre must clamp inside
+                  // the bar (6px margin) or it overflows the bar
+                  // ends. Width itself is capped for narrow bars so
+                  // the clamp range can never invert.
+                  final w = math.min(
+                    (slot * 1.25) * (1 - t) +
+                        (slot * 1.62 * _stretch) * t,
+                    math.max(c.maxWidth - 12, 0.0),
+                  );
                   final h = (height - 16) * (1 - t) + (height + 8) * t;
                   final left =
                       (centre - w / 2).clamp(6.0, c.maxWidth - w - 6);
+                  final lensCentre = left + w / 2;
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -378,14 +387,15 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                                           inset + i * slot + slot / 2;
                                       final prox =
                                           (1 - (pos - i).abs()).clamp(0.0, 1.0);
-                                      final pillW = slot * 1.25;
-                                      final pillCentre =
-                                          (iconCentre - pillW / 2).clamp(
-                                                  6.0,
-                                                  c.maxWidth - pillW - 6) +
-                                              pillW / 2;
+                                      // Shift toward the actual
+                                      // (clamped) lens centre, not the
+                                      // resting pill centre: at the
+                                      // bar ends the lens sits inward
+                                      // of the slot, and the icon must
+                                      // stay centred in it while
+                                      // travelling, not only at rest.
                                       final shift =
-                                          (pillCentre - iconCentre) * prox;
+                                          (lensCentre - iconCentre) * prox;
                                       return Transform.translate(
                                         offset: Offset(shift, 0),
                                         child: Transform.scale(

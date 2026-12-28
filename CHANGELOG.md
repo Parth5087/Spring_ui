@@ -1,4 +1,14 @@
 ## 0.2.0
+- Fix `LiquidGlassNavBar` lens overflowing the bar ends: the
+  travelling lens is wider than a slot, so at the first/last item
+  (and under spring overshoot) it stuck out past the bar. The lens
+  centre now clamps inside the bar with a 6px margin (width capped
+  on narrow bars so the clamp cannot invert), and the nearest icon
+  shifts to the actual clamped lens centre so it stays centred in
+  the lens while travelling, not only in the resting pill. The
+  liquid-glass shader HTML preview applies the same clamp (its lens
+  was unclamped and overflowed both ends). Regression test covers
+  mid-flight travel to both end items.
 - **Liquid glass shader engine (hero surfaces):** new `SpringLiquidGlass`
   widget backed by an original fragment shader
   (`shaders/spring_liquid_glass.frag`, registered in pubspec, zero
