@@ -31,4 +31,49 @@ void main() {
     expect(find.byIcon(Icons.home_rounded), findsOneWidget);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
+
+  glassTests();
+}
+
+void glassTests() {
+  testWidgets('GlassBox renders in every quality, grouped or not',
+      (tester) async {
+    for (final quality in SpringGlassQuality.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SpringGlassGroup(
+              quality: quality,
+              child: GlassBox(
+                interactive: true,
+                padding: const EdgeInsets.all(16),
+                child: Text('glass ${quality.name}'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('glass ${quality.name}'), findsOneWidget);
+    }
+  });
+
+  testWidgets('interactive GlassBox presses and settles', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: GlassBox(
+              interactive: true,
+              padding: EdgeInsets.all(24),
+              child: Text('press me'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.press(find.text('press me'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.text('press me'), findsOneWidget);
+  });
 }

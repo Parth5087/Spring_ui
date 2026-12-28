@@ -58,83 +58,197 @@ class Glass {
   }
 }
 
-/// The package glass: real glass with a minor transparency, used
-/// everywhere glass appears (the B showcase style).
+/// Rendering quality for [GlassBox] surfaces.
 ///
-/// BackdropFilter blur 24 behind a diagonal primary-only tint
-/// (stronger top-left, softer bottom-right, no accent/yellow) so
-/// the glass reads even on a clean
-/// background with no coloured blobs behind it, a white gradient
-/// shine border bright at the top and soft at the bottom, a radial
-/// inner glow from the top-left, a bright top highlight line, and a
-/// soft outer shadow for depth. Still glass: no moving shine band,
-/// and every layer sits behind [child] so content stays sharp.
-class GlassBox extends StatelessWidget {
+/// [premium] is the full liquid-glass recipe, [standard] keeps the
+/// same look with a cheaper blur, [minimal] drops the glow layers
+/// for dense lists, and [solid] skips the backdrop filter entirely
+/// (opaque surface, glint and contour only) for the smoothest
+/// scrolling on low-end devices.
+enum SpringGlassQuality { premium, standard, minimal, solid }
+
+/// Ambient glass settings for a subtree, set by [SpringGlassGroup].
+class SpringGlassScope extends InheritedWidget {
+  const SpringGlassScope({
+    super.key,
+    required this.quality,
+    required super.child,
+  });
+
+  /// Quality every [GlassBox] below uses unless it overrides it.
+  final SpringGlassQuality quality;
+
+  /// The nearest scope, or null outside a [SpringGlassGroup].
+  static SpringGlassScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SpringGlassScope>();
+
+  @override
+  bool updateShouldNotify(SpringGlassScope oldWidget) =>
+      oldWidget.quality != quality;
+}
+
+/// Groups nearby glass surfaces so they share one backdrop capture
+/// per frame instead of one blur pass each.
+///
+/// Wrap a set of non-overlapping glass surfaces (a card grid, a
+/// toolbar row) in this widget; every [GlassBox] inside uses the
+/// grouped backdrop filter and inherits [quality]. Overlapping
+/// glass should stay outside a group, because a shared capture
+/// cannot show one glass surface through another.
+class SpringGlassGroup extends StatelessWidget {
+  const SpringGlassGroup({
+    super.key,
+    this.quality = SpringGlassQuality.premium,
+    required this.child,
+  });
+
+  /// Quality applied to glass surfaces inside the group.
+  final SpringGlassQuality quality;
+
+  /// The grouped surfaces.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return BackdropGroup(
+      child: SpringGlassScope(quality: quality, child: child),
+    );
+  }
+}
+
+/// The package glass: real glass with a minor transparency, used
+/// everywhere glass appears.
+///
+/// Phase 1 glass engine, written from scratch: the blur adapts to
+/// the surface size (small controls stay clear, sheets frost
+/// deeply), a directional glint lights the top-left and
+/// bottom-right rim while a soft dark contour holds the rest of
+/// the edge, an inner bevel shadow gives the sheet thickness, and
+/// a diagonal primary-only tint (no accent/yellow) keeps the
+/// glass readable on a clean background with no coloured blobs
+/// behind it. No moving shine band; every layer sits behind
+/// [child] so content stays sharp.
+///
+/// Set [interactive] on tappable glass (buttons, chips) for the
+/// liquid press feel: the surface squashes with a spring, a glow
+/// blooms under the finger, and both settle on release.
+class GlassBox extends StatefulWidget {
   const GlassBox({
     super.key,
     required this.child,
     this.radius = 28,
     this.padding,
     this.borderColor,
+    this.quality,
+    this.blur,
+    this.interactive = false,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry? padding;
 
-  /// Optional focus/state rim colour. Null keeps the exact white
-  /// gradient shine border (0.45 to 0.10 in dark theme).
+  /// Optional focus/state rim colour. Null keeps the white glint.
   final Color? borderColor;
+
+  /// Rendering quality. Null inherits [SpringGlassScope], then
+  /// [SpringGlassQuality.premium].
+  final SpringGlassQuality? quality;
+
+  /// Backdrop blur sigma override. Null picks a size-aware value:
+  /// about 10 for chips, 16 for bars, 20 for cards, 24 for sheets.
+  final double? blur;
+
+  /// Liquid press feel: squash, touch glow and spring settle.
+  final bool interactive;
+
+  @override
+  State<GlassBox> createState() => _GlassBoxState();
+}
+
+class _GlassBoxState extends State<GlassBox> {
+  bool _pressed = false;
+  Offset? _touch;
+
+  void _setPressed(bool value, [Offset? at]) {
+    if (!widget.interactive) return;
+    if (_pressed == value && at == null) return;
+    setState(() {
+      _pressed = value;
+      if (at != null) _touch = at;
+    });
+  }
+
+  double _sizeBlur(BoxConstraints constraints) {
+    final height = constraints.maxHeight;
+    if (!height.isFinite) return 18;
+    if (height <= 48) return 10;
+    if (height <= 72) return 16;
+    if (height <= 120) return 20;
+    return 24;
+  }
 
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
     final primary = context.springPrimary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: dark
-                ? Colors.black.withValues(alpha: 0.35)
-                : primary.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 24,
-          sigmaY: 24,
-          tileMode: TileMode.mirror,
-        ),
-        child: CustomPaint(
-          foregroundPainter: _ShineBorderPainter(
-            radius: radius,
-            dark: dark,
-            borderColor: borderColor,
-          ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        primary.withValues(alpha: dark ? 0.28 : 0.22),
-                        Colors.white.withValues(alpha: dark ? 0.10 : 0.38),
-                        primary.withValues(alpha: dark ? 0.14 : 0.10),
-                      ],
-                      stops: const [0, 0.55, 1],
-                    ),
+    final scope = SpringGlassScope.maybeOf(context);
+    final quality =
+        widget.quality ?? scope?.quality ?? SpringGlassQuality.premium;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final radius = widget.radius;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final baseBlur = widget.blur ?? _sizeBlur(constraints);
+        final blur = switch (quality) {
+          SpringGlassQuality.premium => baseBlur,
+          SpringGlassQuality.standard => baseBlur * 0.75,
+          SpringGlassQuality.minimal => baseBlur * 0.45,
+          SpringGlassQuality.solid => 0.0,
+        };
+        final glowLayers = quality == SpringGlassQuality.premium ||
+            quality == SpringGlassQuality.standard;
+
+        Widget surface = Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: quality == SpringGlassQuality.solid
+                        ? [
+                            Color.lerp(
+                              dark
+                                  ? const Color(0xFF18263F)
+                                  : Colors.white,
+                              primary,
+                              dark ? 0.22 : 0.08,
+                            )!,
+                            Color.lerp(
+                              dark
+                                  ? const Color(0xFF101B30)
+                                  : Colors.white,
+                              primary,
+                              dark ? 0.12 : 0.04,
+                            )!,
+                          ]
+                        : [
+                            primary.withValues(alpha: dark ? 0.20 : 0.16),
+                            Colors.white
+                                .withValues(alpha: dark ? 0.07 : 0.30),
+                            primary.withValues(alpha: dark ? 0.09 : 0.07),
+                          ],
+                    stops: quality == SpringGlassQuality.solid
+                        ? null
+                        : const [0, 0.55, 1],
                   ),
                 ),
               ),
+            ),
+            if (glowLayers)
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -143,7 +257,7 @@ class GlassBox extends StatelessWidget {
                       radius: 1.1,
                       colors: [
                         Colors.white.withValues(
-                          alpha: dark ? 0.28 : 0.55,
+                          alpha: dark ? 0.20 : 0.42,
                         ),
                         Colors.white.withValues(alpha: 0),
                       ],
@@ -151,6 +265,7 @@ class GlassBox extends StatelessWidget {
                   ),
                 ),
               ),
+            if (glowLayers)
               Positioned(
                 top: 1,
                 left: radius * 0.6,
@@ -162,7 +277,7 @@ class GlassBox extends StatelessWidget {
                       colors: [
                         Colors.white.withValues(alpha: 0),
                         Colors.white.withValues(
-                          alpha: dark ? 0.65 : 0.95,
+                          alpha: dark ? 0.55 : 0.85,
                         ),
                         Colors.white.withValues(alpha: 0),
                       ],
@@ -170,76 +285,228 @@ class GlassBox extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: padding ?? EdgeInsets.zero,
-                child: child,
+            Padding(
+              padding: widget.padding ?? EdgeInsets.zero,
+              child: widget.child,
+            ),
+            if (widget.interactive)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      end: (_pressed && !reduceMotion) ? 1 : 0,
+                    ),
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) {
+                      if (t <= 0.01) return const SizedBox.shrink();
+                      final size = constraints.biggest;
+                      final touch = _touch ??
+                          Offset(size.width / 2, size.height / 2);
+                      final align = Alignment(
+                        size.width > 0
+                            ? (touch.dx / size.width) * 2 - 1
+                            : 0,
+                        size.height > 0
+                            ? (touch.dy / size.height) * 2 - 1
+                            : 0,
+                      );
+                      return DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: align,
+                            radius: 0.9,
+                            colors: [
+                              Colors.white.withValues(
+                                alpha: (dark ? 0.30 : 0.45) * t,
+                              ),
+                              primary.withValues(alpha: 0.16 * t),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                            stops: const [0, 0.45, 1],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+          ],
+        );
+
+        surface = CustomPaint(
+          foregroundPainter: _GlassEdgePainter(
+            radius: radius,
+            dark: dark,
+            borderColor: widget.borderColor,
+            quality: quality,
+          ),
+          child: surface,
+        );
+
+        if (quality != SpringGlassQuality.solid) {
+          final filter = ImageFilter.blur(
+            sigmaX: blur,
+            sigmaY: blur,
+            tileMode: TileMode.mirror,
+          );
+          surface = scope == null
+              ? BackdropFilter(filter: filter, child: surface)
+              : BackdropFilter.grouped(filter: filter, child: surface);
+        }
+
+        Widget box = DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: [
+              BoxShadow(
+                color: dark
+                    ? Colors.black.withValues(alpha: 0.32)
+                    : primary.withValues(alpha: 0.16),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
-        ),
-      ),
-      ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: surface,
+          ),
+        );
+
+        if (!widget.interactive) return box;
+
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (event) => _setPressed(true, event.localPosition),
+          onPointerMove: (event) => _setPressed(true, event.localPosition),
+          onPointerUp: (_) => _setPressed(false),
+          onPointerCancel: (_) => _setPressed(false),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              end: (_pressed && !reduceMotion) ? 1 : 0,
+            ),
+            duration: const Duration(milliseconds: 340),
+            curve: Curves.easeOutBack,
+            builder: (context, t, child) {
+              // Liquid squash: wider than tall while pressed, then
+              // the easeOutBack overshoot settles it like jelly.
+              return Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(
+                  1 - 0.018 * t,
+                  1 - 0.045 * t,
+                  1,
+                ),
+                child: child,
+              );
+            },
+            child: box,
+          ),
+        );
+      },
     );
   }
 }
 
-/// Gradient shine border: bright at the top-left, fading to the
-/// bottom-right. Dark theme uses the recipe's white 0.45 to 0.10;
-/// light theme runs brighter so the rim still reads on pale stages.
-class _ShineBorderPainter extends CustomPainter {
-  const _ShineBorderPainter({
+/// Glass edge: a soft dark contour holds the whole rim, a bright
+/// directional glint lights the top-left and bottom-right arcs
+/// (where a real bevel catches the light), and a blurred inner
+/// stroke fakes the bevel shadow that gives the sheet thickness.
+class _GlassEdgePainter extends CustomPainter {
+  const _GlassEdgePainter({
     required this.radius,
     required this.dark,
+    required this.quality,
     this.borderColor,
   });
 
   final double radius;
   final bool dark;
+  final SpringGlassQuality quality;
   final Color? borderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final rect = Offset.zero & size;
-    final paint = Paint()
+    final r = radius.clamp(0.0, size.shortestSide / 2);
+    RRect edge(double deflate) => RRect.fromRectAndRadius(
+          rect.deflate(deflate),
+          Radius.circular(r > deflate ? r - deflate : r),
+        );
+
+    // Inner bevel shadow: thickness inside the rim.
+    if (quality != SpringGlassQuality.minimal) {
+      final bevel = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
+        ..color = Colors.black.withValues(alpha: dark ? 0.16 : 0.07);
+      canvas.drawRRect(edge(3.5), bevel);
+    }
+
+    // Dark contour: the unlit part of the edge.
+    final contour = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
+      ..strokeWidth = 1
+      ..color = borderColor == null
+          ? Colors.black.withValues(alpha: dark ? 0.28 : 0.10)
+          : borderColor!.withValues(alpha: 0.45);
+    canvas.drawRRect(edge(0.5), contour);
+
+    // Directional glint: bright where the bevel faces the light.
+    final glintColor = borderColor ?? Colors.white;
+    final arcRect = rect.deflate(0.9);
+    final glint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: borderColor == null
-            ? [
-                Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
-                Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
-              ]
-            : [
-                borderColor!,
-                borderColor!.withValues(alpha: 0.35),
-              ],
+        colors: [
+          glintColor.withValues(alpha: dark ? 0.75 : 0.95),
+          glintColor.withValues(alpha: 0.05),
+          glintColor.withValues(alpha: dark ? 0.38 : 0.55),
+        ],
+        stops: const [0, 0.55, 1],
       ).createShader(rect);
-    final innerRadius = radius > 0.75 ? radius - 0.75 : radius;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        rect.deflate(0.75),
-        Radius.circular(innerRadius),
-      ),
-      paint,
-    );
+    // Top-left arc, then the softer bottom-right answering arc.
+    canvas.drawArc(arcRect, 3.45, 1.85, false, glint);
+    canvas.drawArc(arcRect, 0.30, 1.35, false, glint);
   }
 
   @override
-  bool shouldRepaint(covariant _ShineBorderPainter oldDelegate) =>
+  bool shouldRepaint(covariant _GlassEdgePainter oldDelegate) =>
       oldDelegate.radius != radius ||
       oldDelegate.dark != dark ||
+      oldDelegate.quality != quality ||
       oldDelegate.borderColor != borderColor;
 }
 
-/// The press feel for every button: 0.965 scale, spring back, haptic tick.
+/// The press feel for every button: liquid squash (wider than
+/// tall), a soft glow blooming under the finger, spring settle
+/// with a slight overshoot, and a haptic tick.
 class PressScale extends StatefulWidget {
-  const PressScale({super.key, required this.child, this.onTap, this.haptic = true});
+  const PressScale({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.haptic = true,
+    this.radius = 24,
+    this.glow = true,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
   final bool haptic;
+
+  /// Corner radius of the press glow, matching the child surface.
+  final double radius;
+
+  /// Whether the touch glow blooms while pressed.
+  final bool glow;
 
   @override
   State<PressScale> createState() => _PressScaleState();
@@ -247,13 +514,30 @@ class PressScale extends StatefulWidget {
 
 class _PressScaleState extends State<PressScale> {
   bool _down = false;
+  Alignment _glowAt = Alignment.center;
+
+  void _press(TapDownDetails details) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize && box.size.width > 0) {
+      final local = box.globalToLocal(details.globalPosition);
+      _glowAt = Alignment(
+        ((local.dx / box.size.width) * 2 - 1).clamp(-1.0, 1.0),
+        box.size.height > 0
+            ? ((local.dy / box.size.height) * 2 - 1).clamp(-1.0, 1.0)
+            : 0,
+      );
+    }
+    setState(() => _down = true);
+  }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final dark = context.springIsDark;
+    final primary = context.springPrimary;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _down = true),
+      onTapDown: _press,
       onTapUp: (_) => setState(() => _down = false),
       onTapCancel: () => setState(() => _down = false),
       onTap: widget.onTap == null
@@ -262,10 +546,50 @@ class _PressScaleState extends State<PressScale> {
               if (widget.haptic) HapticFeedback.selectionClick();
               widget.onTap!();
             },
-      child: AnimatedScale(
-        scale: (_down && !reduceMotion) ? 0.965 : 1,
-        duration: const Duration(milliseconds: 220),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: (_down && !reduceMotion) ? 1 : 0),
+        duration: const Duration(milliseconds: 340),
         curve: Curves.easeOutBack,
+        builder: (context, t, child) {
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.diagonal3Values(
+              1 - 0.020 * t,
+              1 - 0.048 * t,
+              1,
+            ),
+            child: Stack(
+              children: [
+                child!,
+                if (widget.glow && t > 0.01)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(widget.radius),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: _glowAt,
+                              radius: 0.95,
+                              colors: [
+                                Colors.white.withValues(
+                                  alpha: (dark ? 0.26 : 0.40) * t,
+                                ),
+                                primary.withValues(alpha: 0.14 * t),
+                                Colors.white.withValues(alpha: 0),
+                              ],
+                              stops: const [0, 0.45, 1],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
         child: widget.child,
       ),
     );

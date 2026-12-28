@@ -10,7 +10,14 @@ light themes, and motion that stays smooth on every phone.
   loaders and custom-painted effects
 - **Spring physics everywhere** — elastic pills, squash toggles, gooey
   menus, rubber-band overscroll
-- **Liquid glass surfaces** — clear frosted navigation with a sliding lens
+- **Liquid glass surfaces** — clear frosted navigation with a sliding lens.
+  The Phase 1 glass engine (`GlassBox`) adapts its blur to the surface
+  size (chips stay clear, sheets frost deeply), lights a directional
+  glint on the bevel with a soft dark contour and inner bevel shadow,
+  and squashes with a touch glow when `interactive: true`. Quality
+  tiers (`SpringGlassQuality.premium/standard/minimal/solid`) trade
+  effect for speed, and `SpringGlassGroup` lets nearby non-overlapping
+  glass share one backdrop capture per frame
 - **Dark + light themes** — widgets adapt to `Theme` brightness
   automatically; smoked glass at night, bright frosted glass by day.
   Includes `PullCordThemeSwitch`, a hanging bulb you pull to flip themes

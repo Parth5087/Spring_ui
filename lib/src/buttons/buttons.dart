@@ -1579,9 +1579,10 @@ class _SpringButtonState extends State<SpringButton>
     Widget button;
     switch (widget.style) {
       case SpringButtonStyle.glass:
-        // Exact package glass: blur 24, shine border, radial glow.
+        // Package glass with the liquid press feel.
         button = GlassBox(
           radius: 18,
+          interactive: true,
           child: SizedBox(
             height: height,
             width: w,
@@ -1589,9 +1590,10 @@ class _SpringButtonState extends State<SpringButton>
           ),
         );
       case SpringButtonStyle.liquidGlass:
-        // Same exact glass in a capsule; only the shape differs.
+        // Same glass in a capsule; only the shape differs.
         button = GlassBox(
           radius: 999,
+          interactive: true,
           child: SizedBox(
             height: height,
             width: w,

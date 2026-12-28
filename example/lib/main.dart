@@ -2190,7 +2190,10 @@ class _HomeScreenState extends State<_HomeScreen> {
                     ),
                   ),
               ] else
-                GridView.count(
+                // Category cards are non-overlapping glass, so they
+                // share one backdrop capture per frame.
+                SpringGlassGroup(
+                  child: GridView.count(
                   // Zero padding: the default inherits the status-bar
                   // inset, leaving a large gap above the grid.
                   padding: EdgeInsets.zero,
@@ -2246,6 +2249,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                         ),
                       ),
                   ],
+                  ),
                 ),
               SizedBox(height: 28),
               Center(
