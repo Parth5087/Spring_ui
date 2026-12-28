@@ -765,7 +765,7 @@ final List<_Category> _categories = [
   ),
   _Category(
     name: 'Micro Animations',
-    blurb: 'Scene stories: shop, health, receipt',
+    blurb: 'Scene stories + 6 live widgets',
     icon: Icons.movie_filter_rounded,
     demos: [
       _Demo('Add to Cart Scene', 'Product flies to cart',
@@ -812,6 +812,18 @@ final List<_Category> _categories = [
           () => const SpringMicroAnimation(scene: SpringMicroScene.stepRing)),
       _Demo('Receipt Print Scene', 'Prints, then tears',
           () => const SpringMicroAnimation(scene: SpringMicroScene.receiptPrint)),
+      _Demo('Brew Live Widget', 'Pour fills cup 0-240g',
+          () => const SpringLiveWidget(style: SpringLiveWidgetStyle.brew)),
+      _Demo('Line B Live Widget', 'Train station to station',
+          () => const SpringLiveWidget(style: SpringLiveWidgetStyle.lineB)),
+      _Demo('Calm Live Widget', 'Inhale, hold, exhale',
+          () => const SpringLiveWidget(style: SpringLiveWidgetStyle.calm)),
+      _Demo('Fern Live Widget', 'Grows as moisture rises',
+          () => const SpringLiveWidget(style: SpringLiveWidgetStyle.fern)),
+      _Demo('Tempo Live Widget', 'Metronome at 120 BPM',
+          () => const SpringLiveWidget(style: SpringLiveWidgetStyle.tempo)),
+      _Demo('Tide Live Widget', 'Sailboat rides the swell',
+          () => const SpringLiveWidget(style: SpringLiveWidgetStyle.tide)),
     ],
   ),
   _Category(
@@ -1822,6 +1834,24 @@ const Map<String, String> _demoSnippets = {
   'Receipt Print Scene': r'''SpringMicroAnimation(
   scene: SpringMicroScene.receiptPrint,
   // color: Colors.teal,
+)''',
+  'Brew Live Widget': r'''SpringLiveWidget(
+  style: SpringLiveWidgetStyle.brew,
+)''',
+  'Line B Live Widget': r'''SpringLiveWidget(
+  style: SpringLiveWidgetStyle.lineB,
+)''',
+  'Calm Live Widget': r'''SpringLiveWidget(
+  style: SpringLiveWidgetStyle.calm,
+)''',
+  'Fern Live Widget': r'''SpringLiveWidget(
+  style: SpringLiveWidgetStyle.fern,
+)''',
+  'Tempo Live Widget': r'''SpringLiveWidget(
+  style: SpringLiveWidgetStyle.tempo,
+)''',
+  'Tide Live Widget': r'''SpringLiveWidget(
+  style: SpringLiveWidgetStyle.tide,
 )''',
   'Tilt Shine Card': r'''SpringTiltShineCard(
   style: SpringShineStyle.holographic,

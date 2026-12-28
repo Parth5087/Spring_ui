@@ -36,7 +36,9 @@ light themes, and motion that stays smooth on every phone.
   delivery, discount, price drop, coupon, payment, returns), 10
   healthcare (heart beat, pill pop, DNA, syringe, temperature, doctor
   call, lab spin, cross build, breath bloom, step ring) and a receipt
-  that prints and tears off. Tap any scene to replay it
+  that prints and tears off, plus `SpringLiveWidget` with 6 live
+  home-screen style cards (Brew, Line B, Calm, Fern, Tempo, Tide).
+  Tap any scene to replay it
 - **Zero dependencies** — only Flutter itself
 - **Haptics and reduced-motion support** built in
 - **Production widgets included** — text field, button states, bottom
@@ -257,6 +259,8 @@ saveWishlist, secureCheckout, trackOrder, outForDelivery,
 packageDelivered, discountTag, priceDrop, clipCoupon, paymentSuccess,
 easyReturns, heartBeat, pillPop, dnaSpin, syringeFill, tempRise,
 doctorCall, labSpin, crossBuild, breathBloom, stepRing, receiptPrint)
+and `SpringLiveWidget` (6 live widgets: brew, lineB, calm, fern,
+tempo, tide)
 
 **Feed Motion** — 6 demos covering every option in each set:
 `SpringTiltShineCard` (9 shine finishes over a solid card edge, with

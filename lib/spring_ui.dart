@@ -20,4 +20,5 @@ export 'src/feedback/feedback.dart';
 export 'src/charts/charts.dart';
 export 'src/effects/effects.dart';
 export 'src/micro/micro_animations.dart';
+export 'src/micro/micro_live_widgets.dart';
 export 'src/feed/feed_motion.dart';
