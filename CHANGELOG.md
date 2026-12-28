@@ -1,4 +1,44 @@
 ## 0.2.0
+- **Micro Animations live widgets real-scene redo (23-28):** all six
+  `SpringLiveWidget` scenes rebuilt as detailed real places, still
+  fully custom-painted with zero dependencies and no image assets,
+  and the public API is unchanged. Brew is now a roadside tea
+  stall: plank wall with a painted sign and shelf of steel
+  glasses, a hanging bulb, an aluminium pot (brushed, dented,
+  soot-darkened) boiling and frothing over a blue gas flame, then
+  lifting with a striped cloth grip to pour from a height into a
+  fluted cutting-chai glass that fills with layered amber chai,
+  milky swirls and a froth cap, with ginger, cardamom and a tea
+  strainer on the wooden counter. Line B is a real station
+  arrival in side view: canopy, hanging station sign, clock,
+  poster, ballast, sleepers, twin rails and a lineside signal,
+  while the stainless train brakes in, opens its three sliding
+  door sets with light spilling onto the tactile platform,
+  boards passengers, then accelerates away through Lakeside, Old
+  Town, Museum and Harbour. Calm is a volumetric orb with inner
+  nebula, suspended stars, terminator shading, fresnel rim and
+  particles drawn in and released with the breath. Fern is a real
+  potted plant by a window: terracotta pot and saucer, granular
+  soil that darkens as it wets, watering droplets with splash
+  crowns, nine arching fronds unfurling leaflet by leaflet (each
+  veined, staggered, with fiddlehead curls and dew), buds and a
+  detailed butterfly at full growth. Tempo is a polished wooden
+  metronome with grain, engraved brass scale, sliding bob,
+  winding key and sheet music, at a true 120 BPM with beat dots
+  and a rolling beat counter. Tide adds a cratered moon, sweeping
+  lighthouse beam, tide gauge, four foam-crested wave depths and
+  a planked sailboat with seamed billowing sails, rigging, wake,
+  spray and reflection pitching on the swell between 0.6 m and
+  2.4 m. Every live number now rolls per digit (only the changed
+  digit moves, old gone before new is readable), timelines keep
+  their rise-hold-settle-fall-rest shape, and softness comes from
+  gradients instead of blur filters — the painter now uses no
+  `MaskFilter.blur` at all, so frames stay cheap on low-end
+  phones. The HTML preview `live_widgets_preview.html` is rebuilt
+  to mirror the redo with all six cards visible on one phone
+  screen (2 x 3 landscape grid, no scrolling to reach the last
+  two), sprite-based softness instead of per-frame shadow blur,
+  and a visible fallback label if a card ever fails to draw.
 - **Micro Animations live widgets realistic redo (23-28):** all six
   `SpringLiveWidget` scenes repainted in far greater detail with
   physics-like timelines (rise, hold/settle, fall, rest — no
