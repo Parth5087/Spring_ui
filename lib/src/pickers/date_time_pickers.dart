@@ -1025,7 +1025,10 @@ class _SpringDrumState extends State<_SpringDrum> {
 /// minute, digits flip and odometer columns roll.
 class _BestDateTimePicker extends StatefulWidget {
   const _BestDateTimePicker(
-      {required this.style, this.onChanged, this.durations = const [0.5, 1, 1.5, 2]});
+      {super.key,
+      required this.style,
+      this.onChanged,
+      this.durations = const [0.5, 1, 1.5, 2]});
   final SpringDateTimeStyle style;
   final ValueChanged<DateTime>? onChanged;
   final List<double> durations;

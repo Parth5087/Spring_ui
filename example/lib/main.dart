@@ -2904,7 +2904,7 @@ class _PaginationDemoState extends State<_PaginationDemo> {
 }
 
 class _StaggerIn extends StatefulWidget {
-  const _StaggerIn({required this.index, required this.child});
+  const _StaggerIn({super.key, required this.index, required this.child});
 
   final int index;
   final Widget child;
