@@ -455,11 +455,19 @@ void main() {
     });
 
     testWidgets('hour minute tap morphs to minutes', (tester) async {
-      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.hourMinuteMorph, onChanged: (_) {}));
+      DateTime? picked;
+      await _pump(tester, SpringDateTimePicker(style: SpringDateTimeStyle.hourMinuteMorph, onChanged: (d) => picked = d));
       expect(find.text('Pick hour'), findsOneWidget);
-      await tester.tap(find.text('3'));
+      await tester.tap(find.text('10'));
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.text('Pick minutes'), findsOneWidget);
+      // Turning minutes from 30 to 00 carries 10:30 to 11:00; the
+      // hour hand creeps one notch while minute hand half-turns.
+      await tester.tap(find.text('00'));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(picked!.hour, 11);
+      expect(picked!.minute, 0);
+      expect(find.text('Turn minutes · hour hand creeps slowly'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -562,6 +570,54 @@ void main() {
       final chipTop = tester.getTopLeft(find.text('0.5h')).dy;
       expect(blockBottom, lessThan(chipTop));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('timeline duration chip emits synced booking',
+        (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.dragTimeline,
+          durations: const [13, -1, 2, 2],
+          onChanged: (d) => picked = d,
+        ),
+      );
+      expect(find.text('2h'), findsOneWidget);
+      await tester.tap(find.text('2h'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked?.hour, 9);
+      expect(picked?.minute, 30);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('schedule picker emits day and slot', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SchedulePicker(onChanged: (d) => picked = d),
+      );
+      await tester.tap(find.text('27'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('3:15 PM'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(picked, DateTime(2026, 12, 27, 15, 15));
+    });
+
+    testWidgets('page curl Dec to Jan emits next year', (tester) async {
+      DateTime? picked;
+      await _pump(
+        tester,
+        SpringDateTimePicker(
+          style: SpringDateTimeStyle.pageCurl,
+          onChanged: (d) => picked = d,
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pump(const Duration(milliseconds: 1300));
+      expect(picked?.year, 2027);
+      expect(picked?.month, 1);
+      expect(find.textContaining('2027'), findsWidgets);
     });
 
   });

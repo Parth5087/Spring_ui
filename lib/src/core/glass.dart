@@ -462,6 +462,7 @@ class _SpringRollingTextState extends State<SpringRollingText> {
                   switchOutCurve: Curves.easeInCubic,
                   layoutBuilder: (current, previous) => Stack(
                     alignment: Alignment.center,
+                    clipBehavior: Clip.hardEdge,
                     children: [
                       for (final prev in previous)
                         Positioned.fill(
@@ -481,14 +482,20 @@ class _SpringRollingTextState extends State<SpringRollingText> {
                     final begin = widget.axis == Axis.vertical
                         ? Offset(0, (isNew ? 0.95 : -0.95) * dir)
                         : Offset((isNew ? 0.95 : -0.95) * dir, 0);
+                    // Sequential within the roll: the outgoing
+                    // token is gone before the incoming one is
+                    // readable, so digits never overlap as a
+                    // double-exposed glyph mid-transition.
+                    final opacity = CurvedAnimation(
+                      parent: animation,
+                      curve: isNew
+                          ? const Interval(0.45, 1, curve: Curves.easeOut)
+                          : const Interval(0.45, 1, curve: Curves.easeIn),
+                    );
                     return SlideTransition(
                       position: Tween<Offset>(begin: begin, end: Offset.zero)
                           .animate(animation),
-                      child: FadeTransition(
-                        opacity: Tween<double>(begin: 0.25, end: 1)
-                            .animate(animation),
-                        child: child,
-                      ),
+                      child: FadeTransition(opacity: opacity, child: child),
                     );
                   },
                   child: Text(

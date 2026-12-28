@@ -469,7 +469,7 @@ final List<_Category> _categories = [
       _Demo('Sun Moon Sky Arc', 'Drag or tap sky · real dawn to night', () => SpringDateTimePicker(style:SpringDateTimeStyle.skyArc,onChanged:(_ ){})),
       _Demo('Sundial Time', 'Drag the sun · shadow points to the hour', () => SpringDateTimePicker(style:SpringDateTimeStyle.sundial,onChanged:(_ ){})),
       _Demo('Water Clock', 'Drag the surface · level reads the time', () => SpringDateTimePicker(style:SpringDateTimeStyle.waterClock,onChanged:(_ ){})),
-      _Demo('Hour Minute Morph Clock', 'Hour/Minute hands · minutes carry hour', () => SpringDateTimePicker(style:SpringDateTimeStyle.hourMinuteMorph,onChanged:(_ ){})),
+      _Demo('Hour Minute Morph Clock', 'Short hour creeps · long minute turns', () => SpringDateTimePicker(style:SpringDateTimeStyle.hourMinuteMorph,onChanged:(_ ){})),
       _Demo('Flip Clock Time', 'Step 15 min · shaded flip cards', () => SpringDateTimePicker(style:SpringDateTimeStyle.flipClock,onChanged:(_ ){})),
       _Demo('Odometer Duration', 'Step · digit columns roll', () => SpringDateTimePicker(style:SpringDateTimeStyle.odometer,onChanged:(_ ){})),
     ],

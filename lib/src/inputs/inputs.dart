@@ -307,9 +307,14 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: context.springFlood,
+                    gradient: _lo != null && _hi != null
+                        ? context.springFlood
+                        : LinearGradient(colors: [
+                            context.springSurface,
+                            context.springSurface,
+                          ]),
                   ),
-                  child: const Text('Done',
+                  child: Text('Done',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                 ),
               ),
@@ -344,7 +349,11 @@ class _LiquidGlassCalendarState extends State<LiquidGlassCalendar> {
                 onHorizontalDragDown: (d) {
                   _downDay = _dayAt(d.localPosition, c.maxWidth);
                 },
-                onHorizontalDragCancel: () => _downDay = null,
+                onHorizontalDragCancel: () {
+                  _downDay = null;
+                  _dragAnchor = null;
+                  _emit();
+                },
                 onTapUp: (d) {
                   final day = _downDay ?? _dayAt(d.localPosition, c.maxWidth);
                   _downDay = null;
@@ -2013,7 +2022,10 @@ class _Legend extends StatelessWidget {
 // 53) WEEK DAY PICKER + TIME SLOTS
 /// A day strip plus time-slot chips for scheduling.
 class SchedulePicker extends StatefulWidget {
-  const SchedulePicker({super.key});
+  const SchedulePicker({super.key, this.onChanged});
+
+  /// Called with the chosen December 2026 day and slot time.
+  final ValueChanged<DateTime>? onChanged;
 
   @override
   State<SchedulePicker> createState() => _SchedulePickerState();
@@ -2027,6 +2039,12 @@ class _SchedulePickerState extends State<SchedulePicker> {
     ('Sat', '26'), ('Sun', '27'), ('Mon', '28'),
   ];
   static const _slots = ['7:00 AM', '7:40 AM', '8:15 AM', '3:15 PM', '4:00 PM'];
+
+  void _emit() {
+    const times = [(7, 0), (7, 40), (8, 15), (15, 15), (16, 0)];
+    final t = times[_slot];
+    widget.onChanged?.call(DateTime(2026, 12, 22 + _day, t.$1, t.$2));
+  }
 
   /// Staggered entrance: rise + grow, no fading.
   Widget _rise(int index, Widget child) {
@@ -2075,7 +2093,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
                 child: _rise(
                   i,
                   PressScale(
-                    onTap: () => setState(() => _day = i),
+                    onTap: () { setState(() => _day = i); _emit(); },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 420),
                       curve: Curves.easeOutCubic,
@@ -2158,7 +2176,7 @@ class _SchedulePickerState extends State<SchedulePicker> {
               _rise(
                 i + 3,
                 PressScale(
-                  onTap: () => setState(() => _slot = i),
+                  onTap: () { setState(() => _slot = i); _emit(); },
                   // Fixed height and no selected scale, so every slot
                   // is exactly the same height.
                   child: AnimatedContainer(

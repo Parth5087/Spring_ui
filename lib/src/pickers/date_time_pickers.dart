@@ -70,8 +70,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   bool _pm = false;
   int _durationH = 1;
   int _durationM = 30;
-  int _slot = 2;
+  int _slot = 3;
   int _yearDir = 1;
+  bool _monthTouched = false;
   int _bellSwing = 0;
   final Set<int> _repeat = {0, 1, 2, 3, 4};
   // Cumulative hand angles: always take the shortest sweep, so
@@ -82,6 +83,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   bool _dialMinuteMode = false;
   // Quartz second hand: one tick per second with a small overshoot.
   AnimationController? _seconds;
+  final ScrollController _weekScroll = ScrollController(initialScrollOffset: 192);
   static const _months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   static const _monthsFull = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   static const _week = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -102,8 +104,24 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   }
 
   @override
+  void didUpdateWidget(SpringDateTimePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.style == SpringDateTimeStyle.clockDial &&
+        _seconds == null) {
+      _seconds = AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 60),
+      )..repeat();
+    } else if (widget.style != SpringDateTimeStyle.clockDial) {
+      _seconds?.dispose();
+      _seconds = null;
+    }
+  }
+
+  @override
   void dispose() {
     _seconds?.dispose();
+    _weekScroll.dispose();
     super.dispose();
   }
 
@@ -115,10 +133,10 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
         .add(Duration(hours: _durationH, minutes: _durationM));
     widget.onChanged?.call(end);
   }
-  void _pickDay(int d) { HapticFeedback.selectionClick(); setState(() => _day = d); _emit(); }
+  void _pickDay(int d) { HapticFeedback.selectionClick(); setState(() => _day = d.clamp(1, _daysInMonth)); _emit(); }
   String get _timeLabel => '$_hour:${_minute.toString().padLeft(2, '0')} ${_pm ? 'PM' : 'AM'}';
   String get _weekdayLabel =>
-      _weekFull[DateTime(_year, _month + 1, _day).weekday - 1];
+      _weekFull[DateTime(_year, _month + 1, _day.clamp(1, _daysInMonth)).weekday - 1];
 
   /// Clean glass card: thin rim, one soft shadow (no streaks).
   BoxDecoration _card(BuildContext context, {double radius = 24}) => BoxDecoration(
@@ -461,9 +479,10 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             const SizedBox(height: 8),
             LayoutBuilder(builder: (context, c) => GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: (d) => _rangeSlideStart(d.localPosition, c.maxWidth),
+              onHorizontalDragDown: (d) => _rangeSlideStart(d.localPosition, c.maxWidth),
               onHorizontalDragUpdate: (d) => _rangeSlide(d.localPosition, c.maxWidth),
-              onHorizontalDragEnd: (_) => _rangeAnchor = null,
+              onHorizontalDragEnd: (_) { _rangeAnchor = null; _emit(); },
+              onHorizontalDragCancel: () { _rangeAnchor = null; _emit(); },
               child: Column(children: [
                 for (var row = 0; row < 5; row++) Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(children: [
                   for (var col = 0; col < 7; col++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: () {
@@ -486,7 +505,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             _header(context, 'Pick a date', '$_day ${_months[_month]} $_year'),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _drum([for (var i = 1; i <= 31; i++) '$i'], _day - 1, (i) => _pickDay(i + 1), width: 60),
+              _drum([for (var i = 1; i <= _daysInMonth; i++) '$i'], _day.clamp(1, _daysInMonth) - 1, (i) => _pickDay(i + 1), width: 60),
               const SizedBox(width: 8),
               _drum(_months, _month, (i) { setState(() { _month = i; _clampDay(); }); _emit(); }, width: 78),
               const SizedBox(width: 8),
@@ -500,7 +519,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
             _header(context, 'This week', 'Dec $_day'),
             const SizedBox(height: 14),
-            SingleChildScrollView(scrollDirection: Axis.horizontal, physics: const ClampingScrollPhysics(),
+            SingleChildScrollView(controller: _weekScroll, scrollDirection: Axis.horizontal, physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.only(top: 8, bottom: 4),
               child: Row(children: [
                 for (var i = 0; i < 14; i++) Padding(padding: const EdgeInsets.only(right: 8), child: _rise(i, GestureDetector(
@@ -548,7 +567,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 child: _rise(row * 4 + col, TweenAnimationBuilder<double>(
                   // Selected month flips like a calendar page.
                   key: ValueKey('month-${row * 4 + col}-${_month == row * 4 + col}'),
-                  tween: Tween(begin: _month == row * 4 + col ? 1 : 0, end: 0),
+                  tween: Tween(begin: _monthTouched && _month == row * 4 + col ? 1 : 0, end: 0),
                   duration: const Duration(milliseconds: 520),
                   curve: Curves.easeOutCubic,
                   builder: (context, t, c) => Transform(
@@ -559,16 +578,16 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                     child: c,
                   ),
                   child: _cell(context, _months[row * 4 + col], _month == row * 4 + col,
-                      () { setState(() { _month = row * 4 + col; _clampDay(); }); _emit(); }),
+                      () { setState(() { _monthTouched = true; _month = row * 4 + col; _clampDay(); }); _emit(); }),
                 )))),
             ])),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year = (_year - 1).clamp(2024, 2030); _yearDir = -1; _clampDay(); }); _emit(); },
+              IconButton(onPressed: _year <= 2024 ? null : () { HapticFeedback.selectionClick(); setState(() { _year--; _yearDir = -1; _clampDay(); }); _emit(); },
                   icon: Icon(Icons.chevron_left_rounded, color: context.springPrimary)),
               SpringRollingText('$_year',
                   direction: _yearDir.toDouble(),
                   style: TextStyle(color: context.springInk, fontSize: 20, fontWeight: FontWeight.w900)),
-              IconButton(onPressed: () { HapticFeedback.selectionClick(); setState(() { _year = (_year + 1).clamp(2024, 2030); _yearDir = 1; _clampDay(); }); _emit(); },
+              IconButton(onPressed: _year >= 2030 ? null : () { HapticFeedback.selectionClick(); setState(() { _year++; _yearDir = 1; _clampDay(); }); _emit(); },
                   icon: Icon(Icons.chevron_right_rounded, color: context.springPrimary)),
             ]),
           ]));
@@ -600,7 +619,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                       ),
                       alignment: Alignment.center,
                       child: Text(labels[i],
-                          maxLines: 1, softWrap: false,
+                          maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: _day == days[i] ? Colors.white : context.springInk,
                               fontWeight: FontWeight.w800, fontSize: 14)),
                     ),
@@ -655,8 +674,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                   size: 30, color: context.springPrimary),
             ),
             const SizedBox(height: 12),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              for (var i = 0; i < 7; i++) _rise(i, GestureDetector(
+            Row(children: [
+              for (var i = 0; i < 7; i++) Expanded(child: Center(child: _rise(i, GestureDetector(
                 onTap: () { HapticFeedback.selectionClick(); setState(() { _repeat.contains(i) ? _repeat.remove(i) : _repeat.add(i); _bellSwing++; }); _emit(); },
                 child: AnimatedScale(scale: _repeat.contains(i) ? 1.10 : 1,
                   duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
@@ -670,11 +689,21 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                         boxShadow: _repeat.contains(i)
                             ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))]
                             : const []),
-                    child: Text(_week[i][0], style: TextStyle(color: _repeat.contains(i) ? Colors.white : context.springInk, fontWeight: FontWeight.w900)))))),
+                    child: Text(_week[i][0], style: TextStyle(color: _repeat.contains(i) ? Colors.white : context.springInk, fontWeight: FontWeight.w900)))))))),
             ]),
             const SizedBox(height: 12),
             SpringRollingText(
-                _repeat.length == 7 ? 'Every day' : _repeat.length == 5 ? 'Weekdays' : _repeat.isEmpty ? 'One time only' : '${_repeat.length} days a week',
+                _repeat.length == 7
+                    ? 'Every day'
+                    : _repeat.containsAll({0, 1, 2, 3, 4}) &&
+                            _repeat.length == 5
+                        ? 'Weekdays'
+                        : _repeat.containsAll({5, 6}) &&
+                                _repeat.length == 2
+                            ? 'Weekends'
+                            : _repeat.isEmpty
+                                ? 'One time only'
+                                : '${_repeat.length} days a week',
                 style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)),
           ]));
         case SpringDateTimeStyle.clockDial:
@@ -687,6 +716,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               onPanUpdate: (d) => _dialPick(d.localPosition),
               // Like a real time picker: releasing the hour hand
               // moves selection on to the minute hand.
+              onTapUp: (_) { if (!_dialMinuteMode) setState(() => _dialMinuteMode = true); },
               onPanEnd: (_) {
                 if (!_dialMinuteMode) {
                   setState(() => _dialMinuteMode = true);
@@ -808,7 +838,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               const SizedBox(width: 8),
               _drum(const ['AM', 'PM'], _pm ? 1 : 0, (i) { setState(() => _pm = i == 1); _emit(); }, width: 60),
             ]),
-            SpringRollingText(_pm ? 'Evening · $_timeLabel' : 'Morning · $_timeLabel',
+            SpringRollingText('${_pm ? (_hour == 12 ? 'Midday' : 'Evening') : (_hour == 12 ? 'Midnight' : 'Morning')} · $_timeLabel',
                 style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
           ]));
         case SpringDateTimeStyle.duration:
@@ -820,9 +850,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
           return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
             _header(context, 'Duration', '${_durationH}h ${_durationM}m'),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) { setState(() => _durationH = i); _emitDuration(); }, width: 72),
+              _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) { setState(() { _durationH = i; if (i == 12) _durationM = 0; }); _emitDuration(); }, width: 72),
               const SizedBox(width: 8),
-              _drum([for (var i = 0; i < 60; i += 5) '${i}m'], _durationM ~/ 5, (i) { setState(() => _durationM = i * 5); _emitDuration(); }, width: 72),
+              _drum([for (var i = 0; i < 60; i += 5) '${i}m'], _durationM ~/ 5, (i) { setState(() => _durationM = _durationH == 12 ? 0 : i * 5); _emitDuration(); }, width: 72),
             ]),
             const SizedBox(height: 6),
             // Gradient fill glides with a knob riding its leading edge
@@ -861,6 +891,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
         case SpringDateTimeStyle.flipClock:
         case SpringDateTimeStyle.odometer:
           return _BestDateTimePicker(
+            key: ValueKey(widget.style),
             style: widget.style,
             onChanged: widget.onChanged,
             durations: widget.durations,
@@ -1012,6 +1043,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   int _day = 16;
   bool _capsuleOpen = false;
   int _month = 11;
+  int _year = 2026;
+  int _flipFromYear = 2026;
+  int _flipFromDay = 16;
   int _monthDir = 1;
   // Real page flip: the outgoing (next) or incoming (previous) month
   // page rotates in 3D around the left spine while the other month
@@ -1029,7 +1063,12 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   double _blockLen = 1.5;
   int _shake = 0;
   bool _inBusy = false;
-  double _faceAngle = (10 % 12) / 12 * math.pi * 2 - math.pi / 2;
+  // Hour Minute Morph cumulative hand angles. The hour hand is a
+  // real clock hour hand: 10:30 sits halfway between 10 and 11, and
+  // turning the minute hand one full turn moves it only one hour
+  // notch (1/12 turn), continuously and in the same direction.
+  double _morphHourAngle = (10.5 / 12) * math.pi * 2 - math.pi / 2;
+  double _morphMinuteAngle = (30 / 60) * math.pi * 2 - math.pi / 2;
   double _rulerMin = 630;
   double _slosh = 0;
   double _skyHour = 10.5;
@@ -1067,10 +1106,26 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   bool _waterDragging = false;
   int _waterTick = 21;
   double _waterSlosh = 0;
+  bool _origamiOpen = false;
+
+  List<double> get _durations {
+    final seen = <double>{};
+    final valid = widget.durations
+        .where((d) => d.isFinite && d > 0 && d <= 12 && seen.add(d))
+        .toList();
+    return valid.isEmpty ? const [1.5] : valid;
+  }
+
+  void _syncBlock() {
+    final total = (_blockStart * 60).round();
+    _hour = (total ~/ 60) % 12 == 0 ? 12 : (total ~/ 60) % 12;
+    _minute = total % 60;
+    _pm = total >= 720;
+  }
 
   void _emit() {
-    widget.onChanged?.call(DateTime(2026, _month + 1,
-        _day.clamp(1, DateTime(2026, _month + 2, 0).day),
+    widget.onChanged?.call(DateTime(_year, _month + 1,
+        _day.clamp(1, DateTime(_year, _month + 2, 0).day),
         _pm ? (_hour % 12) + 12 : _hour % 12, _minute));
   }
 
@@ -1078,9 +1133,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   @override
   void initState() {
     super.initState();
-    if (widget.durations.isNotEmpty &&
-        !widget.durations.contains(_blockLen)) {
-      _blockLen = widget.durations.first;
+    if (!_durations.contains(_blockLen)) {
+      _blockLen = _durations.first;
     }
     _flip = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 980));
@@ -1100,6 +1154,19 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   }
 
   @override
+  void didUpdateWidget(_BestDateTimePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_durations.contains(_blockLen)) {
+      _blockLen = _durations.first;
+      _blockStart = _blockStart.clamp(7.0, 19.0 - _blockLen);
+      if (_blockStart < 13 && _blockStart + _blockLen > 12) {
+        _blockStart = 13;
+      }
+      _syncBlock();
+    }
+  }
+
+  @override
   void dispose() {
     _flip.dispose();
     _tear.dispose();
@@ -1109,7 +1176,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     super.dispose();
   }
 
-  int _daysIn(int month) => DateTime(2026, month + 2, 0).day;
+  int _daysIn(int month, [int? year]) => DateTime(year ?? _year, month + 2, 0).day;
 
   /// Starts turning the page toward [dir] (+1 next month, -1 previous).
   /// The target month becomes current at once (header/footer/emit agree
@@ -1117,8 +1184,11 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// 0 -> 1, either by the arrow animation or the finger drag.
   void _beginFlip(int dir) {
     _flipFrom = _month;
-    _month = (_month + dir) % 12;
-    if (_month < 0) _month += 12;
+    _flipFromYear = _year;
+    _flipFromDay = _day;
+    final total = _year * 12 + _month + dir;
+    _year = total ~/ 12;
+    _month = total % 12;
     _monthDir = dir;
     if (_day > _daysIn(_month)) _day = _daysIn(_month);
     _flipping = true;
@@ -1130,7 +1200,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     setState(() {
       if (!commit) {
         _month = _flipFrom;
-        if (_day > _daysIn(_month)) _day = _daysIn(_month);
+        _year = _flipFromYear;
+        _day = _flipFromDay;
       }
       _flipping = false;
       _flipDragged = false;
@@ -1315,7 +1386,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     final idx = d; // day 1 -> column 1, row 0
     final col = idx % 7;
     final row = idx ~/ 7;
-    return Offset((col + 0.5) * width / 7, 26 + row * 48 + 21);
+    return Offset((col + 0.5) * width / 7, 22 + row * 48 + 21);
   }
 
   String get _timeLabel =>
@@ -1487,7 +1558,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               curve: Curves.easeOutCubic,
               left: (centre.dx - cellW * 0.58)
                   .clamp(0.0, c.maxWidth - cellW * 1.16),
-              top: (centre.dy - 25).clamp(18.0, 266.0 - 50),
+              top: (centre.dy - 25).clamp(14.0, 262.0 - 50),
               width: cellW * 1.16,
               height: 50,
               child: IgnorePointer(
@@ -1529,9 +1600,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// turns. [back] renders the reverse of the sheet — the same grid
   /// showing through faintly under a paper tint.
   Widget _monthPage(BuildContext context, int month,
-      {bool interactive = false, bool back = false}) {
-    final offset = DateTime(2026, month + 1, 1).weekday - 1;
-    final days = _daysIn(month);
+      {bool interactive = false, bool back = false, int? year}) {
+    final offset = DateTime(year ?? _year, month + 1, 1).weekday - 1;
+    final days = _daysIn(month, year);
     final dark = context.springIsDark;
     final page = Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
@@ -1631,7 +1702,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 color: context.springPrimary),
           ),
           Expanded(
-            child: SpringRollingText('${_monthsFull[_month]} 2026',
+            child: SpringRollingText('${_monthsFull[_month]} $_year',
                 axis: Axis.horizontal,
                 direction: _monthDir.toDouble(),
                 style: TextStyle(
@@ -1719,7 +1790,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 return Stack(clipBehavior: Clip.none, children: [
                   // Month underneath, shaded by the turning page.
                   RepaintBoundary(
-                      child: _monthPage(context, underMonth)),
+                      child: _monthPage(context, underMonth, year: _monthDir > 0 ? _year : _flipFromYear)),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: Container(
@@ -1754,7 +1825,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                             ..rotateY(angle),
                           child: Stack(children: [
                             _monthPage(context, turningMonth,
-                                back: showBack),
+                                back: showBack,
+                                year: _monthDir > 0
+                                    ? _flipFromYear
+                                    : _year),
                             Positioned.fill(
                               child: IgnorePointer(
                                 child: Container(
@@ -1797,9 +1871,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// handle on the live sheet. [lift] deepens the shadow as the
   /// sheet bends away from the pad.
   Widget _tearSheet(BuildContext context, int month,
-      {required bool interactive, double lift = 0}) {
-    final firstWeekday = DateTime(2026, month + 1, 1).weekday - 1;
-    final days = _daysIn(month);
+      {required bool interactive, double lift = 0, int? year}) {
+    final firstWeekday =
+        DateTime(year ?? _year, month + 1, 1).weekday - 1;
+    final days = _daysIn(month, year);
     const ink = Color(0xFF1B2A44);
     const muted = Color(0xFF7A8699);
     final paperTop = context.springIsDark
@@ -1866,7 +1941,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     ),
                   ),
                   child: Text(
-                    '2026',
+                    '${year ?? _year}',
                     style: TextStyle(
                       color: context.springDeep,
                       fontWeight: FontWeight.w900,
@@ -2028,6 +2103,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   void _finishTear() {
     if (!mounted) return;
     setState(() {
+      if (_month == 11) _year++;
       _month = (_month + 1) % 12;
       if (_day > _daysIn(_month)) _day = _daysIn(_month);
       _tear.value = 0;
@@ -2070,7 +2146,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _tearOff(BuildContext context) {
     final nextMonth = (_month + 1) % 12;
     final weekday =
-        _weekFull[DateTime(2026, _month + 1, _day).weekday - 1];
+        _weekFull[DateTime(_year, _month + 1, _day).weekday - 1];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
@@ -2144,7 +2220,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         alignment: Alignment.topCenter,
                         child: Stack(children: [
                           _tearSheet(context, nextMonth,
-                              interactive: false),
+                              interactive: false,
+                              year: _month == 11 ? _year + 1 : _year),
                           Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
@@ -2309,6 +2386,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   void _finishSpiral() {
     if (!mounted) return;
     setState(() {
+      if (_month == 11) _year++;
       _month = (_month + 1) % 12;
       if (_day > _daysIn(_month)) _day = _daysIn(_month);
       _spiral.value = 0;
@@ -2340,7 +2418,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _spiralFlip(BuildContext context) {
     final nextMonth = (_month + 1) % 12;
     final weekday =
-        _weekFull[DateTime(2026, _month + 1, _day).weekday - 1];
+        _weekFull[DateTime(_year, _month + 1, _day).weekday - 1];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
@@ -2357,15 +2435,15 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               final shade = math.sin(math.pi * t);
               return Stack(children: [
                 Positioned(
-                  left: 4,
-                  right: 4,
-                  top: 34,
-                  bottom: 4,
+                  left: 0,
+                  right: 0,
+                  top: 30,
+                  bottom: 0,
                   child: Transform.scale(
                     scale: 0.985 + 0.015 * t,
                     alignment: Alignment.topCenter,
                     child: Stack(children: [
-                      _monthPage(context, nextMonth),
+                      _monthPage(context, nextMonth, year: _month == 11 ? _year + 1 : _year),
                       Positioned.fill(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -2531,13 +2609,18 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               setState(() {
                 _orbitPos =
                     (_orbitPos - d.delta.dx / 30).clamp(0.0, 30.0);
+                _day = _orbitPos.round().clamp(0, 30) + 1;
+                _month = 11;
               });
               if (_orbitPos.round() != before) {
                 HapticFeedback.selectionClick();
               }
             },
-            onHorizontalDragEnd: (_) {
+            onHorizontalDragEnd: (d) {
               _orbitDragging = false;
+              _orbitPos = (_orbitPos -
+                      (d.primaryVelocity ?? 0) / 900)
+                  .clamp(0.0, 30.0);
               _orbitSettle();
             },
             onHorizontalDragCancel: () {
@@ -2813,7 +2896,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
   void _origamiToggle() {
     HapticFeedback.mediumImpact();
-    final target = _origami.value > 0.5 ? 0.0 : 1.0;
+    _origamiOpen = !_origamiOpen;
+    final target = _origamiOpen ? 1.0 : 0.0;
     if (MediaQuery.disableAnimationsOf(context)) {
       setState(() => _origami.value = target);
       return;
@@ -2911,8 +2995,14 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                               .clamp(0.0, 1.0);
                     },
                     onVerticalDragEnd: (_) {
+                      _origamiOpen = _origami.value > 0.45;
+                      if (MediaQuery.disableAnimationsOf(context)) {
+                        setState(() =>
+                            _origami.value = _origamiOpen ? 1 : 0);
+                        return;
+                      }
                       _origami.animateTo(
-                          _origami.value > 0.45 ? 1 : 0,
+                          _origamiOpen ? 1 : 0,
                           duration:
                               const Duration(milliseconds: 760),
                           curve: const Cubic(0.22, 1, 0.36, 1));
@@ -2974,7 +3064,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           ),
           Semantics(
             button: true,
-            label: 'Unfold month',
+            label: _origamiOpen ? 'Fold month' : 'Unfold month',
             child: GestureDetector(
               onTap: _origamiToggle,
               child: Container(
@@ -2990,9 +3080,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 child: AnimatedBuilder(
                   animation: _origami,
                   builder: (context, _) => Text(
-                    _origami.value > 0.5
-                        ? 'Fold month'
-                        : 'Unfold month',
+                    _origamiOpen ? 'Fold month' : 'Unfold month',
                     style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w900,
@@ -3028,7 +3116,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     final reduced = MediaQuery.disableAnimationsOf(context);
     void pick(Offset local, Size size) {
       final t =
-          ((size.height - 34 - local.dy) / (size.height - 68))
+          ((size.height - 41 - local.dy) / (size.height - 92))
               .clamp(0.0, 1.0);
       final next = 6 + t * 12;
       final tick = (next * 2).floor();
@@ -3058,10 +3146,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           final size = Size(c.maxWidth, 258);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapDown: (d) {
-              pick(d.localPosition, size);
-              _waterSettle();
-            },
+            onTapDown: (d) => pick(d.localPosition, size),
+            onTapUp: (_) => _waterSettle(),
             onPanStart: (d) {
               _waterDragging = true;
               pick(d.localPosition, size);
@@ -3228,10 +3314,13 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             });
             _emit();
           },
-          onHorizontalDragCancel: () => setState(() {
-            _archDragging = false;
-            _archPos = _archSel.toDouble();
-          }),
+          onHorizontalDragCancel: () {
+            setState(() {
+              _archDragging = false;
+              _archPos = _archSel.toDouble();
+            });
+            _emit();
+          },
           child: SizedBox(
             height: 128,
             child: LayoutBuilder(builder: (context, c) {
@@ -3323,8 +3412,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             setState(() {
               var next = _drumPos - d.delta.dy / 34;
               // Rubber ends: past 1 / 31 the drum only stretches.
-              if (next < 1) next = 1 + (next - 1) * 0.25;
-              if (next > 31) next = 31 + (next - 31) * 0.25;
+              if (next < 1) next = 1 - math.min(0.85, (1 - next) * 0.25);
+              if (next > 31) next = 31 + math.min(0.85, (next - 31) * 0.25);
               _drumPos = next;
             });
           },
@@ -3339,15 +3428,19 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             });
             _emit();
           },
-          onVerticalDragCancel: () => setState(() {
-            _drumDragging = false;
-            _drumPos = _drumPos.round().clamp(1, 31).toDouble();
-          }),
+          onVerticalDragCancel: () {
+            setState(() {
+              _drumDragging = false;
+              _drumPos = _drumPos.round().clamp(1, 31).toDouble();
+              _day = _drumPos.round();
+            });
+            _emit();
+          },
           child: ClipRect(child: SizedBox(
             height: 190,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _drumPos),
-              duration: Duration(milliseconds: _drumDragging ? 70 : 520),
+              duration: Duration(milliseconds: _drumDragging ? 1 : 520),
               curve: Curves.easeOutCubic,
               builder: (context, pos, _) => Stack(
                   alignment: Alignment.center,
@@ -3525,11 +3618,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         HapticFeedback.selectionClick();
                         setState(() {
                           _blockStart = next;
-                          _hour = next.floor() % 12 == 0
-                              ? 12
-                              : next.floor() % 12;
-                          _minute = ((next % 1) * 60).round();
-                          _pm = next >= 12;
+                          _syncBlock();
                         });
                         _emit();
                       }
@@ -3548,16 +3637,27 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         _inBusy = false;
                         _blockStart =
                             snapped.clamp(top, bottom - _blockLen);
-                        _hour = _blockStart.floor() % 12 == 0
-                            ? 12
-                            : _blockStart.floor() % 12;
-                        _minute = ((_blockStart % 1) * 60).round();
-                        _pm = _blockStart >= 12;
+                        _syncBlock();
                       });
                       _emit();
                     },
-                    onVerticalDragCancel: () =>
-                        setState(() => _blockDragging = false),
+                    onVerticalDragCancel: () {
+                      setState(() {
+                        _blockDragging = false;
+                        var snapped = (_blockStart * 4).round() / 4;
+                        if (snapped < 13 &&
+                            snapped + _blockLen > 12) {
+                          snapped = (snapped + _blockLen / 2) < 12.5
+                              ? 12 - _blockLen
+                              : 13;
+                        }
+                        _inBusy = false;
+                        _blockStart =
+                            snapped.clamp(top, bottom - _blockLen);
+                        _syncBlock();
+                      });
+                      _emit();
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       alignment: Alignment.centerLeft,
@@ -3592,7 +3692,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         ),
         const SizedBox(height: 10),
         Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 8, children: [
-          for (final len in widget.durations)
+          for (final len in _durations)
             GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -3602,7 +3702,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     if (_blockStart < 13 && _blockStart + len > 12) {
                       _blockStart = 13;
                     }
+                    _syncBlock();
                   });
+                  _emit();
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 320),
@@ -3643,6 +3745,19 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   (_rulerMin - d.delta.dx * 1.6).clamp(360, 1320);
               _slosh = (_slosh * 0.82 + d.delta.dx * 0.012).clamp(-1, 1);
             });
+          },
+          onHorizontalDragCancel: () {
+            setState(() {
+              _rulerDragging = false;
+              _slosh = 0;
+              _rulerMin = (_rulerMin / 5).round() * 5;
+              _minute = _rulerMin.round() % 60;
+              _hour = (_rulerMin ~/ 60) % 12 == 0
+                  ? 12
+                  : (_rulerMin ~/ 60) % 12;
+              _pm = _rulerMin >= 720;
+            });
+            _emit();
           },
           onHorizontalDragEnd: (_) {
             HapticFeedback.selectionClick();
@@ -3718,23 +3833,31 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         LayoutBuilder(builder: (context, c) => GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (d) {
-            // Tap anywhere: glide there the short way around the
-            // clock (cumulative hour, never rewinding past midnight).
-            final target =
-                (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0) * 24;
+            // Invert the painted arc: x 26..width-26 spans the
+            // current 12-hour half (day or night), so tapping the
+            // sun/moon reads the time it shows.
+            final arcT = ((d.localPosition.dx - 26) /
+                    (c.maxWidth - 52))
+                .clamp(0.0, 1.0);
+            final isDay = h >= 6 && h < 18;
+            final target = isDay ? 6 + arcT * 12 : 18 + arcT * 12;
             var delta = (target - _skyHour) % 24;
             if (delta > 12) delta -= 24;
             setState(() => _skyHour += delta);
-            _skySettle();
           },
+          onTapUp: (_) => _skySettle(),
           onHorizontalDragStart: (_) => _skyDragging = true,
           onHorizontalDragUpdate: (d) {
             // One full width of drag = one full day, so the sun
             // stays exactly under the finger.
-            setState(() => _skyHour += d.delta.dx / c.maxWidth * 24);
+            setState(() => _skyHour += d.delta.dx / (c.maxWidth - 52) * 12);
           },
           onHorizontalDragEnd: (_) {
             HapticFeedback.selectionClick();
+            setState(() => _skyDragging = false);
+            _skySettle();
+          },
+          onHorizontalDragCancel: () {
             setState(() => _skyDragging = false);
             _skySettle();
           },
@@ -3804,11 +3927,13 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _sundial(BuildContext context) {
     void pick(Offset local, Size size) {
       double next;
-      if (local.dy > 152) {
+      if (local.dy > 146) {
         // Tapping the dial itself reads left-to-right, like the
         // shadow sweeping across it.
-        final t =
-            ((local.dx - 28) / (size.width - 56)).clamp(0.0, 1.0);
+        final nx = ((local.dx - size.width / 2) /
+                (size.width / 2 - 28))
+            .clamp(-1.0, 1.0);
+        final t = 0.5 + math.asin(nx) / math.pi;
         next = 6 + t * 12;
       } else {
         final centre = Offset(size.width / 2, 146);
@@ -3839,10 +3964,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           final size = Size(c.maxWidth, 252);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapDown: (d) {
-              pick(d.localPosition, size);
-              _sunSettle();
-            },
+            onTapDown: (d) => pick(d.localPosition, size),
+            onTapUp: (_) => _sunSettle(),
             onPanStart: (d) {
               _sunDragging = true;
               pick(d.localPosition, size);
@@ -4001,7 +4124,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           _pm = pm;
           _hour = total ~/ 60 == 0 ? 12 : total ~/ 60;
           _minute = total % 60;
-          _faceAngle += deltaMin / 60 * math.pi * 2;
+          _morphMinuteAngle += deltaMin / 60 * math.pi * 2;
+          // Slow continuous carry: 60 minutes = one hour notch.
+          _morphHourAngle += deltaMin / 720 * math.pi * 2;
         });
         _emit();
         return;
@@ -4009,29 +4134,34 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
       final nextHour = idx == 0 ? 12 : idx;
       if (nextHour == _hour) return;
       HapticFeedback.selectionClick();
-      final target = ((nextHour % 12) + _minute / 60) / 12 *
-              math.pi * 2 - math.pi / 2;
-      var delta = (target - _faceAngle) % (math.pi * 2);
-      if (delta > math.pi) delta -= math.pi * 2;
+      var deltaHours = (nextHour % 12) - (_hour % 12);
+      if (deltaHours > 6) deltaHours -= 12;
+      if (deltaHours < -6) deltaHours += 12;
       setState(() {
         _hour = nextHour;
-        _faceAngle += delta;
+        // Keep the minute fraction: hand stays between numerals.
+        _morphHourAngle += deltaHours / 12 * math.pi * 2;
       });
       _emit();
     }
 
-    final handAngle = _faceAngle;
+    final hourAngle = _morphHourAngle;
+    final minuteAngle = _morphMinuteAngle;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _card(context),
       child: Column(children: [
         Row(children: [
           Expanded(
-            child: Text(_minuteMode ? 'Pick minutes' : 'Pick hour',
-                style: TextStyle(
-                    color: context.springInk,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16)),
+            child: SpringSequentialSwitcher(
+              switchKey: 'morph-title-$_minuteMode',
+              alignment: Alignment.centerLeft,
+              child: Text(_minuteMode ? 'Pick minutes' : 'Pick hour',
+                  style: TextStyle(
+                      color: context.springInk,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16)),
+            ),
           ),
           GestureDetector(
             onTap: () => setState(() => _minuteMode = false),
@@ -4055,14 +4185,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           onTapDown: (d) => pick(d.localPosition),
           onTapUp: (_) {
             if (!_minuteMode) {
-              setState(() {
-                _minuteMode = true;
-                // Hand glides from hour to the current minute.
-                final target = _minute / 60 * math.pi * 2 - math.pi / 2;
-                var delta = (target - _faceAngle) % (math.pi * 2);
-                if (delta > math.pi) delta -= math.pi * 2;
-                _faceAngle += delta;
-              });
+              // Only emphasis morphs to the minute hand; neither
+              // hand jumps to the other hand's angle.
+              setState(() => _minuteMode = true);
             }
           },
           onPanUpdate: (d) => pick(d.localPosition),
@@ -4084,6 +4209,61 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       width: 0.8),
                 ),
               ),
+              // Both real hands always visible: short hour hand
+              // (between numerals by minutes) + long minute hand.
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: minuteAngle),
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
+                builder: (context, a, child) =>
+                    Transform.rotate(angle: a, child: child),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  // Long, thin minute hand with a short tail.
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    width: _minuteMode ? 94 : 88,
+                    height: _minuteMode ? 6 : 4,
+                    margin: EdgeInsets.only(right: _minuteMode ? 26 : 32),
+                    decoration: BoxDecoration(
+                      color: context.springPrimary,
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: _minuteMode
+                          ? [BoxShadow(color: context.springPrimary.withValues(alpha: 0.45), blurRadius: 10)]
+                          : const [],
+                    ),
+                  ),
+                ),
+              ),
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: hourAngle),
+                duration: const Duration(milliseconds: 460),
+                curve: Curves.easeOutCubic,
+                builder: (context, a, child) =>
+                    Transform.rotate(angle: a, child: child),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  // Short, thick hour hand: unmistakably distinct
+                  // from the minute hand at a glance.
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    width: _minuteMode ? 64 : 70,
+                    height: _minuteMode ? 8 : 10,
+                    margin: EdgeInsets.only(right: _minuteMode ? 56 : 50),
+                    decoration: BoxDecoration(
+                      color: context.springDeep,
+                      borderRadius: BorderRadius.circular(99),
+                      boxShadow: !_minuteMode
+                          ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.45), blurRadius: 10)]
+                          : const [],
+                    ),
+                  ),
+                ),
+              ),
+              // Numerals sit above the hands so hand tips never
+              // cover or overlap the face text.
               for (var i = 0; i < 12; i++)
                 Positioned(
                   left: 105 +
@@ -4122,45 +4302,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     ),
                   ),
                 ),
-              // Both real hands always visible: short hour hand
-              // (between numerals by minutes) + long minute hand.
-              TweenAnimationBuilder<double>(
-                tween: Tween(end: _minute / 60 * math.pi * 2 - math.pi / 2 +
-                    ((_hour % 12) * 0)),
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
-                builder: (context, a, child) =>
-                    Transform.rotate(angle: a, child: child),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Container(
-                    width: 82, height: 4,
-                    margin: const EdgeInsets.only(right: 35),
-                    decoration: BoxDecoration(
-                      color: context.springPrimary,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-              ),
-              TweenAnimationBuilder<double>(
-                tween: Tween(end: handAngle),
-                duration: const Duration(milliseconds: 460),
-                curve: Curves.easeOutCubic,
-                builder: (context, a, child) =>
-                    Transform.rotate(angle: a, child: child),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Container(
-                    width: 58, height: 7,
-                    margin: const EdgeInsets.only(right: 59),
-                    decoration: BoxDecoration(
-                      color: context.springDeep,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-              ),
               Container(
                 width: 15,
                 height: 15,
@@ -4181,16 +4322,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               child: GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  setState(() {
-                    _minuteMode = minute;
-                    final target = minute
-                        ? _minute / 60 * math.pi * 2 - math.pi / 2
-                        : ((_hour % 12) + _minute / 60) / 12 *
-                                math.pi * 2 - math.pi / 2;
-                    var delta = (target - _faceAngle) % (math.pi * 2);
-                    if (delta > math.pi) delta -= math.pi * 2;
-                    _faceAngle += delta;
-                  });
+                  setState(() => _minuteMode = minute);
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 320),
@@ -4239,8 +4371,19 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             ),
         ]),
         const SizedBox(height: 8),
-        _foot(context,
-            _minuteMode ? 'Turn minutes · hour follows' : 'Pick hour · release for minutes'),
+        SpringSequentialSwitcher(
+          switchKey: 'morph-foot-$_minuteMode',
+          child: Text(
+            _minuteMode
+                ? 'Turn minutes · hour hand creeps slowly'
+                : 'Pick hour · release for minutes',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: context.springPrimary,
+                fontWeight: FontWeight.w800,
+                fontSize: 12),
+          ),
+        ),
       ]),
     );
   }
@@ -4280,7 +4423,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             if (v < -120) step(15);
             if (v > 120) step(-15);
           },
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _FlipDigit(digit: digits[0], index: 0),
             const SizedBox(width: 6),
             _FlipDigit(digit: digits[1], index: 1),
@@ -4301,7 +4444,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     color: context.springPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w900)),
-          ]),
+          ])),
         ),
         const SizedBox(height: 16),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -4340,8 +4483,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// counter, tens turning only as units wrap.
   Widget _odometer(BuildContext context) {
     void step(int delta) {
+      final next = (_odoMin + delta).clamp(0, 720);
+      if (next == _odoMin) return;
       HapticFeedback.selectionClick();
-      setState(() { _odoDir = delta < 0 ? -1 : 1; _odoMin = (_odoMin + delta).clamp(0, 720); });
+      setState(() { _odoDir = delta < 0 ? -1 : 1; _odoMin = next; });
       widget.onChanged?.call(
           DateTime(2026, 12, _day, 10, 30).add(Duration(minutes: _odoMin)));
     }
@@ -4379,13 +4524,12 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         const SizedBox(height: 16),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (final delta in const [-15, -5, 5, 15])
-            Padding(
+            Expanded(child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: GestureDetector(
                 onTap: () => step(delta),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
-                  width: 66,
                   height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -4404,7 +4548,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                           fontWeight: FontWeight.w900)),
                 ),
               ),
-            ),
+            )),
         ]),
         const SizedBox(height: 10),
         _foot(context, 'Starts 10:30 AM · ends ${_fmtMin(630 + _odoMin.toDouble())}'),
@@ -4723,7 +4867,7 @@ class _RulerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulerPainter old) =>
-      old.minutes != minutes || old.slosh != slosh || old.dark != dark;
+      old.minutes != minutes || old.slosh != slosh || old.dark != dark || old.primary != primary || old.deep != deep || old.accent != accent || old.ink != ink;
 }
 
 /// Realistic sky: gradient dawn/day/dusk/night, sun with glow and
@@ -4912,7 +5056,7 @@ class _SkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SkyPainter old) =>
-      old.hour != hour || old.primary != primary || old.deep != deep;
+      old.hour != hour || old.primary != primary || old.deep != deep || old.accent != accent;
 }
 
 /// Punched perforation holes along the binding stub of a tear-off
