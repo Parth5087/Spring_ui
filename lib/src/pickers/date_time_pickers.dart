@@ -2826,18 +2826,21 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         ),
       ),
       child: Column(children: [
-        Row(children: [
-          for (final d in _week)
-            Expanded(
-              child: Center(
-                child: Text(d,
-                    style: TextStyle(
-                        color: context.springSubInk,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800)),
+        SizedBox(
+          height: 16,
+          child: Row(children: [
+            for (final d in _week)
+              Expanded(
+                child: Center(
+                  child: Text(d,
+                      style: TextStyle(
+                          color: context.springSubInk,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800)),
+                ),
               ),
-            ),
-        ]),
+          ]),
+        ),
         const SizedBox(height: 6),
         for (var row = 0; row < 6; row++)
           Padding(
@@ -2929,8 +2932,12 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           animation: _origami,
           builder: (context, _) {
             final t = _origami.value.clamp(0.0, 1.0);
-            const panelH = 68.0;
-            final height = 58 + panelH * 4 * t;
+            // One month grid, exactly 268 tall (10 top padding +
+            // 16 weekday row + 6 gap + 6 rows of 38 + 8 bottom
+            // padding), shown through four 67-tall panel slices.
+            const panelH = 67.0;
+            const gridH = panelH * 4;
+            final height = 58 + gridH * t;
             return SizedBox(
               height: height,
               child: Stack(children: [
@@ -2945,23 +2952,35 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     return Positioned(
                       left: 0,
                       right: 0,
-                      top: 54 + i * panelH * t,
+                      top: 58 + i * panelH * t,
                       height: panelH,
                       child: Transform(
                         alignment: Alignment.topCenter,
                         transform: Matrix4.identity()
                           ..setEntry(3, 2, 0.0013)
                           ..rotateX(fold),
+                        // Slice i of the ONE month grid: the full
+                        // grid is laid out at its real height and
+                        // shifted up by i panels, clipped to this
+                        // panel, so the four panels join into a
+                        // single calendar instead of repeating the
+                        // weekday header and first week four times.
                         child: ClipRect(
-                          child: Align(
-                            alignment: Alignment(
-                                0, -1 + i * (2 / 3)),
-                            heightFactor: 0.25,
-                            child: IgnorePointer(
-                              ignoring: t < 0.98,
-                              child: _origamiGrid(context,
-                                  interactive: t >= 0.98),
-                            ),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: -i * panelH,
+                                height: gridH,
+                                child: IgnorePointer(
+                                  ignoring: t < 0.98,
+                                  child: _origamiGrid(context,
+                                      interactive: t >= 0.98),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -2972,7 +2991,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   Positioned(
                     left: 6,
                     right: 6,
-                    top: 54 + i * panelH * t,
+                    top: 58 + i * panelH * t,
                     height: 1,
                     child: IgnorePointer(
                       child: DecoratedBox(

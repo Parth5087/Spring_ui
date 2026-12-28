@@ -260,6 +260,13 @@ void main() {
       );
       await tester.tap(find.text('Unfold month'));
       await tester.pump(const Duration(milliseconds: 1300));
+      // The four panels are slices of ONE month grid: day 31 sits
+      // far below day 1 (the old slice alignment repeated the
+      // weekday header and first week in every panel).
+      expect(
+        tester.getCenter(find.text('31').at(3)).dy,
+        greaterThan(tester.getCenter(find.text('1').at(0)).dy + 150),
+      );
       await tester.tap(find.text('20').at(2));
       await tester.pump(const Duration(milliseconds: 400));
       expect(picked?.month, 12);
