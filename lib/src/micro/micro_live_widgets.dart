@@ -193,6 +193,39 @@ double _easeIn(double x) {
   return v * v * v;
 }
 
+/// A single anticipatory pulse inside [a]..[b]: 0 at both
+/// ends, 1 in the middle. Used for the small gather/crouch
+/// before a main action, so motion starts with intent rather
+/// than jumping straight into the large movement.
+double _pulseWindow(double t, double a, double b) {
+  if (t <= a || t >= b) return 0;
+  return math.sin((t - a) / (b - a) * math.pi);
+}
+
+/// Damped follow-through after an event at [start]: an
+/// oscillation that begins and ends at 0 and decays over
+/// [duration], like a pot, hull, frond or train body settling
+/// on its suspension after the main movement stops.
+double _settle(double t, double start, double duration,
+    {double cycles = 2.5}) {
+  final x = (t - start) / duration;
+  if (x < 0 || x >= 1) return 0;
+  return math.exp(-4.2 * x) * math.sin(x * math.pi * 2 * cycles);
+}
+
+/// Back-out spring progress: reaches 1 with a small physical
+/// overshoot (about 4%) and settles exactly on 1, for doors,
+/// unfurling fronds and other parts that arrive with weight.
+double _spring01(double x) {
+  final v = _clamp01(x) - 1;
+  return 1 + 2.2 * v * v * v + 1.2 * v * v;
+}
+
+/// Loop position [lag] earlier, wrapped, so a secondary part
+/// can trail the main motion with state continuity across
+/// the loop boundary instead of snapping at the wrap.
+double _lagged(double t, double lag) => (t - lag) % 1.0;
+
 /// Deterministic pseudo-random value in 0..1 for grain, stars,
 /// soil granules and other scattered detail. Same input, same
 /// output, so texture never shimmers between frames.
@@ -247,6 +280,7 @@ class _LivePainter extends CustomPainter {
         _tide(canvas, size);
     }
     canvas.restore();
+    _foregroundDepth(canvas, size);
     _atmosphere(canvas, size);
     _rim(canvas, size);
   }
@@ -262,37 +296,43 @@ class _LivePainter extends CustomPainter {
       case SpringLiveWidgetStyle.brew:
         // Slow push-in toward the pour, easing back at rest.
         final push = _riseHoldFall(t, 0.02, 0.55, 0.82, 0.99);
+        final settle = _settle(t, 0.60, 0.20);
         return (
           dx: -w * 0.012 * wave,
-          dy: -w * 0.006 * wave2,
-          angle: 0,
-          scale: 1.035 + 0.030 * push,
+          dy: -w * 0.006 * wave2 + w * 0.004 * settle,
+          angle: 0.0016 * settle,
+          scale: 1.035 + 0.030 * push + 0.006 * settle,
         );
       case SpringLiveWidgetStyle.lineB:
         // Push-in and pan that follows the train's arrival.
         final arrive = _seg(t, 0.04, 0.72);
+        final u = (t * 4) % 1.0;
+        final stopSettle = _settle(u, 0.34, 0.18);
+        final departLean = _pulseWindow(u, 0.63, 0.70);
         return (
-          dx: _lerp(w * 0.020, -w * 0.022, arrive),
-          dy: -w * 0.004 * wave2,
-          angle: 0,
-          scale: 1.040 + 0.035 * arrive,
+          dx: _lerp(w * 0.020, -w * 0.022, arrive) - w * 0.006 * departLean,
+          dy: -w * 0.004 * wave2 + w * 0.0035 * stopSettle,
+          angle: 0.0018 * stopSettle,
+          scale: 1.040 + 0.035 * arrive + 0.005 * stopSettle,
         );
       case SpringLiveWidgetStyle.calm:
         // The whole frame breathes with the orb.
         final breath = _riseHoldFall(t, 0, 0.375, 0.5, 0.875);
+        final gather = _pulseWindow(t, 0.90, 1.0);
         return (
           dx: 0,
-          dy: -w * 0.010 * breath,
+          dy: -w * 0.010 * breath + w * 0.004 * gather,
           angle: 0,
-          scale: 1.030 + 0.038 * breath,
+          scale: 1.030 + 0.038 * breath - 0.008 * gather,
         );
       case SpringLiveWidgetStyle.fern:
         // A barely-there sway, like air moving the leaves.
+        final settle = _settle(t, 0.48, 0.22);
         return (
           dx: w * 0.010 * wave,
-          dy: -w * 0.004 * wave2,
-          angle: 0.0045 * wave,
-          scale: 1.045 + 0.014 * (0.5 + 0.5 * wave),
+          dy: -w * 0.004 * wave2 + w * 0.003 * settle,
+          angle: 0.0045 * wave + 0.002 * settle,
+          scale: 1.045 + 0.014 * (0.5 + 0.5 * wave) + 0.005 * settle,
         );
       case SpringLiveWidgetStyle.tempo:
         // A tiny pulse on every beat at 120 BPM.
@@ -303,15 +343,18 @@ class _LivePainter extends CustomPainter {
         return (
           dx: 0,
           dy: -w * 0.005 * beat,
-          angle: 0,
+          // Counter-roll trailing the needle by a fraction of
+          // a beat, so the frame reacts after the click.
+          angle: 0.0035 * math.sin(t * math.pi * 16 - 0.6),
           scale: 1.040 + 0.010 * beat,
         );
       case SpringLiveWidgetStyle.tide:
         // The frame rolls and heaves with the swell.
         return (
           dx: -w * 0.014 * wave,
-          dy: w * 0.008 * wave2,
-          angle: 0.006 * wave,
+          dy: w * 0.008 * math.sin(t * math.pi * 4 + 0.75),
+          // Roll lags the swell, like a camera on the water.
+          angle: 0.006 * math.sin(t * math.pi * 2 - 0.45),
           scale: 1.045 + 0.016 * (0.5 + 0.5 * wave),
         );
     }
@@ -322,17 +365,71 @@ class _LivePainter extends CustomPainter {
   /// platform sparkle, breath dust, dew, beat dust, sea spray),
   /// a gentle top/bottom falloff and fine grain. Kept light so
   /// the scene's own readout stays readable underneath.
+  /// Accent light colour for this scene.
+  Color get _accent => switch (style) {
+        SpringLiveWidgetStyle.brew => const Color(0xFFF6A44A),
+        SpringLiveWidgetStyle.lineB => const Color(0xFF5EEAD4),
+        SpringLiveWidgetStyle.calm => const Color(0xFFC4B5FD),
+        SpringLiveWidgetStyle.fern => const Color(0xFF86EFAC),
+        SpringLiveWidgetStyle.tempo => const Color(0xFFF5C97B),
+        SpringLiveWidgetStyle.tide => const Color(0xFF7DD3FC),
+      };
+
+  /// Near-camera depth planes in front of the scene: three
+  /// layers of drifting motes at different sizes, speeds and
+  /// parallax offsets (nearer = larger, faster, more travel),
+  /// plus a slow diagonal light sheen. This foreground layer
+  /// is what separates the subject from the card surface.
+  /// Kept above the readout band and very faint so the live
+  /// value underneath stays readable.
+  void _foregroundDepth(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    for (var depth = 0; depth < 3; depth++) {
+      final parallax =
+          math.sin(t * math.pi * 2 + depth * 1.3) * (1.5 + depth * 2.6);
+      final lift =
+          math.cos(t * math.pi * 2 + depth * 0.9) * (1.0 + depth * 1.4);
+      for (var i = 0; i < 7; i++) {
+        final seed = depth * 31 + i;
+        final drift = (_rand(seed, 901) + t * (0.010 + depth * 0.012)) % 1.0;
+        final x = drift * w + parallax;
+        final y = h * (0.10 + _rand(seed, 902) * 0.62) + lift;
+        final r = 0.7 + depth * 0.75 + _rand(seed, 903) * 0.6;
+        if (depth == 2) {
+          _glow(canvas, Offset(x, y), r * 5.5, _accent, 0.055);
+        }
+        canvas.drawCircle(
+          Offset(x, y),
+          r,
+          Paint()..color = _accent.withValues(alpha: 0.05 + depth * 0.045),
+        );
+      }
+    }
+    // Slow light sheen travelling across the card surface.
+    final sheenX =
+        w * (0.18 + 0.64 * (0.5 + 0.5 * math.sin(t * math.pi * 2 - 0.8)));
+    final sheen = Rect.fromLTWH(sheenX - w * 0.16, 0, w * 0.32, h);
+    canvas.drawRect(
+      sheen,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.white.withValues(alpha: 0),
+            Colors.white.withValues(alpha: 0.035),
+            Colors.white.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.5, 1],
+        ).createShader(sheen),
+    );
+  }
+
   void _atmosphere(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final accent = switch (style) {
-      SpringLiveWidgetStyle.brew => const Color(0xFFF6A44A),
-      SpringLiveWidgetStyle.lineB => const Color(0xFF5EEAD4),
-      SpringLiveWidgetStyle.calm => const Color(0xFFC4B5FD),
-      SpringLiveWidgetStyle.fern => const Color(0xFF86EFAC),
-      SpringLiveWidgetStyle.tempo => const Color(0xFFF5C97B),
-      SpringLiveWidgetStyle.tide => const Color(0xFF7DD3FC),
-    };
+    final accent = _accent;
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
@@ -711,12 +808,19 @@ class _LivePainter extends CustomPainter {
     }
     final totalW = slotW * current.length + suffixW;
     var x = center.dx - totalW / 2;
-    final out = _smooth(_clamp01(phase / 0.45));
-    final inn = _smooth(_clamp01((phase - 0.38) / 0.62));
     for (var i = 0; i < current.length; i++) {
       final slotCenter = Offset(x + slotW / 2, center.dy);
       final oldChar = i < prev.length ? prev[i] : ' ';
       final newChar = current[i];
+      // Digits roll right-to-left with a small stagger, and
+      // each slot is strictly sequential: the old digit is
+      // fully out and faded (by 0.42) before its replacement
+      // begins to enter (at 0.52), so the two are never
+      // readable together.
+      final delay = (current.length - 1 - i) * 0.045;
+      final local = _clamp01((phase - delay) / (1 - delay));
+      final out = _smooth(_clamp01(local / 0.42));
+      final inn = _smooth(_clamp01((local - 0.52) / 0.48));
       if (oldChar == newChar || phase >= 1) {
         if (newChar != ' ') {
           _text(
@@ -743,7 +847,7 @@ class _LivePainter extends CustomPainter {
             canvas,
             oldChar,
             slotCenter +
-                Offset(0, -direction * fontSize * 0.58 * out),
+                Offset(0, -direction * fontSize * 0.62 * out),
             size: fontSize,
             color: color,
             weight: FontWeight.w700,
@@ -756,7 +860,7 @@ class _LivePainter extends CustomPainter {
             canvas,
             newChar,
             slotCenter +
-                Offset(0, direction * fontSize * 0.58 * (1 - inn)),
+                Offset(0, direction * fontSize * 0.62 * (1 - inn)),
             size: fontSize,
             color: color,
             weight: FontWeight.w700,
@@ -808,7 +912,14 @@ class _LivePainter extends CustomPainter {
     final fill = fillAt(t);
     final lift = _seg(t, 0.10, 0.18) * (1 - _seg(t, 0.52, 0.60));
     final pour = _seg(t, 0.16, 0.205) * (1 - _seg(t, 0.475, 0.535));
-    final boil = 0.45 + 0.55 * (1 - lift);
+    // Anticipation: the pot gathers and dips a fraction
+    // before the lift, boil surging as it is disturbed.
+    // Follow-through: it rocks on the burner after landing,
+    // and steadies with a small overshoot as the pour starts.
+    final gather = _pulseWindow(t, 0.055, 0.105);
+    final pourSettle = _settle(t, 0.205, 0.16);
+    final landSettle = _settle(t, 0.60, 0.20);
+    final boil = _clamp01(0.45 + 0.55 * (1 - lift) + gather * 0.18);
 
     _brewStall(canvas, size);
     _brewCounter(canvas, size);
@@ -822,10 +933,14 @@ class _LivePainter extends CustomPainter {
     final pourCenter = Offset(w * 0.475, h * 0.305);
     final arc = math.sin(lift * math.pi) * h * 0.018;
     final potCenter = Offset(
-      _lerp(stoveCenter.dx, pourCenter.dx, lift),
-      _lerp(stoveCenter.dy, pourCenter.dy, lift) - arc,
+      _lerp(stoveCenter.dx, pourCenter.dx, lift) - gather * w * 0.006,
+      _lerp(stoveCenter.dy, pourCenter.dy, lift) -
+          arc +
+          gather * h * 0.010 +
+          landSettle * h * 0.006,
     );
-    final potAngle = lift * 0.60;
+    final potAngle =
+        lift * 0.60 - gather * 0.045 + pourSettle * 0.018 + landSettle * 0.030;
     final lip = potCenter +
         _rot(Offset(potW * 0.485, -potH * 0.44), potAngle);
 
@@ -838,9 +953,9 @@ class _LivePainter extends CustomPainter {
     _softShadow(
       canvas,
       Offset(potCenter.dx, h * 0.685),
-      potW * (1.15 - lift * 0.25),
+      potW * (1.15 - lift * 0.25) * (1 + gather * 0.06),
       h * 0.045,
-      0.45 - lift * 0.18,
+      0.45 - lift * 0.18 + gather * 0.08,
     );
     _brewPot(
       canvas,
@@ -1892,7 +2007,12 @@ class _LivePainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(outline);
     if (fill > 0.005) {
-      final surfaceY = _lerp(baseY - h * 0.035, rimY + h * 0.012, fill);
+      // Surface slosh: the level rocks while the stream lands
+      // and keeps rocking, decaying, after the pour stops.
+      final slosh = math.sin(t * math.pi * 2 * 3.2) * h * 0.004 * pour +
+          _settle(t, 0.535, 0.22) * h * 0.006 * fill;
+      final surfaceY =
+          _lerp(baseY - h * 0.035, rimY + h * 0.012, fill) + slosh;
       // Chai body: deep amber at the base, milky gold above,
       // with slow lighter swirls while it is being poured.
       final chaiRect = Rect.fromLTRB(
@@ -1953,14 +2073,14 @@ class _LivePainter extends CustomPainter {
       // while the pour agitates it, settling flat after.
       final frothH = h * (0.016 + pour * 0.014) * _clamp01(fill * 3);
       final froth = Path()
-        ..moveTo(cx - topW / 2, surfaceY + frothH)
+        ..moveTo(cx - topW / 2, surfaceY + frothH + slosh * 0.8)
         ..quadraticBezierTo(
           cx,
           surfaceY - frothH * (0.7 + pour * 0.8),
           cx + topW / 2,
-          surfaceY + frothH,
+          surfaceY + frothH - slosh * 0.8,
         )
-        ..lineTo(cx + topW / 2, surfaceY + frothH * 1.7)
+        ..lineTo(cx + topW / 2, surfaceY + frothH * 1.7 - slosh * 0.8)
         ..quadraticBezierTo(
           cx,
           surfaceY + frothH * 0.9,
@@ -2442,7 +2562,9 @@ class _LivePainter extends CustomPainter {
       }
       canvas.drawCircle(
         c,
-        i == stationIndex ? w * 0.013 : w * 0.009,
+        i == stationIndex
+            ? w * (0.013 + 0.002 * _pulseWindow(u, 0.34, 0.46))
+            : w * 0.009,
         Paint()
           ..color = i <= stationIndex
               ? const Color(0xFF5EEAD4)
@@ -2809,9 +2931,18 @@ class _LivePainter extends CustomPainter {
     final right = centerX + trainW / 2;
     final top = h * 0.345;
     final bottom = top + trainH;
-    // Suspension bob: a faint vibration at speed, a small dip
-    // as it stops.
-    final bob = math.sin(t * math.pi * 2 * 22) * 1.1 * speed;
+    // Suspension: vibration at speed, a damped settle as it
+    // brakes to a stop, a small gather (squat) before it
+    // pulls away, and a body lean through both events.
+    final u = (t * 4) % 1.0;
+    final stopSettle = _settle(u, 0.34, 0.18);
+    final departGather = _pulseWindow(u, 0.635, 0.70);
+    final bob = math.sin(t * math.pi * 2 * 22) * 1.1 * speed +
+        stopSettle * h * 0.006 +
+        departGather * h * 0.004;
+    final lean = 0.005 * _pulseWindow(u, 0.26, 0.36) -
+        0.005 * _pulseWindow(u, 0.68, 0.78) +
+        stopSettle * 0.004;
     // Headlight beam from the cab, ahead of the train.
     final lamp = Offset(right - w * 0.018, top + trainH * 0.72);
     final beam = Path()
@@ -2845,12 +2976,15 @@ class _LivePainter extends CustomPainter {
     _softShadow(
       canvas,
       Offset(centerX, h * 0.725),
-      trainW * 1.02,
+      trainW * (1.02 - bob / h * 1.2),
       h * 0.05,
-      0.5,
+      0.5 + bob / h * 2.0,
     );
     canvas.save();
     canvas.translate(0, bob);
+    canvas.translate(centerX, bottom);
+    canvas.rotate(lean);
+    canvas.translate(-centerX, -bottom);
     // Catenary wire and pantograph.
     _line(canvas, Offset(0, h * 0.305), Offset(w, h * 0.305),
         const Color(0xFF9FB6B8), 1.6, alpha: 0.55);
@@ -3415,10 +3549,15 @@ class _LivePainter extends CustomPainter {
     );
     // Boarding passenger walks from the bench toward the middle
     // doors while they stand open, then is gone (aboard).
-    final walk = _seg(u, 0.40, 0.60);
+    // Spring arrival at the doors with a slight overshoot,
+    // an anticipatory crouch before stepping off, and a
+    // walking bob that follows the stride.
+    final walk = _spring01(_seg(u, 0.40, 0.60));
     if (u > 0.36 && u < 0.64) {
       final px = _lerp(w * 0.30, w * 0.485, walk);
-      final py = _lerp(h * 0.838, h * 0.782, walk);
+      final py = _lerp(h * 0.838, h * 0.782, walk) +
+          _pulseWindow(u, 0.36, 0.42) * h * 0.006 -
+          (math.sin(walk * math.pi * 10)).abs() * h * 0.004;
       final fade = 1 - _seg(u, 0.58, 0.64);
       canvas.saveLayer(
         Rect.fromLTWH(px - w * 0.14, py - h * 0.27, w * 0.28, h * 0.29),
@@ -3661,23 +3800,34 @@ class _LivePainter extends CustomPainter {
       phaseProgress = (t - 0.90) / 0.10;
       countTotal = 1;
     }
-    // A faint secondary swell, like the chest settling after
-    // each turn of the breath.
+    // Secondary motion: the orb gathers (contracts a
+    // fraction) in anticipation of the inhale, settles with
+    // a damped overshoot at full and at empty, and its centre
+    // lags the volume change like a held breath shifting.
+    final gather = _pulseWindow(t, 0.90, 1.0);
+    final fullSettle = _settle(t, 0.38, 0.14);
+    final emptySettle = _settle(t, 0.90, 0.10);
+    final breathEff = _clamp01(
+      breath - gather * 0.035 + fullSettle * 0.018 + emptySettle * 0.012,
+    );
     final settle = math.sin(t * math.pi * 2) * 0.010;
-    final center = Offset(w * 0.5, h * 0.515);
+    final center = Offset(
+      w * 0.5,
+      h * 0.515 + gather * h * 0.006 - fullSettle * h * 0.004,
+    );
     final base = math.min(w, h) * 0.175;
-    final orbR = base * (0.82 + breath * 0.44 + settle);
+    final orbR = base * (0.82 + breathEff * 0.44 + settle);
 
     _softShadow(
       canvas,
       Offset(center.dx, center.dy + base * 2.15),
       orbR * 2.6,
       base * 0.40,
-      0.28 + breath * 0.14,
+      0.28 + breathEff * 0.14,
     );
     // Aura rings that breathe with the orb.
     for (var i = 3; i >= 1; i--) {
-      final r = base * (1.08 + i * 0.48 * (0.42 + breath * 0.80));
+      final r = base * (1.08 + i * 0.48 * (0.42 + breathEff * 0.80));
       final ringColor = Color.lerp(
         const Color(0xFF7C3AED),
         const Color(0xFF38BDF8),
@@ -3687,7 +3837,7 @@ class _LivePainter extends CustomPainter {
         center,
         r,
         Paint()
-          ..color = ringColor.withValues(alpha: 0.05 + breath * 0.05),
+          ..color = ringColor.withValues(alpha: 0.05 + breathEff * 0.05),
       );
       canvas.drawCircle(
         center,
@@ -3695,7 +3845,7 @@ class _LivePainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.3
-          ..color = ringColor.withValues(alpha: 0.16 + breath * 0.20),
+          ..color = ringColor.withValues(alpha: 0.16 + breathEff * 0.20),
       );
     }
     // Rings emitted as the breath turns: one leaves at the
@@ -3715,6 +3865,16 @@ class _LivePainter extends CustomPainter {
           ..color = const Color(0xFFC4B5FD)
               .withValues(alpha: (1 - f) * 0.42),
       );
+      // Delayed echo ring trailing the main wavefront.
+      canvas.drawCircle(
+        center,
+        r * 0.90,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0
+          ..color =
+              const Color(0xFFC4B5FD).withValues(alpha: (1 - f) * 0.18),
+      );
       canvas.drawCircle(
         center,
         r * 0.965,
@@ -3725,8 +3885,8 @@ class _LivePainter extends CustomPainter {
               .withValues(alpha: (1 - f) * 0.30),
       );
     }
-    _calmParticles(canvas, size, center, base, breath);
-    _calmOrb(canvas, size, center, orbR, breath);
+    _calmParticles(canvas, size, center, base, breathEff);
+    _calmOrb(canvas, size, center, orbR, breathEff);
 
     // Phase label inside the orb, crossfading sequentially at
     // each turn so two words are never readable together.
@@ -3855,7 +4015,7 @@ class _LivePainter extends CustomPainter {
       final twinkle =
           0.45 + 0.55 * _clamp01(math.sin(t * math.pi * 4 + i * 2.7));
       for (var g = 1; g <= 2; g++) {
-        final ga = angle - g * 0.055;
+        final ga = angle - g * (0.040 + breath * 0.035);
         final gp = center +
             Offset(math.cos(ga), math.sin(ga) * 0.94) * orbit;
         canvas.drawCircle(
@@ -4064,16 +4224,24 @@ class _LivePainter extends CustomPainter {
 
     final grow = growAt(t);
     final moisture = 28 + grow * 54;
+    // Visual growth settles with a damped overshoot at full
+    // size and gathers a fraction before watering starts;
+    // the moisture readout itself stays on the true value.
+    final growEff = _clamp01(
+      grow +
+          _settle(t, 0.48, 0.22) * 0.018 -
+          _pulseWindow(t, 0.0, 0.05) * 0.010,
+    );
 
     _fernWindow(canvas, size);
     // Back fronds first, then the pot, then the front fronds,
     // so the plant has real depth.
-    _fernFronds(canvas, size, grow, back: true);
+    _fernFronds(canvas, size, growEff, back: true);
     _fernPot(canvas, size, grow);
-    _fernFronds(canvas, size, grow, back: false);
-    _fernBuds(canvas, size, grow);
+    _fernFronds(canvas, size, growEff, back: false);
+    _fernBuds(canvas, size, growEff);
     _fernWater(canvas, size);
-    _fernButterfly(canvas, size, grow);
+    _fernButterfly(canvas, size, growEff);
     _header(canvas, size, 'Fern', const Color(0xFF86EFAC));
 
     // Moisture readout rolling per digit, with a thin bar.
@@ -4300,20 +4468,26 @@ class _LivePainter extends CustomPainter {
       final def = fronds[fi];
       // Each frond unfurls on its own stagger.
       final local = _clamp01((grow - fi * 0.045) / 0.62);
-      final unfurl = _smooth(local);
+      // Spring unfurl: each frond overshoots its arch by a
+      // few percent, then settles back onto it.
+      final unfurl = _spring01(local);
       if (unfurl <= 0.01) continue;
       // Droop as the plant dries: the arch sags a little.
       final droop = (1 - grow) * h * 0.035;
       final dirX = def.$1;
       final length = w * def.$2 * (0.35 + unfurl * 0.65);
       final arch = h * def.$3 * (0.30 + unfurl * 0.70);
-      final sway = math.sin(t * math.pi * 2 * 0.7 + fi * 1.6) * w * 0.006;
+      // Depth parallax: front fronds travel further than the
+      // back layer, and the control point lags the tip.
+      final sway = math.sin(t * math.pi * 2 * 0.7 + fi * 1.6) *
+          w *
+          (back ? 0.0033 : 0.0069);
       final tip = Offset(
         crown.dx + dirX * length + sway,
         crown.dy - arch + droop + math.abs(dirX) * h * 0.16,
       );
       final ctrl = Offset(
-        crown.dx + dirX * length * 0.42 + sway * 0.4,
+        crown.dx + dirX * length * 0.42 + sway * (back ? 0.25 : 0.45),
         crown.dy - arch * 1.12 + droop * 0.5,
       );
       // Point on the quadratic stem at parameter s.
@@ -4864,8 +5038,14 @@ class _LivePainter extends CustomPainter {
     final h = size.height;
     final watering = _seg(t, 0.02, 0.07) * (1 - _seg(t, 0.40, 0.48));
     if (watering <= 0.02) return;
-    // Watering-can rose and spout entering from the top-left.
-    final rose = Offset(w * 0.235, h * 0.175);
+    // The rose dips in anticipation as watering starts and
+    // lifts with a small settle as it ends.
+    final rose = Offset(
+      w * 0.235,
+      h * 0.175 +
+          _pulseWindow(t, 0.0, 0.07) * h * 0.012 -
+          _settle(t, 0.48, 0.14) * h * 0.008,
+    );
     _stroke(
       canvas,
       Path()
@@ -4887,7 +5067,7 @@ class _LivePainter extends CustomPainter {
     );
     canvas.save();
     canvas.translate(rose.dx, rose.dy);
-    canvas.rotate(0.5);
+    canvas.rotate(0.5 + watering * 0.06 + _settle(t, 0.48, 0.14) * 0.03);
     final roseRect = Rect.fromCenter(
       center: Offset.zero,
       width: w * 0.085,
@@ -4988,7 +5168,9 @@ class _LivePainter extends CustomPainter {
     // right bud, then climbs away.
     final hover = Offset(
       w * 0.645 + math.sin(t * math.pi * 2 * 2.2) * w * 0.012,
-      h * 0.475 + math.sin(t * math.pi * 2 * 3.1) * h * 0.012,
+      h * 0.475 +
+          math.sin(t * math.pi * 2 * 3.1) * h * 0.012 +
+          _settle(t, 0.58, 0.16) * h * 0.010,
     );
     final from = Offset(w * 1.08, h * 0.16);
     final to = Offset(w * 1.10, h * 0.10);
@@ -5259,7 +5441,12 @@ class _LivePainter extends CustomPainter {
         Paint()
           ..color = lit
               ? const Color(0xFFEDE9FE)
-              : Colors.white.withValues(alpha: 0.32),
+              : Colors.white.withValues(
+                  // The next beat dot warms up in anticipation.
+                  alpha: i == (beatIndex + 1) % 4 && beatPhase > 0.82
+                      ? 0.32 + (beatPhase - 0.82) * 2.2
+                      : 0.32,
+                ),
       );
     }
     // Beat counter rolling 1-2-3-4 with each beat.
@@ -5417,8 +5604,17 @@ class _LivePainter extends CustomPainter {
     final topY = h * 0.205;
     final baseHalf = w * 0.235;
     final topHalf = w * 0.085;
-    _softShadow(canvas, Offset(cx, baseY + h * 0.018), baseHalf * 2.5,
-        h * 0.045, 0.55);
+    // Contact shadow trailing the needle's last position and
+    // tightening on each beat.
+    final shadowCx =
+        cx + math.sin(_tempoAngle(_lagged(t, 0.012))) * w * 0.018;
+    _softShadow(
+      canvas,
+      Offset(shadowCx, baseY + h * 0.018),
+      baseHalf * (2.5 - pulse * 0.12),
+      h * 0.045,
+      0.55 + pulse * 0.08,
+    );
     // Beat pulse ring expanding from the pivot housing.
     final pivot = Offset(cx, h * 0.715);
     canvas.drawCircle(
@@ -5428,6 +5624,15 @@ class _LivePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0
         ..color = const Color(0xFFC4B5FD).withValues(alpha: pulse * 0.4),
+    );
+    // Fainter echo ring trailing the beat pulse.
+    canvas.drawCircle(
+      pivot,
+      w * (0.05 + (1 - pulse) * 0.23),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFFC4B5FD).withValues(alpha: pulse * 0.18),
     );
     // Side faces of the pyramid (darker, in shade).
     for (final side in [-1.0, 1.0]) {
@@ -5762,7 +5967,12 @@ class _LivePainter extends CustomPainter {
     }
     final angle = _tempoAngle(t);
     final dir = Offset(math.sin(angle), -math.cos(angle));
-    final tip = pivot + dir * length;
+    // Rod flex: the tip trails the swing velocity by a
+    // fraction, bending perpendicular to the rod.
+    final flex = math.sin(t * math.pi * 16) * w * 0.004;
+    final tip = pivot +
+        dir * length +
+        Offset(math.cos(angle), math.sin(angle)) * flex;
     final tail = pivot - dir * h * 0.045;
     // Needle shadow cast on the plate, offset by the light.
     _line(canvas, pivot + Offset(w * 0.012, h * 0.008),
@@ -5771,8 +5981,12 @@ class _LivePainter extends CustomPainter {
     // Polished rod with a bright edge.
     _line(canvas, tail, tip, const Color(0xFF374151), w * 0.011);
     _line(canvas, tail, tip, const Color(0xFFF3F4F6), w * 0.005);
-    // Sliding brass bob, set where 120 sits on the scale.
-    final bobAt = pivot + dir * (length * 0.62);
+    // Sliding brass bob, set where 120 sits on the scale. It
+    // lags the rod by a few milliseconds (follow-through),
+    // so it is never perfectly rigid with the swing.
+    final bobAngle = _tempoAngle(_lagged(t, 0.006));
+    final bobDir = Offset(math.sin(bobAngle), -math.cos(bobAngle));
+    final bobAt = pivot + bobDir * (length * 0.62);
     canvas.save();
     canvas.translate(bobAt.dx, bobAt.dy);
     canvas.rotate(angle);
@@ -5876,18 +6090,25 @@ class _LivePainter extends CustomPainter {
 
   /// Height of one wave layer at [x]: two summed sines travelling
   /// at different speeds, so crests never repeat mechanically.
-  double _tideWaveY(double x, double baseY, int layer, Size size) {
+  double _tideWaveY(
+    double x,
+    double baseY,
+    int layer,
+    Size size, [
+    double? at,
+  ]) {
     final w = size.width;
     final h = size.height;
+    final time = at ?? t;
     final amp = h * (0.008 + layer * 0.004);
     final speed = 2.2 + layer * 0.7;
     return baseY +
         math.sin(x / w * math.pi * 2 * (1.4 + layer * 0.5) +
-                t * math.pi * 2 * speed * 0.28 +
+                time * math.pi * 2 * speed * 0.28 +
                 layer * 1.7) *
             amp +
         math.sin(x / w * math.pi * 2 * (3.1 + layer) -
-                t * math.pi * 2 * speed * 0.17 +
+                time * math.pi * 2 * speed * 0.17 +
                 layer * 3.1) *
             amp *
             0.45;
@@ -5911,7 +6132,12 @@ class _LivePainter extends CustomPainter {
     }
 
     final level = levelAt(t);
-    final seaY = _lerp(h * 0.585, h * 0.525, level);
+    // The surface gathers a fraction before the rise and
+    // settles with a damped overshoot at high water; the
+    // metre readout stays on the true level.
+    final seaY = _lerp(h * 0.585, h * 0.525, level) -
+        _pulseWindow(t, 0.0, 0.05) * h * 0.003 +
+        _settle(t, 0.45, 0.18) * h * 0.004;
     final rising = t > 0.05 && t < 0.45;
 
     _tideSky(canvas, size);
@@ -6574,18 +6800,36 @@ class _LivePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final cx = w * 0.40;
-    // Heave and pitch sampled from the wave the boat sits on.
-    final waveHere = _tideWaveY(cx, seaY + h * 0.075, 1, size);
-    final waveAhead = _tideWaveY(cx + w * 0.14, seaY + h * 0.075, 1, size);
-    final waveAstern = _tideWaveY(cx - w * 0.14, seaY + h * 0.075, 1, size);
+    // Heave and pitch sampled from the wave the boat sits
+    // on, lagged behind it: a hull has inertia, so it answers
+    // the swell a fraction late and keeps rolling briefly
+    // after the crest has passed.
+    final waveHere =
+        _tideWaveY(cx, seaY + h * 0.075, 1, size, _lagged(t, 0.018));
+    final waveAhead = _tideWaveY(
+      cx + w * 0.14,
+      seaY + h * 0.075,
+      1,
+      size,
+      _lagged(t, 0.030),
+    );
+    final waveAstern = _tideWaveY(
+      cx - w * 0.14,
+      seaY + h * 0.075,
+      1,
+      size,
+      _lagged(t, 0.030),
+    );
     final hullY = waveHere + h * 0.018;
-    final pitch = math.atan2(waveAhead - waveAstern, w * 0.28) * 0.85;
+    final pitch = math.atan2(waveAhead - waveAstern, w * 0.28) * 0.85 +
+        math.sin(t * math.pi * 2 * 1.3 - 0.7) * 0.008;
     final hullW = w * 0.34;
     final hullH = h * 0.085;
 
     // Reflection: a faint wavering silhouette of hull and
     // sails in the water below the boat.
-    final wobble = math.sin(t * math.pi * 2 * 2.4) * w * 0.006;
+    final wobble =
+        math.sin(_lagged(t, 0.025) * math.pi * 2 * 2.4) * w * 0.006;
     final reflY = hullY + hullH * 0.62;
     final reflHull = Path()
       ..moveTo(cx - hullW * 0.46 + wobble, reflY)

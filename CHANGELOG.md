@@ -1,4 +1,13 @@
 ## 0.2.0
+- **Detailed motion pass (Micro 23-28, liquid glass, Date & Time):**
+  anticipation, follow-through, secondary motion, contact shadows,
+  light falloff and spring settle deepened across the coding-only live
+  widgets, hero glass surfaces (shader dent/glow, anisotropic squash,
+  clamped nav lens, dock/toolbar/buttons) and Date & Time Pickers
+  (especially Tear-Off, Spiral Flip, Orbit Date, Origami Month,
+  Sundial, Water Clock and Hour Minute Morph). Counts, public API
+  (plus `color:` on glass surfaces/buttons), emitted values and
+  category order are unchanged; previews refreshed.
 - **Micro Animations live widgets coding-only realistic feel
   (23-28):** the photographic sprite mode is removed entirely —
   no generated images, no embedded WebP data, no

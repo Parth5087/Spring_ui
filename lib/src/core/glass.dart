@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/spring_colors.dart';
@@ -116,6 +118,198 @@ class SpringGlassGroup extends StatelessWidget {
   }
 }
 
+/// Shared liquid press physics for [GlassBox] and [PressScale]:
+/// a real spring (not a tween) drives the press amount, so the
+/// surface squashes under the finger, stretches along a drag,
+/// and overshoots past rest — a visible bulge — on release.
+/// Touch position and smoothed drag velocity feed the dent.
+class _LiquidPress {
+  _LiquidPress(TickerProvider vsync)
+      : controller = AnimationController.unbounded(vsync: vsync, value: 0) {
+    controller.addListener(() {
+      if (!holding) velocity *= 0.82;
+    });
+  }
+
+  final AnimationController controller;
+
+  /// Press amount: 0..1.25 held, briefly negative on overshoot.
+  double get value => controller.value.clamp(-0.4, 1.25);
+
+  /// Last touch point in local coordinates.
+  Offset touch = Offset.zero;
+
+  /// Smoothed drag velocity, logical px/s.
+  Offset velocity = Offset.zero;
+
+  bool holding = false;
+  Duration? _stamp;
+
+  /// Anisotropic stretch amount 0..1 from drag speed.
+  double get stretch => (velocity.distance / 900).clamp(0.0, 1.0);
+
+  void _spring(double target, bool reduceMotion) {
+    if (reduceMotion) {
+      controller.value = target;
+      return;
+    }
+    controller.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 420, damping: 26),
+        controller.value,
+        target,
+        controller.velocity,
+      ),
+    );
+  }
+
+  void down(Offset at, Duration stamp, bool reduceMotion) {
+    holding = true;
+    touch = at;
+    velocity = Offset.zero;
+    _stamp = stamp;
+    _spring(1, reduceMotion);
+  }
+
+  void move(Offset at, Duration stamp) {
+    final last = _stamp;
+    _stamp = stamp;
+    if (last != null) {
+      final dt = (stamp - last).inMicroseconds / 1e6;
+      if (dt > 0.001) {
+        velocity = velocity * 0.65 + ((at - touch) / dt) * 0.35;
+      }
+    }
+    touch = at;
+  }
+
+  void up(bool reduceMotion) {
+    holding = false;
+    _spring(0, reduceMotion);
+  }
+
+  /// Touch-anchored anisotropic squash matrix: compresses toward
+  /// the finger, stretches along a fast drag, overshoots past
+  /// rest when [value] goes negative on release.
+  Matrix4 squash() {
+    final press = value;
+    final held = press.clamp(0.0, 1.25);
+    final speed = velocity.distance;
+    final alongX = speed > 1 ? (velocity.dx / speed).abs() : 0.0;
+    final alongY = speed > 1 ? (velocity.dy / speed).abs() : 0.0;
+    return Matrix4.diagonal3Values(
+      1 - 0.016 * press + 0.030 * stretch * held * alongX -
+          0.012 * stretch * held * alongY,
+      1 - 0.042 * press + 0.030 * stretch * held * alongY -
+          0.012 * stretch * held * alongX,
+      1,
+    );
+  }
+
+  /// Squash anchor at the touch point inside [size].
+  Alignment anchor(Size size) => Alignment(
+        size.width > 0
+            ? ((touch.dx / size.width) * 2 - 1).clamp(-1.0, 1.0)
+            : 0,
+        size.height > 0
+            ? ((touch.dy / size.height) * 2 - 1).clamp(-1.0, 1.0)
+            : 0,
+      );
+
+  void dispose() => controller.dispose();
+}
+
+/// Phase 1 finger dent: elliptical glow stretched along the drag,
+/// a bright meniscus ring at the dimple lip, and a specular spot
+/// toward the key light (top-left). Mirrors the shader dent so
+/// the fallback press feel matches the hero glass.
+class _DentPainter extends CustomPainter {
+  const _DentPainter({
+    required this.touch,
+    required this.press,
+    required this.velocity,
+    required this.dark,
+    required this.primary,
+  });
+
+  final Offset touch;
+  final double press;
+  final Offset velocity;
+  final bool dark;
+  final Color primary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || press.abs() <= 0.01) return;
+    final held = press.clamp(0.0, 1.25);
+    final bulge = (-press).clamp(0.0, 0.4);
+    final radius = math.max(size.width, size.height) * 0.42;
+    final speed = velocity.distance;
+    final stretch = (speed / 900).clamp(0.0, 1.0);
+    canvas.save();
+    canvas.translate(touch.dx, touch.dy);
+    if (speed > 1) {
+      canvas.rotate(math.atan2(velocity.dy, velocity.dx));
+      canvas.scale(1 + 0.55 * stretch, 1 - 0.18 * stretch);
+    }
+    final glowRect = Rect.fromCircle(center: Offset.zero, radius: radius);
+    canvas.drawCircle(
+      Offset.zero,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(
+              alpha: (dark ? 0.30 : 0.45) * held +
+                  (dark ? 0.10 : 0.16) * bulge,
+            ),
+            primary.withValues(alpha: 0.16 * held),
+            Colors.white.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.45, 1],
+        ).createShader(glowRect),
+    );
+    if (held > 0.01) {
+      // Meniscus ring at the dimple lip.
+      canvas.drawCircle(
+        Offset.zero,
+        radius * 0.52,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5)
+          ..color = Colors.white.withValues(
+            alpha: (dark ? 0.34 : 0.50) * held,
+          ),
+      );
+      // Specular spot toward the key light.
+      final spec = Offset(-radius * 0.20, -radius * 0.20);
+      canvas.drawCircle(
+        spec,
+        radius * 0.30,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(
+                alpha: (dark ? 0.26 : 0.38) * held,
+              ),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: spec, radius: radius * 0.30)),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DentPainter oldDelegate) =>
+      oldDelegate.touch != touch ||
+      oldDelegate.press != press ||
+      oldDelegate.velocity != velocity ||
+      oldDelegate.dark != dark ||
+      oldDelegate.primary != primary;
+}
+
 /// The package glass: real glass with a minor transparency, used
 /// everywhere glass appears.
 ///
@@ -129,9 +323,11 @@ class SpringGlassGroup extends StatelessWidget {
 /// behind it. No moving shine band; every layer sits behind
 /// [child] so content stays sharp.
 ///
-/// Set [interactive] on tappable glass (buttons, chips) for the
-/// liquid press feel: the surface squashes with a spring, a glow
-/// blooms under the finger, and both settle on release.
+/// Set [interactive] on tappable glass (buttons, chips, home
+/// cards) for the liquid press feel: the surface dents under the
+/// finger with a meniscus ring, squashes anisotropically around
+/// the touch point, stretches along a drag, and bulges back with
+/// a spring overshoot on release.
 class GlassBox extends StatefulWidget {
   const GlassBox({
     super.key,
@@ -142,6 +338,7 @@ class GlassBox extends StatefulWidget {
     this.quality,
     this.blur,
     this.interactive = false,
+    this.color,
   });
 
   final Widget child;
@@ -159,24 +356,25 @@ class GlassBox extends StatefulWidget {
   /// about 10 for chips, 16 for bars, 20 for cards, 24 for sheets.
   final double? blur;
 
-  /// Liquid press feel: squash, touch glow and spring settle.
+  /// Liquid press feel: dent, squash and spring settle.
   final bool interactive;
+
+  /// Developer colour override for the tint/glow; null follows
+  /// the active palette (including `springCustomize`).
+  final Color? color;
 
   @override
   State<GlassBox> createState() => _GlassBoxState();
 }
 
-class _GlassBoxState extends State<GlassBox> {
-  bool _pressed = false;
-  Offset? _touch;
+class _GlassBoxState extends State<GlassBox>
+    with SingleTickerProviderStateMixin {
+  late final _LiquidPress _press = _LiquidPress(this);
 
-  void _setPressed(bool value, [Offset? at]) {
-    if (!widget.interactive) return;
-    if (_pressed == value && at == null) return;
-    setState(() {
-      _pressed = value;
-      if (at != null) _touch = at;
-    });
+  @override
+  void dispose() {
+    _press.dispose();
+    super.dispose();
   }
 
   double _sizeBlur(BoxConstraints constraints) {
@@ -191,7 +389,7 @@ class _GlassBoxState extends State<GlassBox> {
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
-    final primary = context.springPrimary;
+    final primary = widget.color ?? context.springPrimary;
     final scope = SpringGlassScope.maybeOf(context);
     final quality =
         widget.quality ?? scope?.quality ?? SpringGlassQuality.premium;
@@ -292,42 +490,17 @@ class _GlassBoxState extends State<GlassBox> {
             if (widget.interactive)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      end: (_pressed && !reduceMotion) ? 1 : 0,
+                  child: AnimatedBuilder(
+                    animation: _press.controller,
+                    builder: (context, _) => CustomPaint(
+                      painter: _DentPainter(
+                        touch: _press.touch,
+                        press: reduceMotion ? 0 : _press.value,
+                        velocity: _press.velocity,
+                        dark: dark,
+                        primary: primary,
+                      ),
                     ),
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, t, _) {
-                      if (t <= 0.01) return const SizedBox.shrink();
-                      final size = constraints.biggest;
-                      final touch = _touch ??
-                          Offset(size.width / 2, size.height / 2);
-                      final align = Alignment(
-                        size.width > 0
-                            ? (touch.dx / size.width) * 2 - 1
-                            : 0,
-                        size.height > 0
-                            ? (touch.dy / size.height) * 2 - 1
-                            : 0,
-                      );
-                      return DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: align,
-                            radius: 0.9,
-                            colors: [
-                              Colors.white.withValues(
-                                alpha: (dark ? 0.30 : 0.45) * t,
-                              ),
-                              primary.withValues(alpha: 0.16 * t),
-                              Colors.white.withValues(alpha: 0),
-                            ],
-                            stops: const [0, 0.45, 1],
-                          ),
-                        ),
-                      );
-                    },
                   ),
                 ),
               ),
@@ -378,29 +551,26 @@ class _GlassBoxState extends State<GlassBox> {
 
         return Listener(
           behavior: HitTestBehavior.translucent,
-          onPointerDown: (event) => _setPressed(true, event.localPosition),
-          onPointerMove: (event) => _setPressed(true, event.localPosition),
-          onPointerUp: (_) => _setPressed(false),
-          onPointerCancel: (_) => _setPressed(false),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(
-              end: (_pressed && !reduceMotion) ? 1 : 0,
+          onPointerDown: (event) =>
+              _press.down(event.localPosition, event.timeStamp, reduceMotion),
+          onPointerMove: (event) {
+            // Repaint the dent at the new touch point even between
+            // spring ticks.
+            setState(
+              () => _press.move(event.localPosition, event.timeStamp),
+            );
+          },
+          onPointerUp: (_) => _press.up(reduceMotion),
+          onPointerCancel: (_) => _press.up(reduceMotion),
+          child: AnimatedBuilder(
+            animation: _press.controller,
+            builder: (context, child) => Transform(
+              alignment: _press.anchor(constraints.biggest),
+              transform: reduceMotion
+                  ? Matrix4.identity()
+                  : _press.squash(),
+              child: child,
             ),
-            duration: const Duration(milliseconds: 340),
-            curve: Curves.easeOutBack,
-            builder: (context, t, child) {
-              // Liquid squash: wider than tall while pressed, then
-              // the easeOutBack overshoot settles it like jelly.
-              return Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.diagonal3Values(
-                  1 - 0.018 * t,
-                  1 - 0.045 * t,
-                  1,
-                ),
-                child: child,
-              );
-            },
             child: box,
           ),
         );
@@ -485,9 +655,10 @@ class _GlassEdgePainter extends CustomPainter {
       oldDelegate.borderColor != borderColor;
 }
 
-/// The press feel for every button: liquid squash (wider than
-/// tall), a soft glow blooming under the finger, spring settle
-/// with a slight overshoot, and a haptic tick.
+/// The press feel for every button and card: a finger dent with
+/// meniscus ring blooming under the touch, anisotropic squash
+/// anchored at the touch point, stretch along a drag, spring
+/// overshoot bulge on release, and a haptic tick.
 class PressScale extends StatefulWidget {
   const PressScale({
     super.key,
@@ -512,22 +683,14 @@ class PressScale extends StatefulWidget {
   State<PressScale> createState() => _PressScaleState();
 }
 
-class _PressScaleState extends State<PressScale> {
-  bool _down = false;
-  Alignment _glowAt = Alignment.center;
+class _PressScaleState extends State<PressScale>
+    with SingleTickerProviderStateMixin {
+  late final _LiquidPress _press = _LiquidPress(this);
 
-  void _press(TapDownDetails details) {
-    final box = context.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize && box.size.width > 0) {
-      final local = box.globalToLocal(details.globalPosition);
-      _glowAt = Alignment(
-        ((local.dx / box.size.width) * 2 - 1).clamp(-1.0, 1.0),
-        box.size.height > 0
-            ? ((local.dy / box.size.height) * 2 - 1).clamp(-1.0, 1.0)
-            : 0,
-      );
-    }
-    setState(() => _down = true);
+  @override
+  void dispose() {
+    _press.dispose();
+    super.dispose();
   }
 
   @override
@@ -535,62 +698,61 @@ class _PressScaleState extends State<PressScale> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final dark = context.springIsDark;
     final primary = context.springPrimary;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: _press,
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      onTap: widget.onTap == null
-          ? null
-          : () {
-              if (widget.haptic) HapticFeedback.selectionClick();
-              widget.onTap!();
-            },
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: (_down && !reduceMotion) ? 1 : 0),
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutBack,
-        builder: (context, t, child) {
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.diagonal3Values(
-              1 - 0.020 * t,
-              1 - 0.048 * t,
-              1,
-            ),
-            child: Stack(
-              children: [
-                child!,
-                if (widget.glow && t > 0.01)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(widget.radius),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: RadialGradient(
-                              center: _glowAt,
-                              radius: 0.95,
-                              colors: [
-                                Colors.white.withValues(
-                                  alpha: (dark ? 0.26 : 0.40) * t,
-                                ),
-                                primary.withValues(alpha: 0.14 * t),
-                                Colors.white.withValues(alpha: 0),
-                              ],
-                              stops: const [0, 0.45, 1],
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerMove: (event) {
+        if (!_press.holding) return;
+        setState(() => _press.move(event.localPosition, event.timeStamp));
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (details) => _press.down(
+          details.localPosition,
+          Duration.zero,
+          reduceMotion,
+        ),
+        onTapUp: (_) => _press.up(reduceMotion),
+        onTapCancel: () => _press.up(reduceMotion),
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                if (widget.haptic) HapticFeedback.selectionClick();
+                widget.onTap!();
+              },
+        child: LayoutBuilder(
+          builder: (context, constraints) => AnimatedBuilder(
+            animation: _press.controller,
+            builder: (context, child) => Transform(
+              alignment: _press.anchor(constraints.biggest),
+              transform:
+                  reduceMotion ? Matrix4.identity() : _press.squash(),
+              child: Stack(
+                children: [
+                  child!,
+                  if (widget.glow)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(widget.radius),
+                          child: CustomPaint(
+                            painter: _DentPainter(
+                              touch: _press.touch,
+                              press: reduceMotion ? 0 : _press.value,
+                              velocity: _press.velocity,
+                              dark: dark,
+                              primary: primary,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          );
-        },
-        child: widget.child,
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }

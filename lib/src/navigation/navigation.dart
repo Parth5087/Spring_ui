@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
@@ -194,10 +195,12 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
   void initState() {
     super.initState();
     _fromPos = _toPos = widget.index.toDouble();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 340),
-    )..addStatusListener((status) {
+    // Unbounded spring controller: travel overshoots the target
+    // slot slightly and settles like liquid, instead of easing
+    // to a dead stop. The lens clamp keeps the overshoot inside
+    // the bar at both ends.
+    _ctrl = AnimationController.unbounded(vsync: this, value: 1)
+      ..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() => _travelling = false);
         }
@@ -210,16 +213,20 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
     super.dispose();
   }
 
-  double get _eased => Curves.easeOutCubic.transform(_ctrl.value);
+  // Raw spring value 0 -> 1 with overshoot past 1 on settle.
+  double get _eased => _ctrl.value;
 
   double get _currentPos =>
       _travelling ? _fromPos + (_toPos - _fromPos) * _eased : _toPos;
 
   double get _currentMorph {
     if (!_travelling) return _dragX != null ? 1 : 0;
-    final e = _eased;
+    final e = _eased.clamp(0.0, 1.0);
     // Pill -> lens -> pill; from a drag (morph 1) it simply shrinks.
-    return _fromMorph * (1 - e) + math.sin(e * math.pi) * (1 - _fromMorph);
+    // Clamped so the spring overshoot cannot invert the morph.
+    return (_fromMorph * (1 - e) +
+            math.sin(e * math.pi) * (1 - _fromMorph))
+        .clamp(0.0, 1.0);
   }
 
   void _startTravel(double toPos) {
@@ -227,7 +234,16 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
     _fromMorph = _currentMorph;
     _toPos = toPos;
     _travelling = true;
-    _ctrl.forward(from: 0);
+    // Carry the current velocity into the new spring so retargeting
+    // mid-flight (fast taps, drag release) never jerks.
+    _ctrl.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 260, damping: 24),
+        0,
+        1,
+        _ctrl.velocity,
+      ),
+    );
   }
 
   @override
@@ -298,7 +314,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                     .floor()
                     .clamp(0, widget.items.length - 1));
               },
-              onHorizontalDragEnd: (_) {
+              onHorizontalDragEnd: (details) {
                 final from = _dragX == null ? _toPos : dragPos();
                 setState(() {
                   _dragX = null;
@@ -310,7 +326,26 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                 _fromMorph = 1;
                 _toPos = widget.index.toDouble();
                 _travelling = true;
-                _ctrl.forward(from: 0);
+                // Throw velocity: finger speed converted into
+                // spring units, so a flick overshoots and settles
+                // while a slow release just glides home.
+                final distance = (_toPos - _fromPos) * slot;
+                final throwVelocity = distance.abs() > 1
+                    ? (details.velocity.pixelsPerSecond.dx / distance)
+                        .clamp(-6.0, 6.0)
+                    : 0.0;
+                _ctrl.animateWith(
+                  SpringSimulation(
+                    const SpringDescription(
+                      mass: 1,
+                      stiffness: 260,
+                      damping: 24,
+                    ),
+                    0,
+                    1,
+                    throwVelocity,
+                  ),
+                );
               },
               onHorizontalDragCancel: () => setState(() {
                 _dragX = null;
@@ -327,12 +362,25 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                   // the bar (6px margin) or it overflows the bar
                   // ends. Width itself is capped for narrow bars so
                   // the clamp range can never invert.
+                  // Anisotropic stretch: drag delta while held,
+                  // spring velocity while travelling — the oval
+                  // elongates along its travel and thins across
+                  // it, then relaxes round on settle.
+                  final travelStretch = _travelling
+                      ? 1 +
+                          ((_toPos - _fromPos).abs() *
+                                  _ctrl.velocity.abs() *
+                                  0.055)
+                              .clamp(0.0, 0.20)
+                      : 1.0;
+                  final stretch = math.max(_stretch, travelStretch);
                   final w = math.min(
                     (slot * 1.25) * (1 - t) +
-                        (slot * 1.62 * _stretch) * t,
+                        (slot * 1.62 * stretch) * t,
                     math.max(c.maxWidth - 12, 0.0),
                   );
-                  final h = (height - 16) * (1 - t) + (height + 8) * t;
+                  final h = ((height - 16) * (1 - t) + (height + 8) * t) *
+                      (1 - 0.10 * (stretch - 1) * t);
                   final left =
                       (centre - w / 2).clamp(6.0, c.maxWidth - w - 6);
                   final lensCentre = left + w / 2;
@@ -2153,6 +2201,9 @@ class _MagneticDockState extends State<MagneticDock> {
         SpringLiquidGlass(
           radius: 30,
           frost: 0.4,
+          // Dent follows the finger across the dock while tiles
+          // magnify; translucent listener, drag still wins arena.
+          interactive: true,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: LayoutBuilder(
             builder: (context, c) {
@@ -8726,6 +8777,7 @@ class _MorphingEditToolbarState extends State<MorphingEditToolbar> {
                           child: SpringLiquidGlass(
                             radius: radius,
                             frost: 0.4,
+                            interactive: true,
                             padding: const EdgeInsets.all(8),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

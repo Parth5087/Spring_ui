@@ -34,6 +34,7 @@
      so all six always fit one phone screen without scrolling. */
   .grid {
     flex: none; margin: auto 0; align-self: center;
+    width: min(100%, 720px, calc((100vh - 96px) * 0.8333));
     width: min(100%, 720px, calc((100dvh - 96px) * 0.8333));
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
   }
@@ -72,6 +73,12 @@
     .grid { width: min(100%, 720px, calc((100dvh - 72px) * 0.8333)); gap: 8px; }
     .card { border-radius: 15px; }
   }
+  @media (max-width: 460px) {
+    header .hint { display: none; }
+    h1 { font-size: 16px; }
+    footer { font-size: 10px; }
+    .tag { font-size: 11px; } .tag.time { font-size: 10px; }
+  }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 </style>
 </head>
@@ -108,6 +115,22 @@
   function easeIn(t) { t = clamp(t, 0, 1); return t * t * t; }
   function easeInOut(t) { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function fract(v) { return v - Math.floor(v); }
+  /* anticipation pulse: 0 at both ends, 1 mid-window */
+  function pulseWindow(t, a, b) {
+    if (t <= a || t >= b) return 0;
+    return Math.sin((t - a) / (b - a) * Math.PI);
+  }
+  /* damped follow-through after an event: decays to rest */
+  function settle(t, start, duration) {
+    var x = (t - start) / duration;
+    if (x < 0 || x >= 1) return 0;
+    return Math.exp(-4.2 * x) * Math.sin(x * Math.PI * 5);
+  }
+  /* back-out spring: small overshoot, settles exactly on 1 */
+  function spring01(x) {
+    var v = clamp(x, 0, 1) - 1;
+    return 1 + 2.2 * v * v * v + 1.2 * v * v;
+  }
   function seeded(seed) {
     var s = seed >>> 0;
     return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -140,57 +163,42 @@
   }
   function bg(c, w, h, stops) { c.fillStyle = vgrad(c, 0, 0, h, stops); c.fillRect(0, 0, w, h); }
 
-  /* ---------- pre-rendered sprites (no expensive per-frame blur) ---------- */
-  function makeCanvas(w, h) { var cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv; }
-  function glowSprite(r, g, b) {
-    var cv = makeCanvas(128, 128), c = cv.getContext("2d");
-    var gr = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, "rgba(" + r + "," + g + "," + b + ",.85)");
-    gr.addColorStop(.35, "rgba(" + r + "," + g + "," + b + ",.34)");
-    gr.addColorStop(1, "rgba(" + r + "," + g + "," + b + ",0)");
-    c.fillStyle = gr; c.fillRect(0, 0, 128, 128); return cv;
-  }
+  /* ---------- coded light, shadow, steam and grain ----------
+     Pure gradients and dots painted in code: no bitmap of any
+     kind, so the preview stays a faithful coding-only mirror. */
   var SPR = {
-    warm: glowSprite(255, 178, 84), amber: glowSprite(246, 164, 74),
-    teal: glowSprite(94, 234, 212), violet: glowSprite(167, 139, 250),
-    green: glowSprite(110, 231, 140), blue: glowSprite(96, 165, 250),
-    moon: glowSprite(220, 232, 255), white: glowSprite(255, 255, 255),
-    shadow: glowSprite(0, 0, 0)
+    warm: [255, 178, 84], amber: [246, 164, 74], teal: [94, 234, 212],
+    violet: [167, 139, 250], green: [110, 231, 140], blue: [96, 165, 250],
+    moon: [220, 232, 255], white: [255, 255, 255], shadow: [0, 0, 0]
   };
-  SPR.steam = (function () {
-    var cv = makeCanvas(96, 96), c = cv.getContext("2d"), rnd = seeded(77), i, x, y, r, g;
-    for (i = 0; i < 22; i++) {
-      x = 48 + (rnd() - .5) * 38; y = 52 + (rnd() - .5) * 40; r = 10 + rnd() * 22;
-      g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(1, "rgba(255,255,255,0)");
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-    }
-    return cv;
-  })();
-  SPR.grain = (function () {
-    var cv = makeCanvas(96, 96), c = cv.getContext("2d"), rnd = seeded(913), i;
-    for (i = 0; i < 1100; i++) {
-      c.fillStyle = rnd() > .5 ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.5)";
-      c.fillRect(rnd() * 96, rnd() * 96, 1, 1);
-    }
-    return cv;
-  })();
-  function glow(c, spr, x, y, r, alpha) {
-    c.save(); c.globalAlpha = clamp(alpha, 0, 1);
-    c.drawImage(spr, x - r, y - r, r * 2, r * 2); c.restore();
+  function glow(c, rgb, x, y, r, alpha) {
+    if (r <= 0 || alpha <= 0) return;
+    var g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.85 * alpha) + ")");
+    g.addColorStop(.35, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.34 * alpha) + ")");
+    g.addColorStop(1, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0)");
+    c.save(); circ(c, x, y, r); c.fillStyle = g; c.fill(); c.restore();
   }
   function softShadow(c, x, y, rx, ry, alpha) {
-    c.save(); c.globalAlpha = clamp(alpha, 0, 1);
-    c.drawImage(SPR.shadow, x - rx, y - ry, rx * 2, ry * 2); c.restore();
+    if (rx <= 0 || ry <= 0 || alpha <= 0) return;
+    c.save(); c.translate(x, y); c.scale(1, ry / rx);
+    var g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, "rgba(0,0,0," + (0.85 * alpha) + ")");
+    g.addColorStop(.55, "rgba(0,0,0," + (0.42 * alpha) + ")");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    circ(c, 0, 0, rx); c.fillStyle = g; c.fill(); c.restore();
   }
   function finish(c, w, h, wd) {
     c.save();
-    c.globalAlpha = .30; c.drawImage(SPR.shadow, -w * .28, -h * .30, w * 1.56, h * 1.62);
-    c.globalAlpha = 1;
+    softShadow(c, w * .5, h * .5, w * .78, h * .81, .30);
     c.fillStyle = vgrad(c, 0, 0, h, [[0, "rgba(0,0,0,.34)"], [.22, "rgba(0,0,0,0)"], [.78, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.30)"]]);
     c.fillRect(0, 0, w, h);
-    if (!wd.grainPat) { try { wd.grainPat = c.createPattern(SPR.grain, "repeat"); } catch (e) { wd.grainPat = null; } }
-    if (wd.grainPat) { c.globalAlpha = .045; c.fillStyle = wd.grainPat; c.fillRect(0, 0, w, h); }
+    /* deterministic film grain, same specks every frame */
+    var rnd = seeded(913), i;
+    for (i = 0; i < 110; i++) {
+      c.fillStyle = rnd() > .5 ? "rgba(255,255,255,.045)" : "rgba(0,0,0,.05)";
+      c.fillRect(rnd() * w, rnd() * h, 1, 1);
+    }
     c.restore();
   }
 
@@ -198,8 +206,7 @@
   function drawRoller(c, wd, text, x, y, now) {
     var r = wd.roller;
     if (r.cur !== text) { r.prev = r.cur; r.cur = text; r.start = now; }
-    var p = easeOut((now - r.start) / 320);
-    var widths = [], total = 0, i, ch, prevCh, off, dir, dy;
+    var widths = [], total = 0, i, ch, prevCh, off, dir, dy, local, out, inn, delay;
     for (i = 0; i < text.length; i++) { widths[i] = c.measureText(text[i]).width; total += widths[i]; }
     var cx = x, fs = wd.fontPx || 12;
     c.textBaseline = "middle"; c.textAlign = "left";
@@ -207,17 +214,25 @@
       ch = text[i];
       off = text.length - (r.prev ? r.prev.length : 0);
       prevCh = (r.prev && i - off >= 0) ? r.prev[i - off] : ch;
-      if (p < 1 && prevCh !== ch && /\d/.test(ch) && /\d/.test(prevCh)) {
+      /* right-to-left stagger; strictly sequential per slot:
+         the old digit is fully out before the new one enters,
+         so two digits are never readable together */
+      delay = (text.length - 1 - i) * 45;
+      local = clamp((now - r.start - delay) / 340, 0, 1);
+      if (local < 1 && prevCh !== ch && /\d/.test(ch) && /\d/.test(prevCh)) {
         dir = (+ch > +prevCh) ? 1 : -1; dy = dir * fs * 1.12;
+        out = easeOut(clamp(local / .42, 0, 1));
+        inn = easeOut(clamp((local - .52) / .48, 0, 1));
         c.save(); c.beginPath(); c.rect(cx - 1, y - fs * .72, widths[i] + 2, fs * 1.44); c.clip();
-        c.globalAlpha = 1 - p; c.fillText(prevCh, cx, y - dy * p);
-        c.globalAlpha = p; c.fillText(ch, cx, y + dy * (1 - p));
+        if (out < 1) { c.globalAlpha = 1 - out; c.fillText(prevCh, cx, y - dy * out); }
+        if (inn > 0) { c.globalAlpha = inn; c.fillText(ch, cx, y + dy * (1 - inn)); }
         c.restore();
       } else {
         c.fillText(ch, cx, y);
       }
       cx += widths[i];
     }
+    c.globalAlpha = 1;
     return total;
   }
   function valuePill(c, wd, text, w, h, accent, now, alignRight) {
@@ -241,10 +256,13 @@
       yy = y - ph * 44 * scale;
       xx = x + Math.sin((ph * 5.2) + i * 2.1) * 6 * scale * ph;
       s = (13 + ph * 30) * scale;
-      c.save();
-      c.globalAlpha = alpha * Math.sin(ph * Math.PI) * .8;
-      c.drawImage(SPR.steam, xx - s / 2, yy - s / 2, s, s);
-      c.restore();
+      /* layered coded vapour: three offset soft puffs that
+         expand, thin and drift sideways as they rise */
+      glow(c, SPR.white, xx, yy, s * .5, alpha * Math.sin(ph * Math.PI) * .20);
+      glow(c, SPR.white, xx + s * .16, yy - s * .14, s * .34,
+        alpha * Math.sin(ph * Math.PI) * .16);
+      glow(c, SPR.white, xx - s * .15, yy + s * .10, s * .30,
+        alpha * Math.sin(ph * Math.PI) * .13);
     }
   }
 
@@ -325,7 +343,7 @@
     var boil = .5 + .5 * Math.sin(now / 260);
     c.save();
     c.translate(potX, potBaseY - 8 * u);
-    c.rotate(Math.sin(now / 190) * .0035 * (0.5 + boil));
+    c.rotate(Math.sin(now / 190) * .0035 * (0.5 + boil) - pulseWindow(t, .12, .17) * .012);
     c.translate(-potX, -(potBaseY - 8 * u));
     var bodyG = hgrad(c, potX - potW / 2, potX + potW / 2, 0,
       [[0, "#5c6068"], [.16, "#9aa0a9"], [.34, "#e8ecf1"], [.5, "#b9bec7"], [.72, "#7d828c"], [.88, "#c9ced6"], [1, "#4c5058"]]);
@@ -380,10 +398,13 @@
     if (t < .20) fill = Math.max(fill, .04 * (1 - sstep(0, .20, t)));
     var pour = sstep(.17, .25, t) * (1 - sstep(.585, .655, t));
     /* steel mug held high, tilting — the tapri "pull" */
-    var mugLift = Math.sin(clamp((t - .17) / .49, 0, 1) * Math.PI) * 9 * u;
+    /* anticipation dip before the pull, damped settle after it */
+    var mugLift = Math.sin(clamp((t - .17) / .49, 0, 1) * Math.PI) * 9 * u
+      - pulseWindow(t, .12, .17) * 3.5 * u + settle(t, .655, .18) * 4 * u;
     var mugX = glassX + 13 * u, mugY = glassTopY - 34 * u - mugLift;
-    var mugTilt = pour * .92 + .06;
-    softShadow(c, glassX, counterY + 4 * u, 27 * u, 6 * u, .6);
+    var mugTilt = pour * .92 + .06 - pulseWindow(t, .12, .17) * .07
+      + settle(t, .655, .18) * .05;
+    softShadow(c, glassX, counterY + 4 * u, (27 + fill * 3) * u, 6 * u, .6 + fill * .12);
     /* pour stream (behind glass front, over its back wall) */
     if (pour > .01) {
       var lipX = mugX - 13 * u, lipY = mugY + 8 * u;
@@ -413,7 +434,9 @@
     glassPath(0);
     c.fillStyle = "rgba(190,220,235,.13)"; c.fill();
     if (fill > .005) {
-      var chaiTopY = glassBaseY - 5 * u - fill * (glassH - 11 * u);
+      /* surface slosh while pouring, rocking on after it stops */
+      var chaiTopY = glassBaseY - 5 * u - fill * (glassH - 11 * u)
+        + Math.sin(now / 180) * 1.2 * u * pour + settle(t, .655, .20) * 2 * u * fill;
       c.save(); glassPath(1.6 * u); c.clip();
       var chaiG = vgrad(c, 0, chaiTopY, glassBaseY,
         [[0, "#eaa653"], [.28, "#d07f2a"], [.62, "#a85a16"], [1, "#6e3608"]]);
@@ -572,7 +595,10 @@
     var speed = clamp(Math.abs(posAhead - pos) / .012, 0, 1.6);
     var trainW = w * 1.02, trainH = 56 * u, trainY = railY - trainH - 9 * u;
     var trainX = w * .5 - trainW / 2 + pos * w * .92;
-    var bob = Math.sin(now / 68) * speed * 1.1 * u;
+    var bob = Math.sin(now / 68) * speed * 1.1 * u
+      + settle(t, .44, .16) * 2.2 * u + pulseWindow(t, .63, .70) * 1.6 * u;
+    var lean = .006 * pulseWindow(t, .34, .46) - .006 * pulseWindow(t, .68, .78)
+      + settle(t, .44, .16) * .004;
     /* speed streaks */
     if (speed > .12) {
       var rndS = seeded(7);
@@ -586,8 +612,11 @@
       }
       c.globalAlpha = 1;
     }
-    softShadow(c, trainX + trainW / 2, railY + 6 * u, trainW * .52, 8 * u, .6);
+    softShadow(c, trainX + trainW / 2, railY + 6 * u,
+      trainW * (.52 - bob / (60 * u) * .02), 8 * u, .6 + bob / (60 * u) * .08);
     c.save(); c.translate(0, bob);
+    c.translate(trainX + trainW / 2, railY); c.rotate(lean);
+    c.translate(-(trainX + trainW / 2), -railY);
     /* body shell with teal livery */
     rr(c, trainX, trainY, trainW, trainH, 11 * u);
     c.fillStyle = vgrad(c, 0, trainY, trainY + trainH,
@@ -631,7 +660,7 @@
     circ(c, trainX + trainW - 5 * u, trainY + 44 * u, 5.4 * u);
     c.strokeStyle = "rgba(30,45,60,.8)"; c.lineWidth = 1.6 * u; c.stroke();
     /* windows with passengers */
-    var doorOpen = sstep(.46, .55, t) * (1 - sstep(.63, .705, t));
+    var doorOpen = spring01(sstep(.46, .55, t)) * (1 - sstep(.63, .705, t));
     var winY = trainY + 9 * u, winH = 20 * u;
     for (i = 0; i < 5; i++) {
       var wx = trainX + 12 * u + i * 31.5 * u;
@@ -655,7 +684,8 @@
       var inner = vgrad(c, 0, doorY, doorY + doorH, [[0, "#ffedbe"], [1, "#d98f3e"]]);
       c.fillStyle = inner; c.fillRect(doorX + 2 * u, doorY + 2 * u, doorW - 4 * u, doorH - 4 * u);
       /* standing passenger in the doorway */
-      var standX = doorX + doorW / 2, standA = sstep(.5, .62, t) * (1 - sstep(.66, .72, t));
+      var standX = doorX + doorW / 2 + settle(t, .55, .14) * 1.6 * u,
+        standA = sstep(.5, .62, t) * (1 - sstep(.66, .72, t));
       c.save(); c.globalAlpha = standA;
       circ(c, standX, doorY + 13 * u, 4.4 * u); c.fillStyle = "#4a3226"; c.fill();
       rr(c, standX - 5.4 * u, doorY + 17.5 * u, 10.8 * u, 17 * u, 4 * u); c.fillStyle = "#274b73"; c.fill();
@@ -710,8 +740,11 @@
       c.beginPath(); c.arc(fx3, fy - fh2 * .95, 4.4 * u * scale, Math.PI * 1.02, Math.PI * 1.98);
       c.fillStyle = "#191410"; c.fill();
     }
+    /* waiting figures lean in anticipation as doors open */
+    c.save(); c.translate(0, pulseWindow(t, .44, .55) * 1.2 * u);
     figure(w * .885, 1, "#7c3aed", "#c98d64");
     figure(w * .935, .82, "#b45309", "#8a5a3b");
+    c.restore();
     rr(c, w * .852, platY - 11 * u, 9 * u, 11 * u, 2 * u); c.fillStyle = "#0f766e"; c.fill();
     c.strokeStyle = "#0b4f4a"; c.lineWidth = 1.4 * u;
     c.beginPath(); c.arc(w * .852 + 4.5 * u, platY - 11 * u, 3.4 * u, Math.PI, TAU); c.stroke();
@@ -742,6 +775,9 @@
     if (b < .40) { scale = lerp(.72, 1.12, easeInOut(b / .40)); phase = "Inhale"; remain = Math.ceil((0.40 - b) / 0.40 * 4); }
     else if (b < .56) { scale = 1.12 + Math.sin((b - .40) / .16 * Math.PI) * .018; phase = "Hold"; remain = Math.ceil((0.56 - b) / 0.16 * 2); }
     else { scale = lerp(1.12, .72, easeInOut((b - .56) / .44)); phase = "Exhale"; remain = Math.ceil((1 - b) / 0.44 * 4); }
+    /* gather before the inhale, damped settle at full and empty */
+    scale += -pulseWindow(b, .90, 1) * .030 + settle(b, .40, .14) * .016
+      + settle(b, .0, .10) * .010;
     var cx = w * .5, cy = h * .465, R = 37 * u * scale;
     /* expanding rings shed on each breath */
     for (i = 0; i < 3; i++) {
@@ -755,7 +791,9 @@
     for (i = 0; i < calmParticles.length; i++) {
       p = calmParticles[i];
       var ang = p.ang + now / 9000 * p.sp;
-      var rad = (R + 12 * u) * p.rad * (1.14 - drift * .30) + Math.sin(now / 700 + p.ph) * 2.4 * u;
+      var rad = (R + 12 * u) * p.rad * (1.14 - drift * .30)
+        + Math.sin(now / 700 + p.ph) * 2.4 * u
+        + settle(b, .40, .16) * 3 * u * p.rad; /* particles lag the turn */
       var px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad * .80;
       if (px < 2 || px > w - 2 || py < 2 || py > h - 2) continue;
       circ(c, px, py, p.size * u * (0.7 + drift * .6));
@@ -794,7 +832,7 @@
     glow(c, SPR.violet, beadX, beadY, 11 * u, .9);
     circ(c, beadX, beadY, 3.1 * u); c.fillStyle = "#f5f3ff"; c.fill();
     /* soft ground reflection */
-    softShadow(c, cx, cy + R + 17 * u, R * 1.05, 7 * u, .5);
+    softShadow(c, cx, cy + R + 17 * u, R * (1.05 - drift * .12), 7 * u, .42 + drift * .22);
     glow(c, SPR.violet, cx, cy + R + 15 * u, R * .9, .30 * drift + .12);
     finish(c, w, h, wd);
     valuePill(c, wd, phase + " · " + Math.max(1, remain) + "s", w, h, "#c4b5fd", now, false);
@@ -854,15 +892,17 @@
     var growth;
     if (t < .90) growth = easeOut(sstep(.04, .60, t));
     else growth = lerp(1, .10, easeInOut(sstep(.90, 1, t)));
+    growth = clamp(growth + settle(t, .60, .20) * .018
+      - pulseWindow(t, 0, .06) * .012, 0, 1);
     var watering = sstep(.06, .14, t) * (1 - sstep(.30, .40, t));
     var potX = w * .5, potTopY = h * .665, potW = 66 * u, potH = 40 * u;
     var soilY = potTopY + 5 * u;
 
     /* ---- fronds: arching stems, paired leaflets unfurling with stagger ---- */
-    var sway = Math.sin(now / 1400) * .012;
+    var sway = Math.sin(now / 1400) * .012 + settle(t, .60, .20) * .010;
     for (i = 0; i < fernFronds.length; i++) {
       var fr = fernFronds[i];
-      var fg = easeOut(clamp((growth - fr.delay) / (1 - fr.delay), 0, 1));
+      var fg = spring01(clamp((growth - fr.delay) / (1 - fr.delay), 0, 1));
       if (fg <= .01) continue;
       var maxLen = 74 * u * fr.len;
       var steps = 13, pts = [], px = potX, py = soilY - 2 * u;
@@ -959,7 +999,8 @@
     /* ---- watering can spout + falling droplets + splash ---- */
     if (watering > .01) {
       c.save(); c.globalAlpha = watering;
-      c.translate(w * .135, h * .115); c.rotate(.62);
+      c.translate(w * .135, h * .115 + pulseWindow(t, .02, .14) * 3 * u);
+      c.rotate(.62 + watering * .05 + settle(t, .40, .14) * .04);
       var canG = hgrad(c, -16 * u, 16 * u, 0, [[0, "#3f6212"], [.45, "#84cc16"], [1, "#365314"]]);
       rr(c, -17 * u, -13 * u, 34 * u, 27 * u, 6 * u); c.fillStyle = canG; c.fill();
       poly(c, [[13 * u, 2 * u], [34 * u, -13 * u], [38 * u, -8 * u], [16 * u, 9 * u]]);
@@ -993,7 +1034,8 @@
     if (bfly > .01) {
       var bt = clamp((t - .60) / .35, 0, 1);
       var bx3 = lerp(w * .16, w * .80, easeInOut(bt)) + Math.sin(now / 480) * 5 * u;
-      var by3 = h * .30 - Math.sin(bt * Math.PI) * h * .13 + Math.cos(now / 390) * 4 * u;
+      var by3 = h * .30 - Math.sin(bt * Math.PI) * h * .13 + Math.cos(now / 390) * 4 * u
+        + settle(t, .72, .16) * 4 * u;
       var flap = Math.abs(Math.sin(now / 95));
       c.save(); c.translate(bx3, by3); c.rotate(Math.sin(now / 520) * .22);
       c.globalAlpha = bfly;
@@ -1071,7 +1113,8 @@
     var beatPulse = Math.pow(Math.abs(swing), 14);
     var cx = w * .5, baseY = tableY - 2 * u, bodyH = 104 * u, topW = 30 * u, botW = 74 * u;
     var topY = baseY - bodyH;
-    softShadow(c, cx, tableY + 3 * u, 52 * u, 7 * u, .7);
+    softShadow(c, cx + Math.sin(elapsed * TAU - .35) * 4 * u, tableY + 3 * u,
+      (52 - beatPulse * 3) * u, 7 * u, .66 + beatPulse * .14);
     /* wooden pyramid body with grain */
     var woodG = hgrad(c, cx - botW / 2, cx + botW / 2, 0,
       [[0, "#4a2a14"], [.22, "#7c4a22"], [.48, "#a06a34"], [.72, "#7c4a22"], [1, "#3c2110"]]);
@@ -1132,8 +1175,12 @@
     /* pendulum: pivot low, rod + sliding brass bob, true swing */
     var pivotY = baseY - 17 * u, rodLen = 88 * u;
     var bobDist = 62 * u;
-    var tipX = cx + Math.sin(angle) * rodLen, tipY = pivotY - Math.cos(angle) * rodLen;
-    var bobX = cx + Math.sin(angle) * bobDist, bobY = pivotY - Math.cos(angle) * bobDist;
+    /* rod flex trailing swing velocity; bob lags the rod */
+    var flex = Math.cos(elapsed * TAU) * 1.6 * u;
+    var tipX = cx + Math.sin(angle) * rodLen + Math.cos(angle) * flex,
+      tipY = pivotY - Math.cos(angle) * rodLen + Math.sin(angle) * flex;
+    var bobAng = Math.sin((elapsed - .018) * TAU) * .40;
+    var bobX = cx + Math.sin(bobAng) * bobDist, bobY = pivotY - Math.cos(bobAng) * bobDist;
     /* motion ghost at the extremes */
     if (Math.abs(swing) > .55) {
       c.save(); c.globalAlpha = (Math.abs(swing) - .55) * .5;
@@ -1148,7 +1195,7 @@
     c.strokeStyle = "rgba(90,98,108,.9)"; c.lineWidth = 1 * u;
     line(c, cx + 1.1 * u, pivotY, tipX + 1.1 * u, tipY);
     /* bob: brass weight with engraved line, aligned to rod */
-    c.save(); c.translate(bobX, bobY); c.rotate(angle);
+    c.save(); c.translate(bobX, bobY); c.rotate(bobAng);
     var bobG = hgrad(c, -10 * u, 10 * u, 0, [[0, "#8a641f"], [.32, "#f3d98b"], [.58, "#d9b45c"], [1, "#7c5a1a"]]);
     poly(c, [[-6.5 * u, -9 * u], [6.5 * u, -9 * u], [10 * u, 8 * u], [-10 * u, 8 * u]]);
     c.fillStyle = bobG; c.fill();
@@ -1168,7 +1215,10 @@
       var active = i === beatIdx;
       if (active) glow(c, SPR.amber, dx3, dy3, 13 * u, .55 + beatPulse * .45);
       circ(c, dx3, dy3, (active ? 3.6 + beatPulse * 1.1 : 2.7) * u);
-      c.fillStyle = active ? "#fbbf24" : "rgba(255,255,255,.28)"; c.fill();
+      var nextWarm = (!active && i === (beatIdx + 1) % 4)
+        ? Math.max(0, Math.abs(swing) - .82) * 2.4 : 0;
+      c.fillStyle = active ? "#fbbf24"
+        : "rgba(255,255,255," + (.28 + nextWarm) + ")"; c.fill();
       if (active) { circ(c, dx3 - 1 * u, dy3 - 1 * u, 1.1 * u); c.fillStyle = "rgba(255,255,255,.9)"; c.fill(); }
     }
     finish(c, w, h, wd);
@@ -1212,6 +1262,15 @@
     /* lighthouse on rocks, sweeping beam */
     var lhX = w * .145, rockY = h * .665, lhTopY = h * .285, lhW = 21 * u;
     var beamAng = Math.sin(t * TAU) * .30 - .06;
+    /* faint trailing beam echo, lagging the sweep */
+    c.save(); c.translate(w * .145, h * .285 + 7 * u);
+    c.rotate(Math.sin((t - .018) * TAU) * .30 - .06);
+    var beamEcho = c.createLinearGradient(0, 0, w * .78, 0);
+    beamEcho.addColorStop(0, "rgba(255,244,190,.16)");
+    beamEcho.addColorStop(1, "rgba(255,244,190,0)");
+    c.fillStyle = beamEcho;
+    poly(c, [[0, -5 * u], [w * .78, -38 * u], [w * .78, 38 * u], [0, 5 * u]]); c.fill();
+    c.restore();
     var lampX = lhX, lampY = lhTopY + 7 * u;
     c.save();
     c.translate(lampX, lampY); c.rotate(beamAng);
@@ -1305,10 +1364,11 @@
 
     /* ---- sailboat riding the swell ---- */
     var boatX = w * .60, boatBaseY = seaTop + 26 * u;
-    var swell = waveY(boatX, boatBaseY, 5 * u, 64 * u, phase * 1.18 + 2);
-    var swellAhead = waveY(boatX + 26 * u, boatBaseY, 5 * u, 64 * u, phase * 1.18 + 2);
+    /* hull inertia: heave and pitch answer the swell late */
+    var swell = waveY(boatX, boatBaseY, 5 * u, 64 * u, (phase - .045) * 1.18 + 2);
+    var swellAhead = waveY(boatX + 26 * u, boatBaseY, 5 * u, 64 * u, (phase - .075) * 1.18 + 2);
     var pitch = Math.atan2(swellAhead - swell, 26 * u) * .85;
-    var roll = Math.sin(now / 1250) * .028;
+    var roll = Math.sin(now / 1250 - .7) * .028;
     /* reflection shimmer under the boat */
     for (i = 0; i < 9; i++) {
       var ry2 = swell + 13 * u + i * 3.6 * u;
@@ -1436,7 +1496,7 @@
     grid.appendChild(el);
     var wd = {
       def: def, el: el, cv: cv, ctx: cv.getContext("2d"),
-      w: 0, h: 0, failed: false, grainPat: null, fontPx: 12,
+      w: 0, h: 0, failed: false, fontPx: 12,
       roller: { cur: "", prev: "", start: 0 },
       start: bootTime - LOOP * def.offset /* autoplay begins mid-animation */
     };
@@ -1470,17 +1530,24 @@
     var wave = Math.sin(t * TAU), wave2 = Math.sin(t * TAU * 2 + 1.2);
     function seg(a, b) { var v = Math.max(0, Math.min(1, (t - a) / (b - a))); return v * v * (3 - 2 * v); }
     function rhf(a, b, cc, d) { return t < b ? seg(a, b) : t < cc ? 1 : 1 - seg(cc, d); }
-    if (name === "Brew") { var p = rhf(.02, .55, .82, .99);
-      return { dx: -w * .012 * wave, dy: -w * .006 * wave2, a: 0, s: 1.035 + .030 * p }; }
-    if (name === "Line B") { var ar = seg(.04, .72);
-      return { dx: w * (.020 - .042 * ar), dy: -w * .004 * wave2, a: 0, s: 1.040 + .035 * ar }; }
-    if (name === "Calm") { var br = rhf(0, .375, .5, .875);
-      return { dx: 0, dy: -w * .010 * br, a: 0, s: 1.030 + .038 * br }; }
-    if (name === "Fern")
-      return { dx: w * .010 * wave, dy: -w * .004 * wave2, a: .0045 * wave, s: 1.045 + .014 * (.5 + .5 * wave) };
+    if (name === "Brew") { var p = rhf(.02, .55, .82, .99), st = settle(t, .655, .18);
+      return { dx: -w * .012 * wave, dy: -w * .006 * wave2 + w * .004 * st,
+        a: .0016 * st, s: 1.035 + .030 * p + .006 * st }; }
+    if (name === "Line B") { var ar = seg(.04, .72), st2 = settle(t, .44, .16);
+      return { dx: w * (.020 - .042 * ar) - w * .006 * pulseWindow(t, .63, .70),
+        dy: -w * .004 * wave2 + w * .0035 * st2, a: .0018 * st2,
+        s: 1.040 + .035 * ar + .005 * st2 }; }
+    if (name === "Calm") { var br = rhf(0, .375, .5, .875), gt = pulseWindow(t, .90, 1);
+      return { dx: 0, dy: -w * .010 * br + w * .004 * gt, a: 0,
+        s: 1.030 + .038 * br - .008 * gt }; }
+    if (name === "Fern") { var st3 = settle(t, .60, .20);
+      return { dx: w * .010 * wave, dy: -w * .004 * wave2 + w * .003 * st3,
+        a: .0045 * wave + .002 * st3, s: 1.045 + .014 * (.5 + .5 * wave) + .005 * st3 }; }
     if (name === "Tempo") { var beat = Math.pow(.5 + .5 * Math.cos(t * Math.PI * 32), 6);
-      return { dx: 0, dy: -w * .005 * beat, a: 0, s: 1.040 + .010 * beat }; }
-    return { dx: -w * .014 * wave, dy: w * .008 * wave2, a: .006 * wave, s: 1.045 + .016 * (.5 + .5 * wave) };
+      return { dx: 0, dy: -w * .005 * beat, a: .0035 * Math.sin(t * Math.PI * 16 - .6),
+        s: 1.040 + .010 * beat }; }
+    return { dx: -w * .014 * wave, dy: w * .008 * Math.sin(t * TAU * 2 + .75),
+      a: .006 * Math.sin(t * TAU - .45), s: 1.045 + .016 * (.5 + .5 * wave) };
   }
   function atmosphere(c, wd, t) {
     var w = wd.w, h = wd.h;
@@ -1504,6 +1571,21 @@
       var tw = Math.abs(.45 + .55 * Math.sin(t * TAU * 2 + i * 2.1));
       c.globalAlpha = (.13 + .26 * fade) * tw;
       c.beginPath(); c.arc(x, y, i % 7 === 0 ? 2 : 1.1, 0, TAU); c.fill();
+    }
+    /* near-camera depth planes: larger, faster motes with
+       more parallax travel than the far layer above */
+    for (var depth = 0; depth < 3; depth++) {
+      var par = Math.sin(t * TAU + depth * 1.3) * (1.5 + depth * 2.6);
+      var lift = Math.cos(t * TAU + depth * .9) * (1 + depth * 1.4);
+      for (var m = 0; m < 7; m++) {
+        var seed = depth * 31 + m;
+        var drift2 = (rnd(seed, 901) + t * (.010 + depth * .012)) % 1;
+        c.globalAlpha = .05 + depth * .045;
+        c.beginPath();
+        c.arc(drift2 * w + par, h * (.10 + rnd(seed, 902) * .62) + lift,
+          .7 + depth * .75 + rnd(seed, 903) * .6, 0, TAU);
+        c.fill();
+      }
     }
     c.globalAlpha = 1;
     for (var g = 0; g < 90; g++) {
@@ -1548,7 +1630,7 @@
   }
   function settledFrame() {
     sizeCards();
-    cards.forEach(function (wd) { drawCard(wd, bootTime + LOOP * .62); });
+    cards.forEach(function (wd) { drawCard(wd, wd.start + LOOP * .62); });
   }
   sizeCards();
   if (reduced) {

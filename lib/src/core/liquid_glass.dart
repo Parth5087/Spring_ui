@@ -16,9 +16,13 @@ import 'glass.dart';
 /// counter-glint, dark contour and inner bevel shadow. A second
 /// body can melt into this one through [mergeRect] — the two
 /// signed distance fields smooth-min together, so a lens necks
-/// into its bar instead of sitting on top of it. Pressing
-/// [interactive] glass dents the surface under the finger with a
-/// spring settle.
+/// into its bar instead of sitting on top of it, with the neck
+/// concavity shaded for corner/join continuity. Pressing
+/// [interactive] glass dents the surface under the finger: an
+/// elliptical dimple with a meniscus ring and specular spot,
+/// stretched along the drag direction while sliding, squashing
+/// anisotropically around the touch point, then bulging back
+/// with a spring overshoot on release.
 ///
 /// Where the shader cannot run (Skia, web, still loading, load
 /// failure) this falls back to the Phase 1 [GlassBox] recipe, so
@@ -35,6 +39,7 @@ class SpringLiquidGlass extends StatefulWidget {
     this.refraction = 1,
     this.frost = 0.35,
     this.tint,
+    this.color,
     this.mergeRect,
     this.mergeRadius,
     this.mergeStrength = 0,
@@ -60,9 +65,15 @@ class SpringLiquidGlass extends StatefulWidget {
   /// Frost amount 0..1 mixed into the refracted backdrop.
   final double frost;
 
-  /// Tint colour; null uses the palette primary at low alpha.
-  /// Only the alpha of the colour is used as the tint amount.
+  /// Tint colour; null uses [color] or the palette primary at
+  /// low alpha. Only the alpha of the colour is used as the
+  /// tint amount.
   final Color? tint;
+
+  /// Developer colour override: recolours the tint (and the
+  /// Phase 1 fallback) instead of the active palette primary.
+  /// Null follows the palette, including `springCustomize`.
+  final Color? color;
 
   /// A second glass body, in this widget's local coordinates
   /// (it may extend outside, e.g. a lens merging into its bar),
@@ -126,6 +137,11 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
   bool _measurePending = false;
   bool _shaderReady = SpringLiquidGlass._program != null;
   Offset _touchLocal = Offset.zero;
+  // Smoothed drag velocity (logical px/s): stretches the shader
+  // dent and the squash along the finger's travel direction.
+  Offset _velocity = Offset.zero;
+  Duration? _lastMoveStamp;
+  bool _holding = false;
 
   // Press amount driven by a real spring, so the dent and squash
   // overshoot and settle like a liquid surface, not a tween.
@@ -176,15 +192,46 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
   }
 
   void _onDown(PointerDownEvent event) {
-    _touchLocal = event.localPosition;
+    _holding = true;
+    _velocity = Offset.zero;
+    _lastMoveStamp = event.timeStamp;
+    setState(() => _touchLocal = event.localPosition);
     _springPress(1);
   }
 
   void _onMove(PointerMoveEvent event) {
+    final stamp = _lastMoveStamp;
+    _lastMoveStamp = event.timeStamp;
+    if (stamp != null) {
+      final dt = (event.timeStamp - stamp).inMicroseconds / 1e6;
+      if (dt > 0.001) {
+        final instant = (event.localPosition - _touchLocal) / dt;
+        // Heavy smoothing: the dent trails the finger like a
+        // viscous surface instead of jittering with each event.
+        _velocity = _velocity * 0.65 + instant * 0.35;
+      }
+    }
     setState(() => _touchLocal = event.localPosition);
   }
 
-  void _onUp(PointerEvent event) => _springPress(0);
+  void _onUp(PointerEvent event) {
+    _holding = false;
+    _springPress(0);
+    // Velocity decays with the press spring's own ticker: each
+    // frame of the settle bleeds the stretch out, so the dent
+    // relaxes from elliptical back to round as it bulges.
+    void decay() {
+      if (!mounted || _holding) return;
+      _velocity *= 0.82;
+      if (_velocity.distance > 4) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => decay());
+      } else {
+        _velocity = Offset.zero;
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => decay());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +240,7 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
       WidgetsBinding.instance.addPostFrameCallback(_measure);
     }
     final dark = context.springIsDark;
-    final primary = context.springPrimary;
+    final primary = widget.color ?? context.springPrimary;
     final program = SpringLiquidGlass._program;
     final rect = _globalRect;
     final canRefract = _shaderReady &&
@@ -207,6 +254,7 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
         radius: widget.radius,
         padding: widget.padding,
         interactive: widget.interactive,
+        color: widget.color,
         child: widget.child,
       );
     }
@@ -214,7 +262,10 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
     return AnimatedBuilder(
       animation: _press,
       builder: (context, _) {
-        final press = _press.value.clamp(0.0, 1.25);
+        // Raw spring value: negative during the release overshoot,
+        // which the shader renders as a bulge and the transform
+        // as a stretch past rest. Clamping at 0 would kill both.
+        final press = _press.value.clamp(-0.4, 1.25);
         final dpr = MediaQuery.devicePixelRatioOf(context);
         final radius = widget.radius.clamp(
           0.0,
@@ -262,6 +313,11 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
           merge == null ? 0 : widget.mergeStrength.clamp(0.0, 1.0),
           widget.frost.clamp(0.0, 1.0),
           0.35,
+          // uMotion: drag velocity (device px/s), stretch, reserved
+          _velocity.dx * dpr,
+          _velocity.dy * dpr,
+          (_velocity.distance / 900).clamp(0.0, 1.0),
+          0,
         ]) {
           shader.setFloat(i++, value);
         }
@@ -307,8 +363,23 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
 
         if (!widget.interactive) return body;
 
-        // Liquid squash synced with the shader dent: wider than
-        // tall while pressed, spring overshoot on release.
+        // Liquid squash synced with the shader dent, anchored at
+        // the touch point: the surface compresses toward the
+        // finger, stretches along a fast drag, and overshoots
+        // past rest (press < 0) as the spring settles.
+        final anchor = Alignment(
+          rect.width > 0
+              ? ((_touchLocal.dx / rect.width) * 2 - 1).clamp(-1.0, 1.0)
+              : 0,
+          rect.height > 0
+              ? ((_touchLocal.dy / rect.height) * 2 - 1).clamp(-1.0, 1.0)
+              : 0,
+        );
+        final speed = _velocity.distance;
+        final stretch = (speed / 900).clamp(0.0, 1.0);
+        final alongX = speed > 1 ? (_velocity.dx / speed).abs() : 0.0;
+        final alongY = speed > 1 ? (_velocity.dy / speed).abs() : 0.0;
+        final held = press.clamp(0.0, 1.25);
         return Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: _onDown,
@@ -316,10 +387,12 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
           onPointerUp: _onUp,
           onPointerCancel: _onUp,
           child: Transform(
-            alignment: Alignment.center,
+            alignment: anchor,
             transform: Matrix4.diagonal3Values(
-              1 - 0.016 * press,
-              1 - 0.042 * press,
+              1 - 0.016 * press + 0.030 * stretch * held * alongX -
+                  0.012 * stretch * held * alongY,
+              1 - 0.042 * press + 0.030 * stretch * held * alongY -
+                  0.012 * stretch * held * alongX,
               1,
             ),
             child: body,

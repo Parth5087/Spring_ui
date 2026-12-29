@@ -5,6 +5,42 @@ import 'package:flutter/services.dart';
 import '../core/glass.dart';
 import '../theme/spring_palettes.dart';
 
+/// Shared motion vocabulary for every picker in this file, so all
+/// 29 gallery demos settle with the same physical feel:
+///
+/// * [_anticipateSpring] dips slightly against the direction of
+///   travel first (anticipation), then overshoots the target and
+///   settles back (follow-through). Used for tap-driven glides:
+///   the lens, orbit, sun, water level and sky.
+/// * [_springSettle] only overshoots, for snaps and scale pops
+///   where a reverse dip would read as a mistake.
+///
+/// Drag-following motion never uses these: while the finger is
+/// down the value tracks it 1:1, and the spring only takes over
+/// on release.
+const Curve _anticipateSpring = Cubic(0.55, -0.14, 0.22, 1.12);
+const Curve _springSettle = Cubic(0.34, 1.30, 0.64, 1);
+
+/// Two-layer contact shadow: a tight dark contact line where the
+/// element meets the surface, plus a soft ambient pool under it.
+/// [lift] 0..1 grows and softens both as the element rises, so a
+/// lifting card's shadow spreads instead of staying stamped on.
+List<BoxShadow> _contactShadow(Color tint, double lift) {
+  final t = lift.clamp(0.0, 1.0);
+  return [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.16 - 0.06 * t),
+      blurRadius: 3 + 3 * t,
+      offset: Offset(0, 1 + 2 * t),
+    ),
+    BoxShadow(
+      color: tint.withValues(alpha: 0.28 + 0.14 * t),
+      blurRadius: 10 + 12 * t,
+      offset: Offset(0, 4 + 7 * t),
+    ),
+  ];
+}
+
 /// Date & time picker styles, each mechanically distinct and grouped
 /// date first, then schedule, then time in the example gallery:
 /// slide/tap range calendar, spinning 3D drums, horizontal week strip,
@@ -173,7 +209,17 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
       curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutBack),
       builder: (context, t, c) => Transform.translate(
         offset: Offset(0, (1 - t) * 16),
-        child: Transform.scale(scale: 0.88 + 0.12 * t, child: c),
+        child: Transform.rotate(
+          // Alternate a whisper of counter-rotation so the grid
+          // assembles like dealt cards, not stamped tiles.
+          angle: (1 - t) * (index.isEven ? 0.035 : -0.035),
+          alignment: Alignment.bottomCenter,
+          child: Transform.scale(
+            scale: 0.88 + 0.12 * t,
+            alignment: Alignment.bottomCenter,
+            child: c,
+          ),
+        ),
       ),
       child: child,
     );
@@ -182,25 +228,32 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   /// Pulse ring around a freshly picked endpoint: expands once and
   /// settles as a thin rim, never blinking out of existence.
   Widget _pulseRing(BuildContext context, Object pulseKey, Widget child) {
-    return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-      TweenAnimationBuilder<double>(
-        key: ValueKey(pulseKey),
+    Widget ring(double delay, double grow, double strength) {
+      return TweenAnimationBuilder<double>(
+        key: ValueKey('$pulseKey-$delay'),
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 620),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 760),
+        // The echo ring leaves a beat after the first, like a
+        // ripple's second crest.
+        curve: Interval(delay, 1, curve: Curves.easeOutCubic),
         builder: (context, t, _) => Container(
-          width: 34 + 14 * t,
-          height: 34 + 14 * t,
+          width: 34 + grow * t,
+          height: 34 + grow * t,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: context.springPrimary
-                  .withValues(alpha: 0.55 * (1 - t) + 0.12),
+              color: context.springPrimary.withValues(
+                  alpha: strength * (1 - t) + 0.10),
               width: 2 - 1.2 * t,
             ),
           ),
         ),
-      ),
+      );
+    }
+
+    return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+      ring(0, 14, 0.55),
+      ring(0.22, 22, 0.30),
       child,
     ]);
   }
@@ -209,9 +262,11 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     return GestureDetector(
       onTap: enabled ? () { HapticFeedback.selectionClick(); onTap(); } : null,
       child: AnimatedScale(
-        scale: selected ? 1.05 : 1,
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutBack,
+        // In-range cells lift a touch too, so a range reads as one
+        // raised ribbon between its two endpoints.
+        scale: selected ? 1.06 : (inRange ? 1.02 : 1),
+        duration: const Duration(milliseconds: 380),
+        curve: _springSettle,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic,
           height: height, alignment: Alignment.center,
@@ -222,11 +277,13 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               color: selected
                   ? Colors.white.withValues(alpha: 0.35)
                   : context.springSubInk.withValues(alpha: 0.10),
-              width: 0.8,
+              width: selected ? 1.2 : 0.8,
             ),
             boxShadow: selected
-                ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5))]
-                : const [],
+                ? _contactShadow(context.springDeep, 0.7)
+                : inRange
+                    ? _contactShadow(context.springDeep, 0.25)
+                    : const [],
           ),
           child: AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 260),
@@ -258,9 +315,10 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
         // fully out before new text in (never overlapping).
         Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8)),
-            child: AnimatedSize(duration: const Duration(milliseconds: 340),
-                curve: Curves.easeOutCubic, alignment: Alignment.centerRight,
+                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+                boxShadow: _contactShadow(context.springDeep, 0.45)),
+            child: AnimatedSize(duration: const Duration(milliseconds: 380),
+                curve: _springSettle, alignment: Alignment.centerRight,
                 child: SpringRollingText(value,
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)))),
       ]);
@@ -277,11 +335,12 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
           border: Border.all(color: context.springSubInk.withValues(alpha: 0.10), width: 0.8)),
       child: Stack(children: [
         AnimatedAlign(
-          duration: const Duration(milliseconds: 420), curve: Curves.easeOutBack,
+          duration: const Duration(milliseconds: 460), curve: _anticipateSpring,
           alignment: _pm ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(width: 92, height: 40, margin: const EdgeInsets.symmetric(horizontal: 2),
               decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8))),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+                  boxShadow: _contactShadow(context.springDeep, 0.5))),
         ),
         Row(children: [
           for (final pm in const [false, true])
@@ -291,8 +350,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               child: Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
                 AnimatedRotation(
                   turns: _pm == pm ? 0 : 0.5,
-                  duration: const Duration(milliseconds: 480),
-                  curve: Curves.easeOutBack,
+                  duration: const Duration(milliseconds: 520),
+                  curve: _springSettle,
                   child: Icon(pm ? Icons.nightlight_round : Icons.wb_sunny_rounded,
                       size: 16, color: _pm == pm ? Colors.white : context.springSubInk),
                 ),
@@ -440,7 +499,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
     return TweenAnimationBuilder<double>(
       tween: Tween(end: angle),
       duration: Duration(milliseconds: ms),
-      curve: Curves.easeOutCubic,
+      // A whisper of gear backlash: the hand overshoots its notch
+      // and settles back, like a real movement taking up slack.
+      curve: _springSettle,
       builder: (context, a, child) => Transform.rotate(angle: a, child: child),
       child: Align(
         alignment: Alignment.centerRight,
@@ -526,7 +587,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                   onTap: () => _pickDay(i + 10),
                   // Fixed height: the selected day lifts, tilts and grows
                   // inside its slot, so the strip never reserves space.
-                  child: AnimatedContainer(duration: const Duration(milliseconds: 420), curve: Curves.easeOutBack,
+                  child: AnimatedContainer(duration: const Duration(milliseconds: 480), curve: _springSettle,
                     width: 56, height: 92, padding: const EdgeInsets.symmetric(vertical: 10),
                     transform: Matrix4.identity()
                       ..setEntry(3, 2, 0.0012)
@@ -539,10 +600,12 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                             ? Colors.white.withValues(alpha: 0.35)
                             : context.springSubInk.withValues(alpha: 0.10), width: 0.8),
                         boxShadow: i + 10 == _day
-                            ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 7))]
-                            : const []),
+                            ? _contactShadow(context.springDeep, 0.85)
+                            : _contactShadow(context.springDeep, 0.15)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(_week[(i + 3) % 7], style: TextStyle(color: i + 10 == _day ? Colors.white : context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800)),
+                      AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 300),
+                        style: TextStyle(color: i + 10 == _day ? Colors.white : context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800),
+                        child: Text(_week[(i + 3) % 7])),
                       const SizedBox(height: 4),
                       AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 300),
                         style: TextStyle(color: i + 10 == _day ? Colors.white : context.springInk,
@@ -550,7 +613,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                         child: Text('${i + 10}')),
                       const SizedBox(height: 5),
                       // Dot stretches into a bar on the selected day.
-                      AnimatedContainer(duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack,
+                      AnimatedContainer(duration: const Duration(milliseconds: 420), curve: _springSettle,
                           width: i + 10 == _day ? 20 : 6, height: 5,
                           decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
                               color: i + 10 == _day ? Colors.white : context.springPrimary.withValues(alpha: 0.25))),
@@ -575,7 +638,24 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                     transform: Matrix4.identity()
                       ..setEntry(3, 2, 0.0016)
                       ..rotateX(t * 1.15),
-                    child: c,
+                    // Shade deepens edge-on and lifts as the cell
+                    // lands flat, so the flip reads as paper.
+                    child: Stack(children: [
+                      c,
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(
+                                  alpha: 0.20 *
+                                      math.sin(math.pi * (1 - t))
+                                          .clamp(0.0, 1.0)),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
                   ),
                   child: _cell(context, _months[row * 4 + col], _month == row * 4 + col,
                       () { setState(() { _monthTouched = true; _month = row * 4 + col; _clampDay(); }); _emit(); }),
@@ -602,8 +682,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 child: GestureDetector(
                   onTap: () => _pickDay(days[i]),
                   child: AnimatedScale(
-                    scale: _day == days[i] ? 1.04 : 1,
-                    duration: const Duration(milliseconds: 340), curve: Curves.easeOutBack,
+                    scale: _day == days[i] ? 1.045 : 1,
+                    duration: const Duration(milliseconds: 380), curve: _springSettle,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic,
                       height: 52, padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -614,8 +694,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                             ? Colors.white.withValues(alpha: 0.35)
                             : context.springSubInk.withValues(alpha: 0.10), width: 0.8),
                         boxShadow: _day == days[i]
-                            ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5))]
-                            : const [],
+                            ? _contactShadow(context.springDeep, 0.65)
+                            : _contactShadow(context.springDeep, 0.12),
                       ),
                       alignment: Alignment.center,
                       child: Text(labels[i],
@@ -665,10 +745,25 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               tween: Tween(begin: 0, end: 1),
               duration: const Duration(milliseconds: 760),
               curve: Curves.linear,
-              builder: (context, t, child) => Transform.rotate(
-                angle: math.sin(t * math.pi * 4) * 0.22 * (1 - t) * (1 - t),
-                alignment: Alignment.topCenter,
-                child: child,
+              builder: (context, t, child) => Transform.translate(
+                // The clapper lags the swing: a small sideways
+                // follow-through under the rotation.
+                offset: Offset(
+                    math.sin(t * math.pi * 4 - 0.9) *
+                        3.5 *
+                        (1 - t),
+                    0),
+                child: Transform.rotate(
+                  angle: math.sin(t * math.pi * 4) *
+                      0.22 *
+                      (1 - t) *
+                      (1 - t),
+                  alignment: Alignment.topCenter,
+                  child: Transform.scale(
+                    scale: 1 + 0.10 * math.sin(math.pi * t),
+                    child: child,
+                  ),
+                ),
               ),
               child: Icon(Icons.notifications_active_rounded,
                   size: 30, color: context.springPrimary),
@@ -678,7 +773,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               for (var i = 0; i < 7; i++) Expanded(child: Center(child: _rise(i, GestureDetector(
                 onTap: () { HapticFeedback.selectionClick(); setState(() { _repeat.contains(i) ? _repeat.remove(i) : _repeat.add(i); _bellSwing++; }); _emit(); },
                 child: AnimatedScale(scale: _repeat.contains(i) ? 1.10 : 1,
-                  duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
+                  duration: const Duration(milliseconds: 400), curve: _springSettle,
                   child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic,
                     width: 40, height: 40, alignment: Alignment.center,
                     decoration: BoxDecoration(shape: BoxShape.circle,
@@ -687,8 +782,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                             ? Colors.white.withValues(alpha: 0.35)
                             : context.springSubInk.withValues(alpha: 0.10), width: 0.8),
                         boxShadow: _repeat.contains(i)
-                            ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))]
-                            : const []),
+                            ? _contactShadow(context.springDeep, 0.6)
+                            : _contactShadow(context.springDeep, 0.1)),
                     child: Text(_week[i][0], style: TextStyle(color: _repeat.contains(i) ? Colors.white : context.springInk, fontWeight: FontWeight.w900)))))))),
             ]),
             const SizedBox(height: 12),
@@ -748,7 +843,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                   top: 110 + 76 * math.sin(i / 12 * math.pi * 2 - math.pi / 2) - 15,
                   child: AnimatedScale(
                     scale: i == _hour ? 1.20 : 1,
-                    duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack,
+                    duration: const Duration(milliseconds: 420), curve: _springSettle,
                     child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic,
                       width: 30, height: 30, alignment: Alignment.center,
                       decoration: BoxDecoration(shape: BoxShape.circle,
@@ -859,15 +954,15 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             // (min sliver keeps the bar visible at zero).
             LayoutBuilder(builder: (context, c) => Stack(clipBehavior: Clip.none, children: [
               Container(height: 8, decoration: BoxDecoration(color: context.springSurface, borderRadius: BorderRadius.circular(99))),
-              AnimatedContainer(duration: const Duration(milliseconds: 360), curve: Curves.easeOutCubic,
+              AnimatedContainer(duration: const Duration(milliseconds: 440), curve: _springSettle,
                   height: 8, width: math.max(14.0, c.maxWidth * fraction),
                   decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99))),
-              AnimatedPositioned(duration: const Duration(milliseconds: 360), curve: Curves.easeOutCubic,
+              AnimatedPositioned(duration: const Duration(milliseconds: 440), curve: _springSettle,
                   left: math.max(14.0, c.maxWidth * fraction) - 9, top: -5,
                   child: Container(width: 18, height: 18,
                       decoration: BoxDecoration(shape: BoxShape.circle, gradient: context.springFlood,
                           border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: [BoxShadow(color: context.springDeep.withValues(alpha: 0.40), blurRadius: 8, offset: const Offset(0, 3))]))),
+                          boxShadow: _contactShadow(context.springDeep, 0.55)))),
             ])),
             const SizedBox(height: 12),
             SpringRollingText('Starts 10:30 AM · ends $endLabel',
@@ -952,7 +1047,7 @@ class _SpringDrumState extends State<_SpringDrum> {
     super.didUpdateWidget(old);
     if (widget.index != old.index && !_fromScroll && _controller.hasClients) {
       _controller.animateToItem(widget.index,
-          duration: const Duration(milliseconds: 460), curve: Curves.easeOutCubic);
+          duration: const Duration(milliseconds: 520), curve: _springSettle);
     }
     _fromScroll = false;
   }
@@ -969,14 +1064,23 @@ class _SpringDrumState extends State<_SpringDrum> {
       // Clean glass selection lens: thin rim, no shadow streak.
       // Lens is inset from the drum edges so neighbouring drums'
       // lenses never touch or overlap.
-      ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-          child: Container(height: 50, margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(
-              color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.18 : 0.10),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.springPrimary.withValues(alpha: 0.38), width: 0.8))),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: _contactShadow(context.springDeep, 0.35),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: Container(height: 50, decoration: BoxDecoration(
+                  color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.18 : 0.10),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: context.springPrimary.withValues(alpha: 0.38), width: 0.8))),
+            ),
+          ),
         ),
       ),
       // Depth fade: items roll away into shadow at both ends of the
@@ -986,7 +1090,7 @@ class _SpringDrumState extends State<_SpringDrum> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
-          stops: [0.0, 0.30, 0.70, 1.0],
+          stops: [0.0, 0.24, 0.76, 1.0],
         ).createShader(rect),
         blendMode: BlendMode.dstIn,
         child: ListWheelScrollView.useDelegate(
@@ -1229,7 +1333,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     _flip
         .animateTo(1,
             duration: const Duration(milliseconds: 1050),
-            curve: const Cubic(0.45, 0, 0.15, 1))
+            // The page first lifts a hair against the turn
+            // (anticipation), then sweeps over the spine.
+            curve: const Cubic(0.5, -0.06, 0.15, 1.04))
         .whenComplete(() => _finishFlip(commit: true));
   }
 
@@ -1283,10 +1389,11 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             borderRadius: BorderRadius.circular(99),
             border: Border.all(
                 color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+            boxShadow: _contactShadow(context.springDeep, 0.45),
           ),
           child: AnimatedSize(
-            duration: const Duration(milliseconds: 340),
-            curve: Curves.easeOutCubic,
+            duration: const Duration(milliseconds: 380),
+            curve: _springSettle,
             alignment: Alignment.centerRight,
             child: SpringRollingText(value,
                 style: const TextStyle(
@@ -1313,9 +1420,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         onTap();
       },
       child: AnimatedScale(
-        scale: selected ? 1.06 : 1,
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutBack,
+        scale: selected ? 1.07 : (inRange ? 1.02 : 1),
+        duration: const Duration(milliseconds: 380),
+        curve: _springSettle,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutCubic,
@@ -1331,8 +1438,11 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               color: selected
                   ? Colors.white.withValues(alpha: 0.35)
                   : context.springSubInk.withValues(alpha: 0.10),
-              width: 0.8,
+              width: selected ? 1.2 : 0.8,
             ),
+            boxShadow: selected
+                ? _contactShadow(context.springDeep, 0.7)
+                : const [],
           ),
           child: Text('$d',
               style: TextStyle(
@@ -1457,8 +1567,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             setState(() => _capsuleOpen = !_capsuleOpen);
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 520),
-            curve: Curves.easeOutBack,
+            duration: const Duration(milliseconds: 560),
+            curve: _anticipateSpring,
             height: 56,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
@@ -1471,6 +1581,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               borderRadius: BorderRadius.circular(_capsuleOpen ? 20 : 99),
               border: Border.all(
                   color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+              boxShadow: _contactShadow(
+                  context.springDeep, _capsuleOpen ? 0.3 : 0.65),
             ),
             child: Row(children: [
               Icon(Icons.calendar_month_rounded,
@@ -1487,8 +1599,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               ),
               AnimatedRotation(
                 turns: _capsuleOpen ? 0.5 : 0,
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutBack,
+                duration: const Duration(milliseconds: 460),
+                curve: _springSettle,
                 child: Icon(Icons.keyboard_arrow_down_rounded,
                     color:
                         _capsuleOpen ? context.springPrimary : Colors.white),
@@ -1497,8 +1609,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 560),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 620),
+          curve: _springSettle,
           alignment: Alignment.topCenter,
           child: _capsuleOpen
               ? Padding(
@@ -1521,6 +1633,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         decoration: BoxDecoration(
                           gradient: context.springFlood,
                           borderRadius: BorderRadius.circular(99),
+                          boxShadow: _contactShadow(
+                              context.springDeep, 0.55),
                         ),
                         child: const Text('Done',
                             style: TextStyle(
@@ -1557,15 +1671,33 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               }),
             ),
             AnimatedPositioned(
-              duration: const Duration(milliseconds: 560),
-              curve: Curves.easeOutCubic,
+              duration: const Duration(milliseconds: 640),
+              curve: _anticipateSpring,
               left: (centre.dx - cellW * 0.58)
                   .clamp(0.0, c.maxWidth - cellW * 1.16),
               top: (centre.dy - 25).clamp(14.0, 262.0 - 50),
               width: cellW * 1.16,
               height: 50,
               child: IgnorePointer(
-                child: ClipRRect(
+                // Squash-and-settle on arrival: the lens lands
+                // stretched from its glide, then rounds out.
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('lens-land-$_day'),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 640),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, child) => Transform.scale(
+                    scaleX: 1 + 0.10 * (1 - t),
+                    scaleY: 1 - 0.06 * (1 - t),
+                    child: child,
+                  ),
+                  child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow:
+                        _contactShadow(context.springDeep, 0.5),
+                  ),
+                  child: ClipRRect(
                   borderRadius: BorderRadius.circular(99),
                   child: BackdropFilter(
                     filter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
@@ -1586,6 +1718,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                               fontWeight: FontWeight.w900,
                               fontSize: 20)),
                     ),
+                  ),
+                  ),
                   ),
                 ),
               ),
@@ -1758,7 +1892,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       duration: Duration(
                           milliseconds:
                               (200 + 820 * remaining).round()),
-                      curve: const Cubic(0.45, 0, 0.15, 1))
+                      // Paper slap: the leaf overshoots flat by a
+                      // degree and settles, either way it lands.
+                      curve: const Cubic(0.45, 0, 0.15, 1.06))
                   .whenComplete(() => _finishFlip(commit: commit));
             },
             onHorizontalDragCancel: () {
@@ -1789,7 +1925,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     ? -math.pi * t
                     : -math.pi * (1 - t);
                 final showBack = angle.abs() > math.pi / 2;
-                final lift = math.sin(math.pi * t);
+                final lift =
+                    math.sin(math.pi * t).clamp(0.0, 1.0);
                 return Stack(clipBehavior: Clip.none, children: [
                   // Month underneath, shaded by the turning page.
                   RepaintBoundary(
@@ -1806,6 +1943,27 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                               Colors.black.withValues(alpha: 0),
                             ],
                             stops: const [0, 0.55],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Spine contact shadow: darkest at the binding,
+                  // widening as the leaf stands edge-on.
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 10 + 30 * lift,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.black
+                                  .withValues(alpha: 0.26 * lift),
+                              Colors.black.withValues(alpha: 0),
+                            ],
                           ),
                         ),
                       ),
@@ -2105,6 +2263,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
   void _finishTear() {
     if (!mounted) return;
+    HapticFeedback.selectionClick();
     setState(() {
       if (_month == 11) _year++;
       _month = (_month + 1) % 12;
@@ -2130,15 +2289,20 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         .animateTo(1,
             duration:
                 Duration(milliseconds: (260 + 620 * remaining).round()),
-            curve: const Cubic(0.55, 0.05, 0.85, 0.4))
+            // Anticipation first: the sheet tugs up against the
+            // perforation (value dips below the start), the fibres
+            // strain, then gravity takes it.
+            curve: const Cubic(0.55, -0.14, 0.85, 0.4))
         .whenComplete(_finishTear);
   }
 
   void _tearSpringBack() {
     _tearTick = 0;
+    // Paper settle: the sheet slaps back onto the pad, overshoots
+    // a hair past flat and relaxes.
     _tear.animateTo(0,
-        duration: const Duration(milliseconds: 620),
-        curve: const Cubic(0.34, 1.35, 0.64, 1));
+        duration: const Duration(milliseconds: 680),
+        curve: const Cubic(0.34, 1.45, 0.64, 1));
   }
 
   /// Tear-off desk calendar, rebuilt as a physical pad: a binding
@@ -2175,7 +2339,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     : 80 + math.pow(fall, 1.7).toDouble() * 440;
                 final bend = math.sin(
                     math.pi * (t * 1.12).clamp(-0.18, 1.0));
-                final settle = Curves.easeOutCubic
+                // The next sheet springs up into place with a
+                // small overshoot as the weight leaves the pad.
+                final settle = Curves.easeOutBack
                     .transform(t.clamp(0.0, 1.0));
                 return Stack(children: [
                   // Pad stack: two sheet edges peeking out behind.
@@ -2228,8 +2394,24 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                           Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(
-                                    alpha: 0.16 * (1 - settle)),
+                                // Cast shade from the departing
+                                // sheet, deepest while it bends
+                                // over the pad, gone once it falls.
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withValues(
+                                        alpha: (0.16 * (1 - settle) +
+                                                0.20 *
+                                                    bend *
+                                                    (1 - fall))
+                                            .clamp(0.0, 0.38)),
+                                    Colors.black.withValues(
+                                        alpha: (0.10 * (1 - settle))
+                                            .clamp(0.0, 0.10)),
+                                  ],
+                                ),
                                 borderRadius:
                                     BorderRadius.circular(20),
                               ),
@@ -2255,11 +2437,35 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                             top: Radius.circular(16),
                           ),
                         ),
-                        child: const CustomPaint(
+                        child: CustomPaint(
                           painter: _PerforationPainter(
-                            color: Color(0xCCFFFFFF),
+                            color: const Color(0xCCFFFFFF),
+                            tear: pull,
                           ),
-                          child: SizedBox.expand(),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Contact shadow the stub casts on the sheet
+                  // below it, thinning as the rip frees the page.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 28,
+                    height: 12,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(
+                                  alpha: 0.20 * (1 - pull * 0.6)),
+                              Colors.black.withValues(alpha: 0),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -2274,16 +2480,25 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     bottom: 8,
                     child: Transform.translate(
                       offset: Offset(
-                        fall * fall * 36,
+                        // Dropped paper does not fall straight:
+                        // it drifts and sways side to side.
+                        fall * fall * 36 +
+                            math.sin(fall * math.pi) * 12,
                         drop,
                       ),
                       child: Transform(
                         alignment: Alignment.topCenter,
                         transform: Matrix4.identity()
                           ..setEntry(3, 2, 0.0011)
-                          ..rotateX(-0.30 * bend)
+                          ..rotateX(-0.30 * bend +
+                              math.sin(fall * math.pi * 1.5) *
+                                  0.10 *
+                                  fall)
                           ..rotateZ(0.018 * pull +
-                              0.10 * fall * fall),
+                              0.10 * fall * fall +
+                              math.sin(fall * math.pi * 2) *
+                                  0.035 *
+                                  fall),
                         child: ClipPath(
                           clipper: _RippedEdgeClipper(pull),
                           child: GestureDetector(
@@ -2409,7 +2624,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         .animateTo(1,
             duration:
                 Duration(milliseconds: (420 + 680 * remaining).round()),
-            curve: const Cubic(0.45, 0, 0.15, 1))
+            // Anticipation dip (the leaf presses back against the
+            // rings) then a slap overshoot past flat behind.
+            curve: const Cubic(0.5, -0.07, 0.18, 1.05))
         .whenComplete(_finishSpiral);
   }
 
@@ -2434,15 +2651,21 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
           child: AnimatedBuilder(
             animation: _spiral,
             builder: (context, _) {
-              final t = _spiral.value.clamp(0.0, 1.0);
-              final shade = math.sin(math.pi * t);
+              // Raw value may dip below 0 (anticipation / spring
+              // back) or overshoot past 1 (leaf slap): both read
+              // as paper, so keep them, just bounded.
+              final t = _spiral.value.clamp(-0.08, 1.06);
+              final shade =
+                  math.sin(math.pi * t).clamp(0.0, 1.0);
               return Stack(children: [
                 Positioned(
                   left: 0,
                   right: 0,
                   top: 30,
                   bottom: 0,
-                  child: Transform.scale(
+                  child: Transform.translate(
+                    offset: Offset(0, 5 * (1 - t.clamp(0.0, 1.0))),
+                    child: Transform.scale(
                     scale: 0.985 + 0.015 * t,
                     alignment: Alignment.topCenter,
                     child: Stack(children: [
@@ -2450,13 +2673,24 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       Positioned.fill(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Colors.black
-                                .withValues(alpha: 0.20 * shade),
+                            // Cast shade of the turning leaf,
+                            // deepest at the binding.
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(
+                                    alpha: 0.30 * shade),
+                                Colors.black.withValues(
+                                    alpha: 0.06 * shade),
+                              ],
+                            ),
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
                       ),
                     ]),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -2486,13 +2720,13 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                           _spiral.animateTo(0,
                               duration:
                                   const Duration(milliseconds: 620),
-                              curve: const Cubic(0.34, 1.3, 0.64, 1));
+                              curve: const Cubic(0.34, 1.45, 0.64, 1));
                         }
                       },
                       onVerticalDragCancel: () => _spiral.animateTo(0,
                           duration:
                               const Duration(milliseconds: 620),
-                          curve: const Cubic(0.34, 1.3, 0.64, 1)),
+                          curve: const Cubic(0.34, 1.45, 0.64, 1)),
                       child: Stack(children: [
                         _monthPage(context, _month,
                             interactive: t < 0.05,
@@ -2521,15 +2755,45 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     ),
                   ),
                 ),
-                const Positioned(
+                // Ring contact shadow on the page below.
+                Positioned(
+                  left: 6,
+                  right: 6,
+                  top: 30,
+                  height: 14,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(
+                                alpha: 0.14 + 0.16 * shade),
+                            Colors.black.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
                   left: 10,
                   right: 10,
                   top: 0,
                   height: 42,
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _SpiralRingsPainter(),
-                      child: SizedBox.expand(),
+                  // The rings flex a touch as the leaf hauls on
+                  // them edge-on, then relax.
+                  child: Transform.translate(
+                    offset: Offset(0, shade * 2.5),
+                    child: Transform.rotate(
+                      angle: shade * 0.008,
+                      child: const IgnorePointer(
+                        child: CustomPaint(
+                          painter: _SpiralRingsPainter(),
+                          child: SizedBox.expand(),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -2652,8 +2916,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   tween: Tween(end: _orbitPos),
                   duration: Duration(
                       milliseconds:
-                          (_orbitDragging || reduced) ? 1 : 680),
-                  curve: const Cubic(0.22, 1, 0.36, 1),
+                          (_orbitDragging || reduced) ? 1 : 720),
+                  // The ring recoils a step against the throw,
+                  // swings the day past the front and settles.
+                  curve: _anticipateSpring,
                   builder: (context, pos, _) {
                     final cx = width / 2;
                     const cy = 151.0;
@@ -2673,6 +2939,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         child: CustomPaint(
                           painter: _OrbitPainter(
                             ambient: reduced ? 0 : _ambient.value,
+                            pos: pos,
                             primary: context.springPrimary,
                             dark: context.springIsDark,
                           ),
@@ -2684,7 +2951,20 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         top: cy - 47,
                         width: 94,
                         height: 94,
-                        child: Container(
+                        // The planet answers each new day with a
+                        // small gravitational pulse.
+                        child: TweenAnimationBuilder<double>(
+                          key: ValueKey('planet-$_day'),
+                          tween: Tween(begin: 0, end: 1),
+                          duration:
+                              const Duration(milliseconds: 520),
+                          curve: _springSettle,
+                          builder: (context, t, child) =>
+                              Transform.scale(
+                            scale: 1 + 0.045 * (1 - t),
+                            child: child,
+                          ),
+                          child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: context.springFlood,
@@ -2722,6 +3002,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                       fontWeight: FontWeight.w800,
                                       fontSize: 11)),
                             ],
+                          ),
                           ),
                         ),
                       ),
@@ -2762,10 +3043,20 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                   shape: BoxShape.circle,
                                   gradient: selected
                                       ? context.springFlood
-                                      : LinearGradient(colors: [
-                                          context.springSurface,
-                                          context.springSurface,
-                                        ]),
+                                      : LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            Color.lerp(
+                                                context.springSurface,
+                                                context.springPrimary,
+                                                0.10 +
+                                                    0.22 *
+                                                        ((depth + 1) /
+                                                            2))!,
+                                            context.springSurface,
+                                          ],
+                                        ),
                                   border: Border.all(
                                     color: selected
                                         ? Colors.white
@@ -2774,16 +3065,16 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                             .withValues(alpha: 0.25),
                                     width: 0.8,
                                   ),
-                                  boxShadow: selected
-                                      ? [
-                                          BoxShadow(
-                                            color: context.springDeep
-                                                .withValues(alpha: 0.5),
-                                            blurRadius: 14,
-                                            offset: const Offset(0, 5),
-                                          ),
-                                        ]
-                                      : const [],
+                                  // Every orb casts a shadow sized
+                                  // by its depth: front orbs float
+                                  // high, back orbs sit flat.
+                                  boxShadow: _contactShadow(
+                                      context.springDeep,
+                                      selected
+                                          ? 0.9
+                                          : 0.12 +
+                                              0.55 *
+                                                  ((depth + 1) / 2)),
                                 ),
                                 child: Text('${i + 1}',
                                     style: TextStyle(
@@ -2909,8 +3200,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
       return;
     }
     _origami.animateTo(target,
-        duration: const Duration(milliseconds: 1150),
-        curve: const Cubic(0.22, 1, 0.36, 1));
+        duration: const Duration(milliseconds: 1200),
+        // The strip first presses down against the unfold
+        // (anticipation), panels overshoot flat and settle.
+        curve: const Cubic(0.5, -0.06, 0.22, 1.05));
   }
 
   /// Origami month: the calendar is folded paper. Tap Unfold and
@@ -2931,7 +3224,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
         AnimatedBuilder(
           animation: _origami,
           builder: (context, _) {
-            final t = _origami.value.clamp(0.0, 1.0);
+            // Raw value may dip below 0 or overshoot past 1 with
+            // the anticipation/spring curve; bounded, both read
+            // as paper pressing and slapping flat.
+            final t = _origami.value.clamp(-0.06, 1.04);
             // One month grid, exactly 268 tall (10 top padding +
             // 16 weekday row + 6 gap + 6 rows of 38 + 8 bottom
             // padding), shown through four 67-tall panel slices.
@@ -2943,12 +3239,15 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               child: Stack(children: [
                 for (var i = 3; i >= 0; i--)
                   Builder(builder: (context) {
+                    // Panels open one after another down the
+                    // creases, each finishing before the next is
+                    // halfway: a travelling unfold, not a fan.
                     final local =
-                        ((t * 1.30) - i * 0.10).clamp(0.0, 1.0);
+                        ((t * 1.42) - i * 0.14).clamp(0.0, 1.0);
                     final eased =
                         Curves.easeOutCubic.transform(local);
                     final fold = (1 - eased) *
-                        (i.isEven ? -1.18 : 1.18);
+                        (i.isEven ? -1.28 : 1.28);
                     return Positioned(
                       left: 0,
                       right: 0,
@@ -2980,14 +3279,40 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                       interactive: t >= 0.98),
                                 ),
                               ),
+                              // Travelling fold shade: the panel
+                              // is dark while creased, brightens
+                              // as it lies flat; the crease edge
+                              // keeps a contact line of shadow.
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.white.withValues(
+                                              alpha: 0.10 *
+                                                  (1 - local)),
+                                          Colors.black.withValues(
+                                              alpha: 0.30 *
+                                                  (1 - local)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ),
                     );
                   }),
-                // Crease shade lines between panels.
-                for (var i = 1; i < 4; i++)
+                // Crease lines between panels: a shadow line with
+                // a paper highlight just under it, like a real
+                // fold catching light on one side.
+                for (var i = 1; i < 4; i++) ...[
                   Positioned(
                     left: 6,
                     right: 6,
@@ -2996,12 +3321,29 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.black
-                              .withValues(alpha: 0.22 * t),
+                          color: Colors.black.withValues(
+                              alpha:
+                                  (0.22 * t).clamp(0.0, 0.22)),
                         ),
                       ),
                     ),
                   ),
+                  Positioned(
+                    left: 6,
+                    right: 6,
+                    top: 59 + i * panelH * t,
+                    height: 1,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(
+                              alpha:
+                                  (0.16 * t).clamp(0.0, 0.16)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 Positioned(
                   left: 0,
                   right: 0,
@@ -3016,8 +3358,15 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                           (_origami.value + d.delta.dy / 300)
                               .clamp(0.0, 1.0);
                     },
-                    onVerticalDragEnd: (_) {
-                      _origamiOpen = _origami.value > 0.45;
+                    onVerticalDragEnd: (d) {
+                      // A fling decides by direction; a slow
+                      // release settles to the nearest state.
+                      final v = d.primaryVelocity ?? 0;
+                      _origamiOpen = v > 420
+                          ? true
+                          : v < -420
+                              ? false
+                              : _origami.value > 0.45;
                       if (MediaQuery.disableAnimationsOf(context)) {
                         setState(() =>
                             _origami.value = _origamiOpen ? 1 : 0);
@@ -3026,8 +3375,16 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       _origami.animateTo(
                           _origamiOpen ? 1 : 0,
                           duration:
-                              const Duration(milliseconds: 760),
-                          curve: const Cubic(0.22, 1, 0.36, 1));
+                              const Duration(milliseconds: 820),
+                          curve: _springSettle);
+                    },
+                    onVerticalDragCancel: () {
+                      _origamiOpen = _origami.value > 0.45;
+                      _origami.animateTo(
+                          _origamiOpen ? 1 : 0,
+                          duration:
+                              const Duration(milliseconds: 620),
+                          curve: _springSettle);
                     },
                     child: Container(
                       padding:
@@ -3064,7 +3421,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         AnimatedRotation(
                           turns: t * 0.5,
                           duration:
-                              const Duration(milliseconds: 500),
+                              const Duration(milliseconds: 180),
                           curve: Curves.easeOutCubic,
                           child: const Icon(
                               Icons.keyboard_arrow_down_rounded,
@@ -3209,20 +3566,35 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   tween: Tween(end: _waterHour),
                   duration: Duration(
                       milliseconds:
-                          (_waterDragging || reduced) ? 1 : 720),
-                  curve: const Cubic(0.22, 1, 0.36, 1),
-                  builder: (context, hour, _) => CustomPaint(
+                          (_waterDragging || reduced) ? 1 : 780),
+                  // The level dips against the change, surges
+                  // past the mark and settles like real liquid.
+                  curve: _anticipateSpring,
+                  builder: (context, hour, _) =>
+                      TweenAnimationBuilder<double>(
+                    // Slosh decays with an elastic wobble after
+                    // release instead of snapping flat.
+                    tween: Tween(
+                        end: _waterDragging ? _waterSlosh : 0.0),
+                    duration: Duration(
+                        milliseconds:
+                            _waterDragging ? 120 : 1100),
+                    curve: _waterDragging
+                        ? Curves.easeOutCubic
+                        : Curves.elasticOut,
+                    builder: (context, slosh, _) => CustomPaint(
                     painter: _WaterClockPainter(
                       hour: hour,
                       ambient: reduced ? 0 : _ambient.value,
-                      slosh: _waterDragging ? _waterSlosh : 0,
+                      slosh: slosh,
                       primary: context.springPrimary,
                       deep: context.springDeep,
                       accent: context.springAccent,
                       dark: context.springIsDark,
                     ),
                     child: const SizedBox.expand(),
-                  ),
+                    ),
+                    ),
                 ),
               ),
             ),
@@ -3250,8 +3622,17 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     },
                     child: AnimatedContainer(
                       duration:
-                          const Duration(milliseconds: 340),
-                      curve: Curves.easeOutCubic,
+                          const Duration(milliseconds: 380),
+                      curve: _springSettle,
+                      transform: Matrix4.diagonal3Values(
+                          (_waterHour - chip.$1).abs() < 0.01
+                              ? 1.07
+                              : 1.0,
+                          (_waterHour - chip.$1).abs() < 0.01
+                              ? 1.07
+                              : 1.0,
+                          1.0),
+                      transformAlignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 4, vertical: 8),
                       alignment: Alignment.center,
@@ -3273,6 +3654,11 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                       .withValues(alpha: 0.16),
                           width: 0.8,
                         ),
+                        boxShadow:
+                            (_waterHour - chip.$1).abs() < 0.01
+                                ? _contactShadow(
+                                    context.springDeep, 0.55)
+                                : const [],
                       ),
                       child: Text(
                         chip.$2,
@@ -3349,8 +3735,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               final slot = c.maxWidth / 7;
               return TweenAnimationBuilder<double>(
                 tween: Tween(end: _archPos),
-                duration: Duration(milliseconds: _archDragging ? 1 : 520),
-                curve: Curves.easeOutCubic,
+                duration: Duration(milliseconds: _archDragging ? 1 : 560),
+                curve: _springSettle,
                 builder: (context, pos, _) => Stack(children: [
                   for (var i = 0; i < 7; i++)
                     Builder(builder: (context) {
@@ -3371,7 +3757,14 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                             });
                             _emit();
                           },
-                          child: AnimatedContainer(
+                          // Cards lean away from the crest like
+                          // dominoes on the arch; the crest card
+                          // stands straight and casts the deepest
+                          // contact shadow.
+                          child: Transform.rotate(
+                            angle: (i - pos) * 0.028,
+                            alignment: Alignment.bottomCenter,
+                            child: AnimatedContainer(
                             duration: const Duration(milliseconds: 380),
                             curve: Curves.easeOutCubic,
                             decoration: BoxDecoration(
@@ -3383,9 +3776,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                     : context.springSubInk.withValues(alpha: 0.10),
                                 width: 0.8,
                               ),
-                              boxShadow: i == _archSel
-                                  ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 7))]
-                                  : const [],
+                              boxShadow: _contactShadow(
+                                  context.springDeep,
+                                  0.15 + 0.7 * lift),
                             ),
                             child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -3402,6 +3795,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                           fontSize: 19 + 5 * lift,
                                           fontWeight: FontWeight.w900)),
                                 ]),
+                            ),
                           ),
                         ),
                       );
@@ -3462,8 +3856,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             height: 190,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _drumPos),
-              duration: Duration(milliseconds: _drumDragging ? 1 : 520),
-              curve: Curves.easeOutCubic,
+              duration: Duration(milliseconds: _drumDragging ? 1 : 560),
+              curve: _springSettle,
               builder: (context, pos, _) => Stack(
                   alignment: Alignment.center,
                   children: [
@@ -3494,25 +3888,42 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                           // centre value changes mid-spin.
                           fontSize: 28 + 10 * (1 - delta.abs().clamp(0.0, 1.0)),
                           fontWeight: FontWeight.w900,
+                          shadows: [
+                            Shadow(
+                              color: context.springDeep.withValues(
+                                  alpha: 0.35 *
+                                      (1 - delta.abs().clamp(0.0, 1.0))),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         )),
                   );
                 }),
               IgnorePointer(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: BackdropFilter(
-                    filter: ui.ImageFilter.blur(sigmaX: 0.01, sigmaY: 0.01),
-                    child: Container(
-                      width: 150,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: context.springPrimary
-                            .withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                            color: context.springPrimary
-                                .withValues(alpha: 0.45),
-                            width: 0.8),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow:
+                        _contactShadow(context.springDeep, 0.4),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: BackdropFilter(
+                      filter:
+                          ui.ImageFilter.blur(sigmaX: 0.01, sigmaY: 0.01),
+                      child: Container(
+                        width: 150,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: context.springPrimary
+                              .withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                              color: context.springPrimary
+                                  .withValues(alpha: 0.45),
+                              width: 0.8),
+                        ),
                       ),
                     ),
                   ),
@@ -3609,8 +4020,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 AnimatedPositioned(
                   // Direct finger follow while dragging; spring snap
                   // only on release (240ms lag felt like rubber).
-                  duration: Duration(milliseconds: _blockDragging ? 1 : 420),
-                  curve: Curves.easeOutCubic,
+                  duration: Duration(milliseconds: _blockDragging ? 1 : 480),
+                  curve: _springSettle,
                   left: 68,
                   right: 0,
                   top: yFor(_blockStart),
@@ -3680,7 +4091,17 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       });
                       _emit();
                     },
-                    child: Container(
+                    // The block lifts off the timeline while held:
+                    // it grows a touch and its contact shadow
+                    // spreads, then it plants itself on release.
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      transform: Matrix4.diagonal3Values(
+                          _blockDragging ? 1.02 : 1.0,
+                          _blockDragging ? 1.06 : 1.0,
+                          1.0),
+                      transformAlignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
@@ -3689,13 +4110,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         border: Border.all(
                             color: Colors.white.withValues(alpha: 0.35),
                             width: 0.8),
-                        boxShadow: [
-                          BoxShadow(
-                              color: context.springDeep
-                                  .withValues(alpha: 0.35),
-                              blurRadius: 12,
-                              offset: const Offset(0, 5))
-                        ],
+                        boxShadow: _contactShadow(context.springDeep,
+                            _blockDragging ? 0.95 : 0.5),
                       ),
                       child: Text(
                           'Booked · ${fmt(_blockStart)} → ${fmt(_blockStart + _blockLen)}',
@@ -3735,6 +4151,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   decoration: BoxDecoration(
                     gradient: _grad(context, _blockLen == len, false),
                     borderRadius: BorderRadius.circular(99),
+                    boxShadow: _blockLen == len
+                        ? _contactShadow(context.springDeep, 0.5)
+                        : const [],
                   ),
                   child: Text('${len % 1 == 0 ? len.toInt() : len}h',
                       style: TextStyle(
@@ -3808,8 +4227,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   TweenAnimationBuilder<double>(
                 tween: Tween(end: _rulerMin),
                 duration:
-                    Duration(milliseconds: _rulerDragging ? 1 : 420),
-                curve: Curves.easeOutCubic,
+                    Duration(milliseconds: _rulerDragging ? 1 : 480),
+                curve: _springSettle,
                 builder: (context, mins, _) => CustomPaint(
                 size: const Size(double.infinity, 150),
                 painter: _RulerPainter(
@@ -3892,8 +4311,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             ),
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _skyHour),
-              duration: Duration(milliseconds: _skyDragging ? 1 : 720),
-              curve: Curves.easeOutCubic,
+              duration: Duration(milliseconds: _skyDragging ? 1 : 780),
+              curve: _anticipateSpring,
               builder: (context, hour, _) => CustomPaint(
                 painter: _SkyPainter(
                   hour: hour,
@@ -4023,8 +4442,10 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   tween: Tween(end: _sunHour),
                   duration: Duration(
                       milliseconds:
-                          (_sunDragging || reduced) ? 1 : 720),
-                  curve: const Cubic(0.22, 1, 0.36, 1),
+                          (_sunDragging || reduced) ? 1 : 780),
+                  // The sun recoils a step, sweeps past the hour
+                  // and settles; the shadow follows throughout.
+                  curve: _anticipateSpring,
                   builder: (context, hour, _) => CustomPaint(
                     painter: _SundialPainter(
                       hour: hour,
@@ -4065,8 +4486,17 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     },
                     child: AnimatedContainer(
                       duration:
-                          const Duration(milliseconds: 340),
-                      curve: Curves.easeOutCubic,
+                          const Duration(milliseconds: 380),
+                      curve: _springSettle,
+                      transform: Matrix4.diagonal3Values(
+                          (_sunHour - chip.$1).abs() < 0.01
+                              ? 1.07
+                              : 1.0,
+                          (_sunHour - chip.$1).abs() < 0.01
+                              ? 1.07
+                              : 1.0,
+                          1.0),
+                      transformAlignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 4, vertical: 8),
                       alignment: Alignment.center,
@@ -4085,6 +4515,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                               .withValues(alpha: 0.16),
                       width: 0.8,
                     ),
+                    boxShadow: (_sunHour - chip.$1).abs() < 0.01
+                        ? _contactShadow(context.springDeep, 0.55)
+                        : const [],
                   ),
                   child: Text(
                     chip.$2,
@@ -4212,6 +4645,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
               setState(() => _minuteMode = true);
             }
           },
+          // Finger-down anchor: a drag picks from where it lands,
+          // not from the first update after touch slop.
+          onPanStart: (d) => pick(d.localPosition),
           onPanUpdate: (d) => pick(d.localPosition),
           onPanEnd: (_) {
             if (!_minuteMode) {
@@ -4222,21 +4658,48 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             width: 210,
             height: 210,
             child: Stack(alignment: Alignment.center, children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: context.springSurface,
-                  border: Border.all(
-                      color: context.springPrimary.withValues(alpha: 0.25),
-                      width: 0.8),
+              Padding(
+                padding: const EdgeInsets.all(5),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.springSurface,
+                    border: Border.all(
+                        color: context.springPrimary
+                            .withValues(alpha: 0.25),
+                        width: 0.8),
+                    boxShadow:
+                        _contactShadow(context.springDeep, 0.55),
+                  ),
                 ),
               ),
+              // Minute ticks around the rim, longer on the hours,
+              // so the minute hand has something to land on.
+              for (var i = 0; i < 60; i++)
+                Positioned(
+                  left: 105 +
+                      97 * math.cos(i / 60 * math.pi * 2) -
+                      (i % 5 == 0 ? 1.5 : 1),
+                  top: 105 +
+                      97 * math.sin(i / 60 * math.pi * 2) -
+                      (i % 5 == 0 ? 1.5 : 1),
+                  child: Container(
+                    width: i % 5 == 0 ? 3 : 2,
+                    height: i % 5 == 0 ? 3 : 2,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: context.springPrimary.withValues(
+                          alpha: i % 5 == 0 ? 0.55 : 0.20),
+                    ),
+                  ),
+                ),
               // Both real hands always visible: short hour hand
               // (between numerals by minutes) + long minute hand.
               TweenAnimationBuilder<double>(
                 tween: Tween(end: minuteAngle),
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
+                duration: const Duration(milliseconds: 440),
+                // Gear backlash settle on both hands.
+                curve: _springSettle,
                 builder: (context, a, child) =>
                     Transform.rotate(angle: a, child: child),
                 child: Align(
@@ -4252,16 +4715,18 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       color: context.springPrimary,
                       borderRadius: BorderRadius.circular(99),
                       boxShadow: _minuteMode
-                          ? [BoxShadow(color: context.springPrimary.withValues(alpha: 0.45), blurRadius: 10)]
-                          : const [],
+                          ? _contactShadow(context.springPrimary, 0.7)
+                          : _contactShadow(context.springPrimary, 0.3),
                     ),
                   ),
                 ),
               ),
               TweenAnimationBuilder<double>(
                 tween: Tween(end: hourAngle),
-                duration: const Duration(milliseconds: 460),
-                curve: Curves.easeOutCubic,
+                // The hour hand is the heavier, slower movement:
+                // it trails the minute hand and settles after it.
+                duration: const Duration(milliseconds: 560),
+                curve: _springSettle,
                 builder: (context, a, child) =>
                     Transform.rotate(angle: a, child: child),
                 child: Align(
@@ -4278,8 +4743,8 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       color: context.springDeep,
                       borderRadius: BorderRadius.circular(99),
                       boxShadow: !_minuteMode
-                          ? [BoxShadow(color: context.springDeep.withValues(alpha: 0.45), blurRadius: 10)]
-                          : const [],
+                          ? _contactShadow(context.springDeep, 0.7)
+                          : _contactShadow(context.springDeep, 0.3),
                     ),
                   ),
                 ),
@@ -4296,7 +4761,15 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                       17,
                   child: SpringSequentialSwitcher(
                     switchKey: 'face-$_minuteMode-$i',
-                    child: Container(
+                    child: AnimatedScale(
+                      scale: (_minuteMode
+                              ? _minute == i * 5
+                              : _hour == (i == 0 ? 12 : i))
+                          ? 1.16
+                          : 1,
+                      duration: const Duration(milliseconds: 400),
+                      curve: _springSettle,
+                      child: Container(
                       width: 34,
                       height: 34,
                       alignment: Alignment.center,
@@ -4308,6 +4781,12 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                 ? _minute == i * 5
                                 : _hour == (i == 0 ? 12 : i),
                             false),
+                        boxShadow: (_minuteMode
+                                ? _minute == i * 5
+                                : _hour == (i == 0 ? 12 : i))
+                            ? _contactShadow(
+                                context.springDeep, 0.65)
+                            : const [],
                       ),
                       child: Text(
                           _minuteMode
@@ -4321,6 +4800,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                                   : context.springInk,
                               fontWeight: FontWeight.w900,
                               fontSize: 12)),
+                      ),
                     ),
                   ),
                 ),
@@ -4331,6 +4811,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   gradient: context.springFlood,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 1.2),
+                  boxShadow: _contactShadow(context.springDeep, 0.6),
                 ),
               ),
             ]),
@@ -4347,12 +4828,20 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   setState(() => _minuteMode = minute);
                 },
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
+                  duration: const Duration(milliseconds: 380),
+                  curve: _springSettle,
+                  transform: Matrix4.diagonal3Values(
+                      _minuteMode == minute ? 1.05 : 1.0,
+                      _minuteMode == minute ? 1.05 : 1.0,
+                      1.0),
+                  transformAlignment: Alignment.center,
                   width: 92, height: 38, alignment: Alignment.center,
                   decoration: BoxDecoration(
                     gradient: _grad(context, _minuteMode == minute, false),
                     borderRadius: BorderRadius.circular(99),
+                    boxShadow: _minuteMode == minute
+                        ? _contactShadow(context.springDeep, 0.55)
+                        : const [],
                   ),
                   child: Text(minute ? 'Minute' : 'Hour',
                       style: TextStyle(
@@ -4374,13 +4863,22 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                   _emit();
                 },
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 320),
+                  duration: const Duration(milliseconds: 380),
+                  curve: _springSettle,
+                  transform: Matrix4.diagonal3Values(
+                      _pm == pm ? 1.05 : 1.0,
+                      _pm == pm ? 1.05 : 1.0,
+                      1.0),
+                  transformAlignment: Alignment.center,
                   width: 64,
                   height: 38,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     gradient: _grad(context, _pm == pm, false),
                     borderRadius: BorderRadius.circular(99),
+                    boxShadow: _pm == pm
+                        ? _contactShadow(context.springDeep, 0.55)
+                        : const [],
                   ),
                   child: Text(pm ? 'PM' : 'AM',
                       style: TextStyle(
@@ -4461,11 +4959,14 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             const SizedBox(width: 6),
             _FlipDigit(digit: digits[3], index: 3),
             const SizedBox(width: 10),
-            Text(_flipMin >= 720 ? 'PM' : 'AM',
-                style: TextStyle(
-                    color: context.springPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900)),
+            SpringSequentialSwitcher(
+              switchKey: 'flip-ampm-${_flipMin >= 720}',
+              child: Text(_flipMin >= 720 ? 'PM' : 'AM',
+                  style: TextStyle(
+                      color: context.springPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900)),
+            ),
           ])),
         ),
         const SizedBox(height: 16),
@@ -4561,6 +5062,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         color: context.springSubInk
                             .withValues(alpha: 0.12),
                         width: 0.8),
+                    boxShadow: delta > 0
+                        ? _contactShadow(context.springDeep, 0.45)
+                        : const [],
                   ),
                   child: Text(delta > 0 ? '+$delta' : '$delta',
                       style: TextStyle(
@@ -4642,6 +5146,7 @@ class _FlipDigitState extends State<_FlipDigit> {
         border: Border.all(
             color: context.springPrimary.withValues(alpha: 0.30),
             width: 0.8),
+        boxShadow: _contactShadow(context.springDeep, 0.45),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -4696,13 +5201,18 @@ class _FlipDigitState extends State<_FlipDigit> {
                   );
                 }
                 final p = (e - 0.5) * 2;
+                // Landing bounce: the flap slaps flat, kicks back
+                // a degree and settles, like a real split-flap.
+                final bounce = p > 0.82
+                    ? math.sin((p - 0.82) / 0.18 * math.pi) * 0.05
+                    : 0.0;
                 return Padding(
                   padding: const EdgeInsets.only(top: 36),
                   child: Transform(
                     alignment: Alignment.topCenter,
                     transform: Matrix4.identity()
                       ..setEntry(3, 2, 0.0012)
-                      ..rotateX((1 - p) * math.pi / 2),
+                      ..rotateX((1 - p) * math.pi / 2 + bounce),
                     child: flap(half(false)),
                   ),
                 );
@@ -4766,8 +5276,10 @@ class _OdoDigitState extends State<_OdoDigit> {
         borderRadius: BorderRadius.circular(12),
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: _pos),
-          duration: const Duration(milliseconds: 560),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 600),
+          // The column overshoots its notch and rocks back into
+          // the detent, like a mechanical counter.
+          curve: _springSettle,
           builder: (context, v, _) => Stack(children: [
             for (var k = -2; k <= 2; k++)
               Positioned(
@@ -4776,15 +5288,50 @@ class _OdoDigitState extends State<_OdoDigit> {
                 top: (v.round() + k - v) * 62,
                 height: 62,
                 child: Center(
-                  child: Text('${(v.round() + k) % 10}',
-                      style: TextStyle(
-                          color: context.springIsDark
-                              ? Colors.white
-                              : context.springDeep,
-                          fontSize: 36,
-                          fontWeight: FontWeight.w900)),
+                  // Digits curve away: smaller and dimmer toward
+                  // the top and bottom of the drum.
+                  child: Transform.scale(
+                    scale: 1 -
+                        0.16 *
+                            ((v.round() + k - v).abs())
+                                .clamp(0.0, 1.0),
+                    child: Text('${(v.round() + k) % 10}',
+                        style: TextStyle(
+                            color: (context.springIsDark
+                                    ? Colors.white
+                                    : context.springDeep)
+                                .withValues(
+                                    alpha: 1 -
+                                        0.55 *
+                                            ((v.round() + k - v)
+                                                    .abs())
+                                                .clamp(0.0, 1.0)),
+                            fontSize: 36,
+                            fontWeight: FontWeight.w900)),
+                  ),
                 ),
               ),
+            // Cylinder shading over the window: dark at both
+            // edges, clear where the digit reads.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.28),
+                        Colors.black.withValues(alpha: 0),
+                        Colors.black.withValues(alpha: 0),
+                        Colors.black.withValues(alpha: 0.28),
+                      ],
+                      stops: const [0, 0.32, 0.68, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ]),
         ),
       ),
@@ -4874,8 +5421,38 @@ class _RulerPainter extends CustomPainter {
         painter.paint(canvas, Offset(x - painter.width / 2, 56));
       }
     }
+    // Bright crest riding the liquid surface.
+    final crest = Path();
+    for (var x = 0.0; x <= size.width; x += 8) {
+      final y = level +
+          math.sin(x / size.width * math.pi * 2.4 + slosh * 3) *
+              (3 + slosh.abs() * 9) +
+          (x / size.width - 0.5) * slosh * 26;
+      if (x == 0) {
+        crest.moveTo(x, y);
+      } else {
+        crest.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      crest,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.55),
+    );
     canvas.restore();
-    // Fixed needle.
+    // Fixed needle, with its contact shadow on the liquid.
+    canvas.drawLine(
+      Offset(cx + 2, 12),
+      Offset(cx + 2, 70),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.25)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+    );
     canvas.drawLine(
       Offset(cx, 8),
       Offset(cx, 66),
@@ -5038,6 +5615,18 @@ class _SkyPainter extends CustomPainter {
               center: Offset(drift + 24, y - 8), width: 54, height: 20),
           cloud);
     }
+    // Light pooled on the horizon under the sun or moon.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cx, size.height - 26),
+        width: 150,
+        height: 30,
+      ),
+      Paint()
+        ..color = (isDay ? accent : Colors.white)
+            .withValues(alpha: 0.22)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
     // Layered hills.
     for (final (lift, alpha) in [(16.0, 0.35), (6.0, 0.60)]) {
       final hill = Path()..moveTo(0, size.height);
@@ -5084,8 +5673,12 @@ class _SkyPainter extends CustomPainter {
 /// Punched perforation holes along the binding stub of a tear-off
 /// sheet: a row of holes joined by a faint dashed tear line.
 class _PerforationPainter extends CustomPainter {
-  const _PerforationPainter({required this.color});
+  const _PerforationPainter({required this.color, this.tear = 0});
   final Color color;
+
+  /// 0..1 rip progress: behind the tear front, snapped fibres
+  /// stand up from the stub edge.
+  final double tear;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -5104,10 +5697,28 @@ class _PerforationPainter extends CustomPainter {
         dash,
       );
     }
+    // Snapped fibres along the torn edge, only where the rip has
+    // already passed.
+    if (tear > 0) {
+      final fibre = Paint()
+        ..color = color.withValues(alpha: 0.85)
+        ..strokeWidth = 1.1
+        ..strokeCap = StrokeCap.round;
+      final front = tear * 1.18 * size.width;
+      for (var x = 6.0; x < front && x < size.width - 4; x += 7) {
+        final len = 3 + (x % 5);
+        canvas.drawLine(
+          Offset(x, size.height - 2),
+          Offset(x + math.sin(x * 1.7) * 2.5, size.height - 2 - len),
+          fibre,
+        );
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(_PerforationPainter old) => old.color != color;
+  bool shouldRepaint(_PerforationPainter old) =>
+      old.color != color || old.tear != tear;
 }
 
 /// Faint deterministic paper fibres and a soft top shade, so a
@@ -5362,6 +5973,28 @@ class _SundialPainter extends CustomPainter {
       }
     }
 
+    // Cloud shadows drifting over the ground, offset away from
+    // the sun: secondary motion that sells the height of the sky.
+    for (var i = 0; i < 3; i++) {
+      final drift =
+          ((ambient * (0.55 + i * 0.22) + i * 0.37) % 1.35) - 0.18;
+      final scale = 0.75 + i * 0.22;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(
+              drift * size.width - math.cos(sunAngle) * 26,
+              size.height - 30 + i * 9),
+          width: 96 * scale,
+          height: 16 * scale,
+        ),
+        Paint()
+          ..color = Colors.black
+              .withValues(alpha: 0.10 + (1 - warmth) * 0.08)
+          ..maskFilter =
+              const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+    }
+
     // Dotted sun path.
     final dot = Paint()..color = Colors.white.withValues(alpha: 0.5);
     for (var i = 0; i <= 36; i++) {
@@ -5420,6 +6053,16 @@ class _SundialPainter extends CustomPainter {
         ..strokeWidth = 1.2
         ..color = Colors.white.withValues(alpha: 0.65),
     );
+    // Breathing corona ring outside the rays.
+    canvas.drawCircle(
+      sun,
+      36 + 3 * math.sin(ambient * math.pi * 2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = accent.withValues(alpha: 0.30 + warmth * 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+    );
 
     // Horizon hills, two depths, behind the dial.
     for (var layer = 0; layer < 2; layer++) {
@@ -5456,6 +6099,18 @@ class _SundialPainter extends CustomPainter {
       Paint()
         ..color = Colors.black.withValues(alpha: 0.38)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    // Plinth side: the stone has thickness, lit on the sun side.
+    canvas.drawOval(
+      dialRect.translate(0, 7),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          dialRect.centerLeft,
+          dialRect.centerRight,
+          dark
+              ? [const Color(0xFF16263C), const Color(0xFF2A3F5C)]
+              : [const Color(0xFFB3A17E), const Color(0xFFD9C9A4)],
+        ),
     );
     canvas.drawOval(
       dialRect,
@@ -5521,7 +6176,6 @@ class _SundialPainter extends CustomPainter {
     // Engraved hours along the shadow's path: 6 west, 12 north,
     // 6 east. Quarter ticks between, nearest hour lit.
     final labelInk = dark ? Colors.white : const Color(0xFF33415C);
-    final nearest = hour.round().clamp(6, 18);
     Offset onDial(double angle, double insetX, double insetY) =>
         dialRect.center +
         Offset(
@@ -5543,7 +6197,12 @@ class _SundialPainter extends CustomPainter {
     for (var h = 6; h <= 18; h++) {
       final a = math.pi + (h - 6) / 12 * math.pi;
       final major = h % 3 == 0;
-      final lit = h == nearest;
+      // Continuous emphasis: the label the shadow approaches
+      // grows and lights smoothly, the one it leaves relaxes.
+      // No jump when the nearest hour changes.
+      final close =
+          (1 - (hour - h).abs()).clamp(0.0, 1.0);
+      final glow = close * close;
       final label = h == 12
           ? '12'
           : h < 12
@@ -5553,8 +6212,8 @@ class _SundialPainter extends CustomPainter {
         text: TextSpan(
           text: label,
           style: TextStyle(
-            color: lit ? primary : labelInk,
-            fontSize: lit ? 16 : (major ? 14 : 11),
+            color: Color.lerp(labelInk, primary, glow)!,
+            fontSize: (major ? 14 : 11) + 3.5 * glow,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -5562,11 +6221,11 @@ class _SundialPainter extends CustomPainter {
       )..layout();
       final pos = onDial(a, 32, 24);
       tp.paint(canvas, pos - Offset(tp.width / 2, tp.height / 2));
-      if (lit) {
+      if (glow > 0.04) {
         canvas.drawCircle(
           onDial(a, 20, 15),
-          3,
-          Paint()..color = accent,
+          1.5 + 2 * glow,
+          Paint()..color = accent.withValues(alpha: glow),
         );
       }
     }
@@ -5615,6 +6274,17 @@ class _SundialPainter extends CustomPainter {
         ..strokeWidth = 2
         ..color = accent,
     );
+    // A slow pulse ring at the shadow tip, so the eye lands on
+    // the exact point that reads the time.
+    final pulse = (ambient * 2) % 1.0;
+    canvas.drawCircle(
+      shadowEnd,
+      5 + pulse * 9,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = accent.withValues(alpha: 0.45 * (1 - pulse)),
+    );
 
     // Brass gnomon: a fin standing on a small base plate, lit
     // edge toward the sun.
@@ -5625,6 +6295,14 @@ class _SundialPainter extends CustomPainter {
       Paint()
         ..color = Colors.black.withValues(alpha: 0.28)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    // Tight contact occlusion where the fin meets the stone.
+    canvas.drawOval(
+      Rect.fromCenter(
+          center: c + const Offset(-6, 5), width: 46, height: 8),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
     );
     final brass = Color.lerp(accent, primary, 0.35)!;
     final gnomon = Path()
@@ -5740,10 +6418,14 @@ class _SpiralRingsPainter extends CustomPainter {
 class _OrbitPainter extends CustomPainter {
   const _OrbitPainter({
     required this.ambient,
+    required this.pos,
     required this.primary,
     required this.dark,
   });
   final double ambient;
+
+  /// Ring position, so the trail can glow behind the front day.
+  final double pos;
   final Color primary;
   final bool dark;
 
@@ -5770,11 +6452,43 @@ class _OrbitPainter extends CustomPainter {
         ..strokeWidth = inset == 0 ? 1.5 : 1
         ..color = primary.withValues(
             alpha: inset == 0 ? 0.55 : 0.28);
-      // Dashed ellipse: short arc segments around the ring.
+      // Dashed ellipse: short arc segments around the ring,
+      // slowly counter-rotating between the two rings.
+      final spin = ambient * math.pi * 2 *
+          (inset == 0 ? 0.03 : -0.045);
       for (var a = 0.0; a < math.pi * 2; a += 0.16) {
-        canvas.drawArc(rect, a, 0.085, false, paint);
+        canvas.drawArc(rect, a + spin, 0.085, false, paint);
       }
     }
+    // Glowing trail swept behind the front day, and its contact
+    // glow pooled on the ring at the bottom of the orbit.
+    final trailRect = Rect.fromCenter(
+      center: centre,
+      width: size.width - 72,
+      height: 208,
+    );
+    canvas.drawArc(
+      trailRect,
+      math.pi / 2 - 0.55,
+      0.55,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = primary.withValues(alpha: 0.65)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(centre.dx, centre.dy + 104),
+        width: 74,
+        height: 18,
+      ),
+      Paint()
+        ..color = primary.withValues(alpha: dark ? 0.30 : 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
     for (var i = 0; i < 42; i++) {
       final x = (i * 73.7) % size.width;
       final y = (i * 41.3) % size.height;
@@ -5794,6 +6508,7 @@ class _OrbitPainter extends CustomPainter {
   @override
   bool shouldRepaint(_OrbitPainter old) =>
       old.ambient != ambient ||
+      old.pos != pos ||
       old.primary != primary ||
       old.dark != dark;
 }
@@ -5925,6 +6640,36 @@ class _WaterClockPainter extends CustomPainter {
               Colors.white.withValues(alpha: 0.20 + 0.25 * rise),
       );
     }
+    // Caustic light arcs dancing near the vessel floor.
+    for (var i = 0; i < 4; i++) {
+      final wob = math.sin(ambient * math.pi * 4 + i * 1.9) * 6;
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(
+              inner.center.dx + wob, inner.bottom - 16 - i * 7),
+          width: inner.width * (0.55 - i * 0.08),
+          height: 12,
+        ),
+        0.15,
+        math.pi - 0.3,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = Colors.white.withValues(alpha: 0.16),
+      );
+    }
+    // Meniscus: the surface climbs a touch at both glass walls.
+    for (final wallX in [inner.left + 2, inner.right - 2]) {
+      canvas.drawLine(
+        Offset(wallX, surfaceY + 5),
+        Offset(wallX, surfaceY - 3),
+        Paint()
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round
+          ..color = Colors.white.withValues(alpha: 0.5),
+      );
+    }
     canvas.restore();
 
     // Glass vessel: rim, side reflections, base shadow.
@@ -5959,17 +6704,47 @@ class _WaterClockPainter extends CustomPainter {
           center: Offset(vessel.center.dx, vessel.bottom + 10),
           width: vessel.width * 0.9,
           height: 15),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.24)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
 
-    // Drip falling from the spout into the surface.
+    // Drip falling from the spout: stretches into a teardrop as
+    // it accelerates, then splashes a ripple ring on the surface.
     final dripT = (ambient * 2.2) % 1.0;
-    final dripY = 30 + dripT * math.max(8.0, surfaceY - 38);
-    canvas.drawCircle(
-      Offset(vessel.center.dx, dripY),
-      2.6 + dripT * 1.6,
-      Paint()..color = primary.withValues(alpha: 0.75),
+    final dripY = 30 + dripT * dripT * math.max(8.0, surfaceY - 38);
+    final dripR = 2.6 + dripT * 1.4;
+    final drip = Path()
+      ..moveTo(vessel.center.dx, dripY - dripR * (1.6 + dripT))
+      ..quadraticBezierTo(vessel.center.dx + dripR,
+          dripY - dripR * 0.4, vessel.center.dx + dripR, dripY)
+      ..arcToPoint(
+        Offset(vessel.center.dx - dripR, dripY),
+        radius: Radius.circular(dripR),
+      )
+      ..quadraticBezierTo(vessel.center.dx - dripR,
+          dripY - dripR * 0.4, vessel.center.dx,
+          dripY - dripR * (1.6 + dripT))
+      ..close();
+    canvas.drawPath(
+      drip,
+      Paint()..color = primary.withValues(alpha: 0.78),
     );
+    if (dripT > 0.86) {
+      final splash = (dripT - 0.86) / 0.14;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(vessel.center.dx, surfaceY + 2),
+          width: 14 + splash * 44,
+          height: 4 + splash * 7,
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color =
+              Colors.white.withValues(alpha: 0.55 * (1 - splash)),
+      );
+    }
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
@@ -6020,19 +6795,32 @@ class _WaterClockPainter extends CustomPainter {
       tp.paint(canvas, Offset(vessel.right + 40, y - tp.height / 2));
     }
 
-    // Floating capsule riding the surface.
+    // Floating capsule riding the surface: it bobs, tilts with
+    // the slosh like a little boat, and its shadow on the liquid
+    // tightens as it dips toward the surface.
     final bob = math.sin(ambient * math.pi * 4) * 2.2;
+    final capsuleCentre =
+        Offset(vessel.center.dx, surfaceY - 17 + bob);
     final capsule = RRect.fromRectAndRadius(
       Rect.fromCenter(
-          center: Offset(vessel.center.dx, surfaceY - 17 + bob),
-          width: 86,
-          height: 30),
+          center: capsuleCentre, width: 86, height: 30),
       const Radius.circular(99),
     );
-    canvas.drawRRect(
-      capsule.shift(const Offset(0, 4)),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(vessel.center.dx, surfaceY + 3),
+        width: 72 - bob * 3,
+        height: 9,
+      ),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
+    canvas.save();
+    canvas.translate(capsuleCentre.dx, capsuleCentre.dy);
+    canvas.rotate(slosh * 0.10 +
+        math.sin(ambient * math.pi * 4 + 0.7) * 0.02);
+    canvas.translate(-capsuleCentre.dx, -capsuleCentre.dy);
     canvas.drawRRect(
       capsule,
       Paint()
@@ -6049,7 +6837,9 @@ class _WaterClockPainter extends CustomPainter {
         ..strokeWidth = 1
         ..color = Colors.white.withValues(alpha: 0.55),
     );
-    final totalMins = (hour * 12).round() * 5;
+    // The animated level may overshoot the brim on a spring
+    // settle; the capsule label never reads past the vessel.
+    final totalMins = (hour.clamp(6.0, 18.0) * 12).round() * 5;
     final h24 = totalMins ~/ 60;
     final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
     final timeLabel =
@@ -6070,6 +6860,7 @@ class _WaterClockPainter extends CustomPainter {
         canvas,
         Offset(vessel.center.dx - tp.width / 2,
             surfaceY - 17 + bob - tp.height / 2));
+    canvas.restore();
 
     canvas.restore();
   }

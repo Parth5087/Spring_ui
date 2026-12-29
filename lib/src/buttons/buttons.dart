@@ -1490,6 +1490,7 @@ class SpringButton extends StatefulWidget {
     this.style = SpringButtonStyle.liquidGlass,
     this.icon,
     this.width,
+    this.color,
   });
 
   /// Button text.
@@ -1506,6 +1507,10 @@ class SpringButton extends StatefulWidget {
 
   /// Optional fixed width; defaults to the label size.
   final double? width;
+
+  /// Developer colour override; null follows the active palette.
+  /// Recolours every style, including the glass tint/dent.
+  final Color? color;
 
   @override
   State<SpringButton> createState() => _SpringButtonState();
@@ -1570,6 +1575,13 @@ class _SpringButtonState extends State<SpringButton>
 
   @override
   Widget build(BuildContext context) {
+    return springCustomize(
+      color: widget.color,
+      child: Builder(builder: _buildButton),
+    );
+  }
+
+  Widget _buildButton(BuildContext context) {
     final dark = context.springIsDark;
     final ink = context.springInk;
     const height = 56.0;
@@ -1837,9 +1849,13 @@ class _SpringButtonState extends State<SpringButton>
       onTapCancel: () => setState(() => _pressed = false),
       onTap: _tap,
       child: AnimatedScale(
+        // Glass styles squash anisotropically inside the liquid
+        // glass itself; a second uniform scale would double it.
         scale: _pressed &&
                 widget.style != SpringButtonStyle.brutalist &&
-                widget.style != SpringButtonStyle.tactile3d
+                widget.style != SpringButtonStyle.tactile3d &&
+                widget.style != SpringButtonStyle.glass &&
+                widget.style != SpringButtonStyle.liquidGlass
             ? 0.965
             : 1,
         duration: const Duration(milliseconds: 160),
