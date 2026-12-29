@@ -1,4 +1,52 @@
 ## 0.2.0
+- **Core systems, modular imports, playground and pub.dev polish
+  (389 demos, counts unchanged):** nine improvements, no demo added,
+  removed or renumbered, and no existing widget API changed.
+  (1) **Motion quality** — `SpringMotionQuality.premium/balanced/lite`
+  tiers trade glass blur/shader work for speed on lower-end devices,
+  inherited by `GlassBox`/`SpringLiquidGlass`.
+  (2) **Motion theme & scope** — immutable `SpringMotionTheme`
+  (quality, `durationScale`, stiffness, damping, curve) with
+  `soft`/`standard`/`snappy`/`playful` presets and
+  `SpringSpringPreset`, applied per subtree with `SpringMotionScope`
+  and read via `context.springMotion` / `context.springQuality`;
+  no scope means the original designed motion, fully opt-in.
+  (3) **Reduced motion** — `SpringReducedMotionBehavior`
+  (`respectSystem` default, `alwaysReduce`, `fullMotion`) honoured by
+  looping/ambient scenes, which settle to a still frame.
+  (4) **Performance tools** — `SpringVisibilityGate` pauses tickers
+  for animated widgets far outside the viewport in long lists, and
+  `SpringFrameOverlay` shows FPS / frame time / jank count during
+  development (disabled by default, never intercepts touches).
+  (5) **Central haptics** — `SpringHaptics` with
+  `SpringHapticsConfig`, `SpringHapticIntensity` (off/light/medium/
+  heavy) and `SpringHapticEvent` (selection/success/warning/impact),
+  set globally with `SpringHaptics.configure` or per subtree with
+  `SpringHapticsScope`; rapid repeats are throttled so drags tick at
+  a readable rate.
+  (6) **Accessibility** — `SpringFocusable` (keyboard focus ring,
+  button semantics, Enter/Space activation, arrow-key
+  increase/decrease with repeat), `SpringTouchTarget` (48 px minimum
+  target), `SpringDecorative` (hide artwork from assistive
+  technology) and `SpringAccessibleButton` combining all three.
+  (7) **Modular entrypoints** — `navigation.dart`, `tabs.dart`,
+  `toggles.dart`, `inputs.dart`, `buttons.dart`, `pickers.dart`,
+  `feedback.dart`, `charts.dart`, `effects.dart`, `micro.dart`,
+  `feed_motion.dart`, `glass.dart`, `motion.dart` and `theme.dart`
+  beside the all-in-one `spring_ui.dart`; each also exports the
+  theme/glass/motion core, and importing several together is safe.
+  (8) **Example playground** — favourites, recently viewed (session
+  only), search with category filter, and live controls for motion
+  quality, spring preset, duration scale, reduced motion, haptics
+  and the frame overlay, wired through the same public scopes.
+  (9) **Pub.dev polish** — README counts synced to the real 389 demos
+  across 20 categories (demos distinguished from public widget/style
+  counts), new sections for motion quality/theme, haptics,
+  accessibility, modular imports, performance/reduced motion and the
+  playground; pubspec description, topics, documentation and
+  issue-tracker URLs completed. Screenshots/GIF for the pub.dev page
+  are still pending — no screenshot files exist in the repo yet, so
+  none are declared in pubspec. Zero dependencies, as before.
 - **Detailed motion pass (Micro 23-28, liquid glass, Date & Time):**
   anticipation, follow-through, secondary motion, contact shadows,
   light falloff and spring settle deepened across the coding-only live

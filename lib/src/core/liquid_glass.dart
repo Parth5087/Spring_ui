@@ -6,6 +6,7 @@ import 'package:flutter/physics.dart';
 
 import '../theme/spring_palettes.dart';
 import 'glass.dart';
+import 'spring_motion.dart';
 
 /// Hero liquid glass: real refraction through an original
 /// fragment shader (`shaders/spring_liquid_glass.frag`).
@@ -176,14 +177,20 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
   }
 
   void _springPress(double target) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion) {
+    final motion = context.springMotion;
+    if (motion.shouldReduceMotion(context)) {
       _press.value = target;
       return;
     }
+    // Scaled so the default theme reproduces the designed
+    // 420/26 press spring exactly, while softer or snappier
+    // themes soften or sharpen the press proportionally.
     _press.animateWith(
       SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 420, damping: 26),
+        motion.springDescription(
+          stiffnessScale: 420 / 180,
+          dampingScale: 26 / 18,
+        ),
         _press.value,
         target,
         _press.velocity,
@@ -241,9 +248,15 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
     }
     final dark = context.springIsDark;
     final primary = widget.color ?? context.springPrimary;
+    final motion = context.springMotion;
+    final reduceMotion = motion.shouldReduceMotion(context);
     final program = SpringLiquidGlass._program;
     final rect = _globalRect;
-    final canRefract = _shaderReady &&
+    // Lite quality skips the shader entirely and renders the
+    // Phase 1 fallback at its minimal tier; premium and
+    // balanced keep the shader path.
+    final canRefract = motion.quality != SpringMotionQuality.lite &&
+        _shaderReady &&
         program != null &&
         rect != null &&
         ui.ImageFilter.isShaderFilterSupported;
@@ -265,7 +278,8 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
         // Raw spring value: negative during the release overshoot,
         // which the shader renders as a bulge and the transform
         // as a stretch past rest. Clamping at 0 would kill both.
-        final press = _press.value.clamp(-0.4, 1.25);
+        final press =
+            reduceMotion ? 0.0 : _press.value.clamp(-0.4, 1.25);
         final dpr = MediaQuery.devicePixelRatioOf(context);
         final radius = widget.radius.clamp(
           0.0,
@@ -323,11 +337,17 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
         }
 
         // Frost first (engine blur), refraction over it.
+        // Balanced quality runs a cheaper frost blur; premium
+        // keeps the designed sigma.
+        final frostSigma = (2.5 + widget.frost * 3) *
+            (motion.quality == SpringMotionQuality.balanced
+                ? 0.6
+                : 1.0);
         final filter = ui.ImageFilter.compose(
           outer: ui.ImageFilter.shader(shader),
           inner: ui.ImageFilter.blur(
-            sigmaX: 2.5 + widget.frost * 3,
-            sigmaY: 2.5 + widget.frost * 3,
+            sigmaX: frostSigma,
+            sigmaY: frostSigma,
             tileMode: TileMode.mirror,
           ),
         );
@@ -360,6 +380,10 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
             child: body,
           );
         }
+
+        // Isolate the shader backdrop into its own layer so
+        // neighbouring repaints do not re-run it.
+        body = RepaintBoundary(child: body);
 
         if (!widget.interactive) return body;
 

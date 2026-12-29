@@ -2,7 +2,124 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/glass.dart';
+import '../core/spring_accessibility.dart';
+import '../core/spring_haptics.dart';
+import '../core/spring_motion.dart';
 import '../theme/spring_palettes.dart';
+
+// ---------------------------------------------------------------------------
+// Accessibility + quality helpers (private; public APIs unchanged).
+//
+// [_springA11y] gives a tappable surface a button role, label and
+// selected / checked / toggled / disabled state with keyboard
+// activation: [SpringFocusable] supplies the labelled button node,
+// focus ring and Enter/Space/arrow handling, and the outer [Semantics]
+// merges the state into that node. [touchTarget] enforces the 48px
+// minimum through [SpringTouchTarget] without resizing the painted
+// control. [_SpringAdjustable] is the slider-style variant for
+// steppers, sliders and ratings: arrow keys adjust, and the semantics
+// carry the value plus its increased/decreased neighbours.
+// ---------------------------------------------------------------------------
+
+/// True when the active motion quality asks for cheaper rendering
+/// (fewer particles, softer blur) without changing visual identity.
+bool _isLite(BuildContext context) =>
+    context.springQuality == SpringMotionQuality.lite;
+
+/// True when the user asked for reduced motion (system setting or
+/// the ambient [SpringMotionTheme]).
+bool _reduceMotion(BuildContext context) =>
+    context.springMotion.shouldReduceMotion(context);
+
+/// Scales a designed duration through the active motion theme, so
+/// reduced-motion and duration-scale preferences reach the widget.
+Duration _motionDuration(BuildContext context, Duration base) =>
+    context.springMotion.durationFor(base);
+
+Widget _springA11y({
+  required String label,
+  required Widget child,
+  VoidCallback? onActivate,
+  VoidCallback? onIncrease,
+  VoidCallback? onDecrease,
+  bool? selected,
+  bool? checked,
+  bool? toggled,
+  bool? expanded,
+  bool inMutuallyExclusiveGroup = false,
+  bool enabled = true,
+  String? value,
+  String? hint,
+  bool touchTarget = false,
+}) {
+  return Semantics(
+    selected: selected,
+    checked: checked,
+    toggled: toggled,
+    expanded: expanded,
+    inMutuallyExclusiveGroup: inMutuallyExclusiveGroup,
+    value: value,
+    hint: hint,
+    child: SpringFocusable(
+      label: label,
+      enabled: enabled,
+      onActivate: enabled ? onActivate : null,
+      onIncrease: enabled ? onIncrease : null,
+      onDecrease: enabled ? onDecrease : null,
+      child: touchTarget ? SpringTouchTarget(child: child) : child,
+    ),
+  );
+}
+
+/// Adjustable (slider-style) semantics for drag/step controls, so
+/// screen-reader and keyboard users can change the value without
+/// dragging. A null increase/decrease callback announces that end
+/// of the range as reached.
+class _SpringAdjustable extends StatelessWidget {
+  const _SpringAdjustable({
+    required this.label,
+    required this.value,
+    required this.increasedValue,
+    required this.decreasedValue,
+    required this.onIncrease,
+    required this.onDecrease,
+    required this.child,
+    this.enabled = true,
+    this.hint,
+    this.touchTarget = false,
+  });
+
+  final String label;
+  final String value;
+  final String increasedValue;
+  final String decreasedValue;
+  final VoidCallback? onIncrease;
+  final VoidCallback? onDecrease;
+  final Widget child;
+  final bool enabled;
+  final String? hint;
+  final bool touchTarget;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = enabled && (onIncrease != null || onDecrease != null);
+    return Semantics(
+      slider: true,
+      value: value,
+      increasedValue: increasedValue,
+      decreasedValue: decreasedValue,
+      hint: hint,
+      child: SpringFocusable(
+        label: label,
+        enabled: active,
+        onActivate: active ? onIncrease : null,
+        onIncrease: active ? onIncrease : null,
+        onDecrease: active ? onDecrease : null,
+        child: touchTarget ? SpringTouchTarget(child: child) : child,
+      ),
+    );
+  }
+}
 
 /// Modern premium input styles — every style has its own layout, shape and
 /// mechanic (no shared shell): floating chip, neon terminal, editorial
@@ -130,6 +247,17 @@ class _SpringModernInputState extends State<SpringModernInput>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The pulse drives decorative glow/voice loops only.
+    if (_reduceMotion(context)) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
     _doneBar?.remove();
     _doneBar = null;
@@ -158,8 +286,12 @@ class _SpringModernInputState extends State<SpringModernInput>
     int maxLines = 1, int? maxLength, ValueChanged<String>? onChanged,
     double fontSize = 16, Color? textColor, TextAlign align = TextAlign.start,
     FontWeight weight = FontWeight.w600, String? fontFamily,
+    String? semanticsLabel,
   }) {
-    return TextField(
+    return Semantics(
+      label: semanticsLabel ??
+          ((hint != null && hint.isNotEmpty) ? hint : widget.label),
+      child: TextField(
       controller: _controller,
       focusNode: _focus,
       obscureText: obscure,
@@ -183,6 +315,7 @@ class _SpringModernInputState extends State<SpringModernInput>
             fontSize: fontSize, fontWeight: weight, fontFamily: fontFamily),
         contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       ),
+      ),
     );
   }
 
@@ -192,7 +325,9 @@ class _SpringModernInputState extends State<SpringModernInput>
       decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.4),
               blurRadius: 16, offset: const Offset(0, 6))]),
-      child: Icon(icon, color: Colors.white, size: size * 0.48),
+      child: SpringDecorative(
+        child: Icon(icon, color: Colors.white, size: size * 0.48),
+      ),
     );
   }
 
@@ -202,7 +337,10 @@ class _SpringModernInputState extends State<SpringModernInput>
     // Exact package glass (blur 24, shine border, radial glow);
     // only the focus rim/glow state is layered on top.
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 420),
+      duration: _motionDuration(
+        context,
+        const Duration(milliseconds: 420),
+      ),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -336,13 +474,34 @@ class _SpringModernInputState extends State<SpringModernInput>
                   boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 8))],
                 ),
                 child: Row(children: [
-                  GestureDetector(
-                    onTap: () { setState(() => _open = true); _focus.requestFocus(); },
-                    child: Padding(padding: const EdgeInsets.all(9),
-                        child: _gradCircle(context, Icons.search_rounded, size: 46))),
+                  _springA11y(
+                    label: 'Open search',
+                    onActivate: () {
+                      setState(() => _open = true);
+                      _focus.requestFocus();
+                    },
+                    touchTarget: true,
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() => _open = true);
+                        _focus.requestFocus();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: _gradCircle(
+                          context,
+                          Icons.search_rounded,
+                          size: 46,
+                        ),
+                      ),
+                    ),
+                  ),
                   if (wide) Expanded(child: _field(context, hint: 'Search widgets…', fontSize: 17)),
                   if (wide)
                     IconButton(
+                        tooltip: _open
+                            ? 'Hide suggestions'
+                            : 'Show suggestions',
                         onPressed: () { setState(() => _open = !_open); },
                         icon: AnimatedRotation(turns: _open ? 0.125 : 0,
                             duration: const Duration(milliseconds: 320),
@@ -354,7 +513,15 @@ class _SpringModernInputState extends State<SpringModernInput>
               child: _open
                   ? Padding(padding: const EdgeInsets.only(top: 10), child: Column(children: [
                       for (final s in ['Liquid glass', 'Premium animation', 'Spring physics'])
-                        GestureDetector(
+                        _springA11y(
+                          label: 'Search suggestion, $s',
+                          selected: _controller.text == s,
+                          onActivate: () {
+                            _controller.text = s;
+                            _changed(s);
+                          },
+                          touchTarget: true,
+                          child: GestureDetector(
                           onTap: () { _controller.text = s; _changed(s); },
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
@@ -367,6 +534,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                               Expanded(child: Text(s, style: TextStyle(color: context.springInk, fontWeight: FontWeight.w800))),
                               Icon(Icons.north_west_rounded, color: context.springMutedIcon, size: 16),
                             ]),
+                          ),
                           ),
                         ),
                     ]))
@@ -383,10 +551,25 @@ class _SpringModernInputState extends State<SpringModernInput>
             ),
             child: Row(children: [
               SizedBox(width: 74, height: 74, child: Stack(alignment: Alignment.center, children: [
-                AnimatedRotation(
-                  turns: _strength / 8, duration: const Duration(milliseconds: 600), curve: Curves.easeOutBack,
-                  child: CustomPaint(size: const Size(74, 74),
-                      painter: _DialPainter(_strength / 4, context.springPrimary, context.springAccent)),
+                SpringDecorative(
+                  child: RepaintBoundary(
+                    child: AnimatedRotation(
+                      turns: _strength / 8,
+                      duration: _motionDuration(
+                        context,
+                        const Duration(milliseconds: 600),
+                      ),
+                      curve: Curves.easeOutBack,
+                      child: CustomPaint(
+                        size: const Size(74, 74),
+                        painter: _DialPainter(
+                          _strength / 4,
+                          context.springPrimary,
+                          context.springAccent,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 Icon(_strength == 4 ? Icons.lock_rounded : Icons.lock_open_rounded,
                     color: Colors.white, size: 24),
@@ -400,6 +583,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                   Expanded(child: _field(context, hint: 'Create password',
                       obscure: _obscure, textColor: Colors.white, fontSize: 17)),
                   IconButton(
+                      tooltip: _obscure ? 'Show password' : 'Hide password',
                       onPressed: () => setState(() => _obscure = !_obscure),
                       icon: AnimatedSwitcher(duration: const Duration(milliseconds: 280),
                           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
@@ -437,7 +621,10 @@ class _SpringModernInputState extends State<SpringModernInput>
                       ? [BoxShadow(color: context.springPrimary.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 8))]
                       : const [],
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                child: SpringDecorative(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                   for (var i = 0; i < 6; i++)
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 340), curve: Curves.easeOutBack,
@@ -462,25 +649,44 @@ class _SpringModernInputState extends State<SpringModernInput>
                           ? const Padding(padding: EdgeInsets.only(left: 8),
                               child: Icon(Icons.verified_rounded, color: Colors.white, size: 26))
                           : const SizedBox()),
-                ]),
+                    ]),
+                  ),
+                ),
               ),
             ),
             SizedBox(height: 1, child: Opacity(opacity: 0, child: _field(context,
+                semanticsLabel: 'One-time code, 6 digits',
                 keyboard: TextInputType.number, maxLength: 6,
                 onChanged: (v) {
                   final d = v.replaceAll(RegExp(r'[^0-9]'), '');
                   if (d != v) _controller.text = d;
                   _changed(d);
                 }))),
-            Text(done ? 'Verified — welcome back' : 'Tap the circles, type 6 digits',
-                style: TextStyle(color: done ? context.springPrimary : context.springSubInk,
-                    fontWeight: FontWeight.w800, fontSize: 13)),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                done
+                    ? 'Verified — welcome back'
+                    : 'Tap the circles, type 6 digits',
+                style: TextStyle(
+                  color: done
+                      ? context.springPrimary
+                      : context.springSubInk,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ),
           ]);
         // 07 — PIN: glass keys, dots grow and connect.
         case SpringInputStyle.pinPad:
           final pin = _controller.text;
           return Column(children: [
-            SizedBox(height: 34, child: Stack(alignment: Alignment.center, children: [
+            Semantics(
+              label: '${pin.length} of 4 PIN digits entered',
+              liveRegion: true,
+              child: ExcludeSemantics(
+                child: SizedBox(height: 34, child: Stack(alignment: Alignment.center, children: [
               AnimatedContainer(duration: const Duration(milliseconds: 400),
                   width: pin.isEmpty ? 0 : (pin.length - 1) * 44.0, height: 3,
                   decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(99))),
@@ -496,14 +702,40 @@ class _SpringModernInputState extends State<SpringModernInput>
                     child: i < pin.length
                         ? const Icon(Icons.check_rounded, color: Colors.white, size: 13) : null),
               ]),
-            ])),
+                ])),
+              ),
+            ),
             const SizedBox(height: 14),
             for (final row in const [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']])
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (final k in row)
-                  Padding(padding: const EdgeInsets.all(5), child: GestureDetector(
+                  Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: k.isEmpty
+                        ? const SpringDecorative(
+                            child: SizedBox(width: 66, height: 56),
+                          )
+                        : _springA11y(
+                            label: k == '⌫'
+                                ? 'Delete digit'
+                                : 'PIN digit $k',
+                            onActivate: () {
+                              SpringHaptics.selection();
+                              var v = _controller.text;
+                              if (k == '⌫') {
+                                if (v.isNotEmpty) {
+                                  v = v.substring(0, v.length - 1);
+                                }
+                              } else if (v.length < 4) {
+                                v += k;
+                              }
+                              _controller.text = v;
+                              _changed(v);
+                            },
+                            touchTarget: true,
+                            child: GestureDetector(
                     onTap: k.isEmpty ? null : () {
-                      HapticFeedback.selectionClick();
+                      SpringHaptics.selection();
                       var v = _controller.text;
                       if (k == '⌫') {
                         if (v.isNotEmpty) v = v.substring(0, v.length - 1);
@@ -524,15 +756,29 @@ class _SpringModernInputState extends State<SpringModernInput>
                             blurRadius: 12, offset: const Offset(0, 5))],
                       ),
                       child: Text(k, style: TextStyle(color: context.springInk, fontSize: 21, fontWeight: FontWeight.w800))),
-                  )),
+                            ),
+                          ),
+                  ),
               ]),
           ]);
         // 08 — giant centred amount, step pills on both sides.
         case SpringInputStyle.amountRoll:
           final amount = int.tryParse(_controller.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-          Widget step(IconData icon, int delta) => GestureDetector(
+          Widget step(IconData icon, int delta) => _springA11y(
+                label: delta > 0
+                    ? 'Increase amount by $delta'
+                    : 'Decrease amount by ${-delta}',
+                enabled: delta > 0 || amount > 0,
+                value: '\$$amount',
+                onActivate: () {
+                  SpringHaptics.selection();
+                  _controller.text = '${math.max(0, amount + delta)}';
+                  _changed(_controller.text);
+                },
+                touchTarget: true,
+                child: GestureDetector(
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  SpringHaptics.selection();
                   _controller.text = '${math.max(0, amount + delta)}';
                   _changed(_controller.text);
                 },
@@ -540,23 +786,35 @@ class _SpringModernInputState extends State<SpringModernInput>
                     decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
                         boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))]),
                     child: Icon(icon, color: Colors.white, size: 26)),
+                ),
               );
           return Column(children: [
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               step(Icons.remove_rounded, -50),
               const SizedBox(width: 14),
               SizedBox(width: 170, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(r'$', style: TextStyle(color: context.springPrimary, fontSize: 34, fontWeight: FontWeight.w900)),
-                Flexible(child: _field(context, hint: '0', keyboard: TextInputType.number,
+                Flexible(child: _field(context, hint: '0', semanticsLabel: 'Amount in dollars', keyboard: TextInputType.number,
                     fontSize: 44, weight: FontWeight.w900, align: TextAlign.center)),
               ])),
               const SizedBox(width: 14),
               step(Icons.add_rounded, 50),
-            ]),
+              ]),
+            ),
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
               for (final v in [100, 250, 500, 1000])
-                GestureDetector(
+                _springA11y(
+                  label: 'Set amount to \$$v',
+                  selected: amount == v,
+                  onActivate: () {
+                    _controller.text = '$v';
+                    _changed('$v');
+                  },
+                  touchTarget: true,
+                  child: GestureDetector(
                   onTap: () { _controller.text = '$v'; _changed('$v'); },
                   child: AnimatedContainer(duration: const Duration(milliseconds: 280),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -566,6 +824,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                         borderRadius: BorderRadius.circular(99)),
                     child: Text('\$$v', style: TextStyle(
                         color: amount == v ? Colors.white : context.springInk, fontWeight: FontWeight.w900)),
+                  ),
                   ),
                 ),
             ]),
@@ -596,9 +855,17 @@ class _SpringModernInputState extends State<SpringModernInput>
                     blurRadius: 24, offset: const Offset(0, 10))],
               ),
               child: Row(children: [
-                GestureDetector(
+                _springA11y(
+                  label: 'Country code, ${country.$3} ${country.$2}',
+                  expanded: _open,
+                  onActivate: () {
+                    SpringHaptics.selection();
+                    setState(() => _open = !_open);
+                  },
+                  touchTarget: true,
+                  child: GestureDetector(
                   onTap: () {
-                    HapticFeedback.selectionClick();
+                    SpringHaptics.selection();
                     setState(() => _open = !_open);
                   },
                   child: AnimatedContainer(
@@ -628,6 +895,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                             color: Colors.white, size: 19),
                       ),
                     ]),
+                  ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -660,9 +928,25 @@ class _SpringModernInputState extends State<SpringModernInput>
                               builder: (context, t, child) => Transform.translate(
                                   offset: Offset((1 - t) * -26, 0),
                                   child: Opacity(opacity: t.clamp(0, 1), child: child)),
-                              child: GestureDetector(
+                              child: _springA11y(
+                                label:
+                                    '${countries[i].$3}, ${countries[i].$2}',
+                                selected: i == _selected,
+                                inMutuallyExclusiveGroup: true,
+                                onActivate: () {
+                                  SpringHaptics.selection();
+                                  setState(() {
+                                    _selected = i;
+                                    _open = false;
+                                  });
+                                  _changed(
+                                    '${countries[i].$2} ${_controller.text}',
+                                  );
+                                },
+                                touchTarget: true,
+                                child: GestureDetector(
                                 onTap: () {
-                                  HapticFeedback.selectionClick();
+                                  SpringHaptics.selection();
                                   setState(() { _selected = i; _open = false; });
                                   _changed('${countries[i].$2} ${_controller.text}');
                                 },
@@ -696,6 +980,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                                     ),
                                   ]),
                                 ),
+                                ),
                               ),
                             ),
                         ]),
@@ -709,7 +994,11 @@ class _SpringModernInputState extends State<SpringModernInput>
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 9, runSpacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
               for (var i = 0; i < _tags.length; i++)
-                GestureDetector(
+                _springA11y(
+                  label: 'Remove tag ${_tags[i]}',
+                  onActivate: () => setState(() => _tags.removeAt(i)),
+                  touchTarget: true,
+                  child: GestureDetector(
                   onTap: () => setState(() => _tags.removeAt(i)),
                   child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
                     padding: EdgeInsets.symmetric(horizontal: 14 + (i % 3) * 3, vertical: 9 + (i % 2) * 3),
@@ -729,6 +1018,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                           color: i.isEven ? Colors.white : context.springMutedIcon),
                     ]),
                   ),
+                  ),
                 ),
             ]),
             const SizedBox(height: 12),
@@ -740,8 +1030,9 @@ class _SpringModernInputState extends State<SpringModernInput>
                 child: _field(context, hint: 'Add a tag…'),
               )),
               const SizedBox(width: 10),
-              GestureDetector(
-                onTap: () {
+              _springA11y(
+                label: 'Add tag',
+                onActivate: () {
                   final t = _controller.text.trim();
                   if (t.isNotEmpty) {
                     setState(() => _tags.add(t));
@@ -749,7 +1040,18 @@ class _SpringModernInputState extends State<SpringModernInput>
                     _changed(_tags.join(','));
                   }
                 },
-                child: _gradCircle(context, Icons.add_rounded, size: 48),
+                touchTarget: true,
+                child: GestureDetector(
+                  onTap: () {
+                    final t = _controller.text.trim();
+                    if (t.isNotEmpty) {
+                      setState(() => _tags.add(t));
+                      _controller.clear();
+                      _changed(_tags.join(','));
+                    }
+                  },
+                  child: _gradCircle(context, Icons.add_rounded, size: 48),
+                ),
               ),
             ]),
           ]);
@@ -780,10 +1082,21 @@ class _SpringModernInputState extends State<SpringModernInput>
               ),
               const SizedBox(width: 8),
               Expanded(child: _field(context, hint: 'Message…', fontSize: 16)),
-              GestureDetector(
+              _springA11y(
+                label: has ? 'Send message' : 'Voice message',
+                enabled: has,
+                onActivate: has
+                    ? () {
+                        SpringHaptics.medium();
+                        _changed(_controller.text.trim());
+                        _controller.clear();
+                      }
+                    : null,
+                touchTarget: true,
+                child: GestureDetector(
                 onTap: has
                     ? () {
-                        HapticFeedback.mediumImpact();
+                        SpringHaptics.medium();
                         _changed(_controller.text.trim());
                         _controller.clear();
                       }
@@ -803,6 +1116,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                             child: ScaleTransition(scale: a, child: c)),
                         child: Icon(has ? Icons.send_rounded : Icons.mic_rounded,
                             key: ValueKey(has), color: Colors.white, size: 21))),
+                ),
               ),
             ]),
           );
@@ -825,9 +1139,14 @@ class _SpringModernInputState extends State<SpringModernInput>
                     blurRadius: 24, offset: const Offset(0, 10))],
               ),
               child: Row(children: [
-                TweenAnimationBuilder<double>(
+                SpringDecorative(
+                  child: RepaintBoundary(
+                    child: TweenAnimationBuilder<double>(
                   tween: Tween(end: _validEmail ? 1.0 : peek),
-                  duration: const Duration(milliseconds: 950),
+                  duration: _motionDuration(
+                    context,
+                    const Duration(milliseconds: 950),
+                  ),
                   curve: Curves.easeOutCubic,
                   builder: (context, t, _) {
                     final flap = (t / 0.45).clamp(0.0, 1.0);
@@ -944,10 +1263,14 @@ class _SpringModernInputState extends State<SpringModernInput>
                               ),
                             ))),
                         // sparkle burst when valid
-                        for (var i = 0; i < 6; i++)
+                        for (var i = 0; i < (_isLite(context) ? 3 : 6); i++)
                           Positioned(
-                            left: 32 + math.cos(i * 1.05) * (16 + 14 * sparkle),
-                            top: 14 + math.sin(i * 1.05) * (10 + 9 * sparkle),
+                            left: 32 +
+                                math.cos(i * (_isLite(context) ? 2.1 : 1.05)) *
+                                    (16 + 14 * sparkle),
+                            top: 14 +
+                                math.sin(i * (_isLite(context) ? 2.1 : 1.05)) *
+                                    (10 + 9 * sparkle),
                             child: Opacity(
                               opacity: math.sin(sparkle * math.pi).clamp(0.0, 1.0),
                               child: Transform.scale(
@@ -961,6 +1284,8 @@ class _SpringModernInputState extends State<SpringModernInput>
                       ]),
                     );
                   },
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: _field(context, hint: widget.hint,
@@ -991,19 +1316,36 @@ class _SpringModernInputState extends State<SpringModernInput>
         case SpringInputStyle.counterRing:
           final len = _controller.text.length;
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 92, height: 92, child: Stack(alignment: Alignment.center, children: [
+            Semantics(
+              label: '$len of 120 characters',
+              child: ExcludeSemantics(
+                child: SizedBox(width: 92, height: 92, child: Stack(alignment: Alignment.center, children: [
               TweenAnimationBuilder<double>(
-                tween: Tween(end: len / 120), duration: const Duration(milliseconds: 450),
+                tween: Tween(end: len / 120),
+                duration: _motionDuration(
+                  context,
+                  const Duration(milliseconds: 450),
+                ),
                 curve: Curves.easeOutCubic,
-                builder: (context, t, _) => CustomPaint(size: const Size(92, 92),
-                    painter: _ArcPainter(t, context.springPrimary, context.springAccent,
-                        context.springSurface)),
+                builder: (context, t, _) => RepaintBoundary(
+                  child: CustomPaint(
+                    size: const Size(92, 92),
+                    painter: _ArcPainter(
+                      t,
+                      context.springPrimary,
+                      context.springAccent,
+                      context.springSurface,
+                    ),
+                  ),
+                ),
               ),
               Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('$len', style: TextStyle(color: context.springInk, fontSize: 22, fontWeight: FontWeight.w900)),
                 Text('/ 120', style: TextStyle(color: context.springSubInk, fontSize: 11, fontWeight: FontWeight.w800)),
               ]),
-            ])),
+                ])),
+              ),
+            ),
             const SizedBox(width: 14),
             Expanded(child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -1014,8 +1356,28 @@ class _SpringModernInputState extends State<SpringModernInput>
         // 14 — dropdown fans out as stacked rotated cards.
         case SpringInputStyle.dropdownGlass:
           return Column(children: [
-            GestureDetector(
-              onTap: () { HapticFeedback.selectionClick(); setState(() => _open = !_open); },
+            _springA11y(
+              label: 'Category, ${_options[_selected]}',
+              expanded: _open,
+              onActivate: () {
+                SpringHaptics.selection();
+                setState(() => _open = !_open);
+              },
+              onIncrease: _selected < _options.length - 1
+                  ? () {
+                      setState(() => _selected++);
+                      _changed(_options[_selected]);
+                    }
+                  : null,
+              onDecrease: _selected > 0
+                  ? () {
+                      setState(() => _selected--);
+                      _changed(_options[_selected]);
+                    }
+                  : null,
+              touchTarget: true,
+              child: GestureDetector(
+              onTap: () { SpringHaptics.selection(); setState(() => _open = !_open); },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                 decoration: BoxDecoration(gradient: context.springFlood, borderRadius: BorderRadius.circular(20),
@@ -1031,6 +1393,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                       child: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white)),
                 ]),
               ),
+              ),
             ),
             AnimatedSize(duration: const Duration(milliseconds: 480), curve: Curves.easeOutCubic,
               child: _open
@@ -1042,7 +1405,19 @@ class _SpringModernInputState extends State<SpringModernInput>
                           builder: (context, t, child) => Transform.translate(
                               offset: Offset((1 - t) * (i.isEven ? -36 : 36), 0),
                               child: Opacity(opacity: t.clamp(0, 1), child: child)),
-                          child: GestureDetector(
+                          child: _springA11y(
+                            label: _options[i],
+                            selected: i == _selected,
+                            inMutuallyExclusiveGroup: true,
+                            onActivate: () {
+                              setState(() {
+                                _selected = i;
+                                _open = false;
+                              });
+                              _changed(_options[i]);
+                            },
+                            touchTarget: true,
+                            child: GestureDetector(
                             onTap: () { setState(() { _selected = i; _open = false; }); _changed(_options[i]); },
                             child: Container(
                               margin: EdgeInsets.only(bottom: 8, left: i * 10.0, right: (3 - i) * 10.0),
@@ -1060,6 +1435,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                                 if (i == _selected) Icon(Icons.check_circle_rounded, color: context.springPrimary),
                               ]),
                             ),
+                            ),
                           ),
                         ),
                     ]))
@@ -1076,10 +1452,19 @@ class _SpringModernInputState extends State<SpringModernInput>
             }
             return b.toString();
           }
-          final tilt = _focused ? -0.06 : 0.03;
+          final tilt = _reduceMotion(context)
+              ? 0.0
+              : (_focused ? -0.06 : 0.03);
           return Column(children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic,
+            // The preview echoes the field below; announce it once.
+            SpringDecorative(
+              child: RepaintBoundary(
+                child: AnimatedContainer(
+              duration: _motionDuration(
+                context,
+                const Duration(milliseconds: 600),
+              ),
+              curve: Curves.easeOutCubic,
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.0012)
                 ..rotateX(tilt)
@@ -1103,6 +1488,8 @@ class _SpringModernInputState extends State<SpringModernInput>
                 const Text('SPRING BANK', style: TextStyle(color: Colors.white70,
                     fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 2.4)),
               ]),
+                ),
+              ),
             ),
             const SizedBox(height: 14),
             Container(
@@ -1160,7 +1547,16 @@ class _SpringModernInputState extends State<SpringModernInput>
                           builder: (context, t, child) => Transform.translate(
                               offset: Offset(0, (1 - t) * 14),
                               child: Opacity(opacity: t.clamp(0, 1), child: child)),
-                          child: GestureDetector(
+                          child: _springA11y(
+                            label: hits[i],
+                            selected: _controller.text == hits[i],
+                            onActivate: () {
+                              _controller.text = hits[i];
+                              _focus.unfocus();
+                              _changed(hits[i]);
+                            },
+                            touchTarget: true,
+                            child: GestureDetector(
                             onTap: () { _controller.text = hits[i]; _focus.unfocus(); _changed(hits[i]); },
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 8),
@@ -1179,6 +1575,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                                 Icon(Icons.arrow_outward_rounded, color: context.springMutedIcon, size: 17),
                               ]),
                             ),
+                            ),
                           ),
                         ),
                     ]))
@@ -1187,11 +1584,11 @@ class _SpringModernInputState extends State<SpringModernInput>
         // 17 — voice orb with expanding rings and orbiting bars.
         case SpringInputStyle.voiceWave:
           return Column(children: [
-            SizedBox(height: 132, child: AnimatedBuilder(animation: _pulse, builder: (context, _) {
+            SizedBox(height: 132, child: RepaintBoundary(child: AnimatedBuilder(animation: _pulse, builder: (context, _) {
               final t = _pulse.value;
               return Stack(alignment: Alignment.center, children: [
                 if (_listening)
-                  for (var r = 0; r < 3; r++)
+                  for (var r = 0; r < (_isLite(context) ? 2 : 3); r++)
                     Container(
                       width: 84 + r * 34 + t * 16, height: 84 + r * 34 + t * 16,
                       decoration: BoxDecoration(shape: BoxShape.circle,
@@ -1199,9 +1596,9 @@ class _SpringModernInputState extends State<SpringModernInput>
                               color: context.springPrimary.withValues(alpha: 0.35 - r * 0.1), width: 2)),
                     ),
                 if (_listening)
-                  for (var i = 0; i < 24; i++)
+                  for (var i = 0; i < (_isLite(context) ? 12 : 24); i++)
                     Transform.rotate(
-                      angle: i * math.pi / 12,
+                      angle: i * math.pi / (_isLite(context) ? 6 : 12),
                       child: Transform.translate(
                         offset: const Offset(0, -58),
                         child: Container(width: 4,
@@ -1210,9 +1607,23 @@ class _SpringModernInputState extends State<SpringModernInput>
                                 borderRadius: BorderRadius.circular(99))),
                       ),
                     ),
-                GestureDetector(
+                _springA11y(
+                  label: _listening
+                      ? 'Stop listening'
+                      : 'Start voice input',
+                  toggled: _listening,
+                  onActivate: () {
+                    SpringHaptics.medium();
+                    setState(() => _listening = !_listening);
+                    if (!_listening) {
+                      _controller.text = 'Premium animation';
+                      _changed(_controller.text);
+                    }
+                  },
+                  touchTarget: true,
+                  child: GestureDetector(
                   onTap: () {
-                    HapticFeedback.mediumImpact();
+                    SpringHaptics.medium();
                     setState(() => _listening = !_listening);
                     if (!_listening) {
                       _controller.text = 'Premium animation';
@@ -1226,9 +1637,10 @@ class _SpringModernInputState extends State<SpringModernInput>
                             blurRadius: 28, offset: const Offset(0, 10))]),
                     child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded,
                         color: Colors.white, size: 32)),
+                  ),
                 ),
               ]);
-            })),
+            }))),
             Text(_listening ? 'Listening… tap to stop' : 'Tap the orb and speak',
                 style: TextStyle(color: _listening ? context.springPrimary : context.springSubInk,
                     fontWeight: FontWeight.w900)),
@@ -1264,19 +1676,44 @@ class _SpringModernInputState extends State<SpringModernInput>
               ])),
             ]),
             const SizedBox(height: 16),
-            LayoutBuilder(builder: (context, c) {
+            _SpringAdjustable(
+              label: 'Colour',
+              value:
+                  '#${picked.value.toRadixString(16).substring(2).toUpperCase()}',
+              increasedValue:
+                  'Colour ${(_selected + 2).clamp(1, _swatches.length)} '
+                  'of ${_swatches.length}',
+              decreasedValue:
+                  'Colour ${_selected.clamp(1, _swatches.length)} '
+                  'of ${_swatches.length}',
+              onIncrease: _selected < _swatches.length - 1
+                  ? () {
+                      SpringHaptics.selection();
+                      setState(() => _selected++);
+                      _changed(_swatches[_selected].toString());
+                    }
+                  : null,
+              onDecrease: _selected > 0
+                  ? () {
+                      SpringHaptics.selection();
+                      setState(() => _selected--);
+                      _changed(_swatches[_selected].toString());
+                    }
+                  : null,
+              touchTarget: true,
+              child: LayoutBuilder(builder: (context, c) {
               final seg = c.maxWidth / _swatches.length;
               return GestureDetector(
                 onTapDown: (d) {
                   final i = (d.localPosition.dx / seg).floor().clamp(0, _swatches.length - 1);
-                  HapticFeedback.selectionClick();
+                  SpringHaptics.selection();
                   setState(() => _selected = i);
                   _changed(_swatches[i].toString());
                 },
                 onHorizontalDragUpdate: (d) {
                   final i = (d.localPosition.dx / seg).floor().clamp(0, _swatches.length - 1);
                   if (i != _selected) {
-                    HapticFeedback.selectionClick();
+                    SpringHaptics.selection();
                     setState(() => _selected = i);
                     _changed(_swatches[i].toString());
                   }
@@ -1295,7 +1732,8 @@ class _SpringModernInputState extends State<SpringModernInput>
                         child: const Icon(Icons.check_rounded, color: Colors.white, size: 20))),
                 ]),
               );
-            }),
+              }),
+            ),
           ]);
         // 19 — reel floating label: label rises + shrinks, hint stays visible.
         case SpringInputStyle.floatingLabelGlass:
@@ -1397,8 +1835,16 @@ class _SpringModernInputState extends State<SpringModernInput>
                 Icon(Icons.lock_rounded, color: context.springPrimary),
                 const SizedBox(width: 10),
                 Expanded(child: _field(context, hint: 'Password', obscure: _obscure, fontSize: 18)),
-                GestureDetector(
-                  onTap: () { HapticFeedback.selectionClick(); setState(() => _obscure = !_obscure); },
+                _springA11y(
+                  label: _obscure ? 'Show password' : 'Hide password',
+                  toggled: !_obscure,
+                  onActivate: () {
+                    SpringHaptics.selection();
+                    setState(() => _obscure = !_obscure);
+                  },
+                  touchTarget: true,
+                  child: GestureDetector(
+                  onTap: () { SpringHaptics.selection(); setState(() => _obscure = !_obscure); },
                   child: AnimatedContainer(duration: const Duration(milliseconds: 360),
                       curve: Curves.easeOutBack, width: 44, height: 44,
                       decoration: BoxDecoration(
@@ -1412,6 +1858,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                           child: Icon(_obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
                               key: ValueKey(_obscure),
                               color: _obscure ? context.springMutedIcon : Colors.white)))),
+                  ),
               ]),
             ), border: _focused ? context.springPrimary : null, glow: _focused ? 0.2 : 0),
             const SizedBox(height: 10),
@@ -1439,17 +1886,37 @@ class _SpringModernInputState extends State<SpringModernInput>
               Expanded(child: _field(context, hint: 'Coffee first, then code, always!',
                   maxLines: 2, fontSize: 16)),
               const SizedBox(width: 10),
-              SizedBox(width: 52, height: 52, child: Stack(alignment: Alignment.center, children: [
+              Semantics(
+                label: over
+                    ? '${len - limit} characters over the $limit limit'
+                    : '${limit - len} of $limit characters remaining',
+                child: ExcludeSemantics(
+                  child: SizedBox(width: 52, height: 52, child: Stack(alignment: Alignment.center, children: [
                 TweenAnimationBuilder<double>(
                   tween: Tween(end: (len / limit).clamp(0.0, 1.0).toDouble()),
-                  duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
-                  builder: (context, t, _) => CustomPaint(size: const Size(52, 52),
-                      painter: _ArcPainter(t, over ? pink : context.springPrimary,
-                          over ? pink : context.springAccent, context.springSurface))),
+                  duration: _motionDuration(
+                    context,
+                    const Duration(milliseconds: 420),
+                  ),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, _) => RepaintBoundary(
+                    child: CustomPaint(
+                      size: const Size(52, 52),
+                      painter: _ArcPainter(
+                        t,
+                        over ? pink : context.springPrimary,
+                        over ? pink : context.springAccent,
+                        context.springSurface,
+                      ),
+                    ),
+                  ),
+                ),
                 Text('${limit - len}', style: TextStyle(
                     color: over ? pink : context.springInk,
                     fontWeight: FontWeight.w900, fontSize: 14)),
-              ])),
+                  ])),
+                ),
+              ),
             ]),
           ), border: over ? pink : (_focused ? context.springPrimary : null),
               glow: over ? 0.3 : (_focused ? 0.16 : 0));
@@ -1471,7 +1938,10 @@ class _SpringModernInputState extends State<SpringModernInput>
                     fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 2)));
           return Column(children: [
             Stack(children: [
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              SpringDecorative(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 segment(part(0, 2, 'DD'), 0),
                 Text(' / ', style: TextStyle(color: context.springMutedIcon,
                     fontSize: 22, fontWeight: FontWeight.w900)),
@@ -1479,8 +1949,11 @@ class _SpringModernInputState extends State<SpringModernInput>
                 Text(' / ', style: TextStyle(color: context.springMutedIcon,
                     fontSize: 22, fontWeight: FontWeight.w900)),
                 segment(part(4, 8, 'YYYY'), 2),
-              ]),
+                  ]),
+                ),
+              ),
               Positioned.fill(child: Opacity(opacity: 0, child: _field(context,
+                  semanticsLabel: 'Date, day month year',
                   keyboard: TextInputType.number, maxLength: 10,
                   onChanged: (v) {
                     final d = v.replaceAll(RegExp(r'[^0-9]'), '');
@@ -1502,9 +1975,20 @@ class _SpringModernInputState extends State<SpringModernInput>
           ]);
         // 26 — reel stepper: numbers without typing, rolling glass stepper.
         case SpringInputStyle.stepperGlass:
-          Widget stepBtn(IconData icon, int delta) => GestureDetector(
+          Widget stepBtn(IconData icon, int delta) => _springA11y(
+                label: delta > 0 ? 'Add a guest' : 'Remove a guest',
+                value: '$_stepValue guests',
+                enabled: delta > 0 ? _stepValue < 10 : _stepValue > 0,
+                onActivate: () {
+                  SpringHaptics.selection();
+                  setState(() => _stepValue =
+                      (_stepValue + delta).clamp(0, 10).toInt());
+                  _changed('$_stepValue');
+                },
+                touchTarget: true,
+                child: GestureDetector(
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  SpringHaptics.selection();
                   setState(() => _stepValue = (_stepValue + delta).clamp(0, 10).toInt());
                   _changed('$_stepValue');
                 },
@@ -1513,7 +1997,9 @@ class _SpringModernInputState extends State<SpringModernInput>
                     decoration: BoxDecoration(gradient: context.springFlood, shape: BoxShape.circle,
                         boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.38),
                             blurRadius: 18, offset: const Offset(0, 7))]),
-                    child: Icon(icon, color: Colors.white, size: 27)));
+                    child: Icon(icon, color: Colors.white, size: 27)),
+                ),
+              );
           return _glassShell(context, Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
@@ -1524,7 +2010,10 @@ class _SpringModernInputState extends State<SpringModernInput>
                 Text('GUESTS', style: TextStyle(color: context.springSubInk,
                     fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 2)),
                 const SizedBox(height: 8),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                SpringDecorative(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   for (var i = 0; i < 10; i++)
                     AnimatedContainer(duration: const Duration(milliseconds: 320),
                         curve: Curves.easeOutCubic,
@@ -1533,7 +2022,9 @@ class _SpringModernInputState extends State<SpringModernInput>
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
                             gradient: i < _stepValue ? context.springFlood : null,
                             color: i < _stepValue ? null : context.springSurface)),
-                ]),
+                    ]),
+                  ),
+                ),
               ])),
               stepBtn(Icons.add_rounded, 1),
             ]),

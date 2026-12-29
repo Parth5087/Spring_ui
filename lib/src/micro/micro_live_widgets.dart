@@ -2,7 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../core/spring_accessibility.dart';
+import '../core/spring_haptics.dart';
+import '../core/spring_motion.dart';
 
 /// The six live home-screen style scenes for [SpringLiveWidget].
 ///
@@ -89,7 +92,9 @@ class _SpringLiveWidgetState extends State<SpringLiveWidget>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    // Reduced motion (system setting or an always-reduce motion
+    // theme): hold the settled frame instead of looping.
+    if (context.springMotion.shouldReduceMotion(context)) {
       _c.stop();
       _c.value = 0.62;
     } else if (!_c.isAnimating) {
@@ -98,8 +103,8 @@ class _SpringLiveWidgetState extends State<SpringLiveWidget>
   }
 
   void _replay() {
-    HapticFeedback.selectionClick();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    SpringHaptics.selection();
+    if (context.springMotion.shouldReduceMotion(context)) {
       _c.value = 0.62;
     } else {
       _c.value = 0;
@@ -107,37 +112,82 @@ class _SpringLiveWidgetState extends State<SpringLiveWidget>
     }
   }
 
+  /// Human-readable name and live value for assistive technology.
+  /// The painted readout itself is decorative canvas, so the
+  /// meaning it carries is retained here instead.
+  ({String label, String value}) get _semantics => switch (widget.style) {
+        SpringLiveWidgetStyle.brew => (
+            label: 'Brew live widget',
+            value: 'Chai boiling, then pouring into a cutting glass',
+          ),
+        SpringLiveWidgetStyle.lineB => (
+            label: 'Line B live widget',
+            value:
+                'Train stopping at Lakeside, Old Town, Museum and Harbour',
+          ),
+        SpringLiveWidgetStyle.calm => (
+            label: 'Calm live widget',
+            value: 'Breathing cycle: inhale, hold, exhale',
+          ),
+        SpringLiveWidgetStyle.fern => (
+            label: 'Fern live widget',
+            value: 'Soil moisture rising from 28 to 82 percent',
+          ),
+        SpringLiveWidgetStyle.tempo => (
+            label: 'Tempo live widget',
+            value: 'Metronome at 120 beats per minute',
+          ),
+        SpringLiveWidgetStyle.tide => (
+            label: 'Tide live widget',
+            value: 'Tide between 0.6 and 2.4 metres',
+          ),
+      };
+
   @override
   Widget build(BuildContext context) {
+    final lite = context.springQuality == SpringMotionQuality.lite;
+    final semantics = _semantics;
     return Semantics(
-      button: true,
-      label: '${widget.style.name} live widget, tap to replay',
-      child: GestureDetector(
-        onTap: _replay,
-        child: Container(
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(36),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 30,
-                offset: const Offset(0, 16),
+      value: semantics.value,
+      hint: 'Double tap to replay',
+      child: SpringFocusable(
+        label: semantics.label,
+        onActivate: _replay,
+        child: GestureDetector(
+          onTap: _replay,
+          excludeFromSemantics: true,
+          child: Container(
+            height: widget.height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(36),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 30,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(36),
+              // The scene repaints every frame; keep it in its own
+              // layer so neighbouring cards do not repaint with it.
+              child: RepaintBoundary(
+                child: SpringDecorative(
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, _) {
+                      return CustomPaint(
+                        painter:
+                            _LivePainter(widget.style, _c.value, lite: lite),
+                        size: Size.infinite,
+                        isComplex: true,
+                        willChange: true,
+                      );
+                    },
+                  ),
+                ),
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(36),
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                return CustomPaint(
-                  painter: _LivePainter(widget.style, _c.value),
-                  size: Size.infinite,
-                  isComplex: true,
-                  willChange: true,
-                );
-              },
             ),
           ),
         ),
@@ -242,9 +292,15 @@ Offset _rot(Offset p, double angle) {
 }
 
 class _LivePainter extends CustomPainter {
-  const _LivePainter(this.style, this.t);
+  const _LivePainter(this.style, this.t, {this.lite = false});
 
   final SpringLiveWidgetStyle style;
+
+  /// Lite quality: the shared atmosphere layers (film grain,
+  /// dust, foreground motes) thin out. Each scene's own subject,
+  /// timing and readout are unchanged, so the six scenes keep
+  /// their identity on low-end devices.
+  final bool lite;
 
   /// Loop position, 0..1 over eight seconds.
   final double t;
@@ -390,14 +446,16 @@ class _LivePainter extends CustomPainter {
           math.sin(t * math.pi * 2 + depth * 1.3) * (1.5 + depth * 2.6);
       final lift =
           math.cos(t * math.pi * 2 + depth * 0.9) * (1.0 + depth * 1.4);
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < (lite ? 3 : 7); i++) {
         final seed = depth * 31 + i;
         final drift = (_rand(seed, 901) + t * (0.010 + depth * 0.012)) % 1.0;
         final x = drift * w + parallax;
         final y = h * (0.10 + _rand(seed, 902) * 0.62) + lift;
         final r = 0.7 + depth * 0.75 + _rand(seed, 903) * 0.6;
         if (depth == 2) {
-          _glow(canvas, Offset(x, y), r * 5.5, _accent, 0.055);
+          if (!lite) {
+            _glow(canvas, Offset(x, y), r * 5.5, _accent, 0.055);
+          }
         }
         canvas.drawCircle(
           Offset(x, y),
@@ -454,7 +512,7 @@ class _LivePainter extends CustomPainter {
       accent,
       0.09 + 0.03 * math.sin(t * math.pi * 4),
     );
-    for (var i = 0; i < 24; i++) {
+    for (var i = 0; i < (lite ? 10 : 24); i++) {
       final speed = 0.012 + _rand(i, 41) * 0.03;
       final drift = (t * speed * 8 + _rand(i, 42)) % 1.0;
       final x = (_rand(i, 43) * 0.92 + 0.04) * w +
@@ -477,7 +535,9 @@ class _LivePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LivePainter oldDelegate) {
-    return oldDelegate.style != style || oldDelegate.t != t;
+    return oldDelegate.style != style ||
+        oldDelegate.t != t ||
+        oldDelegate.lite != lite;
   }
 
   // ---- shared painting helpers ---------------------------------------
@@ -521,7 +581,7 @@ class _LivePainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
     // Dust motes drifting slowly upward, twinkling as they go.
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < (lite ? 8 : 20); i++) {
       final speed = 0.010 + _rand(i, seed) * 0.022;
       final drift = (t * speed * 8 + _rand(i, seed + 1)) % 1.0;
       final x = _rand(i, seed + 2) * size.width +
@@ -556,7 +616,7 @@ class _LivePainter extends CustomPainter {
   /// Fine deterministic film grain: tiny light and dark specks
   /// that give painted surfaces a photographed texture.
   void _grain(Canvas canvas, Size size, int seed, double alpha) {
-    for (var i = 0; i < 110; i++) {
+    for (var i = 0; i < (lite ? 28 : 110); i++) {
       final x = _rand(i, seed + 10) * size.width;
       final y = _rand(i, seed + 20) * size.height;
       final light = i.isEven;

@@ -1,8 +1,10 @@
 name: spring_ui
-description: 100+ premium spring-animated Flutter widgets — liquid glass navigation, buttons, inputs, charts, loaders and effects. Zero dependencies.
+description: Spring-animated Flutter widgets with liquid glass — 389 demos across navigation, tabs, toggles, inputs, pickers, buttons, charts and effects. Zero dependencies.
 version: 0.2.0
 homepage: https://github.com/Parth5087/Spring_ui
 repository: https://github.com/Parth5087/Spring_ui
+documentation: https://github.com/Parth5087/Spring_ui#readme
+issue_tracker: https://github.com/Parth5087/Spring_ui/issues
 
 topics:
   - ui

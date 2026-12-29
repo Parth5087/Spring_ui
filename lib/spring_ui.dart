@@ -1,14 +1,21 @@
-/// Spring UI — 100 premium, spring-animated Flutter widgets.
+/// Spring UI — spring-animated Flutter widgets and motion systems.
 ///
 /// One import gives you every widget:
 ///
 /// ```dart
 /// import 'package:spring_ui/spring_ui.dart';
 /// ```
+///
+/// Smaller category imports are also available, for example
+/// `package:spring_ui/navigation.dart` and
+/// `package:spring_ui/buttons.dart`.
 library spring_ui;
 
 export 'src/theme/spring_colors.dart';
 export 'src/theme/spring_palettes.dart';
+export 'src/core/spring_motion.dart';
+export 'src/core/spring_haptics.dart';
+export 'src/core/spring_accessibility.dart';
 export 'src/core/glass.dart'
     hide SpringGradientBox, SpringSequentialSwitcher, SpringRollingText;
 export 'src/core/liquid_glass.dart';

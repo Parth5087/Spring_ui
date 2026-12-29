@@ -6,8 +6,110 @@ import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
 import '../core/liquid_glass.dart';
+import '../core/spring_accessibility.dart';
+import '../core/spring_haptics.dart';
+import '../core/spring_motion.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
+
+// ---------------------------------------------------------------------------
+// Accessibility + motion helpers shared by the demos in this file.
+// ---------------------------------------------------------------------------
+
+/// True when the active motion quality asks for cheaper rendering
+/// (fewer particles, softer blur) without changing the visual identity.
+bool _isLite(BuildContext context) =>
+    context.springQuality == SpringMotionQuality.lite;
+
+/// Scales a shared animation duration through the active motion theme
+/// (reduced-motion / quality preferences) without flattening the
+/// mechanism that uses it.
+Duration _motionDuration(BuildContext context, Duration base) =>
+    context.springMotion.durationFor(base);
+
+/// Wraps an interactive surface as a real button for assistive tech and
+/// keyboard users: a labelled [Semantics] button node (selected /
+/// checked / disabled / value where the control has such a state), a
+/// focusable activation target, and a minimum 48px touch target that
+/// does not change the painted size. The painted child is excluded
+/// from semantics so its text and icons are not announced twice.
+class _A11yButton extends StatelessWidget {
+  const _A11yButton({
+    required this.label,
+    required this.child,
+    this.onTap,
+    this.selected = false,
+    this.checked,
+    this.enabled = true,
+    this.value,
+    this.hint,
+  });
+
+  final String label;
+  final Widget child;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool? checked;
+  final bool enabled;
+  final String? value;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = enabled ? onTap : null;
+    // SpringFocusable supplies the button node, focus ring and
+    // keyboard activation; this Semantics layer only merges the
+    // state (selected / checked / value / hint) into that node.
+    return Semantics(
+      selected: selected,
+      checked: checked,
+      value: value,
+      hint: hint,
+      child: SpringFocusable(
+        label: label,
+        enabled: enabled,
+        onActivate: action,
+        child: SpringTouchTarget(child: child),
+      ),
+    );
+  }
+}
+
+/// Adjustable (slider-style) semantics for drag controls, so screen
+/// reader and keyboard users can change the value without dragging.
+class _A11yAdjustable extends StatelessWidget {
+  const _A11yAdjustable({
+    required this.label,
+    required this.value,
+    required this.child,
+    this.onIncrease,
+    this.onDecrease,
+    this.hint,
+  });
+
+  final String label;
+  final String value;
+  final Widget child;
+  final VoidCallback? onIncrease;
+  final VoidCallback? onDecrease;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      slider: true,
+      value: value,
+      hint: hint,
+      child: SpringFocusable(
+        label: label,
+        onActivate: onIncrease,
+        onIncrease: onIncrease,
+        onDecrease: onDecrease,
+        child: SpringTouchTarget(child: child),
+      ),
+    );
+  }
+}
 
 // ===========================================================================
 // 11) SPLIT CONFIRM
@@ -30,7 +132,10 @@ class _SplitConfirmState extends State<SplitConfirm> {
     return Column(
       children: [
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 420),
+          duration: _motionDuration(
+            context,
+            const Duration(milliseconds: 420),
+          ),
           switchInCurve: Curves.easeOutBack,
           transitionBuilder: (child, animation) => ScaleTransition(
             scale: Tween(begin: 0.88, end: 1.0).animate(animation),
@@ -41,7 +146,11 @@ class _SplitConfirmState extends State<SplitConfirm> {
             ),
           ),
           child: switch (_stage) {
-            0 => PressScale(
+            0 => _A11yButton(
+                label: 'Confirm pickup',
+                hint: 'Splits into cancel and confirm',
+                onTap: () => setState(() => _stage = 1),
+                child: PressScale(
                 key: ValueKey(0),
                 onTap: () => setState(() => _stage = 1),
                 child: Container(
@@ -66,11 +175,15 @@ class _SplitConfirmState extends State<SplitConfirm> {
                           fontWeight: FontWeight.w900)),
                 ),
               ),
+),
             1 => Row(
                 key: const ValueKey(1),
                 children: [
                   Expanded(
-                    child: PressScale(
+                    child: _A11yButton(
+                      label: 'Cancel',
+                      onTap: () => setState(() => _stage = 0),
+                      child: PressScale(
                       onTap: () => setState(() => _stage = 0),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 17),
@@ -89,13 +202,21 @@ class _SplitConfirmState extends State<SplitConfirm> {
                                 fontWeight: FontWeight.w900)),
                       ),
                     ),
+),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     flex: 2,
-                    child: PressScale(
+                    child: _A11yButton(
+                      label: 'Confirm pickup',
                       onTap: () {
-                        HapticFeedback.mediumImpact();
+                        SpringHaptics.success();
+                        setState(() => _stage = 2);
+                        widget.onConfirm?.call();
+                      },
+                      child: PressScale(
+                      onTap: () {
+                        SpringHaptics.success();
                         setState(() => _stage = 2);
                         widget.onConfirm?.call();
                       },
@@ -111,10 +232,16 @@ class _SplitConfirmState extends State<SplitConfirm> {
                                 color: Colors.white, fontWeight: FontWeight.w900)),
                       ),
                     ),
+),
                   ),
                 ],
               ),
-            _ => PressScale(
+            _ => _A11yButton(
+                label: 'Pickup confirmed',
+                hint: 'Tap to reset',
+                selected: true,
+                onTap: () => setState(() => _stage = 0),
+                child: PressScale(
                 key: const ValueKey(2),
                 onTap: () => setState(() => _stage = 0),
                 child: Container(
@@ -141,6 +268,7 @@ class _SplitConfirmState extends State<SplitConfirm> {
                 ),
                 ),
               ),
+),
           },
         ),
         SizedBox(height: 10),
@@ -172,12 +300,44 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
   bool _dragging = false;
   bool _pastThreshold = false;
 
+  void _complete() {
+    if (_done) return;
+    SpringHaptics.success();
+    setState(() {
+      _drag = 1;
+      _done = true;
+      _dragging = false;
+    });
+    widget.onConfirmed?.call();
+  }
+
+  /// Keyboard / screen-reader step: four increases confirm, so the
+  /// deliberate gesture has an equivalent without dragging.
+  void _step(double delta) {
+    if (_done) return;
+    final next = (_drag + delta).clamp(0.0, 1.0);
+    if (next > 0.82) {
+      _complete();
+    } else {
+      SpringHaptics.selection();
+      setState(() => _drag = next);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return _A11yAdjustable(
+      label: 'Slide to confirm handoff',
+      value: _done
+          ? 'Confirmed'
+          : '${(_drag * 100).round()} percent',
+      hint: 'Drag the handle, or use increase and decrease',
+      onIncrease: _done ? null : () => _step(0.25),
+      onDecrease: _done ? null : () => _step(-0.25),
+      child: LayoutBuilder(
       builder: (context, c) {
         const thumb = 56.0;
-        final maxX = c.maxWidth - thumb - 8;
+        final maxX = math.max(0.0, c.maxWidth - thumb - 8);
         final x = 4 + maxX * _drag;
         return Container(
           height: 64,
@@ -195,7 +355,10 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                 width: x + thumb,
                 child: AnimatedContainer(
                   duration: _drag == 0 || _done
-                      ? Duration(milliseconds: 420)
+                      ? _motionDuration(
+                          context,
+                          const Duration(milliseconds: 420),
+                        )
                       : Duration.zero,
                   curve: Curves.easeOutCubic,
                   decoration: BoxDecoration(
@@ -210,7 +373,11 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                 ),
               ),
               Center(
-                child: AnimatedSwitcher(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 68),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 320),
                   transitionBuilder: (child, animation) => SlideTransition(
                     position: Tween(
@@ -229,12 +396,17 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                           ? Colors.white
                           : context.springSubInk,
                     ),
+                    ),
+                    ),
                   ),
                 ),
               ),
               AnimatedPositioned(
                 duration: _drag == 0 || _done
-                    ? const Duration(milliseconds: 420)
+                    ? _motionDuration(
+                        context,
+                        const Duration(milliseconds: 420),
+                      )
                     : Duration.zero,
                 curve: Curves.easeOutCubic,
                 left: x,
@@ -243,23 +415,19 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
                   onHorizontalDragStart: (_) =>
                       setState(() => _dragging = true),
                   onHorizontalDragUpdate: (d) {
-                    if (_done) return;
-                    setState(() => _drag = (_drag + d.delta.dx / maxX).clamp(0.0, 1.0));
+                    if (_done || maxX <= 0) return;
+                    setState(() => _drag =
+                        (_drag + d.delta.dx / maxX).clamp(0.0, 1.0));
                     final past = _drag > 0.82;
                     if (past != _pastThreshold) {
                       _pastThreshold = past;
-                      if (past) HapticFeedback.selectionClick();
+                      if (past) SpringHaptics.selection();
                     }
                   },
                   onHorizontalDragEnd: (_) {
                     setState(() => _dragging = false);
                     if (_drag > 0.82) {
-                      HapticFeedback.mediumImpact();
-                      setState(() {
-                        _drag = 1;
-                        _done = true;
-                      });
-                      widget.onConfirmed?.call();
+                      _complete();
                     } else {
                       setState(() => _drag = 0);
                     }
@@ -299,6 +467,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
           ),
         );
       },
+      ),
     );
   }
 }
@@ -326,7 +495,7 @@ class _HoldToConfirmState extends State<HoldToConfirm>
     super.initState();
     _fill.addStatusListener((status) {
       if (status == AnimationStatus.completed && !_done && mounted) {
-        HapticFeedback.mediumImpact();
+        SpringHaptics.warning();
         setState(() => _done = true);
         widget.onConfirmed?.call();
       }
@@ -339,9 +508,21 @@ class _HoldToConfirmState extends State<HoldToConfirm>
     super.dispose();
   }
 
+  /// Keyboard / screen-reader activation keeps the deliberate hold:
+  /// it runs the same fill instead of confirming instantly.
+  void _activate() {
+    if (!_done) _fill.forward();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return _A11yButton(
+      label: _done ? 'Trip deleted' : 'Hold to delete',
+      value: _done ? null : '${(_fill.value * 100).round()} percent',
+      hint: _done ? null : 'Press and hold to confirm',
+      selected: _done,
+      onTap: _done ? null : _activate,
+      child: GestureDetector(
       onTapDown: (_) {
         if (!_done) _fill.forward();
       },
@@ -418,6 +599,7 @@ class _HoldToConfirmState extends State<HoldToConfirm>
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -435,9 +617,23 @@ class MagneticButton extends StatefulWidget {
 class _MagneticButtonState extends State<MagneticButton> {
   Offset _lean = Offset.zero;
 
+  /// Tap / keyboard activation: a small lean-and-settle pulse, the
+  /// same follow-through the drag ends with.
+  void _pulse() {
+    SpringHaptics.selection();
+    setState(() => _lean = const Offset(0, -5));
+    Future<void>.delayed(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() => _lean = Offset.zero);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return _A11yButton(
+      label: 'Get Started',
+      hint: 'Drag to lean the button',
+      onTap: _pulse,
+      child: Center(
       child: GestureDetector(
         onPanUpdate: (d) => setState(() {
           _lean = Offset(
@@ -448,7 +644,10 @@ class _MagneticButtonState extends State<MagneticButton> {
         onPanEnd: (_) => setState(() => _lean = Offset.zero),
         onPanCancel: () => setState(() => _lean = Offset.zero),
         child: AnimatedContainer(
-          duration: Duration(milliseconds: 320),
+          duration: _motionDuration(
+            context,
+            const Duration(milliseconds: 320),
+          ),
           curve: Curves.easeOutBack,
           transform: Matrix4.translationValues(_lean.dx, _lean.dy, 0),
           padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 17),
@@ -475,7 +674,8 @@ class _MagneticButtonState extends State<MagneticButton> {
           ),
         ),
       ),
-    );
+    ),
+);
   }
 }
 
@@ -514,7 +714,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
     setState(() => _stage = 1);
     _p.forward(from: 0).whenComplete(() {
       if (mounted) {
-        HapticFeedback.mediumImpact();
+        SpringHaptics.success();
         setState(() => _stage = 2);
       }
     });
@@ -528,7 +728,19 @@ class _ButtonToProgressState extends State<ButtonToProgress>
           animation: _p,
           builder: (context, _) => Column(
             children: [
-              PressScale(
+              _A11yButton(
+                label: _stage == 2
+                    ? 'Deployed'
+                    : _stage == 1
+                        ? 'Preparing your pass'
+                        : 'Deploy Build',
+                value: _stage == 1
+                    ? '${(_p.value * 100).round()} percent'
+                    : null,
+                enabled: _stage != 1,
+                hint: _stage == 2 ? 'Tap to reset' : null,
+                onTap: _start,
+                child: PressScale(
                 onTap: _start,
                 child: AnimatedContainer(
                   duration: Duration(milliseconds: 480),
@@ -588,6 +800,7 @@ class _ButtonToProgressState extends State<ButtonToProgress>
                   ),
                 ),
               ),
+),
             ],
           ),
         ),
@@ -614,6 +827,18 @@ class _CopyToCheckState extends State<CopyToCheck> {
     super.dispose();
   }
 
+  void _copy() {
+    Clipboard.setData(
+      const ClipboardData(text: 'springui.dev/track/route-4'),
+    );
+    SpringHaptics.success();
+    setState(() => _copied = true);
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return GlassBox(
@@ -626,16 +851,13 @@ class _CopyToCheckState extends State<CopyToCheck> {
                 style: TextStyle(
                     fontWeight: FontWeight.w700, color: context.springSubInk)),
           ),
-          PressScale(
-            onTap: () {
-              Clipboard.setData(
-                  const ClipboardData(text: 'springui.dev/track/route-4'));
-              setState(() => _copied = true);
-              _timer?.cancel();
-              _timer = Timer(const Duration(seconds: 2), () {
-                if (mounted) setState(() => _copied = false);
-              });
-            },
+          _A11yButton(
+            label: _copied ? 'Copied' : 'Copy link',
+            value: 'springui.dev/track/route-4',
+            checked: _copied,
+            onTap: _copy,
+            child: PressScale(
+            onTap: _copy,
             child: AnimatedContainer(
               duration: Duration(milliseconds: 360),
               curve: Curves.easeOutBack,
@@ -675,6 +897,7 @@ class _CopyToCheckState extends State<CopyToCheck> {
               ),
             ),
           ),
+),
         ],
       ),
     );
@@ -692,13 +915,23 @@ class MagneticSave extends StatefulWidget {
 class _MagneticSaveState extends State<MagneticSave> {
   bool _saved = false;
 
+  void _toggle() {
+    SpringHaptics.selection();
+    setState(() => _saved = !_saved);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        PressScale(
-          onTap: () => setState(() => _saved = !_saved),
+        _A11yButton(
+          label: _saved ? 'Saved' : 'Save',
+          checked: _saved,
+          selected: _saved,
+          onTap: _toggle,
+          child: PressScale(
+          onTap: _toggle,
           child: AnimatedContainer(
             duration: Duration(milliseconds: 460),
             curve: Curves.easeOutBack,
@@ -746,6 +979,7 @@ class _MagneticSaveState extends State<MagneticSave> {
             ),
           ),
         ),
+),
         AnimatedSize(
           duration: const Duration(milliseconds: 460),
           curve: Curves.easeOutCubic,
@@ -793,11 +1027,22 @@ class SnowCapButton extends StatefulWidget {
 class _SnowCapButtonState extends State<SnowCapButton> {
   bool _snow = true;
 
+  void _toggle() {
+    SpringHaptics.selection();
+    setState(() => _snow = !_snow);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: PressScale(
-        onTap: () => setState(() => _snow = !_snow),
+      child: _A11yButton(
+        label: 'Shop the holidays',
+        value: _snow ? 'Snow cap on' : 'Snow cap shaken off',
+        checked: _snow,
+        hint: _snow ? 'Tap to shake the snow off' : 'Tap to bring the snow back',
+        onTap: _toggle,
+        child: PressScale(
+        onTap: _toggle,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
@@ -836,16 +1081,21 @@ class _SnowCapButtonState extends State<SnowCapButton> {
                   alignment: Alignment.bottomCenter,
                   child: child,
                 ),
-                child: CustomPaint(
+                child: RepaintBoundary(
+child: SpringDecorative(
+child: CustomPaint(
                   size: const Size(190, 24),
                   painter: _SnowCapPainter(
                       rim: context.springPrimary.withValues(alpha: 0.22)),
-                ),
+                )
+),
+),
               ),
             ),
           ],
         ),
       ),
+),
     );
   }
 }
@@ -904,10 +1154,22 @@ class SpringActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null && state == SpringActionButtonState.idle;
-    return PressScale(
+    return _A11yButton(
+      label: label,
+      enabled: enabled,
+      value: switch (state) {
+        SpringActionButtonState.loading => 'Loading',
+        SpringActionButtonState.success => 'Done',
+        SpringActionButtonState.idle => null,
+      },
+      onTap: enabled ? onTap : null,
+      child: PressScale(
       onTap: enabled ? onTap : null,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 420),
+        duration: _motionDuration(
+          context,
+          const Duration(milliseconds: 420),
+        ),
         curve: Curves.easeOutCubic,
         width: double.infinity,
         height: 58,
@@ -969,11 +1231,18 @@ class SpringActionButton extends StatelessWidget {
                   children: [
                     Icon(Icons.check_circle_rounded, color: Colors.white),
                     SizedBox(width: 9),
-                    Text('Done',
+                    Flexible(
+                      child: Text(
+                        'Done',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900)),
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               SpringActionButtonState.idle => Row(
@@ -988,20 +1257,28 @@ class SpringActionButton extends StatelessWidget {
                           size: 20),
                       const SizedBox(width: 9),
                     ],
-                    Text(label,
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            color: enabled || danger
-                                ? Colors.white
-                                : context.springMutedIcon,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900)),
+                          color: enabled || danger
+                              ? Colors.white
+                              : context.springMutedIcon,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
             },
           ),
         ),
       ),
-    );
+    ),
+);
   }
 }
 
@@ -1015,6 +1292,7 @@ Future<T?> showSpringSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    barrierLabel: 'Dismiss sheet',
     backgroundColor: Colors.transparent,
     barrierColor: context.springSubInk.withValues(alpha: 0.45),
     builder: (context) => Padding(
@@ -1039,12 +1317,18 @@ Future<T?> showSpringSheet<T>(
             ),
           ],
         ),
-        child: Column(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
-              child: Container(
+              child: SpringDecorative(
+                child: Container(
                 width: 46,
                 height: 5,
                 decoration: BoxDecoration(
@@ -1053,6 +1337,7 @@ Future<T?> showSpringSheet<T>(
                 ),
               ),
             ),
+),
             if (title != null) ...[
               const SizedBox(height: 18),
               Text(title,
@@ -1063,7 +1348,9 @@ Future<T?> showSpringSheet<T>(
             ],
             const SizedBox(height: 14),
             builder(context),
-          ],
+            ],
+            ),
+          ),
         ),
       ),
     ),
@@ -1086,7 +1373,7 @@ Future<T?> showAppSheet<T>(
 
 /// Demo of [SpringActionButton] cycling through its states.
 class ButtonDemo extends StatefulWidget {
-  const ButtonDemo();
+  const ButtonDemo({super.key});
 
   @override
   State<ButtonDemo> createState() => ButtonDemoState();
@@ -1156,11 +1443,23 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
     super.dispose();
   }
 
+  void _toggle() {
+    SpringHaptics.selection();
+    setState(() => _alt = !_alt);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: PressScale(
-        onTap: () => setState(() => _alt = !_alt),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: _A11yButton(
+        label: 'Book Trip',
+        checked: _alt,
+        hint: 'Tap to switch the blob style',
+        onTap: _toggle,
+        child: PressScale(
+        onTap: _toggle,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {
@@ -1190,7 +1489,7 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
                 boxShadow: [
                   BoxShadow(
                     color: context.springDeep.withValues(alpha: 0.42),
-                    blurRadius: 34,
+                    blurRadius: _isLite(context) ? 18 : 34,
                     offset: const Offset(0, 18),
                   ),
                 ],
@@ -1217,6 +1516,8 @@ class _MorphBlobButtonState extends State<MorphBlobButton>
               ),
             );
           },
+        ),
+        ),
         ),
       ),
     );
@@ -1271,7 +1572,10 @@ class _AddToCartFlyState extends State<AddToCartFly>
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Center(
-                    child: Text('🎧', style: TextStyle(fontSize: 32))),
+                  child: SpringDecorative(
+                    child: Text('🎧', style: TextStyle(fontSize: 32)),
+                  ),
+                ),
               ),
               const SizedBox(width: 15),
               Expanded(
@@ -1288,7 +1592,11 @@ class _AddToCartFlyState extends State<AddToCartFly>
                   ],
                 ),
               ),
-              Stack(
+              Semantics(
+                label: 'Cart',
+                value: '$_count items',
+                child: ExcludeSemantics(
+                  child: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Container(
@@ -1327,6 +1635,8 @@ class _AddToCartFlyState extends State<AddToCartFly>
                   ),
                 ],
               ),
+),
+),
             ],
           ),
           const SizedBox(height: 16),
@@ -1334,10 +1644,13 @@ class _AddToCartFlyState extends State<AddToCartFly>
               label: 'Add to Cart',
               icon: Icons.add_shopping_cart_rounded,
               onTap: () {
+                // One flight at a time: rapid taps must not stack
+                // completions and inflate the cart count.
+                if (_fly.isAnimating) return;
                 setState(() {}); // badge grows while the copy flies
                 _fly.forward(from: 0).whenComplete(() {
                   if (mounted) {
-                    HapticFeedback.mediumImpact();
+                    SpringHaptics.success();
                     setState(() => _count++);
                   }
                 });
@@ -1358,7 +1671,9 @@ class _AddToCartFlyState extends State<AddToCartFly>
                 top: 14 - math.sin(t * math.pi) * 44,
                 child: Transform.scale(
                   scale: 1 - t * 0.5,
-                  child: const Text('🎧', style: TextStyle(fontSize: 34)),
+                  child: const SpringDecorative(
+                    child: Text('🎧', style: TextStyle(fontSize: 34)),
+                  ),
                 ),
               );
             },
@@ -1380,6 +1695,17 @@ class ShineSweepButton extends StatefulWidget {
 
 class _ShineSweepButtonState extends State<ShineSweepButton>
     with SingleTickerProviderStateMixin {
+  bool _unlocked = false;
+
+  void _toggle() {
+    if (_unlocked) {
+      SpringHaptics.selection();
+    } else {
+      SpringHaptics.success();
+    }
+    setState(() => _unlocked = !_unlocked);
+  }
+
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2600),
@@ -1393,8 +1719,12 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
 
   @override
   Widget build(BuildContext context) {
-    return PressScale(
-      onTap: () {},
+    return _A11yButton(
+      label: _unlocked ? 'Premium unlocked' : 'Unlock Premium',
+      checked: _unlocked,
+      onTap: _toggle,
+      child: PressScale(
+      onTap: _toggle,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
         child: Container(
@@ -1404,7 +1734,8 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
             border: Border.all(
                 color: Colors.white.withValues(alpha: 0.30), width: 0.8),
           ),
-          child: AnimatedBuilder(
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
               final t = Curves.easeInOut.transform(
@@ -1429,8 +1760,9 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
                       ),
                     ),
                   ),
-                  const Center(
-                    child: Text('✨ Unlock Premium',
+                  Center(
+                    child: Text(
+                        _unlocked ? '✓ Premium unlocked' : '✨ Unlock Premium',
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 17,
@@ -1440,9 +1772,11 @@ class _ShineSweepButtonState extends State<ShineSweepButton>
               );
             },
           ),
+),
         ),
       ),
-    );
+    ),
+);
   }
 }
 
@@ -1523,7 +1857,29 @@ class _SpringButtonState extends State<SpringButton>
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _syncPulse();
+  }
+
+  @override
+  void didUpdateWidget(SpringButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.style != widget.style) _syncPulse();
+  }
+
+  /// Only the aurora style pulses; other styles must not burn a
+  /// repeating ticker for a glow they never paint.
+  void _syncPulse() {
+    if (widget.style == SpringButtonStyle.auroraGlow) {
+      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else {
+      _pulse.stop();
+    }
+  }
 
   @override
   void dispose() {
@@ -1532,7 +1888,8 @@ class _SpringButtonState extends State<SpringButton>
   }
 
   Future<void> _tap() async {
-    HapticFeedback.selectionClick();
+    if (widget.onTap == null) return;
+    SpringHaptics.selection();
     if (widget.style == SpringButtonStyle.morphing) {
       if (_morphed) return;
       setState(() => _morphed = true);
@@ -1714,7 +2071,8 @@ class _SpringButtonState extends State<SpringButton>
                     color: Color.lerp(context.springDeep,
                             context.springAccent, t)!
                         .withValues(alpha: 0.35 + 0.30 * t),
-                    blurRadius: 22 + 14 * t,
+                    // Lite quality keeps the glow, halves its blur cost.
+                    blurRadius: _isLite(context) ? 12 : 22 + 14 * t,
                     spreadRadius: 1,
                   ),
                 ],
@@ -1843,11 +2201,24 @@ class _SpringButtonState extends State<SpringButton>
         );
     }
 
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: _tap,
+    final enabled = widget.onTap != null;
+    return _A11yButton(
+      label: widget.label,
+      enabled: enabled,
+      selected: _morphed,
+      value: _morphed ? 'Done' : null,
+      onTap: enabled ? () => _tap() : null,
+      child: GestureDetector(
+      onTapDown: enabled
+          ? (_) => setState(() => _pressed = true)
+          : null,
+      onTapUp: enabled
+          ? (_) => setState(() => _pressed = false)
+          : null,
+      onTapCancel: enabled
+          ? () => setState(() => _pressed = false)
+          : null,
+      onTap: enabled ? _tap : null,
       child: AnimatedScale(
         // Glass styles squash anisotropically inside the liquid
         // glass itself; a second uniform scale would double it.
@@ -1862,7 +2233,8 @@ class _SpringButtonState extends State<SpringButton>
         curve: Curves.easeOutCubic,
         child: button,
       ),
-    );
+    ),
+);
   }
 }
 
@@ -1939,21 +2311,23 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
     super.dispose();
   }
 
+  void _activate() {
+    if (widget.onTap == null) return;
+    SpringHaptics.selection();
+    _orbit.forward(from: 0);
+    widget.onTap!.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final base = widget.color ?? context.springPrimary;
     final enabled = widget.onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
+    return _A11yButton(
       label: widget.label,
+      enabled: enabled,
+      onTap: enabled ? _activate : null,
       child: PressScale(
-        onTap: enabled
-            ? () {
-                _orbit.forward(from: 0);
-                widget.onTap!.call();
-              }
-            : null,
+        onTap: enabled ? _activate : null,
         child: AnimatedBuilder(
           animation: _orbit,
           builder: (context, child) {
@@ -1966,14 +2340,18 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
                 // Elliptical orbit track: faint at rest, brighter in
                 // flight, never fully gone.
                 Positioned.fill(
-                  child: CustomPaint(
+                  child: RepaintBoundary(
+child: SpringDecorative(
+child: CustomPaint(
                     painter: _OrbitTrackPainter(
                       color: context.springAccent.withValues(
                           alpha: _orbit.isAnimating
                               ? 0.20 + 0.35 * (1 - t)
                               : 0.20),
                     ),
-                  ),
+                  )
+),
+),
                 ),
                 child!,
                 // Satellite dot parks at the top when idle.
@@ -2055,12 +2433,16 @@ class _SpringOrbitButtonState extends State<SpringOrbitButton>
                   Icon(widget.icon, color: Colors.white, size: 20),
                   const SizedBox(width: 9),
                 ],
-                Text(
-                  widget.label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ],
@@ -2151,7 +2533,7 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
 
   void _tap(TapDownDetails details, Size size) {
     if (widget.onTap == null) return;
-    HapticFeedback.selectionClick();
+    SpringHaptics.selection();
     setState(() {
       _origin = Offset(
         (details.localPosition.dx / size.width).clamp(0.0, 1.0),
@@ -2168,14 +2550,32 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
     widget.onTap!.call();
   }
 
+  /// Keyboard / screen-reader activation floods from the centre,
+  /// the same fill a tap produces from its touch point.
+  void _activate() {
+    if (widget.onTap == null) return;
+    SpringHaptics.selection();
+    setState(() => _origin = const Offset(0.5, 0.5));
+    _fill.forward(from: 0).whenComplete(() {
+      if (mounted) {
+        _fill.animateBack(
+          0,
+          duration: const Duration(milliseconds: 520),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+    widget.onTap!.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final base = widget.color ?? context.springPrimary;
     final enabled = widget.onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
+    return _A11yButton(
       label: widget.label,
+      enabled: enabled,
+      onTap: enabled ? _activate : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width =
@@ -2212,14 +2612,18 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
                       children: [
                         if (t > 0)
                           Positioned.fill(
-                            child: CustomPaint(
+                            child: RepaintBoundary(
+child: SpringDecorative(
+child: CustomPaint(
                               painter: _RippleFillPainter(
                                 origin: _origin,
                                 progress: t,
                                 color: base,
                                 deep: _springDeepen(base),
                               ),
-                            ),
+                            )
+),
+),
                           ),
                         Center(
                           child: Row(
@@ -2233,12 +2637,16 @@ class _SpringRippleFillButtonState extends State<SpringRippleFillButton>
                                 ),
                                 const SizedBox(width: 9),
                               ],
-                              Text(
-                                widget.label,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  color: fg,
+                              Flexible(
+                                child: Text(
+                                  widget.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    color: fg,
+                                  ),
                                 ),
                               ),
                             ],
@@ -2363,6 +2771,17 @@ class SpringSplitActionButton extends StatefulWidget {
 class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
   bool _open = false;
 
+  void _toggleOpen() {
+    SpringHaptics.selection();
+    setState(() => _open = !_open);
+  }
+
+  void _select(SpringButtonAction action) {
+    SpringHaptics.selection();
+    setState(() => _open = false);
+    widget.onSelected?.call(action.label);
+  }
+
   @override
   Widget build(BuildContext context) {
     final base = widget.color ?? context.springPrimary;
@@ -2378,7 +2797,11 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
         Row(
           children: [
             Expanded(
-              child: PressScale(
+              child: _A11yButton(
+                label: widget.label,
+                enabled: enabled,
+                onTap: widget.onTap,
+                child: PressScale(
                 onTap: widget.onTap,
                 child: Container(
                   height: 58,
@@ -2412,12 +2835,16 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                         Icon(widget.icon, color: Colors.white, size: 20),
                         const SizedBox(width: 9),
                       ],
-                      Text(
-                        widget.label,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                     ],
@@ -2425,14 +2852,16 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                 ),
               ),
             ),
+),
             const SizedBox(width: 4),
-            Semantics(
-              button: true,
+            _A11yButton(
               label: _open ? 'Hide more actions' : 'Show more actions',
+              enabled: widget.actions.isNotEmpty,
+              selected: _open,
+              value: _open ? 'Expanded' : 'Collapsed',
+              onTap: widget.actions.isEmpty ? null : _toggleOpen,
               child: PressScale(
-                onTap: widget.actions.isEmpty
-                    ? null
-                    : () => setState(() => _open = !_open),
+                onTap: widget.actions.isEmpty ? null : _toggleOpen,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 380),
                   curve: Curves.easeOutCubic,
@@ -2514,12 +2943,11 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                               offset: Offset(0, 10 * (1 - v)),
                               child: child,
                             ),
+                            child: _A11yButton(
+                            label: widget.actions[i].label,
+                            onTap: () => _select(widget.actions[i]),
                             child: PressScale(
-                            onTap: () {
-                              setState(() => _open = false);
-                              widget.onSelected
-                                  ?.call(widget.actions[i].label);
-                            },
+                            onTap: () => _select(widget.actions[i]),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 14),
@@ -2553,6 +2981,7 @@ class _SpringSplitActionButtonState extends State<SpringSplitActionButton> {
                               ),
                             ),
                             ),
+),
                           ),
                         ],
                       ],
@@ -2610,11 +3039,29 @@ class SpringCountStepperButton extends StatelessWidget {
     final base = color ?? context.springPrimary;
     final canMinus = onChanged != null && value > min;
     final canPlus = onChanged != null && value < max;
-    Widget stepButton(IconData icon, bool enabled, VoidCallback onTap) {
-      return PressScale(
-        onTap: enabled ? onTap : null,
+    Widget stepButton(
+      IconData icon,
+      bool enabled,
+      VoidCallback onTap,
+      String label,
+    ) {
+      void activate() {
+        SpringHaptics.selection();
+        onTap();
+      }
+
+      return _A11yButton(
+        label: label,
+        enabled: enabled,
+        value: '$value',
+        onTap: enabled ? activate : null,
+        child: PressScale(
+        onTap: enabled ? activate : null,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 320),
+          duration: _motionDuration(
+            context,
+            const Duration(milliseconds: 320),
+          ),
           curve: Curves.easeOutCubic,
           width: 46,
           height: 46,
@@ -2646,11 +3093,13 @@ class SpringCountStepperButton extends StatelessWidget {
             size: 22,
           ),
         ),
+        ),
       );
     }
 
     return Semantics(
-      label: '${label ?? 'Count'} $value',
+      label: label ?? 'Count',
+      value: '$value',
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
@@ -2671,8 +3120,12 @@ class SpringCountStepperButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            stepButton(Icons.remove_rounded, canMinus,
-                () => onChanged!.call(value - 1)),
+            stepButton(
+              Icons.remove_rounded,
+              canMinus,
+              () => onChanged!.call(value - 1),
+              'Decrease ${label ?? 'count'}',
+            ),
             SizedBox(
               width: 76,
               child: Column(
@@ -2688,7 +3141,8 @@ class SpringCountStepperButton extends StatelessWidget {
                         color: context.springMutedIcon,
                       ),
                     ),
-                  RollingNumber(
+                  SpringDecorative(
+                    child: RollingNumber(
                     value: value,
                     style: TextStyle(
                       fontSize: 20,
@@ -2696,11 +3150,16 @@ class SpringCountStepperButton extends StatelessWidget {
                       color: context.springInk,
                     ),
                   ),
+),
                 ],
               ),
             ),
             stepButton(
-                Icons.add_rounded, canPlus, () => onChanged!.call(value + 1)),
+              Icons.add_rounded,
+              canPlus,
+              () => onChanged!.call(value + 1),
+              'Increase ${label ?? 'count'}',
+            ),
           ],
         ),
       ),
@@ -2756,6 +3215,17 @@ class SpringExpandFabButton extends StatefulWidget {
 class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
   bool _open = false;
 
+  void _toggleOpen() {
+    SpringHaptics.selection();
+    setState(() => _open = !_open);
+  }
+
+  void _select(SpringButtonAction action) {
+    SpringHaptics.selection();
+    setState(() => _open = false);
+    widget.onSelected?.call(action.label);
+  }
+
   @override
   Widget build(BuildContext context) {
     final base = widget.color ?? context.springPrimary;
@@ -2775,12 +3245,11 @@ class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
                       scale: 1,
                       duration: Duration(milliseconds: 380 + i * 70),
                       curve: Curves.easeOutBack,
-                      child: PressScale(
-                          onTap: () {
-                            setState(() => _open = false);
-                            widget.onSelected
-                                ?.call(widget.actions[i].label);
-                          },
+                      child: _A11yButton(
+                          label: widget.actions[i].label,
+                          onTap: () => _select(widget.actions[i]),
+                          child: PressScale(
+                          onTap: () => _select(widget.actions[i]),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -2832,15 +3301,18 @@ class _SpringExpandFabButtonState extends State<SpringExpandFabButton> {
                             ],
                           ),
                         ),
+),
                     ),
                   )
                 : const SizedBox(width: 64, height: 0),
           ),
-        Semantics(
-          button: true,
+        _A11yButton(
           label: _open ? 'Close actions' : 'Open actions',
+          selected: _open,
+          value: _open ? 'Expanded' : 'Collapsed',
+          onTap: _toggleOpen,
           child: PressScale(
-            onTap: () => setState(() => _open = !_open),
+            onTap: _toggleOpen,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutCubic,
@@ -2930,10 +3402,14 @@ class SpringProgressRingButton extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          button: true,
+        _A11yButton(
+          label: label ?? 'Progress',
           enabled: onTap != null,
-          label: label ?? 'Progress ${(value * 100).round()} percent',
+          selected: done,
+          value: done
+              ? 'Complete'
+              : '${(value * 100).round()} percent',
+          onTap: onTap,
           child: PressScale(
             onTap: onTap,
             child: SizedBox(
@@ -2941,13 +3417,18 @@ class SpringProgressRingButton extends StatelessWidget {
               height: size,
               child: TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: value),
-                duration: const Duration(milliseconds: 650),
+                duration: _motionDuration(
+                  context,
+                  const Duration(milliseconds: 650),
+                ),
                 curve: Curves.easeOutCubic,
                 builder: (context, animated, _) {
                   return Stack(
                     alignment: Alignment.center,
                     children: [
-                      CustomPaint(
+                      RepaintBoundary(
+child: SpringDecorative(
+child: CustomPaint(
                         size: Size.square(size),
                         painter: _ProgressRingPainter(
                           progress: animated,
@@ -2955,7 +3436,9 @@ class SpringProgressRingButton extends StatelessWidget {
                           track: context.springSubInk
                               .withValues(alpha: 0.14),
                         ),
-                      ),
+                      )
+),
+),
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 420),
                         curve: Curves.easeOutBack,

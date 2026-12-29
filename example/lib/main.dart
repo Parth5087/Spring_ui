@@ -19,6 +19,19 @@ class SpringUiExampleApp extends StatefulWidget {
 class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
   bool _dark = true;
   SpringPalette _palette = SpringPalettes.springBlue;
+  /// Playground settings. A notifier (not plain state) so the
+  /// panel on home and inside category routes always shows the
+  /// current values, whichever screen changed them.
+  final ValueNotifier<_PlaygroundConfig> _configNotifier =
+      ValueNotifier(const _PlaygroundConfig());
+
+  _PlaygroundConfig get _config => _configNotifier.value;
+
+  /// Favourite demo keys (`category|title`), kept for this session.
+  final Set<String> _favourites = <String>{};
+
+  /// Recently opened demo keys, most recent first, this session only.
+  final List<String> _recent = <String>[];
 
   void _toggleTheme() => setState(() => _dark = !_dark);
 
@@ -26,37 +39,102 @@ class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
       setState(() => _palette = palette);
 
   @override
+  void initState() {
+    super.initState();
+    // Rebuild the scopes whenever the playground changes.
+    _configNotifier.addListener(_onConfigChanged);
+  }
+
+  @override
+  void dispose() {
+    _configNotifier.removeListener(_onConfigChanged);
+    _configNotifier.dispose();
+    super.dispose();
+  }
+
+  void _onConfigChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _toggleFavourite(_DemoRef ref) {
+    final key = _demoKey(ref);
+    setState(() {
+      if (!_favourites.remove(key)) {
+        _favourites.add(key);
+      }
+    });
+  }
+
+  void _recordViewed(_DemoRef ref) {
+    final key = _demoKey(ref);
+    if (_recent.isNotEmpty && _recent.first == key) return;
+    setState(() {
+      _recent.remove(key);
+      _recent.insert(0, key);
+      if (_recent.length > 12) {
+        _recent.removeRange(12, _recent.length);
+      }
+    });
+  }
+
+  void _clearRecent() => setState(_recent.clear);
+
+  @override
   Widget build(BuildContext context) {
     return SpringPaletteScope(
       palette: _palette,
-      child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      // No iOS elastic overscroll anywhere in the app.
-      scrollBehavior: const _NoBounceScrollBehavior(),
-      title: 'Spring UI',
-      themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
-      themeAnimationDuration: const Duration(milliseconds: 520),
-      themeAnimationCurve: Curves.easeOutCubic,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: _palette.backgroundLight,
-        colorScheme: ColorScheme.fromSeed(seedColor: _palette.primary),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: _palette.backgroundDark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _palette.primary,
-          brightness: Brightness.dark,
-        ),
-      ),
-        home: _HomeScreen(
-          isDark: _dark,
-          onToggleTheme: _toggleTheme,
-          palette: _palette,
-          onPaletteChanged: _selectPalette,
+      child: SpringMotionScope(
+        theme: _config.motionTheme,
+        child: SpringHapticsScope(
+          config: _config.hapticsConfig,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            // No iOS elastic overscroll anywhere in the app.
+            scrollBehavior: const _NoBounceScrollBehavior(),
+            title: 'Spring UI',
+            themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+            themeAnimationDuration: const Duration(milliseconds: 520),
+            themeAnimationCurve: Curves.easeOutCubic,
+            theme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.light,
+              scaffoldBackgroundColor: _palette.backgroundLight,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: _palette.primary,
+              ),
+            ),
+            darkTheme: ThemeData(
+              useMaterial3: true,
+              brightness: Brightness.dark,
+              scaffoldBackgroundColor: _palette.backgroundDark,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: _palette.primary,
+                brightness: Brightness.dark,
+              ),
+            ),
+            // The frame overlay sits inside MaterialApp so it has a
+            // MediaQuery and covers every route.
+            builder: (context, child) {
+              return SpringFrameOverlay(
+                enabled: _config.frameOverlay,
+                // Bottom corner, clear of the hanging bulb.
+                alignment: Alignment.bottomRight,
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+            home: _HomeScreen(
+              isDark: _dark,
+              onToggleTheme: _toggleTheme,
+              palette: _palette,
+              onPaletteChanged: _selectPalette,
+              configNotifier: _configNotifier,
+              favourites: _favourites,
+              recent: _recent,
+              onToggleFavourite: _toggleFavourite,
+              onRecordViewed: _recordViewed,
+              onClearRecent: _clearRecent,
+            ),
+          ),
         ),
       ),
     );
@@ -306,16 +384,184 @@ final List<_Category> _categories = [
       _Demo('Gooey Check', 'Tap it', () => const _CheckboxDemo(style: SpringCheckboxStyle.gooey, label: 'Gooey Check')),
       _Demo('Neon Trace Check', 'Tap it', () => const _CheckboxDemo(style: SpringCheckboxStyle.neonTrace, label: 'Neon Trace Check')),
       _Demo('Stamp Check', 'Tap it', () => const _CheckboxDemo(style: SpringCheckboxStyle.stamp, label: 'Stamp Check')),
-      _Demo('Orbit Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.orbit,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.orbit,onChanged:(x)=>set(x!))]))),
-      _Demo('Eclipse Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.eclipse,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.eclipse,onChanged:(x)=>set(x!))]))),
-      _Demo('Sonar Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.sonar,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.sonar,onChanged:(x)=>set(x!))]))),
-      _Demo('Morph Pill Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.morphPill,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.morphPill,onChanged:(x)=>set(x!))]))),
+      _Demo(
+        'Orbit Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.orbit,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.orbit,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
+      _Demo(
+        'Eclipse Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.eclipse,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.eclipse,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
+      _Demo(
+        'Sonar Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.sonar,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.sonar,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
+      _Demo(
+        'Morph Pill Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.morphPill,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.morphPill,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
       _Demo('Confetti Check', 'Tap it', () => const _CheckboxDemo(style: SpringCheckboxStyle.confettiCheck, label: 'Confetti Check')),
       _Demo('Draw Path Check', 'Tap it', () => const _CheckboxDemo(style: SpringCheckboxStyle.drawPathCheck, label: 'Draw Path Check')),
       _Demo('Star Burst Check', 'Tap it', () => const _CheckboxDemo(style: SpringCheckboxStyle.starBurstCheck, label: 'Star Burst Check')),
-      _Demo('Liquid Drop Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.liquidDropRadio,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.liquidDropRadio,onChanged:(x)=>set(x!))]))),
-      _Demo('Elastic Band Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.elasticBandRadio,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.elasticBandRadio,onChanged:(x)=>set(x!))]))),
-      _Demo('Wave Ring Radio', 'Choose one', () => _StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.waveRingRadio,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.waveRingRadio,onChanged:(x)=>set(x!))]))),
+      _Demo(
+        'Liquid Drop Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.liquidDropRadio,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.liquidDropRadio,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
+      _Demo(
+        'Elastic Band Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.elasticBandRadio,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.elasticBandRadio,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
+      _Demo(
+        'Wave Ring Radio',
+        'Choose one',
+        () => _StateDemo<String>(
+          initial: 'a',
+          builder: (v, set) => Column(
+            children: [
+              SpringRadio<String>(
+                value: 'a',
+                groupValue: v,
+                label: 'Option A',
+                style: SpringRadioStyle.waveRingRadio,
+                onChanged: (x) => set(x!)
+              ),
+              SpringRadio<String>(
+                value: 'b',
+                groupValue: v,
+                label: 'Option B',
+                style: SpringRadioStyle.waveRingRadio,
+                onChanged: (x) => set(x!)
+              )
+            ]
+          )
+        )
+      ),
     ],
   ),
   _Category(
@@ -363,16 +609,76 @@ final List<_Category> _categories = [
       _Demo('Ruler Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Ruler',style:SpringSliderStyle.ruler,onChanged:set))),
       _Demo('Orb Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Orb',style:SpringSliderStyle.orb,onChanged:set))),
       _Demo('Wave Slider', 'Drag it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Wave',style:SpringSliderStyle.wave,onChanged:set))),
-      _Demo('Liquid Glass Slider', 'Drag the lens', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Liquid Glass',style:SpringSliderStyle.liquidGlass,onChanged:set))),
+      _Demo(
+        'Liquid Glass Slider',
+        'Drag the lens',
+        () => _StateDemo<double>(
+          initial: 0.5,
+          builder: (v, set) => SpringSlider(
+            value: v,
+            label: 'Liquid Glass',
+            style: SpringSliderStyle.liquidGlass,
+            onChanged: set
+          )
+        )
+      ),
       _Demo('Gooey Slider', 'Stretch it', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Gooey',style:SpringSliderStyle.gooey,onChanged:set))),
       _Demo('Wave Tide Slider', 'Ride the tide', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Wave Tide',style:SpringSliderStyle.waveTide,onChanged:set))),
-      _Demo('Magnetic Snap Slider', 'Snap to dots', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Magnetic Snap',style:SpringSliderStyle.magneticSnap,onChanged:set))),
+      _Demo(
+        'Magnetic Snap Slider',
+        'Snap to dots',
+        () => _StateDemo<double>(
+          initial: 0.5,
+          builder: (v, set) => SpringSlider(
+            value: v,
+            label: 'Magnetic Snap',
+            style: SpringSliderStyle.magneticSnap,
+            onChanged: set
+          )
+        )
+      ),
       _Demo('Neon Glow Slider', 'Drag the bolt', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Neon Glow',style:SpringSliderStyle.neonGlow,onChanged:set))),
       _Demo('Bubble Pop Slider', 'Pop the bubble', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Bubble Pop',style:SpringSliderStyle.bubblePop,onChanged:set))),
       _Demo('Range Dual Slider', 'Drag either thumb', () => const _RangeSliderDemo()),
-      _Demo('Vertical Glass Slider', 'Slide up and down', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Vertical Glass',style:SpringSliderStyle.verticalGlass,onChanged:set))),
-      _Demo('Elastic Rope Slider', 'Stretch the rope', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Elastic Rope',style:SpringSliderStyle.elasticRope,onChanged:set))),
-      _Demo('Particle Trail Slider', 'Drag for sparkles', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Particle Trail',style:SpringSliderStyle.particleTrail,onChanged:set))),
+      _Demo(
+        'Vertical Glass Slider',
+        'Slide up and down',
+        () => _StateDemo<double>(
+          initial: 0.5,
+          builder: (v, set) => SpringSlider(
+            value: v,
+            label: 'Vertical Glass',
+            style: SpringSliderStyle.verticalGlass,
+            onChanged: set
+          )
+        )
+      ),
+      _Demo(
+        'Elastic Rope Slider',
+        'Stretch the rope',
+        () => _StateDemo<double>(
+          initial: 0.5,
+          builder: (v, set) => SpringSlider(
+            value: v,
+            label: 'Elastic Rope',
+            style: SpringSliderStyle.elasticRope,
+            onChanged: set
+          )
+        )
+      ),
+      _Demo(
+        'Particle Trail Slider',
+        'Drag for sparkles',
+        () => _StateDemo<double>(
+          initial: 0.5,
+          builder: (v, set) => SpringSlider(
+            value: v,
+            label: 'Particle Trail',
+            style: SpringSliderStyle.particleTrail,
+            onChanged: set
+          )
+        )
+      ),
       _Demo('Arc Slider', 'Sweep the arc', () => _StateDemo<double>(initial:0.5,builder:(v,set)=>SpringSlider(value:v,label:'Arc',style:SpringSliderStyle.arcSlider,onChanged:set))),
     ],
   ),
@@ -394,7 +700,25 @@ final List<_Category> _categories = [
       _Demo('Orbit Stars', 'Satellites orbit', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.orbitStars,onChanged:set))),
       _Demo('Gooey Stars', 'Stretch and snap', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.gooeyStars,onChanged:set))),
       _Demo('Confetti Rating', 'Rate with confetti', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.confettiRating,onChanged:set))),
-      _Demo('Emoji Morph Rating', 'Faces morph', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.emojiMorph,labels:const ['Awful','Bad','Okay','Good','Great'],onChanged:set))),
+      _Demo(
+        'Emoji Morph Rating',
+        'Faces morph',
+        () => _StateDemo<int>(
+          initial: 3,
+          builder: (v, set) => SpringRating(
+            value: v,
+            style: SpringRatingStyle.emojiMorph,
+            labels: const [
+              'Awful',
+              'Bad',
+              'Okay',
+              'Good',
+              'Great'
+            ],
+            onChanged: set
+          )
+        )
+      ),
       _Demo('Star Bounce Rating', 'Stars hop, shadows shrink', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.starBounce,onChanged:set))),
       _Demo('Score Pill Rating', 'Slide the score pill', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.scorePill,onChanged:set))),
       _Demo('Mood Gauge Rating', 'Drag the needle', () => _StateDemo<int>(initial:3,builder:(v,set)=>SpringRating(value:v,style:SpringRatingStyle.moodGauge,onChanged:set))),
@@ -513,10 +837,51 @@ final List<_Category> _categories = [
               )),
       _Demo('Orbit Button', 'Tap it', () => SpringOrbitButton(label:'Launch',icon:Icons.rocket_launch_rounded,onTap:(){})),
       _Demo('Ripple Fill Button', 'Tap anywhere', () => SpringRippleFillButton(label:'Continue',onTap:(){})),
-      _Demo('Split Action Button', 'Tap the chevron', () => SpringSplitActionButton(label:'Save',onTap:(){},actions:const [SpringButtonAction(icon:Icons.copy_rounded,label:'Save a copy')],onSelected:(_){})),
+      _Demo(
+        'Split Action Button',
+        'Tap the chevron',
+        () => SpringSplitActionButton(
+          label: 'Save',
+          onTap: () {},
+          actions: const [
+            SpringButtonAction(
+              icon: Icons.copy_rounded,
+              label: 'Save a copy'
+            )
+          ],
+          onSelected: (_) {}
+        )
+      ),
       _Demo('Count Stepper Button', 'Change guests', () => _StateDemo<int>(initial:2,builder:(v,set)=>SpringCountStepperButton(value:v,label:'Guests',onChanged:set))),
-      _Demo('Expand FAB Button', 'Open it', () => SpringExpandFabButton(actions:const [SpringButtonAction(icon:Icons.camera_alt_rounded,label:'Camera'),SpringButtonAction(icon:Icons.photo_rounded,label:'Photo')],onSelected:(_){})),
-      _Demo('Progress Ring Button', 'Tap to advance', () => _StateDemo<double>(initial:0.65,builder:(v,set)=>SpringProgressRingButton(progress:v,label:'Downloading',onTap:()=>set(v>=1?0.2:(v+0.2).clamp(0,1))))),
+      _Demo(
+        'Expand FAB Button',
+        'Open it',
+        () => SpringExpandFabButton(
+          actions: const [
+            SpringButtonAction(
+              icon: Icons.camera_alt_rounded,
+              label: 'Camera'
+            ),
+            SpringButtonAction(
+              icon: Icons.photo_rounded,
+              label: 'Photo'
+            )
+          ],
+          onSelected: (_) {}
+        )
+      ),
+      _Demo(
+        'Progress Ring Button',
+        'Tap to advance',
+        () => _StateDemo<double>(
+          initial: 0.65,
+          builder: (v, set) => SpringProgressRingButton(
+            progress: v,
+            label: 'Downloading',
+            onTap: () => set(v >= 1 ? 0.2 : (v + 0.2).clamp(0, 1))
+          )
+        )
+      ),
     ],
   ),
   _Category(
@@ -608,11 +973,59 @@ final List<_Category> _categories = [
           () => const SuccessBadge()),
       _Demo('Confetti Cannon', 'Celebrate',
           () => const ConfettiCannon()),
-      _Demo('Stepper Progress', 'Tap a step', () => _StateDemo<int>(initial:1,builder:(v,set)=>SpringStepperProgress(currentStep:v,totalSteps:4,labels:const ['Cart','Address','Payment','Done'],onStepTap:set))),
+      _Demo(
+        'Stepper Progress',
+        'Tap a step',
+        () => _StateDemo<int>(
+          initial: 1,
+          builder: (v, set) => SpringStepperProgress(
+            currentStep: v,
+            totalSteps: 4,
+            labels: const [
+              'Cart',
+              'Address',
+              'Payment',
+              'Done'
+            ],
+            onStepTap: set
+          )
+        )
+      ),
       _Demo('Skeleton Shimmer', 'Loading', () => const SpringSkeletonShimmer(lines:3)),
       _Demo('Status Banner', 'Dismiss it', () => SpringStatusBanner(type:SpringStatusType.success,title:'Saved',message:'Your changes are live',onDismiss:(){})),
-      _Demo('Circular Progress', 'Tap to advance', () => _StateDemo<double>(initial:0.65,builder:(v,set)=>GestureDetector(onTap:()=>set(v>=1?0.2:(v+0.2).clamp(0,1)),child:SpringCircularProgress(value:v,label:'Uploading')))),
-      _Demo('Satisfaction Gauge', 'Drag the slider below', () => _StateDemo<double>(initial:0.7,builder:(v,set)=>Column(children:[SpringSatisfactionGauge(value:v,label:'Satisfaction'),Slider(value:v,onChanged:set)]))),
+      _Demo(
+        'Circular Progress',
+        'Tap to advance',
+        () => _StateDemo<double>(
+          initial: 0.65,
+          builder: (v, set) => GestureDetector(
+            onTap: () => set(v >= 1 ? 0.2 : (v + 0.2).clamp(0, 1)),
+            child: SpringCircularProgress(
+              value: v,
+              label: 'Uploading'
+            )
+          )
+        )
+      ),
+      _Demo(
+        'Satisfaction Gauge',
+        'Drag the slider below',
+        () => _StateDemo<double>(
+          initial: 0.7,
+          builder: (v, set) => Column(
+            children: [
+              SpringSatisfactionGauge(
+                value: v,
+                label: 'Satisfaction'
+              ),
+              Slider(
+                value: v,
+                onChanged: set
+              )
+            ]
+          )
+        )
+      ),
       _Demo('Warning Banner', 'Dismiss it', () => SpringStatusBanner(type:SpringStatusType.warning,title:'Check connection',message:'You are offline',onDismiss:(){})),
     ],
   ),
@@ -1418,7 +1831,15 @@ const Map<String, String> _demoSnippets = {
   'Magnetic Button': r'''MagneticButton()''',
   'Button to Progress': r'''ButtonToProgress()''',
   'Copy to Check': r'''CopyToCheck()''',
-  'Bottom Sheet': r'''Builder( builder: (context) => SpringActionButton( label: 'Open sheet', icon: Icons.keyboard_arrow_up_rounded, onTap: () => showSpringSheet( context, title: 'Choose a trip', builder: (context) => const SchedulePicker(), …)''',
+  'Bottom Sheet': r'''Builder(
+  builder: (context) => SpringActionButton(
+    label: 'Open sheet',
+    icon: Icons.keyboard_arrow_up_rounded,
+    onTap: () => showSpringSheet(
+      context,
+      title: 'Choose a trip',
+      builder: (context) => const SchedulePicker(),
+      …)''',
   'Morph Blob Button': r'''MorphBlobButton()''',
   'Add to Cart Fly': r'''AddToCartFly()''',
   'Shine Sweep Button': r'''ShineSweepButton()''',
@@ -1444,7 +1865,20 @@ const Map<String, String> _demoSnippets = {
   'Donut Chart': r'''DonutChart()''',
   'Bar Chart Grow': r'''BarChartGrow()''',
   'Heatmap Calendar': r'''HeatmapCalendar()''',
-  'Sparkline Tile': r'''Row( children: [ Expanded( child: SparklineTile( title: 'Trips this week', value: '18', change: '+12%', points: [8, 11, 9, 13, 12, 16, 18], ), ), SizedBox(width: 12), Expanded( child: SparklineTile( title: 'On-time …)''',
+  'Sparkline Tile': r'''Row(
+  children: [
+    Expanded(
+      child: SparklineTile(
+        title: 'Trips this week',
+        value: '18',
+        change: '+12%',
+        points: [8, 11, 9, 13, 12, 16, 18],
+      ),
+    ),
+    SizedBox(width: 12),
+    Expanded(
+      child: SparklineTile(
+        title: 'On-time …)''',
   'Spring Gauge': r'''SpringGauge()''',
   'Booking Stepper': r'''BookingStepper()''',
   'Live Download': r'''LiveDownloadButton()''',
@@ -1503,16 +1937,149 @@ const Map<String, String> _demoSnippets = {
   'Gooey Check': r"""const _CheckboxDemo(style: SpringCheckboxStyle.gooey, label: 'Gooey Check')""",
   'Neon Trace Check': r"""const _CheckboxDemo(style: SpringCheckboxStyle.neonTrace, label: 'Neon Trace Check')""",
   'Stamp Check': r"""const _CheckboxDemo(style: SpringCheckboxStyle.stamp, label: 'Stamp Check')""",
-  'Orbit Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.orbit,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.orbit,onChanged:(x)=>set(x!))])''',
-  'Eclipse Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.eclipse,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.eclipse,onChanged:(x)=>set(x!))])''',
-  'Sonar Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.sonar,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.sonar,onChanged:(x)=>set(x!))])''',
-  'Morph Pill Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.morphPill,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.morphPill,onChanged:(x)=>set(x!))])''',
+  'Orbit Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.orbit,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.orbit,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
+  'Eclipse Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.eclipse,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.eclipse,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
+  'Sonar Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.sonar,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.sonar,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
+  'Morph Pill Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.morphPill,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.morphPill,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
   'Confetti Check': r"""const _CheckboxDemo(style: SpringCheckboxStyle.confettiCheck, label: 'Confetti Check')""",
   'Draw Path Check': r"""const _CheckboxDemo(style: SpringCheckboxStyle.drawPathCheck, label: 'Draw Path Check')""",
   'Star Burst Check': r"""const _CheckboxDemo(style: SpringCheckboxStyle.starBurstCheck, label: 'Star Burst Check')""",
-  'Liquid Drop Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.liquidDropRadio,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.liquidDropRadio,onChanged:(x)=>set(x!))])''',
-  'Elastic Band Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.elasticBandRadio,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.elasticBandRadio,onChanged:(x)=>set(x!))])''',
-  'Wave Ring Radio': r'''_StateDemo<String>(initial:'a',builder:(v,set)=>Column(children:[SpringRadio<String>(value:'a',groupValue:v,label:'Option A',style:SpringRadioStyle.waveRingRadio,onChanged:(x)=>set(x!)),SpringRadio<String>(value:'b',groupValue:v,label:'Option B',style:SpringRadioStyle.waveRingRadio,onChanged:(x)=>set(x!))])''',
+  'Liquid Drop Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.liquidDropRadio,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.liquidDropRadio,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
+  'Elastic Band Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.elasticBandRadio,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.elasticBandRadio,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
+  'Wave Ring Radio': r'''_StateDemo<String>(
+  initial: 'a',
+  builder: (v, set) => Column(
+    children: [
+      SpringRadio<String>(
+        value: 'a',
+        groupValue: v,
+        label: 'Option A',
+        style: SpringRadioStyle.waveRingRadio,
+        onChanged: (x) => set(x!)
+      ),
+      SpringRadio<String>(
+        value: 'b',
+        groupValue: v,
+        label: 'Option B',
+        style: SpringRadioStyle.waveRingRadio,
+        onChanged: (x) => set(x!)
+      )
+    ]
+  )''',
   'Dial Stepper': r'''const _QuantityDemo(style: QuantityStepperStyle.dial''',
   'Split Stepper': r'''const _QuantityDemo(style: QuantityStepperStyle.split''',
   'Ticker Stepper': r'''const _QuantityDemo(style: QuantityStepperStyle.ticker''',
@@ -1684,7 +2251,18 @@ const Map<String, String> _demoSnippets = {
   'Ripple Fill Button': r'''SpringRippleFillButton(label:'Continue',onTap:(){}''',
   'Split Action Button': r'''SpringSplitActionButton(label:'Save',onTap:(){},actions:const [SpringButtonAction(icon:Icons.copy_rounded,label:'Save a copy')],onSelected:(_){}''',
   'Count Stepper Button': r'''_StateDemo<int>(initial:2,builder:(v,set)=>SpringCountStepperButton(value:v,label:'Guests',onChanged:set)''',
-  'Expand FAB Button': r'''SpringExpandFabButton(actions:const [SpringButtonAction(icon:Icons.camera_alt_rounded,label:'Camera'),SpringButtonAction(icon:Icons.photo_rounded,label:'Photo')],onSelected:(_){}''',
+  'Expand FAB Button': r'''SpringExpandFabButton(
+  actions: const [
+    SpringButtonAction(
+      icon: Icons.camera_alt_rounded,
+      label: 'Camera'
+    ),
+    SpringButtonAction(
+      icon: Icons.photo_rounded,
+      label: 'Photo'
+    )
+  ],
+  onSelected: (_) {}''',
   'Progress Ring Button': r'''_StateDemo<double>(initial:0.65,builder:(v,set)=>SpringProgressRingButton(progress:v,label:'Downloading',onTap:()=>set(v>=1?0.2:(v+0.2).clamp(0,1)))''',
   'Menu Close Icon': r'''_StateDemo<bool>(initial:false,builder:(v,set)=>SpringMenuCloseIcon(isOpen:v,onChanged:set)''',
   'Play Pause Icon': r'''_StateDemo<bool>(initial:false,builder:(v,set)=>SpringPlayPauseIcon(isPlaying:v,onChanged:set)''',
@@ -1888,6 +2466,862 @@ const Map<String, String> _demoSnippets = {
 };
 
 
+/// A demo together with its category and its number in that category.
+typedef _DemoRef = ({_Category category, _Demo demo, int index});
+
+String _demoKey(_DemoRef ref) => '${ref.category.name}|${ref.demo.title}';
+
+String _demoNumber(_DemoRef ref) =>
+    (ref.index + 1).toString().padLeft(2, '0');
+
+_DemoRef _refFor(_Category category, _Demo demo) {
+  return (
+    category: category,
+    demo: demo,
+    index: category.demos.indexOf(demo),
+  );
+}
+
+_DemoRef? _resolveDemoKey(String key) {
+  for (final category in _categories) {
+    for (var i = 0; i < category.demos.length; i++) {
+      final ref = (category: category, demo: category.demos[i], index: i);
+      if (_demoKey(ref) == key) return ref;
+    }
+  }
+  return null;
+}
+
+/// Motion feel presets offered in the playground.
+enum _MotionPreset {
+  soft('Soft', 'Gentle springs with a slow, calm settle.'),
+  standard('Standard', 'The balanced default feel.'),
+  snappy('Snappy', 'Quick, tight springs with little overshoot.'),
+  playful('Playful', 'Bouncier springs with more overshoot.');
+
+  const _MotionPreset(this.label, this.description);
+
+  final String label;
+  final String description;
+
+  SpringMotionTheme get theme {
+    return switch (this) {
+      _MotionPreset.soft => SpringMotionTheme.soft,
+      _MotionPreset.standard => SpringMotionTheme.standard,
+      _MotionPreset.snappy => SpringMotionTheme.snappy,
+      _MotionPreset.playful => SpringMotionTheme.playful,
+    };
+  }
+}
+
+extension _QualityLabel on SpringMotionQuality {
+  String get label {
+    return switch (this) {
+      SpringMotionQuality.premium => 'Premium',
+      SpringMotionQuality.balanced => 'Balanced',
+      SpringMotionQuality.lite => 'Lite',
+    };
+  }
+
+  String get description {
+    return switch (this) {
+      SpringMotionQuality.premium =>
+        'Full effects, for capable phones.',
+      SpringMotionQuality.balanced =>
+        'Fewer heavy effects, still smooth.',
+      SpringMotionQuality.lite =>
+        'Lightest rendering, for slower phones.',
+    };
+  }
+}
+
+extension _HapticLabel on SpringHapticIntensity {
+  String get label {
+    return switch (this) {
+      SpringHapticIntensity.off => 'Off',
+      SpringHapticIntensity.light => 'Light',
+      SpringHapticIntensity.medium => 'Medium',
+      SpringHapticIntensity.heavy => 'Heavy',
+    };
+  }
+}
+
+/// Live playground settings for the whole example app.
+class _PlaygroundConfig {
+  const _PlaygroundConfig({
+    this.quality = SpringMotionQuality.premium,
+    this.preset = _MotionPreset.standard,
+    this.durationScale = 1.0,
+    this.reducedMotion = false,
+    this.hapticsEnabled = true,
+    this.hapticIntensity = SpringHapticIntensity.medium,
+    this.frameOverlay = false,
+  });
+
+  final SpringMotionQuality quality;
+  final _MotionPreset preset;
+
+  /// Multiplies animation durations: below 1 is faster, above slower.
+  final double durationScale;
+  final bool reducedMotion;
+  final bool hapticsEnabled;
+  final SpringHapticIntensity hapticIntensity;
+  final bool frameOverlay;
+
+  SpringMotionTheme get motionTheme {
+    return preset.theme.copyWith(
+      quality: quality,
+      durationScale: durationScale,
+      reducedMotion: reducedMotion
+          ? SpringReducedMotionBehavior.alwaysReduce
+          : SpringReducedMotionBehavior.respectSystem,
+    );
+  }
+
+  SpringHapticsConfig get hapticsConfig {
+    return SpringHapticsConfig(
+      enabled: hapticsEnabled,
+      intensity: hapticIntensity,
+    );
+  }
+
+  String get summary {
+    final haptics = hapticsEnabled
+        ? 'haptics ${hapticIntensity.label.toLowerCase()}'
+        : 'haptics off';
+    return '${quality.label} · ${preset.label} · $haptics';
+  }
+
+  _PlaygroundConfig copyWith({
+    SpringMotionQuality? quality,
+    _MotionPreset? preset,
+    double? durationScale,
+    bool? reducedMotion,
+    bool? hapticsEnabled,
+    SpringHapticIntensity? hapticIntensity,
+    bool? frameOverlay,
+  }) {
+    return _PlaygroundConfig(
+      quality: quality ?? this.quality,
+      preset: preset ?? this.preset,
+      durationScale: durationScale ?? this.durationScale,
+      reducedMotion: reducedMotion ?? this.reducedMotion,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+      hapticIntensity: hapticIntensity ?? this.hapticIntensity,
+      frameOverlay: frameOverlay ?? this.frameOverlay,
+    );
+  }
+}
+
+/// A selectable option chip with a 48dp minimum touch target,
+/// keyboard focus and selected-state semantics.
+class _OptionChip extends StatelessWidget {
+  const _OptionChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(
+                minHeight: 48,
+                minWidth: 48,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                gradient: selected ? context.springFlood : null,
+                color: selected
+                    ? null
+                    : context.springPrimary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: context.springPrimary.withValues(
+                    alpha: selected ? 0 : 0.28,
+                  ),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    const Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      color: selected ? Colors.white : context.springInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Star toggle for a demo, with tooltip and semantics.
+class _FavouriteButton extends StatelessWidget {
+  const _FavouriteButton({
+    required this.demoTitle,
+    required this.isFavourite,
+    required this.onTap,
+  });
+
+  final String demoTitle;
+  final bool isFavourite;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: isFavourite
+          ? 'Remove $demoTitle from favourites'
+          : 'Add $demoTitle to favourites',
+      onPressed: onTap,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Icon(
+        isFavourite
+            ? Icons.star_rounded
+            : Icons.star_border_rounded,
+        color: isFavourite
+            ? context.springPrimary
+            : context.springSubInk,
+      ),
+    );
+  }
+}
+
+/// One tappable demo row, used by search results and category filter.
+class _DemoResultRow extends StatelessWidget {
+  const _DemoResultRow({
+    required this.ref,
+    required this.isFavourite,
+    required this.onOpen,
+    required this.onToggleFavourite,
+  });
+
+  final _DemoRef ref;
+  final bool isFavourite;
+  final VoidCallback onOpen;
+  final VoidCallback onToggleFavourite;
+
+  @override
+  Widget build(BuildContext context) {
+    final number = _demoNumber(ref);
+    return Container(
+      decoration: BoxDecoration(
+        color: context.springCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: context.springPrimary.withValues(alpha: 0.16),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: 'Demo $number, ${ref.demo.title}, '
+                  '${ref.category.name}. ${ref.demo.hint}. '
+                  'Opens the category at this demo.',
+              onTap: onOpen,
+              child: ExcludeSemantics(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onOpen,
+                    borderRadius: BorderRadius.circular(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                gradient: context.springFlood,
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Text(
+                                number,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    ref.demo.title,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: context.springInk,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${ref.category.name} · '
+                                    '${ref.demo.hint}',
+                                    style: TextStyle(
+                                      color: context.springSubInk,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: context.springSubInk,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _FavouriteButton(
+            demoTitle: ref.demo.title,
+            isFavourite: isFavourite,
+            onTap: onToggleFavourite,
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+}
+
+/// Section title with an optional trailing action.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: context.springInk,
+              ),
+            ),
+          ),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: context.springPrimary,
+            ),
+            child: Text(
+              actionLabel!,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Horizontal strip of favourite or recently viewed demos.
+class _QuickStrip extends StatelessWidget {
+  const _QuickStrip({
+    required this.refs,
+    required this.kindLabel,
+    required this.onOpen,
+  });
+
+  final List<_DemoRef> refs;
+
+  /// "Favourite" or "Recently viewed", for semantics labels.
+  final String kindLabel;
+  final ValueChanged<_DemoRef> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final height = (112 + (textScale - 1) * 44).clamp(112.0, 164.0);
+    final width = textScale > 1.3 ? 240.0 : 196.0;
+    return SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        itemCount: refs.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, i) {
+          final ref = refs[i];
+          final number = _demoNumber(ref);
+          return SizedBox(
+            width: width,
+            child: Semantics(
+              button: true,
+              label: '$kindLabel demo $number, ${ref.demo.title}, '
+                  '${ref.category.name}. Opens the category at '
+                  'this demo.',
+              onTap: () => onOpen(ref),
+              child: ExcludeSemantics(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onOpen(ref),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: context.springCard,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: context.springPrimary
+                              .withValues(alpha: 0.16),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                ref.category.icon,
+                                size: 16,
+                                color: context.springPrimary,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  '$number · ${ref.category.name}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: context.springPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: Text(
+                              ref.demo.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: context.springInk,
+                                height: 1.25,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            ref.demo.hint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.springSubInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Compact expandable playground: motion quality and preset, speed,
+/// reduced motion, haptics and the frame-rate overlay. Collapsed it
+/// is a single row, so the home screen stays clean.
+class _PlaygroundPanel extends StatefulWidget {
+  const _PlaygroundPanel({required this.configNotifier});
+
+  final ValueNotifier<_PlaygroundConfig> configNotifier;
+
+  @override
+  State<_PlaygroundPanel> createState() => _PlaygroundPanelState();
+}
+
+class _PlaygroundPanelState extends State<_PlaygroundPanel> {
+  bool _open = false;
+
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 13,
+          color: context.springInk,
+        ),
+      ),
+    );
+  }
+
+  Widget _note(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.4,
+          color: context.springSubInk,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<_PlaygroundConfig>(
+      valueListenable: widget.configNotifier,
+      builder: (context, config, _) {
+        void onChanged(_PlaygroundConfig next) {
+          widget.configNotifier.value = next;
+        }
+
+        return _buildPanel(context, config, onChanged);
+      },
+    );
+  }
+
+  Widget _buildPanel(
+    BuildContext context,
+    _PlaygroundConfig config,
+    ValueChanged<_PlaygroundConfig> onChanged,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.springCard,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: context.springPrimary.withValues(alpha: 0.16),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _open,
+            label: 'Playground settings. ${config.summary}. '
+                '${_open ? 'Collapse' : 'Expand'} to change motion, '
+                'haptics and the frame overlay.',
+            onTap: () => setState(() => _open = !_open),
+            child: ExcludeSemantics(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => setState(() => _open = !_open),
+                  borderRadius: BorderRadius.circular(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            color: context.springPrimary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              mainAxisAlignment:
+                                  MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Playground',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    color: context.springInk,
+                                  ),
+                                ),
+                                Text(
+                                  config.summary,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.springSubInk,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AnimatedRotation(
+                            turns: _open ? 0.5 : 0,
+                            duration:
+                                const Duration(milliseconds: 240),
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: context.springSubInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _open
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _label('Motion quality'),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final quality
+                                in SpringMotionQuality.values)
+                              _OptionChip(
+                                label: quality.label,
+                                selected: config.quality == quality,
+                                onTap: () => onChanged(
+                                  config.copyWith(quality: quality),
+                                ),
+                              ),
+                          ],
+                        ),
+                        _note(config.quality.description),
+                        const SizedBox(height: 18),
+                        _label('Motion preset'),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final preset in _MotionPreset.values)
+                              _OptionChip(
+                                label: preset.label,
+                                selected: config.preset == preset,
+                                onTap: () => onChanged(
+                                  config.copyWith(preset: preset),
+                                ),
+                              ),
+                          ],
+                        ),
+                        _note(config.preset.description),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _label('Animation duration'),
+                            ),
+                            Text(
+                              '${config.durationScale.toStringAsFixed(2)}×',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: context.springPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: config.durationScale,
+                          min: 0.5,
+                          max: 1.5,
+                          divisions: 10,
+                          label:
+                              '${config.durationScale.toStringAsFixed(2)}×',
+                          semanticFormatterCallback: (value) =>
+                              '${value.toStringAsFixed(2)} times '
+                              'the normal duration',
+                          onChanged: (value) => onChanged(
+                            config.copyWith(durationScale: value),
+                          ),
+                        ),
+                        _note(
+                          'Below 1.00× animations run faster; '
+                          'above it they run slower.',
+                        ),
+                        const SizedBox(height: 10),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Reduced motion',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: context.springInk,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Calms looping and large movements '
+                            'where widgets support it.',
+                            style: TextStyle(
+                              color: context.springSubInk,
+                            ),
+                          ),
+                          value: config.reducedMotion,
+                          onChanged: (value) => onChanged(
+                            config.copyWith(reducedMotion: value),
+                          ),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Haptics',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: context.springInk,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Touch feedback when widgets respond.',
+                            style: TextStyle(
+                              color: context.springSubInk,
+                            ),
+                          ),
+                          value: config.hapticsEnabled,
+                          onChanged: (value) => onChanged(
+                            config.copyWith(
+                              hapticsEnabled: value,
+                              hapticIntensity: value &&
+                                      config.hapticIntensity ==
+                                          SpringHapticIntensity.off
+                                  ? SpringHapticIntensity.medium
+                                  : config.hapticIntensity,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _label('Haptic intensity'),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final intensity
+                                in SpringHapticIntensity.values)
+                              _OptionChip(
+                                label: intensity.label,
+                                selected:
+                                    config.hapticIntensity == intensity,
+                                onTap: () => onChanged(
+                                  config.copyWith(
+                                    hapticIntensity: intensity,
+                                    hapticsEnabled:
+                                        intensity !=
+                                            SpringHapticIntensity.off,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Frame overlay',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: context.springInk,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Shows frame rate and frame time for '
+                            'performance checks.',
+                            style: TextStyle(
+                              color: context.springSubInk,
+                            ),
+                          ),
+                          value: config.frameOverlay,
+                          onChanged: (value) => onChanged(
+                            config.copyWith(frameOverlay: value),
+                          ),
+                        ),
+                        _note(
+                          'These controls apply to the whole '
+                          'example. Each widget keeps its own '
+                          'colours and sizes, as its code defines '
+                          'them; use the colour palette on the '
+                          'home screen to recolour the app.',
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Expandable, copyable usage code shown under every demo.
 class _CodeSnippet extends StatefulWidget {
   const _CodeSnippet({required this.code});
@@ -1902,6 +3336,15 @@ class _CodeSnippetState extends State<_CodeSnippet> {
   bool _open = false;
   bool _copied = false;
 
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.code));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.code.isEmpty) return const SizedBox.shrink();
@@ -1910,56 +3353,59 @@ class _CodeSnippetState extends State<_CodeSnippet> {
       children: [
         Row(
           children: [
-            PressScale(
-              onTap: () => setState(() => _open = !_open),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.code_rounded,
-                      size: 16, color: context.springPrimary),
-                  const SizedBox(width: 6),
-                  Text(_open ? 'Hide code' : 'Show code',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: context.springPrimary)),
-                  AnimatedRotation(
-                    turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 240),
-                    child: Icon(Icons.keyboard_arrow_down_rounded,
-                        size: 16, color: context.springPrimary),
-                  ),
-                ],
+            Semantics(
+              expanded: _open,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _open = !_open),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: context.springPrimary,
+                ),
+                icon: const Icon(Icons.code_rounded, size: 16),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _open ? 'Hide code' : 'Show code',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 240),
+                      child: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 16,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const Spacer(),
             if (_open)
-              PressScale(
-                onTap: () async {
-                  await Clipboard.setData(
-                      ClipboardData(text: widget.code));
-                  if (!mounted) return;
-                  setState(() => _copied = true);
-                  Future.delayed(const Duration(seconds: 2), () {
-                    if (mounted) setState(() => _copied = false);
-                  });
-                },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                        _copied
-                            ? Icons.check_rounded
-                            : Icons.copy_rounded,
-                        size: 15,
-                        color: context.springSubInk),
-                    const SizedBox(width: 5),
-                    Text(_copied ? 'Copied' : 'Copy',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: context.springSubInk)),
-                  ],
+              TextButton.icon(
+                onPressed: _copy,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: context.springSubInk,
+                ),
+                icon: Icon(
+                  _copied
+                      ? Icons.check_rounded
+                      : Icons.copy_rounded,
+                  size: 15,
+                ),
+                label: Text(
+                  _copied ? 'Copied' : 'Copy',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
           ],
@@ -1979,8 +3425,9 @@ class _CodeSnippetState extends State<_CodeSnippet> {
                         : Colors.white.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                        color:
-                            context.springPrimary.withValues(alpha: 0.18)),
+                      color: context.springPrimary
+                          .withValues(alpha: 0.18),
+                    ),
                   ),
                   child: SelectableText(
                     widget.code,
@@ -2005,22 +3452,48 @@ class _HomeScreen extends StatefulWidget {
     required this.onToggleTheme,
     required this.palette,
     required this.onPaletteChanged,
+    required this.configNotifier,
+    required this.favourites,
+    required this.recent,
+    required this.onToggleFavourite,
+    required this.onRecordViewed,
+    required this.onClearRecent,
   });
 
   final bool isDark;
   final VoidCallback onToggleTheme;
   final SpringPalette palette;
   final ValueChanged<SpringPalette> onPaletteChanged;
+  final ValueNotifier<_PlaygroundConfig> configNotifier;
+  final Set<String> favourites;
+  final List<String> recent;
+  final ValueChanged<_DemoRef> onToggleFavourite;
+  final ValueChanged<_DemoRef> onRecordViewed;
+  final VoidCallback onClearRecent;
 
   @override
   State<_HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<_HomeScreen> {
+  final TextEditingController _searchController =
+      TextEditingController();
   String _query = '';
 
-  void _open(_Category category, [String? highlight]) {
-    Navigator.of(context).push(
+  /// Selected category filter name, or null for all categories.
+  String? _categoryFilter;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pushCategory(
+    _Category category, [
+    String? highlight,
+  ]) async {
+    await Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 420),
         reverseTransitionDuration: const Duration(milliseconds: 320),
@@ -2029,6 +3502,12 @@ class _HomeScreenState extends State<_HomeScreen> {
           highlight: highlight,
           isDark: widget.isDark,
           onToggleTheme: widget.onToggleTheme,
+          configNotifier: widget.configNotifier,
+          favourites: widget.favourites,
+          onToggleFavourite: (demo) =>
+              widget.onToggleFavourite(_refFor(category, demo)),
+          onViewed: (demo) =>
+              widget.onRecordViewed(_refFor(category, demo)),
         ),
         transitionsBuilder: (context, animation, _, child) {
           final curved = CurvedAnimation(
@@ -2048,20 +3527,154 @@ class _HomeScreenState extends State<_HomeScreen> {
         },
       ),
     );
+    // Favourites and recently viewed may have changed inside the
+    // category screen; refresh the strips on return.
+    if (mounted) setState(() {});
+  }
+
+  /// Opens a demo directly: its category screen, scrolled to and
+  /// highlighting that demo, and records it as recently viewed.
+  void _openDemo(_DemoRef ref) {
+    widget.onRecordViewed(ref);
+    _pushCategory(ref.category, ref.demo.title);
+  }
+
+  bool _matches(_DemoRef ref, List<String> tokens) {
+    final number = '${ref.index + 1}';
+    final padded = _demoNumber(ref);
+    final text = '${ref.demo.title} ${ref.demo.hint} '
+            '${ref.category.name}'
+        .toLowerCase();
+    for (final token in tokens) {
+      final isNumber = int.tryParse(token) != null;
+      if (isNumber) {
+        // A number token matches the demo number exactly, so
+        // searching "7" or "07" finds demo 07 in every category,
+        // and "navigation 7" narrows it to one.
+        if (token != number && token != padded) return false;
+      } else if (!text.contains(token)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  List<_DemoRef> _results() {
+    final tokens = _query
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList();
+    return [
+      for (final category in _categories)
+        if (_categoryFilter == null ||
+            category.name == _categoryFilter)
+          for (var i = 0; i < category.demos.length; i++)
+            if (_matches(
+              (category: category, demo: category.demos[i], index: i),
+              tokens,
+            ))
+              (category: category, demo: category.demos[i], index: i),
+    ];
+  }
+
+  List<_DemoRef> _resolveAll(Iterable<String> keys) {
+    return [
+      for (final key in keys)
+        if (_resolveDemoKey(key) != null) _resolveDemoKey(key)!,
+    ];
+  }
+
+  Widget _categoryCard(int i) {
+    final category = _categories[i];
+    return _StaggerIn(
+      index: i,
+      child: Semantics(
+        button: true,
+        label: '${category.name}, ${category.demos.length} widgets. '
+            '${category.blurb}. Opens the category.',
+        onTap: () => _pushCategory(category),
+        child: ExcludeSemantics(
+          child: GlassBox(
+            radius: 26,
+            padding: EdgeInsets.zero,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _pushCategory(category),
+                borderRadius: BorderRadius.circular(26),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          gradient: context.springFlood,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Icon(
+                          category.icon,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        category.name,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: context.springInk,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        category.blurb,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.springSubInk,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${category.demos.length} widgets',
+                        style: TextStyle(
+                          color: context.springPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = _categories.fold<int>(0, (sum, c) => sum + c.demos.length);
-    final results = <(_Category, _Demo)>[
-      if (_query.isNotEmpty)
-        for (final category in _categories)
-          for (final demo in category.demos)
-            if (demo.title.toLowerCase().contains(_query) ||
-                demo.hint.toLowerCase().contains(_query) ||
-                category.name.toLowerCase().contains(_query))
-              (category, demo),
-    ];
+    final total =
+        _categories.fold<int>(0, (sum, c) => sum + c.demos.length);
+    final browsing = _query.isNotEmpty || _categoryFilter != null;
+    final results = browsing ? _results() : const <_DemoRef>[];
+    final favouriteRefs = _resolveAll(widget.favourites);
+    final recentRefs = _resolveAll(widget.recent);
+    final width = MediaQuery.sizeOf(context).width;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final columns = width >= 640 ? 3 : (width < 320 ? 1 : 2);
+    // Taller cards when text is large, so nothing is clipped.
+    final aspect = columns == 1
+        ? 1.45 / textScale.clamp(1.0, 1.6)
+        : 0.92 / textScale.clamp(1.0, 1.6);
     return Scaffold(
       body: Stack(
         children: [
@@ -2082,182 +3695,267 @@ class _HomeScreenState extends State<_HomeScreen> {
                     ShaderMask(
                       shaderCallback: (bounds) =>
                           context.springFlood.createShader(bounds),
-                      child: const Text('Spring UI',
-                          style: TextStyle(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white)),
-                    ),
-                    Text('$total premium animated widgets',
+                      child: const Text(
+                        'Spring UI',
                         style: TextStyle(
-                            color: context.springSubInk,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16)),
-                    SizedBox(height: 6),
+                          fontSize: 34,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                     Text(
-                      'Strict per-type categories: navigation bars only '
-                      'in Navigation Bars, checkboxes only in Checkbox. '
-                      'Pull the bulb cord for day and night.',
+                      '$total premium animated widgets',
                       style: TextStyle(
-                          color: context.springSubInk, height: 1.45),
+                        color: context.springSubInk,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Strict per-type categories: navigation bars '
+                      'only in Navigation Bars, checkboxes only in '
+                      'Checkbox. Pull the bulb cord for day and '
+                      'night.',
+                      style: TextStyle(
+                        color: context.springSubInk,
+                        height: 1.45,
+                      ),
                     ),
                   ],
                 ),
               ),
-              SizedBox(height: 18),
+              const SizedBox(height: 18),
               TextField(
-                onChanged: (v) =>
-                    setState(() => _query = v.trim().toLowerCase()),
+                controller: _searchController,
+                onChanged: (value) => setState(
+                  () => _query = value.trim().toLowerCase(),
+                ),
                 style: TextStyle(color: context.springInk),
+                textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Search $total widgets…',
-                  hintStyle: TextStyle(color: context.springSubInk),
-                  prefixIcon: Icon(Icons.search_rounded,
-                      color: context.springSubInk),
+                  semanticsLabel: 'Search widgets by name, '
+                      'demo number or category',
+                  hintText:
+                      'Search name, number or category…',
+                  hintStyle:
+                      TextStyle(color: context.springSubInk),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: context.springSubInk,
+                  ),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: context.springSubInk,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
                   filled: true,
                   fillColor: context.springCard,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(
-                        color: context.springPrimary.withValues(alpha: 0.25)),
+                      color: context.springPrimary
+                          .withValues(alpha: 0.25),
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(
-                        color: context.springPrimary.withValues(alpha: 0.25)),
+                      color: context.springPrimary
+                          .withValues(alpha: 0.25),
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(999),
                     borderSide: BorderSide(
-                        color: context.springPrimary, width: 1.6),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              _PalettePicker(
-                selected: widget.palette,
-                onChanged: widget.onPaletteChanged,
-              ),
-              const SizedBox(height: 22),
-              if (_query.isNotEmpty) ...[
-                Text(
-                  results.isEmpty
-                      ? 'No widgets match your search'
-                      : '${results.length} result${results.length == 1 ? '' : 's'}',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: context.springSubInk),
-                ),
-                const SizedBox(height: 12),
-                for (final (category, demo) in results)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: PressScale(
-                      onTap: () => _open(category, demo.title),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: context.springCard,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color:
-                                  context.springPrimary.withValues(alpha: 0.16)),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(category.icon, color: context.springPrimary),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(demo.title,
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: context.springInk)),
-                                  Text('${category.name} · ${demo.hint}',
-                                      style: TextStyle(
-                                          color: context.springSubInk,
-                                          fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                            Icon(Icons.chevron_right_rounded,
-                                color: context.springSubInk),
-                          ],
-                        ),
-                      ),
+                      color: context.springPrimary,
+                      width: 1.6,
                     ),
                   ),
-              ] else
-                // Category cards are non-overlapping glass, so they
-                // share one backdrop capture per frame.
-                SpringGlassGroup(
-                  child: GridView.count(
-                  // Zero padding: the default inherits the status-bar
-                  // inset, leaving a large gap above the grid.
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Category filter chips: picking one lists that
+              // category's demos for direct opening.
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
                   padding: EdgeInsets.zero,
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 14,
-                  childAspectRatio: 0.92,
                   children: [
-                    for (var i = 0; i < _categories.length; i++)
-                      _StaggerIn(
-                        index: i,
-                        child: PressScale(
-                          onTap: () => _open(_categories[i]),
-                          child: GlassBox(
-                                  radius: 26,
-                                  padding: const EdgeInsets.all(18),
-                                  child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 46,
-                                  height: 46,
-                                  decoration: BoxDecoration(
-                                    gradient: context.springFlood,
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                  child: Icon(_categories[i].icon,
-                                      color: Colors.white, size: 24),
-                                ),
-                                Spacer(),
-                                Text(_categories[i].name,
-                                    style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                        color: context.springInk)),
-                                SizedBox(height: 3),
-                                Text(_categories[i].blurb,
-                                    style: TextStyle(
-                                        color: context.springSubInk,
-                                        fontSize: 12,
-                                        height: 1.35)),
-                                SizedBox(height: 8),
-                                Text('${_categories[i].demos.length} widgets',
-                                    style: TextStyle(
-                                        color: context.springPrimary,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12)),
-                                    ],
-                                  ),
-                                ),
+                    _OptionChip(
+                      label: 'All categories',
+                      selected: _categoryFilter == null,
+                      onTap: () =>
+                          setState(() => _categoryFilter = null),
+                    ),
+                    for (final category in _categories) ...[
+                      const SizedBox(width: 8),
+                      _OptionChip(
+                        label: category.name,
+                        selected: _categoryFilter == category.name,
+                        onTap: () => setState(
+                          () => _categoryFilter =
+                              _categoryFilter == category.name
+                                  ? null
+                                  : category.name,
                         ),
                       ),
+                    ],
                   ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Always reachable, even while searching, so motion
+              // and haptics can be changed live.
+              _PlaygroundPanel(
+                configNotifier: widget.configNotifier,
+              ),
+              if (!browsing) ...[
+                const SizedBox(height: 22),
+                const _SectionHeader(title: 'Favourites'),
+                const SizedBox(height: 10),
+                if (favouriteRefs.isEmpty)
+                  Text(
+                    'Tap the star on any demo to pin it here.',
+                    style: TextStyle(
+                      color: context.springSubInk,
+                      fontSize: 13,
+                    ),
+                  )
+                else
+                  _QuickStrip(
+                    refs: favouriteRefs,
+                    kindLabel: 'Favourite',
+                    onOpen: _openDemo,
+                  ),
+                if (recentRefs.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  _SectionHeader(
+                    title: 'Recently viewed',
+                    actionLabel: 'Clear',
+                    onAction: widget.onClearRecent,
+                  ),
+                  const SizedBox(height: 10),
+                  _QuickStrip(
+                    refs: recentRefs,
+                    kindLabel: 'Recently viewed',
+                    onOpen: _openDemo,
+                  ),
+                ],
+                const SizedBox(height: 22),
+                _PalettePicker(
+                  selected: widget.palette,
+                  onChanged: widget.onPaletteChanged,
+                ),
+                const SizedBox(height: 24),
+                const _SectionHeader(title: 'Categories'),
+                const SizedBox(height: 12),
+                // Category cards are non-overlapping glass, so
+                // they share one backdrop capture per frame.
+                SpringGlassGroup(
+                  child: GridView.count(
+                    // Zero padding: the default inherits the
+                    // status-bar inset, leaving a gap above.
+                    padding: EdgeInsets.zero,
+                    crossAxisCount: columns,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: aspect,
+                    children: [
+                      for (var i = 0; i < _categories.length; i++)
+                        _categoryCard(i),
+                    ],
                   ),
                 ),
-              SizedBox(height: 28),
+              ] else ...[
+                const SizedBox(height: 20),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    results.isEmpty
+                        ? 'No widgets match your search'
+                        : '${results.length} '
+                            'result${results.length == 1 ? '' : 's'}'
+                            '${_categoryFilter == null ? '' : ' in $_categoryFilter'}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: context.springSubInk,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (results.isEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Try a demo name, a number such as 07, '
+                        'or a category name.',
+                        style: TextStyle(
+                          color: context.springSubInk,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            _query = '';
+                            _categoryFilter = null;
+                          });
+                        },
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          foregroundColor: context.springPrimary,
+                        ),
+                        child: const Text(
+                          'Clear search and filter',
+                          style:
+                              TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                for (final ref in results)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _DemoResultRow(
+                      ref: ref,
+                      isFavourite:
+                          widget.favourites.contains(_demoKey(ref)),
+                      onOpen: () => _openDemo(ref),
+                      onToggleFavourite: () =>
+                          widget.onToggleFavourite(ref),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 28),
               Center(
                 child: Text(
-                  'Spring UI · Premium Animated Widgets\nSmooth. Springy. Every Day.',
+                  'Spring UI · Premium Animated Widgets\n'
+                  'Smooth. Springy. Every Day.',
                   textAlign: TextAlign.center,
-                  style:
-                      TextStyle(color: context.springSubInk, height: 1.5),
+                  style: TextStyle(
+                    color: context.springSubInk,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -2282,12 +3980,22 @@ class _CategoryScreen extends StatefulWidget {
     required this.category,
     required this.isDark,
     required this.onToggleTheme,
+    required this.configNotifier,
+    required this.favourites,
+    required this.onToggleFavourite,
+    required this.onViewed,
     this.highlight,
   });
 
   final _Category category;
   final bool isDark;
   final VoidCallback onToggleTheme;
+  final ValueNotifier<_PlaygroundConfig> configNotifier;
+  final Set<String> favourites;
+  final ValueChanged<_Demo> onToggleFavourite;
+
+  /// Called when a demo is opened directly or first interacted with.
+  final ValueChanged<_Demo> onViewed;
   final String? highlight;
 
   @override
@@ -2297,13 +4005,25 @@ class _CategoryScreen extends StatefulWidget {
 class _CategoryScreenState extends State<_CategoryScreen> {
   final Map<String, GlobalKey> _keys = {};
 
+  /// Demos already recorded as viewed during this visit, so an
+  /// interaction records once instead of on every touch.
+  final Set<String> _recorded = <String>{};
+
+  /// Local mirror so the star updates immediately; the app-level
+  /// set is updated through the callback at the same time.
+  late final Set<String> _favourites = {...widget.favourites};
+
   @override
   void initState() {
     super.initState();
     if (widget.highlight != null) {
+      _recorded.add(widget.highlight!);
+      // The demo list is built eagerly, so the highlighted demo's
+      // key exists on the first frame and we can scroll straight
+      // to it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final key = _keys[widget.highlight];
-        final ctx = key?.currentContext;
+        if (!mounted) return;
+        final ctx = _keys[widget.highlight]?.currentContext;
         if (ctx != null) {
           Scrollable.ensureVisible(
             ctx,
@@ -2316,10 +4036,20 @@ class _CategoryScreenState extends State<_CategoryScreen> {
     }
   }
 
+  void _recordInteraction(_Demo demo) {
+    if (_recorded.add(demo.title)) {
+      widget.onViewed(demo);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final category = widget.category;
     final top = MediaQuery.paddingOf(context).top;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    // Taller header when text is large, so the title never clips.
+    final headerHeight =
+        164 + (textScale.clamp(1.0, 1.8) - 1) * 70;
     return Scaffold(
       body: Stack(
         children: [
@@ -2329,7 +4059,7 @@ class _CategoryScreenState extends State<_CategoryScreen> {
             children: [
               // Header scrolls away with the demos (not sticky).
               SizedBox(
-                height: 164,
+                height: headerHeight,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -2338,48 +4068,75 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                       right: 72,
                       top: top + 16,
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          PressScale(
-                            onTap: () => Navigator.of(context).pop(),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: context.springCard,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    color: context.springPrimary
-                                        .withValues(alpha: 0.18)),
+                          Semantics(
+                            button: true,
+                            label: 'Back to categories',
+                            onTap: () =>
+                                Navigator.of(context).pop(),
+                            child: ExcludeSemantics(
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () =>
+                                      Navigator.of(context).pop(),
+                                  customBorder: const CircleBorder(),
+                                  child: Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: context.springCard,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: context.springPrimary
+                                            .withValues(alpha: 0.18),
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.arrow_back_rounded,
+                                      color: context.springInk,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              child: Icon(Icons.arrow_back_rounded,
-                                  color: context.springInk),
                             ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(category.name,
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    category.name,
                                     style: TextStyle(
-                                        fontSize: 26,
-                                        fontWeight: FontWeight.w900,
-                                        color: context.springInk)),
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w900,
+                                      color: context.springInk,
+                                    ),
+                                  ),
+                                ),
                                 Text(
-                                    '${category.demos.length} widgets · ${category.blurb}',
-                                    style: TextStyle(
-                                        color: context.springSubInk,
-                                        fontSize: 12)),
+                                  '${category.demos.length} '
+                                  'widgets · ${category.blurb}',
+                                  style: TextStyle(
+                                    color: context.springSubInk,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    // Same hanging bulb as home: cord starts at the
-                    // very top of the screen, fully visible, and it
-                    // scrolls away with the header.
+                    // Same hanging bulb as home: cord starts at
+                    // the very top of the screen, fully visible,
+                    // and it scrolls away with the header.
                     Positioned(
                       top: 0,
                       right: -10,
@@ -2390,6 +4147,11 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                     ),
                   ],
                 ),
+              ),
+              // Live controls where the demos are, collapsed to
+              // one row until opened.
+              _PlaygroundPanel(
+                configNotifier: widget.configNotifier,
               ),
               for (var i = 0; i < category.demos.length; i++)
                 _section(i, category.demos[i]),
@@ -2403,18 +4165,28 @@ class _CategoryScreenState extends State<_CategoryScreen> {
   Widget _section(int index, _Demo demo) {
     final highlighted = demo.title == widget.highlight;
     final key = _keys.putIfAbsent(demo.title, () => GlobalKey());
+    final ref = (
+      category: widget.category,
+      demo: demo,
+      index: index,
+    );
+    final isFavourite = _favourites.contains(_demoKey(ref));
     return _StaggerIn(
       index: index,
       child: Container(
         key: key,
         margin: const EdgeInsets.only(top: 30),
-        padding: highlighted ? const EdgeInsets.all(14) : EdgeInsets.zero,
+        padding:
+            highlighted ? const EdgeInsets.all(14) : EdgeInsets.zero,
         decoration: highlighted
             ? BoxDecoration(
-                color: context.springPrimary.withValues(alpha: 0.08),
+                color:
+                    context.springPrimary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                    color: context.springPrimary.withValues(alpha: 0.35)),
+                  color:
+                      context.springPrimary.withValues(alpha: 0.35),
+                ),
               )
             : null,
         child: Column(
@@ -2424,37 +4196,79 @@ class _CategoryScreenState extends State<_CategoryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 3),
+                  padding: const EdgeInsets.only(top: 14),
                   child: Text(
-                    (index + 1).toString().padLeft(2, '0'),
+                    _demoNumber(ref),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      color: context.springPrimary.withValues(alpha: 0.7),
+                      color: context.springPrimary
+                          .withValues(alpha: 0.7),
                     ),
                   ),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(demo.title,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          label: 'Demo ${_demoNumber(ref)}, '
+                              '${demo.title}',
+                          child: ExcludeSemantics(
+                            child: Text(
+                              demo.title,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: context.springInk,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          demo.hint,
                           style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: context.springInk)),
-                      const SizedBox(height: 2),
-                      Text(demo.hint,
-                          style: TextStyle(
-                              color: context.springSubInk, fontSize: 12)),
-                    ],
+                            color: context.springSubInk,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ),
+                _FavouriteButton(
+                  demoTitle: demo.title,
+                  isFavourite: isFavourite,
+                  onTap: () {
+                    setState(() {
+                      final key = _demoKey(ref);
+                      if (!_favourites.remove(key)) {
+                        _favourites.add(key);
+                      }
+                    });
+                    widget.onToggleFavourite(demo);
+                  },
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            demo.builder(),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            // Off-screen looping demos pause behind the visibility
+            // gate, and each demo repaints in its own layer.
+            RepaintBoundary(
+              child: SpringVisibilityGate(
+                margin: 240,
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (_) => _recordInteraction(demo),
+                  child: demo.builder(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
             _CodeSnippet(code: _demoSnippets[demo.title] ?? ''),
           ],
         ),
@@ -2993,21 +4807,30 @@ class _PalettePicker extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.palette_rounded,
-                size: 18, color: context.springPrimary),
-            SizedBox(width: 8),
-            Text('Colour palette',
-                style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 15,
-                    color: context.springInk)),
-            SizedBox(width: 8),
+            Icon(
+              Icons.palette_rounded,
+              size: 18,
+              color: context.springPrimary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Colour palette',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 15,
+                color: context.springInk,
+              ),
+            ),
+            const SizedBox(width: 8),
             Expanded(
-              child: Text(selected.name,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: context.springSubInk)),
+              child: Text(
+                selected.name,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: context.springSubInk,
+                ),
+              ),
             ),
           ],
         ),
@@ -3026,29 +4849,46 @@ class _PalettePicker extends StatelessWidget {
             itemBuilder: (context, i) {
               final palette = SpringPalettes.all[i];
               final active = palette == selected;
-              return PressScale(
+              return Semantics(
+                button: true,
+                selected: active,
+                label: '${palette.name} colour palette',
                 onTap: () => onChanged(palette),
-                child: Tooltip(
-                  message: palette.name,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      gradient: palette.flood,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: active
-                            ? context.springInk
-                            : Colors.white.withValues(alpha: 0.35),
-                        width: active ? 2.6 : 1.2,
+                child: ExcludeSemantics(
+                  child: Tooltip(
+                    message: palette.name,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => onChanged(palette),
+                        customBorder: const CircleBorder(),
+                        child: AnimatedContainer(
+                          duration:
+                              const Duration(milliseconds: 320),
+                          curve: Curves.easeOutCubic,
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            gradient: palette.flood,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: active
+                                  ? context.springInk
+                                  : Colors.white
+                                      .withValues(alpha: 0.35),
+                              width: active ? 2.6 : 1.2,
+                            ),
+                          ),
+                          child: active
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
-                    child: active
-                        ? const Icon(Icons.check_rounded,
-                            color: Colors.white, size: 24)
-                        : null,
                   ),
                 ),
               );

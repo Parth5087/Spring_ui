@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../core/glass.dart';
+import '../core/spring_accessibility.dart';
+import '../core/spring_haptics.dart';
+import '../core/spring_motion.dart';
 import '../theme/spring_palettes.dart';
 import 'micro_ecommerce.dart';
 import 'micro_healthcare.dart';
@@ -135,20 +136,25 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
   }
 
   void _replay() {
-    HapticFeedback.selectionClick();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    SpringHaptics.selection();
+    if (context.springMotion.shouldReduceMotion(context)) {
       _c.value = 0.82;
     } else {
-      _c.forward(from: 0);
+      // Restart the loop itself: a plain forward(from: 0) would
+      // play once and freeze on the seam frame instead of
+      // resuming the loop.
+      _c.value = 0;
+      _c.repeat();
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Reduced motion: hold the completed scene (status pill in its
-    // done state) rather than looping forever.
-    if (MediaQuery.disableAnimationsOf(context)) {
+    // Reduced motion (system setting or an always-reduce motion
+    // theme): hold the completed scene (status pill in its done
+    // state) rather than looping forever.
+    if (context.springMotion.shouldReduceMotion(context)) {
       _c.stop();
       _c.value = 0.82;
     } else if (!_c.isAnimating) {
@@ -173,6 +179,8 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
         builder: (context) {
           final palette = context.springPalette;
           final dark = context.springIsDark;
+          final lite =
+              context.springQuality == SpringMotionQuality.lite;
           final accent = _microAccent(i, widget.color);
           // Illustrated stage: bright pearl in light mode, dimmed
           // palette-tinted pearl in dark mode. The artwork is drawn in
@@ -194,10 +202,14 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                   Color.lerp(palette.accent, Colors.white, 0.82)!,
                 ];
           return Semantics(
-            button: true,
-            label: '${_titles[i]} animation, tap to replay',
-            child: GestureDetector(
-              onTap: _replay,
+            value: _status(i, 0.82),
+            hint: 'Double tap to replay',
+            child: SpringFocusable(
+              label: '${_titles[i]} animation',
+              onActivate: _replay,
+              child: GestureDetector(
+                onTap: _replay,
+                excludeFromSemantics: true,
               child: Container(
                 height: widget.height,
                 decoration: BoxDecoration(
@@ -229,7 +241,10 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(28),
-                  child: AnimatedBuilder(
+                  // Own layer: the looping scene must not repaint
+                  // neighbouring cards every frame.
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
                     animation: _c,
                     builder: (context, _) {
                       final t = _c.value;
@@ -248,7 +263,8 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                             Positioned.fill(
                               child: CustomPaint(
                                 painter: _PremiumBackdropPainter(
-                                    i, t, accent, palette.primary, dark),
+                                    i, t, accent, palette.primary, dark,
+                                    lite: lite),
                               ),
                             ),
                             Positioned.fill(
@@ -263,14 +279,18 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                                   child: CustomPaint(
                                     painter: i < 11
                                         ? MicroEcommercePainter(i, t,
-                                            accent: widget.color, dark: dark)
+                                            accent: widget.color,
+                                            dark: dark,
+                                            lite: lite)
                                         : (i < 21
                                             ? MicroHealthcarePainter(i - 11, t,
                                                 accent: widget.color,
-                                                dark: dark)
+                                                dark: dark,
+                                                lite: lite)
                                             : MicroReceiptPainter(t,
                                                 accent: widget.color,
-                                                dark: dark)),
+                                                dark: dark,
+                                                lite: lite)),
                                   ),
                                 ),
                               ),
@@ -279,12 +299,14 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                               child: IgnorePointer(
                                 child: CustomPaint(
                                   painter: _PremiumGlassPainter(
-                                      i, t, accent, dark),
+                                      i, t, accent, dark,
+                                      lite: lite),
                                 ),
                               ),
                             ),
                             Positioned(
                               left: 18,
+                              right: 18,
                               top: 14,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,14 +330,18 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                                         ),
                                       ),
                                       const SizedBox(width: 7),
-                                      Text(
+                                      Flexible(
+                                        child: Text(
                                         '$group · $counter',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 10,
                                           letterSpacing: 1.6,
                                           fontWeight: FontWeight.w800,
                                           color: palette.deep
                                               .withValues(alpha: 0.62),
+                                        ),
                                         ),
                                       ),
                                     ],
@@ -325,6 +351,8 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                                   // light in both themes by design.
                                   Text(
                                     _titles[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 19,
                                       fontWeight: FontWeight.w900,
@@ -336,8 +364,8 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                               ),
                             ),
                             Positioned(
-                              left: 0,
-                              right: 0,
+                              left: 12,
+                              right: 12,
                               bottom: 12,
                               child: Center(
                                 child: AnimatedContainer(
@@ -386,14 +414,18 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                                             size: 14, color: palette.accent),
                                         const SizedBox(width: 6),
                                       ],
-                                      Text(
+                                      Flexible(
+                                        child: Text(
                                         _status(i, t),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: done
                                               ? Colors.white
                                               : const Color(0xFF3F3F3A),
+                                        ),
                                         ),
                                       ),
                                     ],
@@ -423,8 +455,10 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                         ),
                       );
                     },
+                    ),
                   ),
                 ),
+              ),
               ),
             ),
           );
@@ -524,12 +558,16 @@ Color _microAccent(int scene, Color? override) {
 /// Ambient mesh glow, dot grid and floor light behind every scene.
 class _PremiumBackdropPainter extends CustomPainter {
   const _PremiumBackdropPainter(
-      this.scene, this.t, this.accent, this.primary, this.dark);
+      this.scene, this.t, this.accent, this.primary, this.dark,
+      {this.lite = false});
   final int scene;
   final double t;
   final Color accent;
   final Color primary;
   final bool dark;
+
+  /// Lite quality: sparser dot grid, no floor-light layer.
+  final bool lite;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -554,11 +592,13 @@ class _PremiumBackdropPainter extends CustomPainter {
         const Color(0xFFFACC15), 0.14 * glow);
     final dot = Paint()
       ..color = primary.withValues(alpha: dark ? 0.10 : 0.07);
-    for (var x = 14.0; x < size.width; x += 22) {
-      for (var y = 12.0; y < size.height; y += 22) {
+    final dotStep = lite ? 44.0 : 22.0;
+    for (var x = 14.0; x < size.width; x += dotStep) {
+      for (var y = 12.0; y < size.height; y += dotStep) {
         canvas.drawCircle(Offset(x, y), 1.15, dot);
       }
     }
+    if (lite) return;
     final floor = Rect.fromLTWH(0, size.height * 0.72, size.width, size.height * 0.28);
     canvas.drawRect(
       floor,
@@ -577,17 +617,23 @@ class _PremiumBackdropPainter extends CustomPainter {
       old.scene != scene ||
       old.accent != accent ||
       old.primary != primary ||
-      old.dark != dark;
+      old.dark != dark ||
+      old.lite != lite;
 }
 
 /// Glass sheen, vignette and deterministic floating particles above
 /// the illustration — the light layer that gives the card depth.
 class _PremiumGlassPainter extends CustomPainter {
-  const _PremiumGlassPainter(this.scene, this.t, this.accent, this.dark);
+  const _PremiumGlassPainter(this.scene, this.t, this.accent, this.dark,
+      {this.lite = false});
   final int scene;
   final double t;
   final Color accent;
   final bool dark;
+
+  /// Lite quality: fewer floating particles; sheen and rim stay,
+  /// so the card keeps its glass identity.
+  final bool lite;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -631,7 +677,7 @@ class _PremiumGlassPainter extends CustomPainter {
         ).createShader(rect),
     );
     // Floating particles with parallax depth.
-    for (var i = 0; i < 22; i++) {
+    for (var i = 0; i < (lite ? 8 : 22); i++) {
       final seed = (i * 37.7) % 1;
       final depth = 0.35 + ((i * 13) % 10) / 14;
       final x = ((seed * 1.37 + t * 0.018 * depth) % 1) * size.width;
@@ -660,5 +706,6 @@ class _PremiumGlassPainter extends CustomPainter {
       old.t != t ||
       old.scene != scene ||
       old.accent != accent ||
-      old.dark != dark;
+      old.dark != dark ||
+      old.lite != lite;
 }

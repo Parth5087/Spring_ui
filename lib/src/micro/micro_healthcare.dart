@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 /// 34 logical pixels, so every scene keeps its artwork above that strip.
 /// Canvas is expected to be roughly 340 x 168. [t] runs from 0 to 1.
 class MicroHealthcarePainter extends CustomPainter {
-  MicroHealthcarePainter(this.scene, this.t, {this.accent, this.dark = false});
+  MicroHealthcarePainter(this.scene, this.t,
+      {this.accent, this.dark = false, this.lite = false});
 
   final int scene;
   final double t;
@@ -21,6 +22,11 @@ class MicroHealthcarePainter extends CustomPainter {
   /// Dark-theme stage: background wash dims to a warm pearl so the
   /// card sits inside the deep host frame without glaring.
   final bool dark;
+
+  /// Lite quality: fewer drifting particles and fewer
+  /// blurred shadow layers. Scene, timing and colours
+  /// are unchanged.
+  final bool lite;
 
   Color get _accent => accent ?? orange;
   Color get _accentDark =>
@@ -205,6 +211,7 @@ class MicroHealthcarePainter extends CustomPainter {
     Color color,
     double seed,
   ) {
+    if (lite) count = (count / 2).ceil();
     for (int i = 0; i < count; i++) {
       final double a = seed + i * 2.39996;
       final double drift = sin(t * pi * 2.0 + i * 1.37 + seed) * 4.0;
@@ -276,7 +283,10 @@ class MicroHealthcarePainter extends CustomPainter {
       width: rx * 2.0,
       height: ry * 2.0,
     );
-    canvas.drawOval(rect.inflate(6), blurred(ink.withValues(alpha: alpha * 0.55), 7));
+    if (!lite) {
+      canvas.drawOval(
+          rect.inflate(6), blurred(ink.withValues(alpha: alpha * 0.55), 7));
+    }
     canvas.drawOval(rect, blurred(ink.withValues(alpha: alpha), 4));
     final Rect soft = Rect.fromCenter(
       center: center,
@@ -1840,6 +1850,7 @@ class MicroHealthcarePainter extends CustomPainter {
     return oldDelegate.scene != scene ||
         oldDelegate.t != t ||
         oldDelegate.accent != accent ||
-        oldDelegate.dark != dark;
+        oldDelegate.dark != dark ||
+        oldDelegate.lite != lite;
   }
 }

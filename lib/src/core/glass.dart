@@ -4,10 +4,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
+import 'spring_haptics.dart';
+import 'spring_motion.dart';
 
 /// Shared glass decoration tokens built from [SpringColors].
 class Glass {
@@ -145,6 +146,10 @@ class _LiquidPress {
   bool holding = false;
   Duration? _stamp;
 
+  /// Ambient motion theme, refreshed by the owning widget on
+  /// every build so press physics follow the scope.
+  SpringMotionTheme theme = const SpringMotionTheme();
+
   /// Anisotropic stretch amount 0..1 from drag speed.
   double get stretch => (velocity.distance / 900).clamp(0.0, 1.0);
 
@@ -153,9 +158,15 @@ class _LiquidPress {
       controller.value = target;
       return;
     }
+    // Scaled so the default theme reproduces the designed
+    // 420/26 press spring exactly, while softer or snappier
+    // themes soften or sharpen the press proportionally.
     controller.animateWith(
       SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 420, damping: 26),
+        theme.springDescription(
+          stiffnessScale: 420 / 180,
+          dampingScale: 26 / 18,
+        ),
         controller.value,
         target,
         controller.velocity,
@@ -349,7 +360,10 @@ class GlassBox extends StatefulWidget {
   final Color? borderColor;
 
   /// Rendering quality. Null inherits [SpringGlassScope], then
-  /// [SpringGlassQuality.premium].
+  /// the ambient [SpringMotionTheme.quality] (premium maps to
+  /// [SpringGlassQuality.premium], balanced to
+  /// [SpringGlassQuality.standard], lite to
+  /// [SpringGlassQuality.minimal]).
   final SpringGlassQuality? quality;
 
   /// Backdrop blur sigma override. Null picks a size-aware value:
@@ -391,9 +405,16 @@ class _GlassBoxState extends State<GlassBox>
     final dark = context.springIsDark;
     final primary = widget.color ?? context.springPrimary;
     final scope = SpringGlassScope.maybeOf(context);
-    final quality =
-        widget.quality ?? scope?.quality ?? SpringGlassQuality.premium;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final motion = context.springMotion;
+    _press.theme = motion;
+    final quality = widget.quality ??
+        scope?.quality ??
+        switch (motion.quality) {
+          SpringMotionQuality.premium => SpringGlassQuality.premium,
+          SpringMotionQuality.balanced => SpringGlassQuality.standard,
+          SpringMotionQuality.lite => SpringGlassQuality.minimal,
+        };
+    final reduceMotion = motion.shouldReduceMotion(context);
     final radius = widget.radius;
 
     return LayoutBuilder(
@@ -547,6 +568,13 @@ class _GlassBoxState extends State<GlassBox>
           ),
         );
 
+        // Isolate the backdrop blur into its own layer so
+        // neighbouring repaints do not re-run it. Grouped glass
+        // already shares one capture, so it stays unwrapped.
+        if (quality != SpringGlassQuality.solid && scope == null) {
+          box = RepaintBoundary(child: box);
+        }
+
         if (!widget.interactive) return box;
 
         return Listener(
@@ -695,7 +723,9 @@ class _PressScaleState extends State<PressScale>
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final motion = context.springMotion;
+    _press.theme = motion;
+    final reduceMotion = motion.shouldReduceMotion(context);
     final dark = context.springIsDark;
     final primary = context.springPrimary;
     return Listener(
@@ -716,7 +746,7 @@ class _PressScaleState extends State<PressScale>
         onTap: widget.onTap == null
             ? null
             : () {
-                if (widget.haptic) HapticFeedback.selectionClick();
+                if (widget.haptic) SpringHaptics.selection();
                 widget.onTap!();
               },
         child: LayoutBuilder(
@@ -792,11 +822,13 @@ class SpringSequentialSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final motion = context.springMotion;
+    final reduceMotion = motion.shouldReduceMotion(context);
     return ClipRect(
       child: AnimatedSwitcher(
-        duration:
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 340),
+        duration: reduceMotion
+            ? Duration.zero
+            : motion.durationFor(const Duration(milliseconds: 340)),
         switchInCurve: Curves.linear,
         switchOutCurve: Curves.linear,
         layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -920,7 +952,8 @@ class _SpringRollingTextState extends State<SpringRollingText> {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final motion = context.springMotion;
+    final reduce = motion.shouldReduceMotion(context);
     final tokens = _tokens(widget.text);
     final oldTokens = _tokens(_old);
     final alignment = switch (widget.textAlign) {
@@ -929,8 +962,10 @@ class _SpringRollingTextState extends State<SpringRollingText> {
       _ => Alignment.center,
     };
     return AnimatedSize(
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
+      duration: reduce
+          ? Duration.zero
+          : motion.durationFor(const Duration(milliseconds: 380)),
+      curve: motion.curve,
       alignment: alignment,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -943,7 +978,9 @@ class _SpringRollingTextState extends State<SpringRollingText> {
                 child: AnimatedSwitcher(
                   duration: reduce
                       ? Duration.zero
-                      : const Duration(milliseconds: 380),
+                      : motion.durationFor(
+                          const Duration(milliseconds: 380),
+                        ),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   layoutBuilder: (current, previous) => Stack(
