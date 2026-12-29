@@ -255,6 +255,11 @@ class _SpringChaiLiveWidgetState extends State<SpringChaiLiveWidget>
   late final _ChaiSimulation _simulation;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
+  bool _hasLast = false;
+  bool _visible = false;
+  bool _reducedMotion = false;
+  bool _primed = false;
+  final SpringLiveRenderGovernor _governor = SpringLiveRenderGovernor();
   ui.FragmentShader? _shader;
   Object? _error;
   StreamSubscription<dynamic>? _tiltSubscription;
@@ -264,11 +269,17 @@ class _SpringChaiLiveWidgetState extends State<SpringChaiLiveWidget>
     super.initState();
     _simulation = _ChaiSimulation(enableHaptics: widget.enableHaptics);
     _ticker = createTicker((elapsed) {
+      if (!_hasLast) {
+        _hasLast = true;
+        _last = elapsed;
+        return;
+      }
       final dt = (elapsed - _last).inMicroseconds / 1e6;
       _last = elapsed;
+      _governor.observeFrame(dt);
       _simulation.step(math.min(dt, 0.033));
-    })
-      ..start();
+      _syncCaption();
+    });
     _loadShader();
     _tiltSubscription = springLiveTiltSubscription(
       enabled: widget.enableTilt,
@@ -277,6 +288,40 @@ class _SpringChaiLiveWidgetState extends State<SpringChaiLiveWidget>
             (-x / math.max(y.abs(), 3.0)).clamp(-0.45, 0.45).toDouble();
       },
     );
+  }
+
+  void _syncCaption() {}
+
+
+  void _setVisible(bool visible) {
+    _visible = visible;
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final shouldRun = _visible && !_reducedMotion;
+    if (shouldRun && !_ticker.isActive) {
+      _hasLast = false;
+      _ticker.start();
+    } else if (!shouldRun && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced && !_primed) {
+      _primed = true;
+      // Settle on a representative still frame instead of animating.
+      for (var i = 0; i < 40; i++) {
+        _simulation.step(0.033);
+      }
+      _syncCaption();
+    }
+    _reducedMotion = reduced;
+    _syncTicker();
   }
 
   Future<void> _loadShader() async {
@@ -305,7 +350,10 @@ class _SpringChaiLiveWidgetState extends State<SpringChaiLiveWidget>
 
   @override
   Widget build(BuildContext context) {
-    return SpringLiveSceneShell(
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    return SpringLiveVisibilityGate(
+      onActiveChanged: _setVisible,
+      child: SpringLiveSceneShell(
       height: widget.height,
       borderRadius: widget.borderRadius,
       semanticLabel:
@@ -352,7 +400,12 @@ class _SpringChaiLiveWidgetState extends State<SpringChaiLiveWidget>
                   if (_shader != null)
                     RepaintBoundary(
                       child: CustomPaint(
-                        painter: _ChaiPainter(_shader!, _simulation),
+                        painter: _ChaiPainter(
+                          _shader!,
+                          _simulation,
+                          _governor,
+                          devicePixelRatio,
+                        ),
                       ),
                     )
                   else
@@ -396,22 +449,36 @@ class _SpringChaiLiveWidgetState extends State<SpringChaiLiveWidget>
           );
         },
       ),
+      ),
     );
   }
 }
 
 class _ChaiPainter extends CustomPainter {
-  _ChaiPainter(this.shader, this.simulation) : super(repaint: simulation);
+  _ChaiPainter(
+    this.shader,
+    this.simulation,
+    this.governor,
+    this.devicePixelRatio,
+  ) : super(repaint: simulation);
 
   final ui.FragmentShader shader;
   final _ChaiSimulation simulation;
+  final SpringLiveRenderGovernor governor;
+  final double devicePixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
     final sim = simulation;
-    final values = <double>[
-      size.width,
-      size.height,
+    paintSpringLiveShader(
+      canvas: canvas,
+      size: size,
+      shader: shader,
+      governor: governor,
+      devicePixelRatio: devicePixelRatio,
+      values: (width, height) => <double>[
+        width,
+        height,
       sim.t,
       sim.tilt,
       sim.level,
@@ -427,12 +494,9 @@ class _ChaiPainter extends CustomPainter {
       sim.droop,
       sim.bulb,
       sim.inGlass ? 1.0 : 0.0,
-      sim.crumb,
-    ];
-    for (var i = 0; i < values.length; i++) {
-      shader.setFloat(i, values[i]);
-    }
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+        sim.crumb,
+      ],
+    );
   }
 
   @override

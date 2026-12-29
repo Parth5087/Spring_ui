@@ -39,7 +39,9 @@ float ripples(vec2 w) {
     float age = uTime - uRip[i].z;
     if (age > 0.0 && age < 4.0) {
       float d = length(w - uRip[i].xy) - age * 0.9;
-      h += 0.040 * sin(d * 24.0) * exp(-age * 1.0) * exp(-d * d * 14.0);
+      if (d * d < 0.36) {
+        h += 0.040 * sin(d * 24.0) * exp(-age * 1.0) * exp(-d * d * 14.0);
+      }
     }
   }
   return h;
@@ -51,6 +53,7 @@ float wake(vec2 w) {
   float b = w.y - 3.3;
   if (a < 0.0) return 0.0;
   float d = abs(b) - a * 0.34;
+  if (d * d > 0.09 || a > 4.0) return 0.0;
   return 0.019 * sin(a * 24.0 - uTime * 7.0) * exp(-d * d * 55.0) * exp(-a * 0.9) * smoothstep(0.0, 0.15, a);
 }
 
@@ -73,13 +76,17 @@ vec3 sky(vec3 d) {
   col += vec3(0.45, 0.60, 0.90) * (0.010 / (md + 0.035));
   float cloud = smoothstep(0.45, 0.85, fbm(vec2(d.x * 3.0 + uTime * 0.012, d.y * 11.0)));
   col = mix(col, vec3(0.085, 0.125, 0.205) + vec3(0.35, 0.42, 0.55) * exp(-md * 7.0), cloud * 0.6 * (1.0 - up));
-  float face = 1.0 - smoothstep(0.042, 0.046, md);
-  vec3 moon = vec3(0.98, 0.97, 0.90) * (0.78 + 0.30 * fbm((d.xy - m.xy) * 75.0));
-  col = mix(col, moon, face * (1.0 - cloud * 0.3));
-  vec2 g = d.xy / max(d.z, 0.2) * 90.0;
-  vec2 cell = floor(g);
-  float star = step(0.965, hash(cell)) * (1.0 - smoothstep(0.05, 0.16, length(fract(g) - 0.5)));
-  col += star * (0.55 + 0.45 * sin(uTime * 2.0 + hash(cell + 7.0) * 30.0)) * step(0.02, d.y) * (1.0 - cloud);
+  if (md < 0.046) {
+    float face = 1.0 - smoothstep(0.042, 0.046, md);
+    vec3 moon = vec3(0.98, 0.97, 0.90) * (0.78 + 0.30 * fbm((d.xy - m.xy) * 75.0));
+    col = mix(col, moon, face * (1.0 - cloud * 0.3));
+  }
+  if (d.y > 0.02 && cloud < 1.0) {
+    vec2 g = d.xy / max(d.z, 0.2) * 90.0;
+    vec2 cell = floor(g);
+    float star = step(0.965, hash(cell)) * (1.0 - smoothstep(0.05, 0.16, length(fract(g) - 0.5)));
+    col += star * (0.55 + 0.45 * sin(uTime * 2.0 + hash(cell + 7.0) * 30.0)) * (1.0 - cloud);
+  }
   return col;
 }
 
@@ -124,8 +131,10 @@ void main() {
   vec3 n = vec3(0.0, 1.0, 0.0);
   if (d.y >= -0.001) {
     col = sky(d);
-    float ridge = HZ - 0.003 + (0.012 + 0.030 * fbm(vec2(p.x * 7.0, 3.0))) * smoothstep(-0.02, 0.20, -p.x);
-    col = mix(col, vec3(0.012, 0.022, 0.045), fill(p.y - ridge) * step(p.x, 0.02));
+    if (p.x < 0.02) {
+      float ridge = HZ - 0.003 + (0.012 + 0.030 * fbm(vec2(p.x * 7.0, 3.0))) * smoothstep(-0.02, 0.20, -p.x);
+      col = mix(col, vec3(0.012, 0.022, 0.045), fill(p.y - ridge));
+    }
   } else {
     float t = 1.0 / -d.y;
     vec2 w = d.xz * t;
@@ -147,8 +156,10 @@ void main() {
     float b = w.y - 3.3;
     if (a > 0.0) {
       float trail = exp(-b * b / (0.012 + a * 0.07)) * exp(-a * 0.9) * smoothstep(0.0, 0.1, a);
-      float foam = smoothstep(0.28, 0.68, noise(vec2(w.x * 16.0 - uTime * 0.4, w.y * 26.0)));
-      col = mix(col, vec3(0.55, 0.66, 0.80), sat(trail * (0.25 + foam)));
+      if (trail > 0.004) {
+        float foam = smoothstep(0.28, 0.68, noise(vec2(w.x * 16.0 - uTime * 0.4, w.y * 26.0)));
+        col = mix(col, vec3(0.55, 0.66, 0.80), sat(trail * (0.25 + foam)));
+      }
     }
     col = mix(col, vec3(0.075, 0.140, 0.245), sat(1.0 - exp(-t * 0.035)));
   }
@@ -192,11 +203,14 @@ void main() {
     col += vec3(1.0, 0.55, 0.16) * streak * 0.55;
   }
   vec4 b = boat(q);
-  b.rgb += vec3(1.0, 0.55, 0.18) * 0.35 * exp(-length(p - lamp) * 26.0);
+  float lampDist = length(p - lamp);
+  b.rgb += vec3(1.0, 0.55, 0.18) * 0.35 * exp(-lampDist * 26.0);
   col = mix(col, b.rgb, b.a);
-  float flick = 0.92 + 0.08 * noise(vec2(uTime * 8.0, 1.0));
-  col += vec3(1.0, 0.56, 0.17) * flick * (0.0021 / (length(p - lamp) + 0.008)) * 0.55;
-  col = mix(col, vec3(1.0, 0.90, 0.62), fill(length(p - lamp) - 0.0062));
+  if (lampDist < 0.35) {
+    float flick = 0.92 + 0.08 * noise(vec2(uTime * 8.0, 1.0));
+    col += vec3(1.0, 0.56, 0.17) * flick * (0.0021 / (lampDist + 0.008)) * 0.55;
+    col = mix(col, vec3(1.0, 0.90, 0.62), fill(lampDist - 0.0062));
+  }
 
   col *= 1.0 - 0.45 * smoothstep(0.30, 0.75, length(s * vec2(1.2, 0.8)));
   col = col / (1.0 + col * 0.20) * 1.14;

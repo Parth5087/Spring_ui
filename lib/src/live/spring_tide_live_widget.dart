@@ -122,7 +122,14 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
   late final _TideSimulation _simulation;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
+  bool _hasLast = false;
+  bool _visible = false;
+  bool _reducedMotion = false;
+  bool _primed = false;
+  final SpringLiveRenderGovernor _governor = SpringLiveRenderGovernor();
   ui.FragmentShader? _shader;
+  final ValueNotifier<String> _readout =
+      ValueNotifier<String>('1.7 m|TIDE RISING');
   Object? _error;
   StreamSubscription<dynamic>? _tiltSubscription;
 
@@ -131,11 +138,17 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
     super.initState();
     _simulation = _TideSimulation(enableHaptics: widget.enableHaptics);
     _ticker = createTicker((elapsed) {
+      if (!_hasLast) {
+        _hasLast = true;
+        _last = elapsed;
+        return;
+      }
       final dt = (elapsed - _last).inMicroseconds / 1e6;
       _last = elapsed;
+      _governor.observeFrame(dt);
       _simulation.step(math.min(dt, 0.033));
-    })
-      ..start();
+      _syncCaption();
+    });
     _loadShader();
     _tiltSubscription = springLiveTiltSubscription(
       enabled: widget.enableTilt,
@@ -144,6 +157,44 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
             math.atan2(x, math.max(y.abs(), 3.0)).clamp(-0.35, 0.35).toDouble();
       },
     );
+  }
+
+  void _syncCaption() {
+    final next =
+        '${_simulation.metres.toStringAsFixed(1)} m|'
+        '${_simulation.rising ? 'TIDE RISING' : 'TIDE FALLING'}';
+    if (_readout.value != next) _readout.value = next;
+  }
+
+  void _setVisible(bool visible) {
+    _visible = visible;
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final shouldRun = _visible && !_reducedMotion;
+    if (shouldRun && !_ticker.isActive) {
+      _hasLast = false;
+      _ticker.start();
+    } else if (!shouldRun && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced && !_primed) {
+      _primed = true;
+      // Settle on a representative still frame instead of animating.
+      for (var i = 0; i < 40; i++) {
+        _simulation.step(0.033);
+      }
+      _syncCaption();
+    }
+    _reducedMotion = reduced;
+    _syncTicker();
   }
 
   Future<void> _loadShader() async {
@@ -164,6 +215,7 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
   @override
   void dispose() {
     _tiltSubscription?.cancel();
+    _readout.dispose();
     _ticker.dispose();
     _simulation.dispose();
     _shader?.dispose();
@@ -179,7 +231,10 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
 
   @override
   Widget build(BuildContext context) {
-    return SpringLiveSceneShell(
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    return SpringLiveVisibilityGate(
+      onActiveChanged: _setVisible,
+      child: SpringLiveSceneShell(
       height: widget.height,
       borderRadius: widget.borderRadius,
       semanticLabel:
@@ -219,7 +274,12 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
                 if (_shader != null)
                   RepaintBoundary(
                     child: CustomPaint(
-                      painter: _TidePainter(_shader!, _simulation),
+                      painter: _TidePainter(
+                        _shader!,
+                        _simulation,
+                        _governor,
+                        devicePixelRatio,
+                      ),
                     ),
                   )
                 else
@@ -232,14 +292,15 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
                 if (widget.showCaption)
                   Align(
                     alignment: const Alignment(0, 0.86),
-                    child: AnimatedBuilder(
-                      animation: _simulation,
-                      builder: (context, child) {
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: _readout,
+                      builder: (context, readout, child) {
+                        final parts = readout.split('|');
                         return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              '${_simulation.metres.toStringAsFixed(1)} m',
+                              parts[0],
                               style: const TextStyle(
                                 fontSize: 44,
                                 fontWeight: FontWeight.w300,
@@ -249,9 +310,7 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
                               ),
                             ),
                             Text(
-                              _simulation.rising
-                                  ? 'TIDE RISING'
-                                  : 'TIDE FALLING',
+                              parts[1],
                               style: const TextStyle(
                                 fontSize: 11,
                                 letterSpacing: 4,
@@ -276,34 +335,45 @@ class _SpringTideLiveWidgetState extends State<SpringTideLiveWidget>
           );
         },
       ),
+      ),
     );
   }
 }
 
 class _TidePainter extends CustomPainter {
-  _TidePainter(this.shader, this.simulation) : super(repaint: simulation);
+  _TidePainter(
+    this.shader,
+    this.simulation,
+    this.governor,
+    this.devicePixelRatio,
+  ) : super(repaint: simulation);
 
   final ui.FragmentShader shader;
   final _TideSimulation simulation;
+  final SpringLiveRenderGovernor governor;
+  final double devicePixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
     final sim = simulation;
-    final values = <double>[
-      size.width,
-      size.height,
+    paintSpringLiveShader(
+      canvas: canvas,
+      size: size,
+      shader: shader,
+      governor: governor,
+      devicePixelRatio: devicePixelRatio,
+      values: (width, height) => <double>[
+        width,
+        height,
       sim.t,
       sim.tide,
       sim.lean,
       sim.moonX,
       sim.moonY,
       ...sim.ripples,
-      sim.boatX,
-    ];
-    for (var i = 0; i < values.length; i++) {
-      shader.setFloat(i, values[i]);
-    }
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+        sim.boatX,
+      ],
+    );
   }
 
   @override

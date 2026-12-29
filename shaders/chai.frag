@@ -61,6 +61,7 @@ vec3 background(vec2 p) {
     c.x += sin(uTime * 0.12 + f) * 0.012;
     float r = 0.012 + 0.034 * hash(vec2(f, 3.0));
     float d = length(p - c);
+    if (d >= r) continue;
     float disc = smoothstep(r, r * 0.72, d) * (0.75 + 0.35 * smoothstep(r * 0.5, r * 0.9, d));
     float k = hash(vec2(f, 4.0));
     vec3 tint = k < 0.55 ? vec3(1.0, 0.55, 0.18) : k < 0.75 ? vec3(1.0, 0.25, 0.12)
@@ -106,7 +107,7 @@ void main() {
 
   // counter + glass shadow
   float onCounter = 1.0 - smoothstep(-0.217, -0.213, p.y);
-  col = mix(col, counter(p), onCounter);
+  if (onCounter > 0.0) col = mix(col, counter(p), onCounter);
   col += vec3(1.0, 0.55, 0.20) * 0.14 * band(p.x, sway * 2.2 - 0.09, 0.13) * band(p.y, -0.25, 0.05) * onCounter;
   float sh = length((p - vec2(0.018, -0.272)) * vec2(1.0, 4.5));
   col *= 1.0 - 0.65 * (1.0 - smoothstep(0.05, 0.14, sh)) * onCounter;
@@ -198,7 +199,8 @@ void main() {
   }
 
   // splash droplets under gravity
-  if (pouring > 0.0) {
+  if (pouring > 0.0 && p.y > surfaceY - 0.01 && p.y < surfaceY + 0.06 &&
+      abs(p.x) < 0.10) {
     for (int i = 0; i < 9; i++) {
       float f = float(i);
       float t = uTime * 2.6 + f * 0.37;
@@ -282,11 +284,13 @@ void main() {
   if (rise > 0.0) {
     float amount = smoothstep(0.05, 0.5, level01);
     vec2 s = vec2(p.x + sin(rise * 14.0 - uTime * 1.3) * 0.022 * sat(rise * 5.0), rise);
-    vec2 flow = vec2(s.x * 15.0, s.y * 8.0 - uTime * 0.85);
-    float warp = fbm(flow * 0.8);
-    float wisps = smoothstep(0.42, 0.82, fbm(flow + warp * 1.8));
     float shape = band(s.x, 0.0, 0.050 + rise * 0.22) * smoothstep(0.0, 0.045, rise) * (1.0 - smoothstep(0.10, 0.40, rise));
-    col = mix(col, vec3(0.96, 0.91, 0.86), sat(wisps * shape * amount * 0.85));
+    if (shape * amount > 0.002) {
+      vec2 flow = vec2(s.x * 15.0, s.y * 8.0 - uTime * 0.85);
+      float warp = fbm(flow * 0.8);
+      float wisps = smoothstep(0.42, 0.82, fbm(flow + warp * 1.8));
+      col = mix(col, vec3(0.96, 0.91, 0.86), sat(wisps * shape * amount * 0.85));
+    }
   }
 
   // cinematic finish

@@ -118,9 +118,10 @@ vec3 sky(vec3 d) {
   for (int i = 0; i < 2; i++) {
     vec2 gg = g * (1.0 + float(i) * 0.7) + float(i) * 3.7;
     vec2 cell = floor(gg);
+    if (hash(cell) <= 0.62) continue;
     float rr = 0.18 + 0.28 * hash(cell + 3.0);
     vec2 cen = 0.5 + (vec2(hash(cell + 1.0), hash(cell + 2.0)) - 0.5) * 0.35;
-    float disc = smoothstep(rr, rr * 0.65, length(fract(gg) - cen)) * step(0.62, hash(cell));
+    float disc = smoothstep(rr, rr * 0.65, length(fract(gg) - cen));
     vec3 tint = hash(cell + 5.0) < 0.6 ? vec3(0.45, 0.80, 0.50) : vec3(1.0, 0.72, 0.36);
     col += tint * disc * 0.11 * (1.0 - sat(d.y * 1.8)) * (0.8 + 0.2 * sin(uTime + hash(cell) * 20.0));
   }
@@ -185,12 +186,15 @@ vec3 shade(vec3 pos, vec3 rd, vec4 h) {
 float ripple(vec2 p) {
   float h = 0.0022 * sin(dot(p, vec2(3.1, 5.3)) + uTime * 1.1 + noise(p * 2.0) * 3.0);
   h += 0.006 * noise(p * 2.4 + vec2(uTime * 0.12, -uTime * 0.09));
-  h += 0.0022 * sin((length(p) - uTime * 0.22) * 22.0) * exp(-length(p) * 1.3);
+  float rp = length(p);
+  h += 0.0022 * sin((rp - uTime * 0.22) * 22.0) * exp(-rp * 1.3);
   for (int i = 0; i < 6; i++) {
     float age = uTime - uRip[i].z;
     if (age > 0.0 && age < 4.0) {
       float d = length(p - uRip[i].xy) - age * 0.75;
-      h += 0.018 * sin(d * 30.0) * exp(-age * 1.0) * exp(-d * d * 22.0);
+      if (d * d < 0.25) {
+        h += 0.018 * sin(d * 30.0) * exp(-age * 1.0) * exp(-d * d * 22.0);
+      }
     }
   }
   return h;
@@ -270,6 +274,7 @@ void plants(vec3 ro, vec3 rd, inout vec3 col, inout float best, float px) {
       vec2 dc = vec2(cos(g * 2.3 + f), sin(g * 2.3 + f)) * R * (0.12 + 0.40 * hash(vec2(f, g)));
       vec2 v = (q - dc) / (0.018 + 0.024 * hash(vec2(g, f)));
       float l = length(v);
+      if (l > 2.2) continue;
       leaf *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 1.6, length(v - vec2(0.35))));
       if (l < 1.0) {
         leaf = leaf * (1.15 + 0.5 * dot(v, vec2(0.7))) + vec3(0.30, 0.42, 0.46) * l * l * l;
@@ -340,8 +345,10 @@ void main() {
     float f = float(i);
     vec2 c = vec2(sin(uTime * (0.10 + 0.05 * hash(vec2(f, 1.0))) + f * 2.4) * 0.30,
                   sin(uTime * 0.14 + f * 1.7) * 0.22 + (hash(vec2(f, 3.0)) - 0.5) * 0.5);
+    float fd = dot(s - c, s - c);
+    if (fd > 0.01) continue;
     float tw_ = pow(sat(0.5 + 0.5 * sin(uTime * 1.6 + f * 4.0)), 3.0);
-    col += vec3(1.0, 0.84, 0.40) * tw_ * (0.0000035 / (dot(s - c, s - c) + 0.000012)) * 0.7;
+    col += vec3(1.0, 0.84, 0.40) * tw_ * (0.0000035 / (fd + 0.000012)) * 0.7;
   }
 
   col += vec3(1.0, 0.52, 0.28) * 0.05 * smoothstep(0.6, 0.0, length(s - vec2(-0.2, 0.35)));

@@ -29,10 +29,7 @@ class _LotusSimulation extends ChangeNotifier {
   bool down = false;
   bool _full = false;
 
-  // Render resolution; it drops on slower phones.
-  double scale = 1.25;
   int _nextRipple = 0;
-  int _slowFrames = 0;
   double _moved = 0;
   double _lastTap = -1;
   final List<double> ripples = List<double>.filled(18, -100);
@@ -63,11 +60,6 @@ class _LotusSimulation extends ChangeNotifier {
       _mediumImpact();
     } else if (bloom < 0.5) {
       _full = false;
-    }
-    _slowFrames = rawDt > 0.028 ? _slowFrames + 1 : math.max(0, _slowFrames - 1);
-    if (_slowFrames > 20 && scale > 0.6) {
-      scale *= 0.82;
-      _slowFrames = 0;
     }
     notifyListeners();
   }
@@ -170,7 +162,13 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
   late final _LotusSimulation _simulation;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
+  bool _hasLast = false;
+  bool _visible = false;
+  bool _reducedMotion = false;
+  bool _primed = false;
+  final SpringLiveRenderGovernor _governor = SpringLiveRenderGovernor();
   ui.FragmentShader? _shader;
+  final ValueNotifier<String> _mood = ValueNotifier<String>('BLOOMING');
   Object? _error;
 
   @override
@@ -178,11 +176,53 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
     super.initState();
     _simulation = _LotusSimulation(enableHaptics: widget.enableHaptics);
     _ticker = createTicker((elapsed) {
-      _simulation.step((elapsed - _last).inMicroseconds / 1e6);
+      if (!_hasLast) {
+        _hasLast = true;
+        _last = elapsed;
+        return;
+      }
+      final dt = (elapsed - _last).inMicroseconds / 1e6;
       _last = elapsed;
-    })
-      ..start();
+      _governor.observeFrame(dt);
+      _simulation.step(dt);
+      _syncCaption();
+    });
     _loadShader();
+  }
+
+  void _syncCaption() {
+    if (_mood.value != _simulation.mood) _mood.value = _simulation.mood;
+  }
+
+  void _setVisible(bool visible) {
+    _visible = visible;
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final shouldRun = _visible && !_reducedMotion;
+    if (shouldRun && !_ticker.isActive) {
+      _hasLast = false;
+      _ticker.start();
+    } else if (!shouldRun && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced && !_primed) {
+      _primed = true;
+      // Settle on a representative still frame instead of animating.
+      for (var i = 0; i < 40; i++) {
+        _simulation.step(0.033);
+      }
+      _syncCaption();
+    }
+    _reducedMotion = reduced;
+    _syncTicker();
   }
 
   Future<void> _loadShader() async {
@@ -202,6 +242,7 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
 
   @override
   void dispose() {
+    _mood.dispose();
     _ticker.dispose();
     _simulation.dispose();
     _shader?.dispose();
@@ -212,7 +253,9 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
   Widget build(BuildContext context) {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     const glow = <Shadow>[Shadow(blurRadius: 14)];
-    return SpringLiveSceneShell(
+    return SpringLiveVisibilityGate(
+      onActiveChanged: _setVisible,
+      child: SpringLiveSceneShell(
       height: widget.height,
       borderRadius: widget.borderRadius,
       semanticLabel:
@@ -242,6 +285,7 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
                       painter: _LotusPainter(
                         _shader!,
                         _simulation,
+                        _governor,
                         devicePixelRatio,
                       ),
                     ),
@@ -269,11 +313,11 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
                               shadows: glow,
                             ),
                           ),
-                          AnimatedBuilder(
-                            animation: _simulation,
-                            builder: (context, child) {
+                          ValueListenableBuilder<String>(
+                            valueListenable: _mood,
+                            builder: (context, mood, child) {
                               return Text(
-                                _simulation.mood,
+                                mood,
                                 style: const TextStyle(
                                   fontSize: 11,
                                   letterSpacing: 5,
@@ -286,18 +330,13 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
                           const Spacer(),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(30),
-                            child: BackdropFilter(
-                              filter: ui.ImageFilter.blur(
-                                sigmaX: 14,
-                                sigmaY: 14,
-                              ),
-                              child: Container(
+                            child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 22,
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                  color: Colors.black.withValues(alpha: 0.38),
                                   borderRadius: BorderRadius.circular(30),
                                   border: Border.all(
                                     color: Colors.white.withValues(alpha: 0.18),
@@ -310,7 +349,6 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
                                     color: Colors.white,
                                   ),
                                 ),
-                              ),
                             ),
                           ),
                           const SizedBox(height: 36),
@@ -323,50 +361,44 @@ class _SpringLotusLiveWidgetState extends State<SpringLotusLiveWidget>
           );
         },
       ),
+      ),
     );
   }
 }
 
-/// The 3D scene is heavy, so it renders to a smaller image first and is
-/// then drawn across the full scene.
+/// The 3D scene is heavy, so it renders at the governor's adaptive
+/// resolution first and is then drawn across the full scene.
 class _LotusPainter extends CustomPainter {
-  _LotusPainter(this.shader, this.simulation, this.devicePixelRatio)
-      : super(repaint: simulation);
+  _LotusPainter(
+    this.shader,
+    this.simulation,
+    this.governor,
+    this.devicePixelRatio,
+  ) : super(repaint: simulation);
 
   final ui.FragmentShader shader;
   final _LotusSimulation simulation;
+  final SpringLiveRenderGovernor governor;
   final double devicePixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = math.min(simulation.scale, devicePixelRatio);
-    final width = (size.width * scale).round();
-    final height = (size.height * scale).round();
-    final values = <double>[
-      width.toDouble(),
-      height.toDouble(),
-      simulation.t,
-      simulation.bloom,
-      simulation.yaw,
-      simulation.pitch,
-      ...simulation.ripples,
-    ];
-    for (var i = 0; i < values.length; i++) {
-      shader.setFloat(i, values[i]);
-    }
-    final recorder = ui.PictureRecorder();
-    final full = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
-    Canvas(recorder).drawRect(full, Paint()..shader = shader);
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(width, height);
-    canvas.drawImageRect(
-      image,
-      full,
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.medium,
+    paintSpringLiveShader(
+      canvas: canvas,
+      size: size,
+      shader: shader,
+      governor: governor,
+      devicePixelRatio: devicePixelRatio,
+      values: (width, height) => <double>[
+        width,
+        height,
+        simulation.t,
+        simulation.bloom,
+        simulation.yaw,
+        simulation.pitch,
+        ...simulation.ripples,
+      ],
     );
-    image.dispose();
-    picture.dispose();
   }
 
   @override
