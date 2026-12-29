@@ -21,3 +21,4 @@ export 'src/charts/charts.dart';
 export 'src/effects/effects.dart';
 export 'src/micro/micro_animations.dart';
 export 'src/feed/feed_motion.dart';
+export 'src/live/live_widgets.dart';

@@ -41,3 +41,27 @@ flutter run --release
 
 Run it once after pulling, and again whenever the platform folders
 are regenerated.
+
+## Live Widgets phone tilt (optional)
+
+The Live Widgets category (Cutting Chai, Tide, Lotus) runs without any
+extra package. Chai and Tide can also lean with the phone through a
+native accelerometer `EventChannel` named `app/tilt`. The platform
+folders (`android/`, `ios/`) are local to each machine and are not
+committed, so `git pull` does not change them: add the native code once
+by hand, then fully stop and restart the app (hot reload does not load
+native code).
+
+- Android: open `android/app/src/main/kotlin/.../MainActivity.kt`, keep
+  its first `package ...` line, and replace the rest with
+  [`native/android/MainActivity.kt`](native/android/MainActivity.kt).
+- iOS: open `ios/Runner/AppDelegate.swift`, add `import CoreMotion` at
+  the top, paste the class from
+  [`native/ios/TiltStream.swift`](native/ios/TiltStream.swift) at the end
+  of the file, and register it as that file's header comments show for
+  your template (`TiltStream.register(with: self)` in
+  `didFinishLaunching`, or
+  `TiltStream.register(with: engineBridge.pluginRegistry)` in
+  `didInitializeImplicitFlutterEngine`).
+
+Without this setup the scenes still run; only phone tilt is inactive.

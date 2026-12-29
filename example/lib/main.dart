@@ -833,6 +833,19 @@ final List<_Category> _categories = [
           () => const _FeedDemo(kind: 'snack')),
     ],
   ),
+  _Category(
+    name: 'Live Widgets',
+    blurb: 'Shader scenes with touch, physics and phone tilt',
+    icon: Icons.auto_awesome_rounded,
+    demos: [
+      _Demo('Cutting Chai', 'Hold to pour · dip the biscuit · double tap to sip',
+          () => const SpringChaiLiveWidget()),
+      _Demo('Tide', 'Touch the sea · drag the moon · tilt the phone',
+          () => const SpringTideLiveWidget()),
+      _Demo('Lotus', 'Drag to turn · tap water · double tap to bloom',
+          () => const SpringLotusLiveWidget()),
+    ],
+  ),
 ];
 
 /// Copyable usage snippet for every demo, keyed by demo title.
@@ -1854,6 +1867,18 @@ const Map<String, String> _demoSnippets = {
   message: 'Your changes are live',
   actionLabel: 'UNDO',
   onAction: () {},
+)''',
+  'Cutting Chai': r'''SpringChaiLiveWidget(
+  height: 560,
+  // enableTilt: true, enableHaptics: true, showCaption: true,
+)''',
+  'Tide': r'''SpringTideLiveWidget(
+  height: 560,
+  // enableTilt: true, enableHaptics: true, showCaption: true,
+)''',
+  'Lotus': r'''SpringLotusLiveWidget(
+  height: 560,
+  // enableHaptics: true, showCaption: true,
 )''',
 };
 

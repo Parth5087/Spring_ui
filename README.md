@@ -37,6 +37,12 @@ light themes, and motion that stays smooth on every phone.
   healthcare (heart beat, pill pop, DNA, syringe, temperature, doctor
   call, lab spin, cross build, breath bloom, step ring) and a receipt
   that prints and tears off. Tap any scene to replay it
+- **Live Widgets** — 3 full shader scenes with custom Dart physics and no
+  extra package: Cutting Chai (hold to pour, dip the biscuit, double-tap
+  to sip), Tide (touch the sea, drag the moon, boat wake and foam) and
+  Lotus (drag to turn a 3D bloom, tap the water, double-tap to open or
+  rest). Chai and Tide can lean with the phone when the host app supplies
+  the optional native tilt channel described below
 - **Zero dependencies** — only Flutter itself
 - **Haptics and reduced-motion support** built in
 - **Production widgets included** — text field, button states, bottom
@@ -258,6 +264,45 @@ packageDelivered, discountTag, priceDrop, clipCoupon, paymentSuccess,
 easyReturns, heartBeat, pillPop, dnaSpin, syringeFill, tempRise,
 doctorCall, labSpin, crossBuild, breathBloom, stepRing, receiptPrint)
 
+**Live Widgets** — `SpringLiveWidget` with `SpringLiveWidgetStyle.chai`,
+`.tide` and `.lotus`, or the individual `SpringChaiLiveWidget`,
+`SpringTideLiveWidget` and `SpringLotusLiveWidget`. Each scene is rendered
+by a bundled fragment shader (`shaders/chai.frag`, `shaders/tide.frag`,
+`shaders/lotus.frag`, registered in the package pubspec) and driven by
+custom Dart physics, touch and haptics. `height`, `borderRadius`,
+`enableHaptics` and `showCaption` customise every scene; Chai and Tide
+also accept `enableTilt`.
+
+```dart
+SpringLiveWidget(style: SpringLiveWidgetStyle.tide)
+
+// Or one scene directly:
+SpringChaiLiveWidget(height: 560)
+SpringLotusLiveWidget(height: 560)
+```
+
+### Optional phone tilt for Live Widgets
+
+Chai and Tide read an optional native accelerometer `EventChannel` named
+`app/tilt`. No extra package is used. Without the channel both scenes run
+normally; with it, the chai surface and the sea lean with the phone.
+
+Reference native sources are in the example app:
+
+- Android: [`example/native/android/MainActivity.kt`](example/native/android/MainActivity.kt)
+  — keep your own first `package ...` line, then use the supplied
+  `MainActivity` code below it.
+- iOS: [`example/native/ios/TiltStream.swift`](example/native/ios/TiltStream.swift)
+  — add `import CoreMotion` to `AppDelegate.swift`, paste the
+  `TiltStream` class at the end of that file, and register it exactly as
+  the comments at the top of `TiltStream.swift` show for your template
+  (`TiltStream.register(with: self)` in `didFinishLaunching`, or
+  `TiltStream.register(with: engineBridge.pluginRegistry)` in
+  `didInitializeImplicitFlutterEngine`).
+
+Native code does not arrive by hot reload: fully stop and restart the app
+after adding it.
+
 **Feed Motion** — 6 demos covering every option in each set:
 `SpringTiltShineCard` (9 shine finishes over a solid card edge, with
 parallax, moving shadow and spin), `SpringClipChart` (17 chart types
@@ -297,7 +342,8 @@ flutter run
 ## Project structure
 
 Widgets live in category folders under `lib/src/` — `theme`, `core`,
-`navigation`, `inputs`, `buttons`, `feedback`, `charts`, `effects` and `micro`.
+`navigation`, `inputs`, `buttons`, `feedback`, `charts`, `effects`,
+`micro`, `feed` and `live`. Live Widget shaders live in `shaders/`.
 One import still gives you everything:
 
 ```dart
