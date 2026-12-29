@@ -3,11 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
-import '../core/spring_accessibility.dart';
-import '../core/spring_haptics.dart';
-import '../core/spring_motion.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
@@ -49,134 +47,6 @@ Border _fxStageRim(BuildContext context) => Border.all(
       color: Colors.white.withValues(alpha: context.springIsDark ? 0.20 : 0.10),
     );
 
-// ---------------------------------------------------------------------------
-// Accessibility + motion helpers shared by the demos in this file.
-// ---------------------------------------------------------------------------
-
-/// True when the active motion quality asks for cheaper rendering
-/// (fewer particles, softer blur) without changing the visual identity.
-bool _isLite(BuildContext context) =>
-    context.springQuality == SpringMotionQuality.lite;
-
-/// Scales a shared animation duration through the active motion theme
-/// (reduced-motion / quality preferences) without flattening the
-/// mechanism that uses it.
-Duration _motionDuration(BuildContext context, Duration base) =>
-    context.springMotion.durationFor(base);
-
-/// Wraps an interactive surface as a real button for assistive tech and
-/// keyboard users: a labelled [Semantics] button node (selected /
-/// checked / disabled / value where the control has such a state), a
-/// focusable activation target, and a minimum 48px touch target that
-/// does not change the painted size. The painted child is excluded
-/// from semantics so its text and icons are not announced twice.
-class _A11yButton extends StatelessWidget {
-  const _A11yButton({
-    required this.label,
-    required this.child,
-    this.onTap,
-    this.selected = false,
-    this.checked,
-    this.enabled = true,
-    this.value,
-    this.hint,
-  });
-
-  final String label;
-  final Widget child;
-  final VoidCallback? onTap;
-  final bool selected;
-  final bool? checked;
-  final bool enabled;
-  final String? value;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final action = enabled ? onTap : null;
-    // SpringFocusable supplies the button node, focus ring and
-    // keyboard activation; this Semantics layer only merges the
-    // state (selected / checked / value / hint) into that node.
-    return Semantics(
-      selected: selected,
-      checked: checked,
-      value: value,
-      hint: hint,
-      child: SpringFocusable(
-        label: label,
-        enabled: enabled,
-        onActivate: action,
-        child: SpringTouchTarget(child: child),
-      ),
-    );
-  }
-}
-
-/// Adjustable (slider-style) semantics for drag controls, so screen
-/// reader and keyboard users can change the value without dragging.
-class _A11yAdjustable extends StatelessWidget {
-  const _A11yAdjustable({
-    required this.label,
-    required this.value,
-    required this.child,
-    this.onIncrease,
-    this.onDecrease,
-    this.hint,
-  });
-
-  final String label;
-  final String value;
-  final Widget child;
-  final VoidCallback? onIncrease;
-  final VoidCallback? onDecrease;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      slider: true,
-      value: value,
-      hint: hint,
-      child: SpringFocusable(
-        label: label,
-        onActivate: onIncrease,
-        onIncrease: onIncrease,
-        onDecrease: onDecrease,
-        child: SpringTouchTarget(child: child),
-      ),
-    );
-  }
-}
-
-/// One summary semantics node for a non-interactive animated
-/// surface: assistive tech hears what it shows once, instead of
-/// every painted glyph and looping label inside it. The subtree
-/// also gets its own repaint boundary so its loop does not
-/// repaint neighbouring content.
-class _A11ySummary extends StatelessWidget {
-  const _A11ySummary({
-    required this.label,
-    required this.child,
-    this.value,
-  });
-
-  final String label;
-  final Widget child;
-  final String? value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: label,
-      value: value,
-      child: ExcludeSemantics(
-        child: RepaintBoundary(child: child),
-      ),
-    );
-  }
-}
-
 // ===========================================================================
 // ===========================================================================
 /// Six looping micro-loaders in one glass row.
@@ -185,10 +55,7 @@ class LoaderPack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Loading indicators',
-      value: 'Six looping micro loaders',
-      child: GlassBox(
+    return GlassBox(
       radius: 28,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
       child: Row(
@@ -209,8 +76,7 @@ class LoaderPack extends StatelessWidget {
           const _DotsCircle(),
         ],
       ),
-    ),
-);
+    );
   }
 
   // On dark glass the deep end of the palette is lifted so no loader
@@ -493,13 +359,9 @@ class _SpokesLoaderState extends State<_SpokesLoader>
       builder: (context, _) => SizedBox(
         width: 40,
         height: 40,
-        child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+        child: CustomPaint(
             painter: _SpokesPainter(_c.value,
-                primary: context.springPrimary, deep: context.springDeep))
-),
-),
+                primary: context.springPrimary, deep: context.springDeep)),
       ),
     );
   }
@@ -630,9 +492,7 @@ class _TypingDotsState extends State<TypingDots>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Alex is typing',
-      child: Row(
+    return Row(
       children: [
         Container(
           width: 42,
@@ -706,8 +566,7 @@ class _TypingDotsState extends State<TypingDots>
         Text('Alex is typing...',
             style: TextStyle(color: context.springSubInk, fontSize: 12)),
       ],
-    ),
-);
+    );
   }
 }
 
@@ -737,10 +596,7 @@ class _PulseRingsState extends State<PulseRings>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Your ride is almost here',
-      value: 'Please wait at the gate, arriving in 2 minutes',
-      child: Row(
+    return Row(
       children: [
         SizedBox(
           width: 110,
@@ -815,8 +671,7 @@ class _PulseRingsState extends State<PulseRings>
           ),
         ),
       ],
-    ),
-);
+    );
   }
 }
 
@@ -845,30 +700,22 @@ class _LiquidHeartState extends State<LiquidHeart>
     super.dispose();
   }
 
-  void _toggle() {
-    setState(() {
-      _liked = !_liked;
-      _likes += _liked ? 1 : -1;
-    });
-    if (_liked) {
-      SpringHaptics.success();
-      _fill.forward(from: 0);
-    } else {
-      SpringHaptics.selection();
-      _fill.reverse();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: _A11yButton(
-        label: _liked ? 'Liked' : 'Like',
-        checked: _liked,
-        value: '$_likes likes',
-        onTap: _toggle,
-        child: PressScale(
-        onTap: _toggle,
+      child: PressScale(
+        onTap: () {
+          setState(() {
+            _liked = !_liked;
+            _likes += _liked ? 1 : -1;
+          });
+          if (_liked) {
+            HapticFeedback.mediumImpact();
+            _fill.forward(from: 0);
+          } else {
+            _fill.reverse();
+          }
+        },
         child: GlassBox(
           radius: 30,
           padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 24),
@@ -883,13 +730,9 @@ class _LiquidHeartState extends State<LiquidHeart>
                   child: SizedBox(
                     width: 104,
                     height: 96,
-                    child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                    child: CustomPaint(
                       painter: _HeartPainter(_fill.value),
-                    )
-),
-),
+                    ),
                   ),
                 ),
               ),
@@ -911,7 +754,6 @@ child: CustomPaint(
               ),
             ],
           ),
-        ),
         ),
       ),
     );
@@ -1018,21 +860,10 @@ class SharedMorphCard extends StatefulWidget {
 class _SharedMorphCardState extends State<SharedMorphCard> {
   bool _open = false;
 
-  void _toggle() {
-    SpringHaptics.selection();
-    setState(() => _open = !_open);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: 'Morning Trip, Route 4, Alex, 7:40 AM',
-      selected: _open,
-      value: _open ? 'Expanded' : 'Collapsed',
-      hint: _open ? 'Tap to collapse' : 'Tap to expand',
-      onTap: _toggle,
-      child: PressScale(
-      onTap: _toggle,
+    return PressScale(
+      onTap: () => setState(() => _open = !_open),
       child: AnimatedContainer(
         duration: Duration(milliseconds: 560),
         curve: Curves.easeInOutCubicEmphasized,
@@ -1140,7 +971,6 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
           ],
         ),
       ),
-      ),
     );
   }
 }
@@ -1167,19 +997,11 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
     ('Reduced Motion Ready', 'Accessible fallback timing', '+250ms'),
   ];
 
-  int _replayToken = 0;
-
-  void _replay({bool feedback = false}) {
-    if (feedback) SpringHaptics.selection();
-    // Generation token: a second replay supersedes the first
-    // instead of interleaving row reveals from both runs.
-    final token = ++_replayToken;
+  void _replay() {
     setState(() => _shown = 0);
     for (var i = 1; i <= _rows.length; i++) {
       Future.delayed(Duration(milliseconds: 50 * i), () {
-        if (mounted && token == _replayToken) {
-          setState(() => _shown = i);
-        }
+        if (mounted) setState(() => _shown = i);
       });
     }
   }
@@ -1202,13 +1024,9 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
             _pull = (_pull + d.delta.dy * resistance).clamp(0.0, 64.0);
           }),
           onVerticalDragEnd: (_) => setState(() => _pull = 0),
-          onVerticalDragCancel: () => setState(() => _pull = 0),
           child: AnimatedContainer(
             duration: _pull == 0
-                ? _motionDuration(
-                    context,
-                    const Duration(milliseconds: 520),
-                  )
+                ? Duration(milliseconds: 520)
                 : Duration.zero,
             curve: Curves.easeOutBack,
             transform: Matrix4.translationValues(0, _pull, 0),
@@ -1230,11 +1048,7 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                               fontWeight: FontWeight.w900,
                               color: context.springInk)),
                     ),
-                    _A11yButton(
-                      label: 'View again',
-                      hint: 'Replays the activity cascade',
-                      onTap: () => _replay(feedback: true),
-                      child:                     PressScale(
+                    PressScale(
                       onTap: _replay,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1250,7 +1064,6 @@ class _OverscrollCascadeState extends State<OverscrollCascade> {
                         ],
                       ),
                     ),
-),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -1444,10 +1257,7 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
                 right: 0,
                 height: 190 - _offset * 0.38,
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: t * (_isLite(context) ? 3 : 7),
-                    sigmaY: t * (_isLite(context) ? 3 : 7),
-                  ),
+                  filter: ImageFilter.blur(sigmaX: t * 7, sigmaY: t * 7),
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -1551,10 +1361,7 @@ class _MicroBoard56State extends State<MicroBoard56>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: '56 micro animations',
-      value: 'Loops for your next UI',
-      child: Container(
+    return Container(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       decoration: BoxDecoration(
         // Deep palette stage in both themes. (This used to be the ink
@@ -1606,8 +1413,7 @@ class _MicroBoard56State extends State<MicroBoard56>
           ],
         ),
       ),
-    ),
-);
+    );
   }
 
   Widget _cell(int row, int i) {
@@ -1785,10 +1591,7 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Aurora Premium Pass',
-      value: 'A living, colour-shifting card surface',
-      child: ClipRRect(
+    return ClipRRect(
       borderRadius: BorderRadius.circular(32),
       child: SizedBox(
         height: 210,
@@ -1812,10 +1615,7 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
                     context.springAccent.withValues(alpha: 0.85),
                     150),
                 BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: _isLite(context) ? 18 : 46,
-                    sigmaY: _isLite(context) ? 18 : 46,
-                  ),
+                  filter: ImageFilter.blur(sigmaX: 46, sigmaY: 46),
                   child: Container(color: Colors.white.withValues(alpha: 0.06)),
                 ),
                 Padding(
@@ -1868,8 +1668,7 @@ class _AuroraMeshCardState extends State<AuroraMeshCard>
           },
         ),
       ),
-    ),
-);
+    );
   }
 
   Widget _blob(Alignment alignment, Color color, double size) {
@@ -1895,25 +1694,9 @@ class HoloTiltCard extends StatefulWidget {
 class _HoloTiltCardState extends State<HoloTiltCard> {
   Offset _tilt = Offset.zero;
 
-  void _nudge(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _tilt = Offset(
-        (_tilt.dx + delta).clamp(-0.42, 0.42),
-        _tilt.dy,
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    return _A11yAdjustable(
-      label: 'Spring UI card, Emma, Route 4, Seat 3',
-      value: 'Tilt ${(_tilt.dx * 100).round()} percent',
-      hint: 'Drag to tilt the card',
-      onIncrease: () => _nudge(0.12),
-      onDecrease: () => _nudge(-0.12),
-      child: GestureDetector(
+    return GestureDetector(
       onPanUpdate: (d) => setState(() {
         _tilt = Offset(
           (_tilt.dx + d.delta.dx / 160).clamp(-0.42, 0.42),
@@ -2004,8 +1787,7 @@ class _HoloTiltCardState extends State<HoloTiltCard> {
           ],
         ),
       ),
-    ),
-);
+    );
   }
 }
 
@@ -2035,16 +1817,12 @@ class _LiquidWaveRingState extends State<LiquidWaveRing>
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _A11ySummary(
-          label: 'Trips left',
-          value: '${(_value * 100).round()} percent',
-          child:         AnimatedBuilder(
+        AnimatedBuilder(
           animation: _wave,
           builder: (context, _) => SizedBox(
             width: 190,
             height: 190,
-            child: RepaintBoundary(
-child: CustomPaint(
+            child: CustomPaint(
               painter: _WaveRingPainter(_value, _wave.value,
                   primary: context.springPrimary,
                   deep: context.springDeep,
@@ -2077,11 +1855,9 @@ child: CustomPaint(
                   ],
                 ),
               ),
-            )
-),
+            ),
           ),
         ),
-),
         const SizedBox(height: 16),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
@@ -2093,8 +1869,6 @@ child: CustomPaint(
           ),
           child: Slider(
             value: _value,
-            semanticFormatterCallback: (v) =>
-                '${(v * 100).round()} percent trips left',
             onChanged: (v) => setState(() => _value = v),
           ),
         ),
@@ -2214,21 +1988,9 @@ class _ParticleFieldState extends State<ParticleField>
     super.dispose();
   }
 
-  void _pulse() {
-    SpringHaptics.light();
-    setState(() => _touch = const Offset(160, 110));
-    Future<void>.delayed(const Duration(milliseconds: 650), () {
-      if (mounted) setState(() => _touch = null);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: 'Particle field',
-      hint: 'Drag to push the particles away',
-      onTap: _pulse,
-      child: GestureDetector(
+    return GestureDetector(
       onPanDown: (d) => setState(() => _touch = d.localPosition),
       onPanUpdate: (d) => setState(() => _touch = d.localPosition),
       onPanEnd: (_) => setState(() => _touch = null),
@@ -2243,25 +2005,18 @@ class _ParticleFieldState extends State<ParticleField>
           ),
           child: AnimatedBuilder(
             animation: _c,
-            builder: (context, _) => RepaintBoundary(
-child: CustomPaint(
-              painter: _ParticlePainter(
-                _c.value,
-                _touch,
-                primary: _fxLighten(context.springPrimary, 0.22),
-                accent: context.springAccent,
-                count: _isLite(context) ? 36 : 90,
-              ),
+            builder: (context, _) => CustomPaint(
+              painter: _ParticlePainter(_c.value, _touch,
+                  primary: _fxLighten(context.springPrimary, 0.22),
+                  accent: context.springAccent),
               child: const Center(
                 child: Text('Drag to tilt',
                     style: TextStyle(
                         color: Colors.white54, fontWeight: FontWeight.w800)),
               ),
-            )
-),
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -2270,21 +2025,17 @@ child: CustomPaint(
 class _ParticlePainter extends CustomPainter {
   _ParticlePainter(this.t, this.touch,
       {this.primary = SpringColors.primary,
-      this.accent = SpringColors.accent,
-      this.count = 90});
+      this.accent = SpringColors.accent});
 
   final double t;
   final Offset? touch;
   final Color primary;
   final Color accent;
 
-  /// Particle count; lite quality passes fewer.
-  final int count;
-
   @override
   void paint(Canvas canvas, Size size) {
     final points = <Offset>[];
-    for (var i = 0; i < count; i++) {
+    for (var i = 0; i < 90; i++) {
       final seed = i * 37.7;
       var x = (seed * 13 % size.width) +
           math.sin(t * math.pi * 2 + seed) * 9;
@@ -2340,8 +2091,7 @@ class _ParticlePainter extends CustomPainter {
       old.t != t ||
       old.touch != touch ||
       old.primary != primary ||
-      old.accent != accent ||
-      old.count != count;
+      old.accent != accent;
 }
 
 /// A draggable stacked card deck with fly-off dismissal.
@@ -2361,22 +2111,9 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
     ('Route 2', 'Liam · Seat 5', Icons.location_on_rounded),
   ];
 
-  void _next() {
-    SpringHaptics.selection();
-    setState(() {
-      _top = (_top + 1) % _cards.length;
-      _drag = Offset.zero;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: _cards[_top].$1,
-      value: _cards[_top].$2,
-      hint: 'Drag sideways or tap for the next card',
-      onTap: _next,
-      child: SizedBox(
+    return SizedBox(
       height: 235,
       child: Stack(
         alignment: Alignment.center,
@@ -2402,13 +2139,10 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
                     onPanUpdate: isTop
                         ? (d) => setState(() => _drag += d.delta)
                         : null,
-                    onPanCancel: isTop
-                        ? () => setState(() => _drag = Offset.zero)
-                        : null,
                     onPanEnd: isTop
                         ? (_) {
                             if (_drag.dx.abs() > 105) {
-                              SpringHaptics.selection();
+                              HapticFeedback.selectionClick();
                               setState(() => _top =
                                   (_top + 1) % _cards.length);
                             }
@@ -2461,7 +2195,6 @@ class _StackedCardDeckState extends State<StackedCardDeck> {
               },
             ),
         ],
-      ),
       ),
     );
   }
@@ -2520,20 +2253,13 @@ class _TextScrambleState extends State<TextScramble> {
     super.dispose();
   }
 
-  void _next() {
-    SpringHaptics.selection();
-    setState(() => _word = (_word + 1) % _words.length);
-    _scramble();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: _words[_word],
-      hint: 'Tap to scramble to the next word',
-      onTap: _next,
-      child: PressScale(
-      onTap: _next,
+    return PressScale(
+      onTap: () {
+        setState(() => _word = (_word + 1) % _words.length);
+        _scramble();
+      },
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 34),
@@ -2575,7 +2301,6 @@ class _TextScrambleState extends State<TextScramble> {
           ],
         ),
       ),
-      ),
     );
   }
 }
@@ -2603,10 +2328,7 @@ class _GradientBeamCardState extends State<GradientBeamCard>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Smart route suggestion',
-      value: 'Traffic is light today, you will arrive 6 minutes early',
-      child: AnimatedBuilder(
+    return AnimatedBuilder(
       animation: _c,
       builder: (context, _) => Container(
         padding: const EdgeInsets.all(2.4),
@@ -2675,8 +2397,7 @@ class _GradientBeamCardState extends State<GradientBeamCard>
           ),
         ),
       ),
-    ),
-);
+    );
   }
 }
 
@@ -2711,9 +2432,7 @@ class _MarqueeTickerState extends State<MarqueeTicker>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Liquid glass, spring physics, haptic feedback',
-      child: ClipRRect(
+    return ClipRRect(
       borderRadius: BorderRadius.circular(22),
       child: Container(
         height: 62,
@@ -2791,8 +2510,7 @@ class _MarqueeTickerState extends State<MarqueeTicker>
           ],
         ),
       ),
-    ),
-);
+    );
   }
 }
 
@@ -2821,9 +2539,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Avatars orbiting a centre on two rings',
-      child: SizedBox(
+    return SizedBox(
       height: 255,
       child: AnimatedBuilder(
         animation: _c,
@@ -2922,8 +2638,7 @@ class _OrbitAvatarsState extends State<OrbitAvatars>
           );
         },
       ),
-    ),
-);
+    );
   }
 }
 
@@ -2939,21 +2654,12 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
     with TickerProviderStateMixin {
   final List<(Offset, AnimationController)> _ripples = [];
 
-  void _tap(TapDownDetails details) => _spawn(details.localPosition);
-
-  void _spawn(Offset position) {
-    SpringHaptics.light();
-    // Cap concurrent ripples: rapid taps must not pile up
-    // controllers faster than they can finish.
-    while (_ripples.length >= 6) {
-      final oldest = _ripples.removeAt(0);
-      oldest.$2.dispose();
-    }
+  void _tap(TapDownDetails details) {
     final controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 950),
     );
-    setState(() => _ripples.add((position, controller)));
+    setState(() => _ripples.add((details.localPosition, controller)));
     controller.forward().whenComplete(() {
       controller.dispose();
       if (mounted) {
@@ -2972,11 +2678,7 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
 
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: 'Tap anywhere',
-      hint: 'Tap to send a ripple from that point',
-      onTap: () => _spawn(const Offset(160, 107)),
-      child: GestureDetector(
+    return GestureDetector(
       onTapDown: _tap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),
@@ -3043,7 +2745,6 @@ class _RippleTapSurfaceState extends State<RippleTapSurface>
           ),
         ),
       ),
-      ),
     );
   }
 }
@@ -3071,23 +2772,17 @@ class _StarfieldWarpState extends State<StarfieldWarp>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Warp-speed starfield',
-      child: ClipRRect(
+    return ClipRRect(
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 225,
         decoration: BoxDecoration(gradient: _fxStage(context)),
         child: AnimatedBuilder(
           animation: _c,
-          builder: (context, _) => RepaintBoundary(
-child: CustomPaint(
-            painter: _StarfieldPainter(
-              _c.value,
-              primary: _fxLighten(context.springPrimary, 0.35),
-              accent: context.springAccent,
-              count: _isLite(context) ? 55 : 130,
-            ),
+          builder: (context, _) => CustomPaint(
+            painter: _StarfieldPainter(_c.value,
+                primary: _fxLighten(context.springPrimary, 0.35),
+                accent: context.springAccent),
             child: const Center(
               child: Text('WARP',
                   style: TextStyle(
@@ -3099,32 +2794,26 @@ child: CustomPaint(
                         Shadow(color: Colors.black54, blurRadius: 14)
                       ])),
             ),
-          )
-),
+          ),
         ),
       ),
-    ),
-);
+    );
   }
 }
 
 class _StarfieldPainter extends CustomPainter {
   _StarfieldPainter(this.t,
       {this.primary = SpringColors.primary,
-      this.accent = SpringColors.accent,
-      this.count = 130});
+      this.accent = SpringColors.accent});
 
   final double t;
   final Color primary;
   final Color accent;
 
-  /// Star count; lite quality passes fewer.
-  final int count;
-
   @override
   void paint(Canvas canvas, Size size) {
     final centre = Offset(size.width / 2, size.height / 2);
-    for (var i = 0; i < count; i++) {
+    for (var i = 0; i < 130; i++) {
       final seed = i * 47.3;
       final angle = seed % (math.pi * 2);
       final depth = (seed % 1 + t) % 1;
@@ -3166,10 +2855,7 @@ class _StarfieldPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StarfieldPainter old) =>
-      old.t != t ||
-      old.primary != primary ||
-      old.accent != accent ||
-      old.count != count;
+      old.t != t || old.primary != primary || old.accent != accent;
 }
 
 /// A card lit by a spotlight that follows your finger.
@@ -3184,48 +2870,23 @@ class _SpotlightCardState extends State<SpotlightCard> {
   Offset _spot = const Offset(0.5, 0.5);
   Offset _target = const Offset(0.5, 0.5);
 
-  void _nudge(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _target = Offset(
-        (_target.dx + delta).clamp(0.0, 1.0),
-        _target.dy,
-      );
-      _spot = Offset.lerp(_spot, _target, 0.6)!;
-    });
-  }
-
-  void _settle() {
-    setState(() {
-      _target = const Offset(0.5, 0.5);
-      _spot = Offset.lerp(_spot, _target, 0.6)!;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    return _A11yAdjustable(
-      label: 'Spotlight',
-      value: 'Light at ${(_spot.dx * 100).round()} percent across',
-      hint: 'Drag and the light follows your finger',
-      onIncrease: () => _nudge(0.15),
-      onDecrease: () => _nudge(-0.15),
-      child: LayoutBuilder(
+    return LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         onPanUpdate: (d) => setState(() {
           _target = Offset(
-            constraints.maxWidth <= 0
-                ? 0.5
-                : (d.localPosition.dx / constraints.maxWidth)
-                    .clamp(0.0, 1.0),
+            (d.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0),
             (d.localPosition.dy / 215).clamp(0.0, 1.0),
           );
           // The light chases the finger with a little lag, like a real
           // torch, instead of teleporting with it.
           _spot = Offset.lerp(_spot, _target, 0.45)!;
         }),
-        onPanEnd: (_) => _settle(),
-        onPanCancel: _settle,
+        onPanEnd: (_) => setState(() {
+          _target = const Offset(0.5, 0.5);
+          _spot = Offset.lerp(_spot, _target, 0.6)!;
+        }),
         child: Container(
           height: 215,
           padding: const EdgeInsets.all(25),
@@ -3270,7 +2931,6 @@ class _SpotlightCardState extends State<SpotlightCard> {
           ),
         ),
       ),
-      ),
     );
   }
 }
@@ -3298,33 +2958,20 @@ class _FractalSpiralState extends State<FractalSpiral>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Rotating fractal spiral',
-      child: Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: AnimatedBuilder(
+    return Center(
+      child: AnimatedBuilder(
         animation: _c,
         builder: (context, _) => SizedBox(
           width: 235,
           height: 235,
-          child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
-              painter: _SpiralPainter(
-                _c.value,
-                primary: context.springPrimary,
-                deep: context.springDeep,
-                accent: context.springAccent,
-                steps: _isLite(context) ? 45 : 90,
-              ))
-),
-),
+          child: CustomPaint(
+              painter: _SpiralPainter(_c.value,
+                  primary: context.springPrimary,
+                  deep: context.springDeep,
+                  accent: context.springAccent)),
         ),
       ),
-        ),
-    ),
-);
+    );
   }
 }
 
@@ -3332,11 +2979,7 @@ class _SpiralPainter extends CustomPainter {
   _SpiralPainter(this.t,
       {this.primary = SpringColors.primary,
       this.deep = SpringColors.deep,
-      this.accent = SpringColors.accent,
-      this.steps = 90});
-
-  /// Points per arm; lite quality passes fewer.
-  final int steps;
+      this.accent = SpringColors.accent});
 
   final double t;
   final Color primary;
@@ -3348,8 +2991,8 @@ class _SpiralPainter extends CustomPainter {
     final centre = Offset(size.width / 2, size.height / 2);
     for (var arm = 0; arm < 6; arm++) {
       final path = Path();
-      for (var i = 0; i <= steps; i++) {
-        final p = i / steps;
+      for (var i = 0; i <= 90; i++) {
+        final p = i / 90;
         final angle = arm * math.pi / 3 + p * math.pi * 3.4 + t * math.pi * 2;
         final radius = p * size.width * 0.46;
         final point = centre +
@@ -3394,8 +3037,7 @@ class _SpiralPainter extends CustomPainter {
       old.t != t ||
       old.primary != primary ||
       old.deep != deep ||
-      old.accent != accent ||
-      old.steps != steps;
+      old.accent != accent;
 }
 
 /// A scrubbable voice waveform with play and pause.
@@ -3427,18 +3069,6 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
     super.dispose();
   }
 
-  void _toggle() {
-    SpringHaptics.selection();
-    setState(() => _playing = !_playing);
-  }
-
-  void _seek(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _progress = (_progress + delta).clamp(0.0, 1.0);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return GlassBox(
@@ -3446,13 +3076,8 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
-          _A11yButton(
-            label: _playing ? 'Pause voice message' : 'Play voice message',
-            checked: _playing,
-            value: _playing ? 'Playing' : 'Paused',
-            onTap: _toggle,
-            child:           PressScale(
-            onTap: _toggle,
+          PressScale(
+            onTap: () => setState(() => _playing = !_playing),
             child: Container(
               width: 56,
               height: 56,
@@ -3481,25 +3106,17 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
               ),
             ),
           ),
-),
           const SizedBox(width: 16),
           Expanded(
-            child: _A11yAdjustable(
-              label: 'Voice message position',
-              value:
-                  '0:${(42 * _progress).round().toString().padLeft(2, '0')} of 0:42',
-              hint: 'Drag to scrub',
-              onIncrease: () => _seek(0.05),
-              onDecrease: () => _seek(-0.05),
-              child: LayoutBuilder(
+            child: LayoutBuilder(
               builder: (context, constraints) => GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (d) => setState(() =>
-                    _progress = (constraints.maxWidth <= 0 ? 0 : d.localPosition.dx / constraints.maxWidth)
-                        .clamp(0.0, 1.0).toDouble()),
+                    _progress = (d.localPosition.dx / constraints.maxWidth)
+                        .clamp(0.0, 1.0)),
                 onHorizontalDragUpdate: (d) => setState(() =>
-                    _progress = (constraints.maxWidth <= 0 ? 0 : d.localPosition.dx / constraints.maxWidth)
-                        .clamp(0.0, 1.0).toDouble()),
+                    _progress = (d.localPosition.dx / constraints.maxWidth)
+                        .clamp(0.0, 1.0)),
                 child: SizedBox(
                   height: 62,
                   child: Row(
@@ -3549,7 +3166,6 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
               ),
             ),
           ),
-),
           const SizedBox(width: 13),
           Text('0:${(42 * _progress).round().toString().padLeft(2, '0')}',
               style: TextStyle(
@@ -3583,12 +3199,8 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Premium animation widgets badge',
-      child: Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox(
+    return Center(
+      child: SizedBox(
         width: 205,
         height: 205,
         child: Stack(
@@ -3598,16 +3210,12 @@ class _CircularTextBadgeState extends State<CircularTextBadge>
               animation: _c,
               builder: (context, _) => Transform.rotate(
                 angle: _c.value * math.pi * 2,
-                child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                child: CustomPaint(
                   size: const Size(205, 205),
                   painter: _CircularTextPainter('PREMIUM • ANIMATION • WIDGETS • ',
                       colour: context.springDeep,
                       accent: context.springAccent),
-                )
-),
-),
+                ),
               ),
             ),
             Container(
@@ -3632,9 +3240,7 @@ child: CustomPaint(
           ],
         ),
       ),
-        ),
-    ),
-);
+    );
   }
 }
 
@@ -3703,17 +3309,7 @@ class _MagneticDotGridState extends State<MagneticDotGrid> {
 
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: 'Magnetic dot grid',
-      hint: 'Drag and the dots pull toward your finger',
-      onTap: () {
-        SpringHaptics.light();
-        setState(() => _touch = const Offset(160, 110));
-        Future<void>.delayed(const Duration(milliseconds: 650), () {
-          if (mounted) setState(() => _touch = null);
-        });
-      },
-      child: GestureDetector(
+    return GestureDetector(
       onPanDown: (d) => setState(() => _touch = d.localPosition),
       onPanUpdate: (d) => setState(() => _touch = d.localPosition),
       onPanEnd: (_) => setState(() => _touch = null),
@@ -3741,8 +3337,7 @@ class _MagneticDotGridState extends State<MagneticDotGrid> {
             border: Border.all(
                 color: context.springPrimary.withValues(alpha: 0.22)),
           ),
-          child: RepaintBoundary(
-child: CustomPaint(
+          child: CustomPaint(
             painter: _DotGridPainter(_touch,
                 primary: context.springIsDark
                     ? _fxLighten(context.springPrimary, 0.30)
@@ -3754,10 +3349,8 @@ child: CustomPaint(
                       color: context.springSubInk,
                       fontWeight: FontWeight.w800)),
             ),
-          )
-),
+          ),
         ),
-      ),
       ),
     );
   }
@@ -3839,24 +3432,9 @@ class _DoubleTapHeartState extends State<DoubleTapHeart>
 
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: _liked ? 'Liked' : 'Like',
-      checked: _liked,
-      value: _liked ? '1,249 likes' : '1,248 likes',
-      hint: 'Double-tap to like',
-      onTap: () {
-        if (_liked) {
-          SpringHaptics.selection();
-          setState(() => _liked = false);
-        } else {
-          SpringHaptics.success();
-          setState(() => _liked = true);
-          _pop.forward(from: 0);
-        }
-      },
-      child: GestureDetector(
+    return GestureDetector(
       onDoubleTap: () {
-        SpringHaptics.success();
+        HapticFeedback.mediumImpact();
         setState(() => _liked = true);
         _pop.forward(from: 0);
       },
@@ -3965,7 +3543,6 @@ class _DoubleTapHeartState extends State<DoubleTapHeart>
           ),
         ),
       ),
-      ),
     );
   }
 }
@@ -3994,28 +3571,14 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
+    return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (final (emoji, name) in [('🧒', 'Emma'), ('👧', 'Liam'), ('👦', 'Noah')])
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 13),
-            child: _A11yButton(
-              label: '$name story',
-              selected: _seen,
-              value: _seen ? 'Seen' : 'Unseen',
-              hint: 'Tap to mark seen',
-              onTap: () {
-                SpringHaptics.selection();
-                setState(() => _seen = true);
-              },
-              child: PressScale(
-              onTap: () {
-                SpringHaptics.selection();
-                setState(() => _seen = true);
-              },
+            child: PressScale(
+              onTap: () => setState(() => _seen = true),
               child: Column(
                 children: [
                   AnimatedBuilder(
@@ -4073,10 +3636,8 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
                 ],
               ),
             ),
-),
           ),
       ],
-      ),
     );
   }
 }
@@ -4104,17 +3665,14 @@ class _NeonRouteState extends State<NeonRoute>
 
   @override
   Widget build(BuildContext context) {
-    return _A11ySummary(
-      label: 'Neon route with travelling dots',
-      child: ClipRRect(
+    return ClipRRect(
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 235,
         decoration: BoxDecoration(gradient: _fxStage(context)),
         child: AnimatedBuilder(
           animation: _c,
-          builder: (context, _) => RepaintBoundary(
-child: CustomPaint(
+          builder: (context, _) => CustomPaint(
             painter: _NeonRoutePainter(_c.value,
                 primary: _fxLighten(context.springPrimary, 0.30),
                 deep: context.springDeep,
@@ -4131,12 +3689,10 @@ child: CustomPaint(
                         fontWeight: FontWeight.w900)),
               ),
             ),
-          )
-),
+          ),
         ),
       ),
-    ),
-);
+    );
   }
 }
 
@@ -4266,18 +3822,8 @@ class _BookmarkMorphState extends State<BookmarkMorph>
 
   @override
   Widget build(BuildContext context) {
-    void toggle() {
-      SpringHaptics.selection();
-      widget.onChanged(!widget.saved);
-    }
-
-    return _A11yButton(
-      label: 'Bookmark',
-      checked: widget.saved,
-      value: widget.saved ? 'Saved' : 'Not saved',
-      onTap: toggle,
-      child: PressScale(
-      onTap: toggle,
+    return PressScale(
+      onTap: () => widget.onChanged(!widget.saved),
       child: AnimatedBuilder(
         animation: _pop,
         builder: (context, _) {
@@ -4317,10 +3863,7 @@ class _BookmarkMorphState extends State<BookmarkMorph>
                 child: Transform.scale(
                   scale: 1 + 0.35 * math.sin(t * math.pi),
                   child: AnimatedSwitcher(
-                    duration: _motionDuration(
-                      context,
-                      const Duration(milliseconds: 260),
-                    ),
+                    duration: const Duration(milliseconds: 260),
                     child: Icon(
                       widget.saved
                           ? Icons.bookmark_rounded
@@ -4337,7 +3880,6 @@ class _BookmarkMorphState extends State<BookmarkMorph>
             ],
           );
         },
-      ),
       ),
     );
   }
@@ -4358,28 +3900,18 @@ class ShareMorph extends StatefulWidget {
 
 class _ShareMorphState extends State<ShareMorph> {
   bool _done = false;
-  int _tapToken = 0;
 
   void _tap() {
-    SpringHaptics.success();
     widget.onShare?.call();
-    final token = ++_tapToken;
     setState(() => _done = true);
     Future<void>.delayed(const Duration(milliseconds: 1600), () {
-      // Only the latest tap's timer may clear the check.
-      if (mounted && token == _tapToken) {
-        setState(() => _done = false);
-      }
+      if (mounted) setState(() => _done = false);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return _A11yButton(
-      label: _done ? 'Shared' : 'Share',
-      checked: _done,
-      onTap: _tap,
-      child: PressScale(
+    return PressScale(
       onTap: _tap,
       child: AnimatedContainer(
         duration: Duration(milliseconds: 360),
@@ -4415,7 +3947,6 @@ class _ShareMorphState extends State<ShareMorph> {
           ),
         ),
       ),
-      ),
     );
   }
 }
@@ -4438,18 +3969,8 @@ class PlayPauseMorph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void toggle() {
-      SpringHaptics.selection();
-      onChanged(!playing);
-    }
-
-    return _A11yButton(
-      label: playing ? 'Pause' : 'Play',
-      checked: playing,
-      value: playing ? 'Playing' : 'Paused',
-      onTap: toggle,
-      child: PressScale(
-      onTap: toggle,
+    return PressScale(
+      onTap: () => onChanged(!playing),
       child: Container(
         width: 64,
         height: 64,
@@ -4465,10 +3986,7 @@ class PlayPauseMorph extends StatelessWidget {
           ],
         ),
         child: AnimatedSwitcher(
-          duration: _motionDuration(
-            context,
-            const Duration(milliseconds: 380),
-          ),
+          duration: const Duration(milliseconds: 380),
           switchInCurve: Curves.easeOutBack,
           transitionBuilder: (child, animation) => RotationTransition(
             turns: Tween<double>(begin: 0.75, end: 1).animate(animation),
@@ -4481,7 +3999,6 @@ class PlayPauseMorph extends StatelessWidget {
             size: 32,
           ),
         ),
-      ),
       ),
     );
   }
@@ -4501,10 +4018,7 @@ class _FxStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: _motionDuration(
-        context,
-        const Duration(milliseconds: 240),
-      ),
+      duration: const Duration(milliseconds: 240),
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(
@@ -4576,7 +4090,7 @@ class _CometTrailLoaderState extends State<CometTrailLoader>
   }
 
   void _toggle() {
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     setState(() => _paused = !_paused);
     if (_paused) {
       _c.stop();
@@ -4593,12 +4107,7 @@ class _CometTrailLoaderState extends State<CometTrailLoader>
         builder: (context) => GlassBox(
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: _A11yButton(
-            label: widget.label,
-            value: _paused ? 'Paused' : 'Loading',
-            hint: _paused ? 'Tap to resume' : 'Tap to pause',
-            onTap: _toggle,
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _toggle,
             child: Column(
@@ -4609,18 +4118,14 @@ class _CometTrailLoaderState extends State<CometTrailLoader>
                   height: 84,
                   child: AnimatedBuilder(
                     animation: _c,
-                    builder: (context, _) => RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                    builder: (context, _) => CustomPaint(
                       painter: _CometPainter(
                         _c.value,
                         context.springPrimary,
                         context.springAccent,
                         context.springMutedIcon,
                       ),
-                    )
-),
-),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -4628,7 +4133,6 @@ child: CustomPaint(
               ],
             ),
           ),
-),
         ),
       ),
     );
@@ -4728,12 +4232,6 @@ class _LiquidBlobLoaderState extends State<LiquidBlobLoader>
     super.dispose();
   }
 
-  void _splash() {
-    SpringHaptics.impact();
-    setState(() => _splashes++);
-    _pop.forward(from: 0);
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -4742,14 +4240,13 @@ class _LiquidBlobLoaderState extends State<LiquidBlobLoader>
         builder: (context) => GlassBox(
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: _A11yButton(
-            label: widget.label,
-            value: _splashes == 0 ? 'Loading' : 'Splash count $_splashes',
-            hint: 'Tap for a squash-and-splash pop',
-            onTap: _splash,
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _splash,
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _splashes++);
+              _pop.forward(from: 0);
+            },
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -4764,19 +4261,14 @@ class _LiquidBlobLoaderState extends State<LiquidBlobLoader>
                       return Transform.scale(
                         scaleX: squash,
                         scaleY: 2 - squash > 0 ? 1 / squash : 1,
-                        child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                        child: CustomPaint(
                           painter: _BlobPainter(
                             _c.value,
                             context.springPrimary,
                             context.springDeep,
                             context.springAccent,
-                            steps: _isLite(context) ? 40 : 72,
                           ),
-                        )
-),
-),
+                        ),
                       );
                     },
                   ),
@@ -4790,7 +4282,6 @@ child: CustomPaint(
               ],
             ),
           ),
-),
         ),
       ),
     );
@@ -4798,11 +4289,7 @@ child: CustomPaint(
 }
 
 class _BlobPainter extends CustomPainter {
-  const _BlobPainter(this.t, this.primary, this.deep, this.accent,
-      {this.steps = 72});
-
-  /// Outline points; lite quality passes fewer.
-  final int steps;
+  const _BlobPainter(this.t, this.primary, this.deep, this.accent);
 
   final double t;
   final Color primary;
@@ -4814,8 +4301,8 @@ class _BlobPainter extends CustomPainter {
     final centre = Offset(size.width / 2, size.height / 2);
     final base = math.min(size.width, size.height) / 2 - 12;
     final path = Path();
-    for (var i = 0; i <= steps; i++) {
-      final a = i / steps * math.pi * 2;
+    for (var i = 0; i <= 72; i++) {
+      final a = i / 72 * math.pi * 2;
       final r = base *
           (1 +
               0.13 * math.sin(3 * a + t * math.pi * 2) +
@@ -4856,11 +4343,7 @@ class _BlobPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BlobPainter old) =>
-      old.t != t ||
-      old.primary != primary ||
-      old.deep != deep ||
-      old.accent != accent ||
-      old.steps != steps;
+      old.t != t || old.primary != primary || old.deep != deep || old.accent != accent;
 }
 
 /// Seven rounded tiles toppling in a travelling domino wave.
@@ -4898,11 +4381,6 @@ class _DominoWaveLoaderState extends State<DominoWaveLoader>
     super.dispose();
   }
 
-  void _flip() {
-    SpringHaptics.selection();
-    setState(() => _forward = !_forward);
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -4911,14 +4389,12 @@ class _DominoWaveLoaderState extends State<DominoWaveLoader>
         builder: (context) => GlassBox(
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          child: _A11yButton(
-            label: widget.label,
-            value: _forward ? 'Wave moving right' : 'Wave moving left',
-            hint: 'Tap to reverse the wave',
-            onTap: _flip,
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _flip,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _forward = !_forward);
+            },
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -4944,7 +4420,6 @@ class _DominoWaveLoaderState extends State<DominoWaveLoader>
               ],
             ),
           ),
-),
         ),
       ),
     );
@@ -5033,14 +4508,6 @@ class _HourglassFlipLoaderState extends State<HourglassFlipLoader>
     super.dispose();
   }
 
-  void _flip() {
-    SpringHaptics.impact();
-    setState(() => _flips++);
-    _c.forward(from: 0.78).whenComplete(() {
-      if (mounted) _c.repeat();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -5049,14 +4516,15 @@ class _HourglassFlipLoaderState extends State<HourglassFlipLoader>
         builder: (context) => GlassBox(
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: _A11yButton(
-            label: widget.label,
-            value: _flips == 0 ? 'Sand falling' : 'Flipped $_flips times',
-            hint: 'Tap to flip now',
-            onTap: _flip,
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _flip,
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              setState(() => _flips++);
+              _c.forward(from: 0.78).whenComplete(() {
+                if (mounted) _c.repeat();
+              });
+            },
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -5076,9 +4544,7 @@ class _HourglassFlipLoaderState extends State<HourglassFlipLoader>
                       final drain = v < 0.78 ? v / 0.78 : 1.0;
                       return Transform.rotate(
                         angle: flip,
-                        child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                        child: CustomPaint(
                           painter: _HourglassPainter(
                             drain,
                             context.springPrimary,
@@ -5086,9 +4552,7 @@ child: CustomPaint(
                             context.springAccent,
                             context.springInk,
                           ),
-                        )
-),
-),
+                        ),
                       );
                     },
                   ),
@@ -5102,7 +4566,6 @@ child: CustomPaint(
               ],
             ),
           ),
-),
         ),
       ),
     );
@@ -5235,14 +4698,6 @@ class _SegmentProgressLoaderState extends State<SegmentProgressLoader>
     super.dispose();
   }
 
-  void _restart() {
-    SpringHaptics.selection();
-    setState(() => _restarts++);
-    _c.forward(from: 0).whenComplete(() {
-      if (mounted) _c.repeat();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -5251,14 +4706,15 @@ class _SegmentProgressLoaderState extends State<SegmentProgressLoader>
         builder: (context) => GlassBox(
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          child: _A11yButton(
-            label: widget.label,
-            value: _restarts == 0 ? 'Loading' : 'Restarted $_restarts times',
-            hint: 'Tap to restart',
-            onTap: _restart,
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _restart,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _restarts++);
+              _c.forward(from: 0).whenComplete(() {
+                if (mounted) _c.repeat();
+              });
+            },
             child: AnimatedBuilder(
               animation: _c,
               builder: (context, _) {
@@ -5301,7 +4757,6 @@ class _SegmentProgressLoaderState extends State<SegmentProgressLoader>
               },
             ),
           ),
-),
         ),
       ),
     );
@@ -5373,13 +4828,6 @@ class _GyroscopeRingsLoaderState extends State<GyroscopeRingsLoader>
     super.dispose();
   }
 
-  void _nudge(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _boost = (_boost + delta).clamp(-2.5, 2.5);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -5388,13 +4836,7 @@ class _GyroscopeRingsLoaderState extends State<GyroscopeRingsLoader>
         builder: (context) => GlassBox(
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: _A11yAdjustable(
-            label: widget.label,
-            value: 'Spin boost ${_boost.toStringAsFixed(1)}',
-            hint: 'Drag horizontally to spin faster',
-            onIncrease: () => _nudge(0.5),
-            onDecrease: () => _nudge(-0.5),
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) => setState(() => _dragging = true),
             onHorizontalDragUpdate: (d) => setState(
@@ -5415,18 +4857,14 @@ class _GyroscopeRingsLoaderState extends State<GyroscopeRingsLoader>
                         _boost *= 0.94;
                         if (_boost.abs() < 0.01) _boost = 0;
                       }
-                      return RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                      return CustomPaint(
                         painter: _GyroPainter(
                           _c.value + _boost,
                           context.springPrimary,
                           context.springDeep,
                           context.springAccent,
                         ),
-                      )
-),
-);
+                      );
                     },
                   ),
                 ),
@@ -5439,7 +4877,6 @@ child: CustomPaint(
               ],
             ),
           ),
-),
         ),
       ),
     );
@@ -5535,17 +4972,6 @@ class _GlassPrismCardState extends State<GlassPrismCard> {
   Offset _tilt = Offset.zero;
   bool _dragging = false;
 
-  void _nudge(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _tilt = Offset(
-        (_tilt.dx + delta).clamp(-1.0, 1.0),
-        _tilt.dy,
-      );
-    });
-    widget.onChanged?.call(_tilt.dx);
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -5554,13 +4980,7 @@ class _GlassPrismCardState extends State<GlassPrismCard> {
         builder: (context) => LayoutBuilder(
           builder: (context, c) {
             final w = c.maxWidth.isFinite ? c.maxWidth : 320.0;
-            return _A11yAdjustable(
-              label: widget.title,
-              value: 'Tilt ${(_tilt.dx * 22).round()} degrees',
-              hint: widget.subtitle,
-              onIncrease: () => _nudge(0.2),
-              onDecrease: () => _nudge(-0.2),
-              child: GestureDetector(
+            return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onPanStart: (_) => setState(() => _dragging = true),
               onPanUpdate: (d) {
@@ -5573,7 +4993,7 @@ class _GlassPrismCardState extends State<GlassPrismCard> {
                 widget.onChanged?.call(_tilt.dx);
               },
               onPanEnd: (_) {
-                SpringHaptics.selection();
+                HapticFeedback.selectionClick();
                 setState(() {
                   _dragging = false;
                   _tilt = Offset.zero;
@@ -5615,13 +5035,9 @@ class _GlassPrismCardState extends State<GlassPrismCard> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                        child: CustomPaint(
                           painter: _PrismPainter(_tilt, context.springAccent),
-                        )
-),
-),
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.all(20),
@@ -5676,8 +5092,7 @@ child: CustomPaint(
                   ),
                 ),
               ),
-            ),
-);
+            );
           },
         ),
       ),
@@ -5787,34 +5202,14 @@ class _MagneticLettersState extends State<MagneticLetters> {
             builder: (context, c) {
               final letters = widget.text.runes.map(String.fromCharCode).toList();
               final slot = c.maxWidth / math.max(1, letters.length);
-              return _A11yAdjustable(
-                label: widget.text,
-                value: _pointerX == null
-                    ? 'Letters in line'
-                    : 'Letters leaning',
-                hint: 'Drag across the letters',
-                onIncrease: () {
-                  SpringHaptics.selection();
-                  setState(() {
-                    _pointerX = ((_pointerX ?? c.maxWidth / 2) + 40)
-                        .clamp(0.0, c.maxWidth);
-                  });
-                },
-                onDecrease: () {
-                  SpringHaptics.selection();
-                  setState(() {
-                    _pointerX = ((_pointerX ?? c.maxWidth / 2) - 40)
-                        .clamp(0.0, c.maxWidth);
-                  });
-                },
-                child: GestureDetector(
+              return GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanStart: (d) =>
                     setState(() => _pointerX = d.localPosition.dx),
                 onPanUpdate: (d) =>
                     setState(() => _pointerX = d.localPosition.dx),
                 onPanEnd: (_) {
-                  SpringHaptics.selection();
+                  HapticFeedback.selectionClick();
                   setState(() => _pointerX = null);
                 },
                 onPanCancel: () => setState(() => _pointerX = null),
@@ -5838,8 +5233,7 @@ class _MagneticLettersState extends State<MagneticLetters> {
                     ),
                   ],
                 ),
-              ),
-);
+              );
             },
           ),
         ),
@@ -5926,15 +5320,6 @@ class _InkBloomSurfaceState extends State<InkBloomSurface>
     super.dispose();
   }
 
-  void _dropAt(Offset position) {
-    SpringHaptics.light();
-    setState(() {
-      _drops++;
-      _blooms.add(_InkBloom(position, _drops * 1.37, DateTime.now()));
-      if (_blooms.length > 14) _blooms.removeAt(0);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -5942,14 +5327,18 @@ class _InkBloomSurfaceState extends State<InkBloomSurface>
       child: Builder(
         builder: (context) => ClipRRect(
           borderRadius: BorderRadius.circular(28),
-          child: _A11yButton(
-            label: widget.label,
-            value: _drops == 0 ? 'No ink yet' : '$_drops ink drops',
-            hint: 'Tap to drop ink at that point',
-            onTap: () => _dropAt(const Offset(160, 95)),
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapDown: (d) => _dropAt(d.localPosition),
+            onTapDown: (d) {
+              HapticFeedback.lightImpact();
+              setState(() {
+                _drops++;
+                _blooms.add(
+                  _InkBloom(d.localPosition, _drops * 1.37, DateTime.now()),
+                );
+                if (_blooms.length > 14) _blooms.removeAt(0);
+              });
+            },
             child: Container(
               height: 190,
               decoration: BoxDecoration(
@@ -5981,20 +5370,15 @@ class _InkBloomSurfaceState extends State<InkBloomSurface>
                         _blooms.removeWhere(
                           (b) => now.difference(b.born).inMilliseconds > 2600,
                         );
-                        return RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                        return CustomPaint(
                           painter: _InkPainter(
                             List.of(_blooms),
                             now,
                             context.springPrimary,
                             context.springDeep,
                             context.springAccent,
-                            steps: _isLite(context) ? 30 : 60,
                           ),
-                        )
-),
-);
+                        );
                       },
                     ),
                   ),
@@ -6012,7 +5396,6 @@ child: CustomPaint(
               ),
             ),
           ),
-),
         ),
       ),
     );
@@ -6020,11 +5403,7 @@ child: CustomPaint(
 }
 
 class _InkPainter extends CustomPainter {
-  const _InkPainter(this.blooms, this.now, this.primary, this.deep, this.accent,
-      {this.steps = 60});
-
-  /// Points per blot outline; lite quality passes fewer.
-  final int steps;
+  const _InkPainter(this.blooms, this.now, this.primary, this.deep, this.accent);
 
   final List<_InkBloom> blooms;
   final DateTime now;
@@ -6043,8 +5422,8 @@ class _InkPainter extends CustomPainter {
       for (var ring = 0; ring < 3; ring++) {
         final path = Path();
         final rr = radius * (1 - ring * 0.24);
-        for (var i = 0; i <= steps; i++) {
-          final a = i / steps * math.pi * 2;
+        for (var i = 0; i <= 60; i++) {
+          final a = i / 60 * math.pi * 2;
           final wobble = 1 +
               0.16 * math.sin(3 * a + b.seed + ring) +
               0.10 * math.sin(7 * a - b.seed * 2);
@@ -6110,13 +5489,6 @@ class _NeonGridHorizonState extends State<NeonGridHorizon>
     super.dispose();
   }
 
-  void _nudge(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _steer = (_steer + delta).clamp(-1.0, 1.0);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -6124,24 +5496,14 @@ class _NeonGridHorizonState extends State<NeonGridHorizon>
       child: Builder(
         builder: (context) => ClipRRect(
           borderRadius: BorderRadius.circular(28),
-          child: _A11yAdjustable(
-            label: widget.label,
-            value: _steer < -0.05
-                ? 'Steering left'
-                : _steer > 0.05
-                    ? 'Steering right'
-                    : 'Steering straight',
-            hint: 'Drag sideways to steer',
-            onIncrease: () => _nudge(0.2),
-            onDecrease: () => _nudge(-0.2),
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) => setState(() => _dragging = true),
             onHorizontalDragUpdate: (d) => setState(
               () => _steer = (_steer + d.delta.dx / 160).clamp(-1.0, 1.0),
             ),
             onHorizontalDragEnd: (_) {
-              SpringHaptics.selection();
+              HapticFeedback.selectionClick();
               setState(() {
                 _dragging = false;
                 _steer = 0;
@@ -6162,9 +5524,7 @@ class _NeonGridHorizonState extends State<NeonGridHorizon>
                   Positioned.fill(
                     child: AnimatedBuilder(
                       animation: _c,
-                      builder: (context, _) => RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                      builder: (context, _) => CustomPaint(
                         painter: _NeonGridPainter(
                           _c.value,
                           _steer,
@@ -6173,9 +5533,7 @@ child: CustomPaint(
                           context.springAccent,
                           stage: context.springPalette.shades.first,
                         ),
-                      )
-),
-),
+                      ),
                     ),
                   ),
                   Positioned(
@@ -6198,7 +5556,6 @@ child: CustomPaint(
               ),
             ),
           ),
-),
         ),
       ),
     );
@@ -6343,17 +5700,6 @@ class _FireflyFieldState extends State<FireflyField>
     super.dispose();
   }
 
-  void _gather() {
-    SpringHaptics.light();
-    setState(() {
-      _gathers++;
-      _attractor = const Offset(160, 95);
-    });
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
-      if (mounted) setState(() => _attractor = null);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -6361,17 +5707,10 @@ class _FireflyFieldState extends State<FireflyField>
       child: Builder(
         builder: (context) => ClipRRect(
           borderRadius: BorderRadius.circular(28),
-          child: _A11yButton(
-            label: widget.label,
-            value: _gathers == 0
-                ? 'Fireflies drifting'
-                : 'Gathered $_gathers times',
-            hint: 'Tap or drag and the swarm gathers there',
-            onTap: _gather,
-            child: GestureDetector(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) {
-              SpringHaptics.light();
+              HapticFeedback.lightImpact();
               setState(() {
                 _gathers++;
                 _attractor = d.localPosition;
@@ -6400,19 +5739,14 @@ class _FireflyFieldState extends State<FireflyField>
                   Positioned.fill(
                     child: AnimatedBuilder(
                       animation: _c,
-                      builder: (context, _) => RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                      builder: (context, _) => CustomPaint(
                         painter: _FireflyPainter(
                           _c.value,
                           _attractor,
                           context.springAccent,
                           context.springPrimary,
-                          count: _isLite(context) ? 18 : 34,
                         ),
-                      )
-),
-),
+                      ),
                     ),
                   ),
                   Positioned(
@@ -6436,7 +5770,6 @@ child: CustomPaint(
               ),
             ),
           ),
-),
         ),
       ),
     );
@@ -6444,11 +5777,7 @@ child: CustomPaint(
 }
 
 class _FireflyPainter extends CustomPainter {
-  const _FireflyPainter(this.t, this.attractor, this.accent, this.primary,
-      {this.count = 34});
-
-  /// Firefly count; lite quality passes fewer.
-  final int count;
+  const _FireflyPainter(this.t, this.attractor, this.accent, this.primary);
 
   final double t;
   final Offset? attractor;
@@ -6458,7 +5787,7 @@ class _FireflyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final time = t * math.pi * 2;
-    for (var i = 0; i < count; i++) {
+    for (var i = 0; i < 34; i++) {
       final seed = i * 2.399963; // golden angle spread
       final home = Offset(
         size.width * (0.08 + 0.84 * ((i * 37 % 100) / 100)),
@@ -6510,8 +5839,7 @@ class _FireflyPainter extends CustomPainter {
       old.t != t ||
       old.attractor != attractor ||
       old.accent != accent ||
-      old.primary != primary ||
-      old.count != count;
+      old.primary != primary;
 }
 
 /// A rotating kaleidoscope of mirrored petals. Drag in a circle to spin
@@ -6558,14 +5886,6 @@ class _KaleidoscopeWheelState extends State<KaleidoscopeWheel>
   double _angleOf(Offset p, Size size) =>
       math.atan2(p.dy - size.height / 2, p.dx - size.width / 2);
 
-  void _nudge(double delta) {
-    SpringHaptics.selection();
-    setState(() {
-      _velocity = delta;
-      _spin += delta * 6;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return springCustomize(
@@ -6580,13 +5900,7 @@ class _KaleidoscopeWheelState extends State<KaleidoscopeWheel>
               LayoutBuilder(
                 builder: (context, c) {
                   final size = Size(c.maxWidth, 190);
-                  return _A11yAdjustable(
-                    label: widget.label,
-                    value: 'Spin velocity ${_velocity.toStringAsFixed(2)}',
-                    hint: 'Drag in a circle to spin',
-                    onIncrease: () => _nudge(0.08),
-                    onDecrease: () => _nudge(-0.08),
-                    child: GestureDetector(
+                  return GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onPanStart: (d) {
                       setState(() {
@@ -6607,7 +5921,7 @@ class _KaleidoscopeWheelState extends State<KaleidoscopeWheel>
                       });
                     },
                     onPanEnd: (_) {
-                      SpringHaptics.selection();
+                      HapticFeedback.selectionClick();
                       setState(() {
                         _dragging = false;
                         _lastAngle = null;
@@ -6626,9 +5940,7 @@ class _KaleidoscopeWheelState extends State<KaleidoscopeWheel>
                             _spin += _velocity;
                             _velocity *= 0.94;
                           }
-                          return RepaintBoundary(
-child: SpringDecorative(
-child: CustomPaint(
+                          return CustomPaint(
                             painter: _KaleidoPainter(
                               _c.value * math.pi * 2 + _spin,
                               context.springPrimary,
@@ -6636,14 +5948,11 @@ child: CustomPaint(
                               context.springAccent,
                               context.springIsDark,
                             ),
-                          )
-),
-);
+                          );
                         },
                       ),
                     ),
-                  ),
-);
+                  );
                 },
               ),
               const SizedBox(height: 10),

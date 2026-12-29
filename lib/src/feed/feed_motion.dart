@@ -3,11 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
-import '../core/spring_accessibility.dart';
-import '../core/spring_haptics.dart';
-import '../core/spring_motion.dart';
 import '../theme/spring_palettes.dart';
 
 /// Shine finishes for [SpringTiltShineCard].
@@ -267,76 +265,24 @@ class SpringTiltShineCard extends StatefulWidget {
 }
 
 class _SpringTiltShineCardState extends State<SpringTiltShineCard>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   Offset _tilt = Offset.zero;
-  Offset _tiltFrom = Offset.zero;
   late final AnimationController _spin = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   );
 
-  /// Springs the card flat on release, with a small overshoot
-  /// past flat before it settles (follow-through), instead of
-  /// snapping straight to zero.
-  late final AnimationController _return = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 460),
-  )..addListener(() {
-      if (!mounted) return;
-      final k = Curves.easeOutBack.transform(_return.value);
-      setState(() => _tilt = _tiltFrom * (1 - k));
-    });
-
   @override
   void dispose() {
     _spin.dispose();
-    _return.dispose();
     super.dispose();
   }
 
-  bool get _reduced =>
-      context.springMotion.shouldReduceMotion(context);
-
   void _update(Offset local, Size size) {
-    _return.stop();
     setState(() {
       _tilt = Offset(
         ((local.dx / size.width) - 0.5).clamp(-0.5, 0.5),
         ((local.dy / size.height) - 0.5).clamp(-0.5, 0.5),
-      );
-    });
-  }
-
-  void _release() {
-    if (_tilt == Offset.zero) return;
-    if (_reduced) {
-      setState(() => _tilt = Offset.zero);
-      return;
-    }
-    _tiltFrom = _tilt;
-    _return.duration = context.springMotion
-        .durationFor(const Duration(milliseconds: 460));
-    _return.forward(from: 0);
-  }
-
-  void _spinCard() {
-    SpringHaptics.selection();
-    if (_reduced) {
-      _spin.value = 0;
-      return;
-    }
-    _spin.duration = context.springMotion
-        .durationFor(const Duration(milliseconds: 1400));
-    _spin.forward(from: 0);
-  }
-
-  /// Keyboard tilt: arrows lean the card, Enter/Space spins it.
-  void _nudge(double dx, double dy) {
-    _return.stop();
-    setState(() {
-      _tilt = Offset(
-        (_tilt.dx + dx).clamp(-0.5, 0.5),
-        (_tilt.dy + dy).clamp(-0.5, 0.5),
       );
     });
   }
@@ -350,33 +296,19 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
           final primary = context.springPrimary;
           final deep = context.springDeep;
           final accent = context.springAccent;
-          final lite =
-              context.springQuality == SpringMotionQuality.lite;
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                value: widget.subtitle,
-                hint: 'Drag to tilt, or use arrow keys',
-                child: SpringFocusable(
-                  label: widget.title,
-                  onActivate: _spinCard,
-                  onIncrease: () => _nudge(0.12, -0.12),
-                  onDecrease: () => _nudge(-0.12, 0.12),
-                  child: LayoutBuilder(
+              LayoutBuilder(
                 builder: (context, constraints) {
-                  final width = math.min(
-                    constraints.maxWidth.isFinite
-                        ? constraints.maxWidth
-                        : 340.0,
-                    340.0,
-                  );
+                  final width = math.min(constraints.maxWidth, 340.0);
                   final size = Size(width, width * 0.60);
                   return Listener(
                     onPointerDown: (e) => _update(e.localPosition, size),
                     onPointerMove: (e) => _update(e.localPosition, size),
-                    onPointerUp: (_) => _release(),
-                    onPointerCancel: (_) => _release(),
+                    onPointerUp: (_) => setState(() => _tilt = Offset.zero),
+                    onPointerCancel: (_) =>
+                        setState(() => _tilt = Offset.zero),
                     child: AnimatedBuilder(
                       animation: _spin,
                       builder: (context, child) {
@@ -448,16 +380,11 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                                       child: const SizedBox.expand(),
                                     ),
                                     Positioned.fill(
-                                      child: RepaintBoundary(
-                                        child: SpringDecorative(
-                                          child: CustomPaint(
-                                            painter: _ShinePainter(
-                                              style: widget.style,
-                                              tilt: _tilt,
-                                              accent: accent,
-                                              lite: lite,
-                                            ),
-                                          ),
+                                      child: CustomPaint(
+                                        painter: _ShinePainter(
+                                          style: widget.style,
+                                          tilt: _tilt,
+                                          accent: accent,
                                         ),
                                       ),
                                     ),
@@ -490,8 +417,6 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                                           const Spacer(),
                                           Text(
                                             widget.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 24,
@@ -500,8 +425,6 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                                           ),
                                           Text(
                                             widget.subtitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               color: Colors.white70,
                                               fontSize: 13,
@@ -510,8 +433,6 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                                           const SizedBox(height: 8),
                                           const Text(
                                             '••••  4242',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: Colors.white,
                                               letterSpacing: 3,
@@ -531,12 +452,10 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                     ),
                   );
                 },
-                  ),
-                ),
               ),
               const SizedBox(height: 10),
               TextButton.icon(
-                onPressed: _spinCard,
+                onPressed: () => _spin.forward(from: 0),
                 icon: const Icon(Icons.threesixty_rounded, size: 18),
                 label: const Text('Spin'),
               ),
@@ -553,15 +472,11 @@ class _ShinePainter extends CustomPainter {
     required this.style,
     required this.tilt,
     required this.accent,
-    this.lite = false,
   });
 
   final SpringShineStyle style;
   final Offset tilt;
   final Color accent;
-
-  /// Lite quality: a third of the glitter, wider etched lines.
-  final bool lite;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -596,7 +511,7 @@ class _ShinePainter extends CustomPainter {
           const Color(0xFFFFF59D).withValues(alpha: 0.45),
           const Color(0xFFB39DDB).withValues(alpha: 0.45),
         ]);
-        _glitter(canvas, size, lite ? 30 : 90);
+        _glitter(canvas, size, 90);
       case SpringShineStyle.cosmos:
         canvas.drawRect(
           rect,
@@ -609,14 +524,14 @@ class _ShinePainter extends CustomPainter {
               ],
             ).createShader(Rect.fromCircle(center: spot, radius: size.width)),
         );
-        _glitter(canvas, size, lite ? 20 : 60);
+        _glitter(canvas, size, 60);
       case SpringShineStyle.galaxy:
         _band(canvas, size, [
           const Color(0xFF8AF3FF).withValues(alpha: 0.35),
           const Color(0xFFFF8AD8).withValues(alpha: 0.35),
           Colors.white.withValues(alpha: 0.25),
         ]);
-        _glitter(canvas, size, lite ? 50 : 180);
+        _glitter(canvas, size, 180);
       case SpringShineStyle.silver:
         _band(canvas, size, [
           Colors.white.withValues(alpha: 0),
@@ -637,7 +552,7 @@ class _ShinePainter extends CustomPainter {
         final paint = Paint()
           ..color = Colors.white.withValues(alpha: 0.20)
           ..strokeWidth = 1;
-        for (var x = -size.height; x < size.width; x += lite ? 14 : 7) {
+        for (var x = -size.height; x < size.width; x += 7) {
           canvas.drawLine(
             Offset(x + tilt.dx * 30, 0),
             Offset(x + size.height + tilt.dx * 30, size.height),
@@ -690,10 +605,7 @@ class _ShinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ShinePainter old) =>
-      old.style != style ||
-      old.tilt != tilt ||
-      old.accent != accent ||
-      old.lite != lite;
+      old.style != style || old.tilt != tilt || old.accent != accent;
 }
 
 /// A chart whose entrance is a clip-rect reveal (no per-frame path
@@ -730,43 +642,9 @@ class _SpringClipChartState extends State<SpringClipChart>
   int? _scrub;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Reduced motion: the chart rests fully revealed.
-    if (context.springMotion.shouldReduceMotion(context)) {
-      _reveal.stop();
-      _reveal.value = 1;
-    }
-  }
-
-  @override
   void didUpdateWidget(SpringClipChart old) {
     super.didUpdateWidget(old);
-    if (old.style != widget.style) _replay();
-    if (_scrub != null && _scrub! >= widget.points.length) {
-      _scrub = widget.points.isEmpty ? null : widget.points.length - 1;
-    }
-  }
-
-  void _replay() {
-    if (context.springMotion.shouldReduceMotion(context)) {
-      _reveal.value = 1;
-      return;
-    }
-    _reveal.duration = context.springMotion
-        .durationFor(const Duration(milliseconds: 900));
-    _reveal.forward(from: 0);
-  }
-
-  /// Keyboard / screen-reader scrubbing, one point at a time.
-  void _step(int delta) {
-    if (widget.points.isEmpty) return;
-    final next = ((_scrub ?? 0) + delta)
-        .clamp(0, widget.points.length - 1);
-    if (next != _scrub) {
-      SpringHaptics.selection();
-      setState(() => _scrub = next);
-    }
+    if (old.style != widget.style) _reveal.forward(from: 0);
   }
 
   @override
@@ -776,12 +654,11 @@ class _SpringClipChartState extends State<SpringClipChart>
   }
 
   void _scrubAt(Offset local, double width) {
-    if (widget.points.isEmpty || width <= 0) return;
     final i = (local.dx / width * widget.points.length)
         .floor()
         .clamp(0, widget.points.length - 1);
     if (i != _scrub) {
-      SpringHaptics.selection();
+      HapticFeedback.selectionClick();
       setState(() => _scrub = i);
     }
   }
@@ -792,43 +669,21 @@ class _SpringClipChartState extends State<SpringClipChart>
       color: widget.color,
       child: Builder(
         builder: (context) {
-          final lite =
-              context.springQuality == SpringMotionQuality.lite;
-          final scrubLabel = _scrub == null || widget.points.isEmpty
-              ? 'No point selected'
-              : 'Point ${_scrub! + 1} of ${widget.points.length}: '
-                  '${widget.points[_scrub!].toStringAsFixed(0)}';
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                value: scrubLabel,
-                hint: 'Drag to scrub, or use arrow keys',
-                child: SpringFocusable(
-                  label: '${widget.style.name} chart',
-                  onActivate: _replay,
-                  onIncrease: () => _step(1),
-                  onDecrease: () => _step(-1),
-                  child: LayoutBuilder(
+              LayoutBuilder(
                 builder: (context, constraints) {
-                  final width = constraints.maxWidth.isFinite
-                      ? constraints.maxWidth
-                      : 340.0;
+                  final width = constraints.maxWidth;
                   return GestureDetector(
                     onHorizontalDragStart: (d) =>
                         _scrubAt(d.localPosition, width),
                     onHorizontalDragUpdate: (d) =>
                         _scrubAt(d.localPosition, width),
-                    // The scrubbed value stays after release so the
-                    // reader can keep it; Replay clears the reveal,
-                    // not the reading.
-                    onHorizontalDragEnd: (_) {},
-                    onHorizontalDragCancel: () {},
+                    onHorizontalDragEnd: (_) =>
+                        setState(() => _scrub = null),
                     onTapDown: (d) => _scrubAt(d.localPosition, width),
-                    excludeFromSemantics: true,
-                    child: RepaintBoundary(
-                      child: SpringDecorative(
-                        child: AnimatedBuilder(
+                    child: AnimatedBuilder(
                       animation: _reveal,
                       builder: (context, _) => CustomPaint(
                         size: Size(width, 180),
@@ -843,33 +698,24 @@ class _SpringClipChartState extends State<SpringClipChart>
                           accent: context.springAccent,
                           ink: context.springInk,
                           grid: context.springInk.withValues(alpha: 0.12),
-                          lite: lite,
-                        ),
-                      ),
                         ),
                       ),
                     ),
                   );
                 },
-                  ),
-                ),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(
-                    child: Text(
-                    _scrub == null || widget.points.isEmpty
+                  Text(
+                    _scrub == null
                         ? 'Drag to scrub'
                         : 'Point ${_scrub! + 1}: '
                             '${widget.points[_scrub!].toStringAsFixed(0)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: context.springSubInk),
-                    ),
                   ),
                   TextButton.icon(
-                    onPressed: _replay,
+                    onPressed: () => _reveal.forward(from: 0),
                     icon: const Icon(Icons.replay_rounded, size: 18),
                     label: const Text('Replay'),
                   ),
@@ -894,7 +740,6 @@ class _ClipChartPainter extends CustomPainter {
     required this.accent,
     required this.ink,
     required this.grid,
-    this.lite = false,
   });
 
   final List<double> points;
@@ -907,16 +752,10 @@ class _ClipChartPainter extends CustomPainter {
   final Color ink;
   final Color grid;
 
-  /// Lite quality: sparser dashed grid.
-  final bool lite;
-
   @override
   void paint(Canvas canvas, Size size) {
-    // Degenerate data must not crash the painter: an empty or
-    // single-point series simply draws nothing to scrub.
-    if (points.length < 2 || size.width <= 16) return;
     final plot = Rect.fromLTWH(8, 24, size.width - 16, size.height - 44);
-    final maxV = math.max(points.reduce(math.max) * 1.15, 1.0);
+    final maxV = points.reduce(math.max) * 1.15;
     Offset at(int i) => Offset(
           plot.left + plot.width * i / (points.length - 1),
           plot.bottom - plot.height * points[i] / maxV,
@@ -926,7 +765,7 @@ class _ClipChartPainter extends CustomPainter {
       ..strokeWidth = 1;
     for (var r = 0; r <= 3; r++) {
       final y = plot.top + plot.height * r / 3;
-      for (var x = plot.left; x < plot.right; x += lite ? 20 : 10) {
+      for (var x = plot.left; x < plot.right; x += 10) {
         canvas.drawLine(Offset(x, y), Offset(x + 5, y), gridPaint);
       }
     }
@@ -1400,13 +1239,7 @@ class _ClipChartPainter extends CustomPainter {
       old.progress != progress ||
       old.scrub != scrub ||
       old.style != style ||
-      old.points != points ||
-      old.primary != primary ||
-      old.deep != deep ||
-      old.accent != accent ||
-      old.ink != ink ||
-      old.grid != grid ||
-      old.lite != lite;
+      old.primary != primary;
 }
 
 /// A card that morphs into a fullscreen page, dialog or sheet with
@@ -1444,51 +1277,23 @@ class SpringExpandableCard extends StatefulWidget {
 }
 
 class _SpringExpandableCardState extends State<SpringExpandableCard>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 650),
   );
   double _drag = 0;
-  double _dragFrom = 0;
-
-  /// Springs a released drag back home instead of snapping the
-  /// card to zero offset in one frame.
-  late final AnimationController _dragReturn = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  )..addListener(() {
-      if (!mounted) return;
-      final k = Curves.easeOutBack.transform(_dragReturn.value);
-      setState(() => _drag = _dragFrom * (1 - k));
-    });
 
   @override
   void dispose() {
     _c.dispose();
-    _dragReturn.dispose();
     super.dispose();
   }
 
-  bool get _reduced =>
-      context.springMotion.shouldReduceMotion(context);
-
   void _toggle() {
-    SpringHaptics.selection();
-    _dragReturn.stop();
-    _drag = 0;
-    if (_reduced) {
-      // Settled end state, no morph travel.
-      _c.value = _c.value > 0.5 ? 0 : 1;
-      return;
-    }
+    HapticFeedback.selectionClick();
     if (_c.value > 0.5) {
-      _c.animateTo(
-        0,
-        curve: Curves.easeOutCubic,
-        duration: context.springMotion
-            .durationFor(const Duration(milliseconds: 480)),
-      );
+      _c.animateTo(0, curve: Curves.easeOutCubic);
     } else {
       _c.animateTo(
         1,
@@ -1497,44 +1302,16 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
           SpringExpandPhysics.bouncy => Curves.easeOutBack,
           SpringExpandPhysics.gentle => Curves.easeInOutCubic,
         },
-        duration: context.springMotion.durationFor(
-          switch (widget.physics) {
-            SpringExpandPhysics.snappy =>
-              const Duration(milliseconds: 380),
-            SpringExpandPhysics.bouncy =>
-              const Duration(milliseconds: 650),
-            SpringExpandPhysics.gentle =>
-              const Duration(milliseconds: 900),
-          },
-        ),
+        duration: switch (widget.physics) {
+          SpringExpandPhysics.snappy =>
+            const Duration(milliseconds: 380),
+          SpringExpandPhysics.bouncy =>
+            const Duration(milliseconds: 650),
+          SpringExpandPhysics.gentle =>
+            const Duration(milliseconds: 900),
+        },
       );
     }
-  }
-
-  void _endDrag(double velocity) {
-    if (_drag > 90 || velocity > 700) {
-      SpringHaptics.impact();
-      if (_reduced) {
-        setState(() => _drag = 0);
-        _c.value = 0;
-        return;
-      }
-      _c.animateTo(
-        0,
-        curve: Curves.easeOutCubic,
-        duration: context.springMotion
-            .durationFor(const Duration(milliseconds: 480)),
-      );
-    }
-    if (_drag == 0) return;
-    if (_reduced) {
-      setState(() => _drag = 0);
-      return;
-    }
-    _dragFrom = _drag;
-    _dragReturn.duration = context.springMotion
-        .durationFor(const Duration(milliseconds: 420));
-    _dragReturn.forward(from: 0);
   }
 
   @override
@@ -1543,17 +1320,12 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
       color: widget.color,
       child: Builder(
         builder: (context) {
-          // Large text needs a taller expanded card, or the body
-          // and chips overflow the fixed target height.
-          final textScale =
-              MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
           final targetHeight = switch (widget.mode) {
-                SpringExpandMode.fullscreen => 420.0,
-                SpringExpandMode.dialog => 300.0,
-                SpringExpandMode.sheet => 340.0,
-                SpringExpandMode.custom => 260.0,
-              } *
-              textScale;
+            SpringExpandMode.fullscreen => 420.0,
+            SpringExpandMode.dialog => 300.0,
+            SpringExpandMode.sheet => 340.0,
+            SpringExpandMode.custom => 260.0,
+          };
           return AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
@@ -1572,31 +1344,21 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                     : Alignment.center,
                 child: FractionallySizedBox(
                   widthFactor: widthFactor,
-                  child: Semantics(
-                    value: eased > 0.5 ? 'Expanded' : 'Collapsed',
-                    hint: eased > 0.5
-                        ? 'Double tap or drag down to close'
-                        : 'Double tap to expand',
-                    child: SpringFocusable(
-                      label: widget.title,
-                      onActivate: _toggle,
-                      child: GestureDetector(
+                  child: GestureDetector(
                     onTap: _toggle,
-                    excludeFromSemantics: true,
-                    // Only claim vertical drags once expanded, so a
-                    // collapsed card never blocks page scrolling.
-                    onVerticalDragUpdate: eased > 0.5
-                        ? (d) {
-                            _dragReturn.stop();
-                            setState(() => _drag =
-                                (_drag + d.delta.dy).clamp(0.0, 220.0));
-                          }
-                        : null,
-                    onVerticalDragEnd: eased > 0.5
-                        ? (d) => _endDrag(d.primaryVelocity ?? 0)
-                        : null,
-                    onVerticalDragCancel:
-                        eased > 0.5 ? () => _endDrag(0) : null,
+                    onVerticalDragUpdate: (d) {
+                      if (_c.value > 0.9) {
+                        setState(() => _drag =
+                            (_drag + d.delta.dy).clamp(0.0, 220.0));
+                      }
+                    },
+                    onVerticalDragEnd: (d) {
+                      if (_drag > 90 ||
+                          (d.primaryVelocity ?? 0) > 700) {
+                        _c.animateTo(0, curve: Curves.easeOutCubic);
+                      }
+                      setState(() => _drag = 0);
+                    },
                     child: Transform.translate(
                       offset: Offset(0, _drag),
                       child: Container(
@@ -1635,8 +1397,6 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                             const SizedBox(height: 12),
                             Text(
                               widget.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: ui.lerpDouble(20, 30, eased),
@@ -1645,8 +1405,6 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                             ),
                             Text(
                               widget.subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: Colors.white70),
                             ),
                             if (eased > 0.35) ...[
@@ -1660,8 +1418,6 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                                   'morph instead of cross-fading, and a '
                                   'drag down hands its speed to the '
                                   'collapse.',
-                                  maxLines: 6,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: Colors.white,
                                     height: 1.45,
@@ -1693,8 +1449,6 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                             ],
                           ],
                         ),
-                      ),
-                    ),
                       ),
                     ),
                   ),
@@ -1757,54 +1511,29 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
     super.dispose();
   }
 
-  bool get _reduced =>
-      context.springMotion.shouldReduceMotion(context);
-
-  /// Programmatic refresh: the keyboard / screen-reader path,
-  /// which cannot pull.
-  void _refreshNow() {
-    if (_refreshing) return;
-    setState(() => _pull = _trigger);
-    _release();
-  }
-
   Future<void> _release() async {
     if (_pull >= _trigger && !_refreshing) {
-      final reduced = _reduced;
       setState(() {
         _refreshing = true;
         _done = false;
         _pull = _extent;
       });
-      // Reduced motion: the indicator rests instead of spinning,
-      // and the refresh settles without the long waits.
-      if (!reduced) _spin.repeat();
-      SpringHaptics.impact();
-      await Future<void>.delayed(
-        reduced
-            ? Duration.zero
-            : context.springMotion
-                .durationFor(const Duration(milliseconds: 1300)),
-      );
+      _spin.repeat();
+      HapticFeedback.mediumImpact();
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
       if (!mounted) return;
       _spin.stop();
       setState(() {
         _refreshing = false;
         _done = true;
       });
-      SpringHaptics.success();
-      await Future<void>.delayed(
-        reduced
-            ? Duration.zero
-            : context.springMotion
-                .durationFor(const Duration(milliseconds: 650)),
-      );
+      await Future<void>.delayed(const Duration(milliseconds: 650));
       if (!mounted) return;
       setState(() {
         _done = false;
         _pull = 0;
       });
-    } else if (!_refreshing) {
+    } else {
       setState(() => _pull = 0);
     }
   }
@@ -1839,28 +1568,12 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
           final indicatorY = switch (widget.motion) {
             SpringPullMotion.fixed => 10.0,
             SpringPullMotion.follow => _pull - _extent + 10,
-            // Follows the content until fully revealed, then holds
-            // at the edge while the content keeps moving.
             SpringPullMotion.unFollow =>
-              math.min(_pull, _extent) - _extent + 10,
+              math.min(_pull, _extent) - _extent + 10 + _extent - 10,
           };
           final contentY =
               widget.motion == SpringPullMotion.fixed ? 0.0 : _pull;
-          final status = _refreshing
-              ? 'Refreshing'
-              : _done
-                  ? 'Updated just now'
-                  : _pull >= _trigger
-                      ? 'Release to refresh'
-                      : 'Pull down to refresh';
-          return Semantics(
-            value: status,
-            liveRegion: _refreshing || _done,
-            hint: 'Drag down, or double tap to refresh',
-            child: SpringFocusable(
-              label: 'Pull to refresh',
-              onActivate: _refreshNow,
-              child: GestureDetector(
+          return GestureDetector(
             onVerticalDragUpdate: (d) {
               if (_refreshing) return;
               setState(() {
@@ -1869,9 +1582,6 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
               });
             },
             onVerticalDragEnd: (_) => _release(),
-            // A cancelled drag must not leave the surface pulled.
-            onVerticalDragCancel: _release,
-            excludeFromSemantics: true,
             child: Container(
               height: 300,
               decoration: BoxDecoration(
@@ -1930,10 +1640,7 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                       child: Column(
                         children: [
                           const SizedBox(height: 14),
-                          Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
+                          Text(
                             _refreshing
                                 ? 'Refreshing…'
                                 : _done
@@ -1941,13 +1648,9 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                                     : _pull >= _trigger
                                         ? 'Release to refresh'
                                         : 'Pull down',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: context.springSubInk,
                               fontWeight: FontWeight.w600,
-                            ),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -1975,8 +1678,6 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                                   Expanded(
                                     child: Text(
                                       'Route ${i + 1} update',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: context.springInk,
                                         fontWeight: FontWeight.w600,
@@ -1997,8 +1698,6 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                     ),
                   ],
                 ),
-              ),
-            ),
               ),
             ),
           );
@@ -2072,14 +1771,11 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
     _fx.reset();
   }
 
-  bool get _reduced =>
-      context.springMotion.shouldReduceMotion(context);
-
   void _tap(String key) {
     if (_phase == _OtpPhase.verifying || _phase == _OtpPhase.success) {
       return;
     }
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     setState(() {
       _phase = _OtpPhase.entering;
       if (key == '⌫') {
@@ -2095,36 +1791,19 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
 
   void _verify() {
     setState(() => _phase = _OtpPhase.verifying);
-    if (_reduced) {
-      // Settled finale frame, no choreography travel.
-      _fx.value = 1;
-    } else {
-      _fx.duration = context.springMotion
-          .durationFor(const Duration(milliseconds: 1100));
-      _fx.forward(from: 0);
-    }
-    _timer = Timer(
-      _reduced
-          ? Duration.zero
-          : context.springMotion
-              .durationFor(const Duration(milliseconds: 1150)),
-      () {
-        if (!mounted) return;
-        if (_code == '1234') {
-          setState(() => _phase = _OtpPhase.success);
-          SpringHaptics.success();
-          widget.onVerified?.call();
-        } else {
-          setState(() => _phase = _OtpPhase.error);
-          if (!_reduced) {
-            _shake.duration = context.springMotion
-                .durationFor(const Duration(milliseconds: 420));
-            _shake.forward(from: 0);
-          }
-          SpringHaptics.warning();
-        }
-      },
-    );
+    _fx.forward(from: 0);
+    _timer = Timer(const Duration(milliseconds: 1150), () {
+      if (!mounted) return;
+      if (_code == '1234') {
+        setState(() => _phase = _OtpPhase.success);
+        HapticFeedback.mediumImpact();
+        widget.onVerified?.call();
+      } else {
+        setState(() => _phase = _OtpPhase.error);
+        _shake.forward(from: 0);
+        HapticFeedback.heavyImpact();
+      }
+    });
   }
 
   @override
@@ -2133,8 +1812,6 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
       color: widget.color,
       child: Builder(
         builder: (context) {
-          final lite =
-              context.springQuality == SpringMotionQuality.lite;
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2154,41 +1831,27 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
                         alignment: Alignment.center,
                         children: [
                           Positioned.fill(
-                            child: RepaintBoundary(
-                              child: SpringDecorative(
-                                child: CustomPaint(
-                                  painter: _OtpFxPainter(
-                                    style: widget.style,
-                                    phase: _phase,
-                                    t: _fx.value,
-                                    filled: _code.length,
-                                    primary: context.springPrimary,
-                                    deep: context.springDeep,
-                                    accent: context.springAccent,
-                                    lite: lite,
-                                  ),
-                                ),
+                            child: CustomPaint(
+                              painter: _OtpFxPainter(
+                                style: widget.style,
+                                phase: _phase,
+                                t: _fx.value,
+                                filled: _code.length,
+                                primary: context.springPrimary,
+                                deep: context.springDeep,
+                                accent: context.springAccent,
                               ),
                             ),
                           ),
                           if (_phase == _OtpPhase.success)
-                            SpringDecorative(
-                              child: _successBadge(context),
-                            )
+                            _successBadge(context)
                           else
-                            Semantics(
-                              label: 'Verification code',
-                              value: '${_code.length} of 4 digits entered',
-                              child: SpringDecorative(
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.center,
-                                  children: [
-                                    for (var i = 0; i < 4; i++)
-                                      _slot(context, i),
-                                  ],
-                                ),
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < 4; i++)
+                                  _slot(context, i),
+                              ],
                             ),
                         ],
                       ),
@@ -2196,24 +1859,18 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
                   );
                 },
               ),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  switch (_phase) {
-                    _OtpPhase.entering => 'Enter 1234 to verify',
-                    _OtpPhase.verifying => 'Verifying…',
-                    _OtpPhase.success => 'Verified & secured',
-                    _OtpPhase.error => 'Wrong code — try 1234',
-                  },
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: _phase == _OtpPhase.error
-                        ? Colors.redAccent
-                        : context.springSubInk,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                switch (_phase) {
+                  _OtpPhase.entering => 'Enter 1234 to verify',
+                  _OtpPhase.verifying => 'Verifying…',
+                  _OtpPhase.success => 'Verified & secured',
+                  _OtpPhase.error => 'Wrong code — try 1234',
+                },
+                style: TextStyle(
+                  color: _phase == _OtpPhase.error
+                      ? Colors.redAccent
+                      : context.springSubInk,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 12),
@@ -2345,8 +2002,6 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
                           ? '●'
                           : _code[i])
                       : '',
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.3),
                   style: TextStyle(
                     color: widget.style == SpringFeedOtpStyle.liquid
                         ? Colors.white
@@ -2372,39 +2027,22 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
   }
 
   Widget _key(BuildContext context, String label, {VoidCallback? onTap}) {
-    final action = onTap ?? () => _tap(label);
-    final semanticLabel = switch (label) {
-      '⌫' => 'Delete digit',
-      '↺' => 'Reset code',
-      _ => 'Digit $label',
-    };
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      onTap: action,
-      child: SpringTouchTarget(
-        child: Material(
-          color: context.springSurface,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: action,
-            excludeFromSemantics: true,
-            child: SizedBox(
-              width: 52,
-              // 48 minimum touch target height.
-              height: 48,
-              child: Center(
-                child: SpringDecorative(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: context.springInk,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+    return Material(
+      color: context.springSurface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap ?? () => _tap(label),
+        child: SizedBox(
+          width: 52,
+          height: 46,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: context.springInk,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -2443,7 +2081,7 @@ class _LiquidSlotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LiquidSlotPainter old) =>
-      old.wave != wave || old.color != color || old.level != level;
+      old.wave != wave || old.color != color;
 }
 
 class _OtpFxPainter extends CustomPainter {
@@ -2455,7 +2093,6 @@ class _OtpFxPainter extends CustomPainter {
     required this.primary,
     required this.deep,
     required this.accent,
-    this.lite = false,
   });
 
   final SpringFeedOtpStyle style;
@@ -2465,9 +2102,6 @@ class _OtpFxPainter extends CustomPainter {
   final Color primary;
   final Color deep;
   final Color accent;
-
-  /// Lite quality: fewer orbit/spark particles.
-  final bool lite;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2542,7 +2176,7 @@ class _OtpFxPainter extends CustomPainter {
             arc,
           );
         }
-        for (var i = 0; i < (lite ? 6 : 14); i++) {
+        for (var i = 0; i < 14; i++) {
           final a = i * 2.4 + t * 3;
           canvas.drawCircle(
             centre + Offset(math.cos(a) * 130, math.sin(a) * 58),
@@ -2654,7 +2288,7 @@ class _OtpFxPainter extends CustomPainter {
         break;
     }
     if (phase == _OtpPhase.success) {
-      for (var i = 0; i < (lite ? 8 : 18); i++) {
+      for (var i = 0; i < 18; i++) {
         final a = i * math.pi / 9;
         final r = 52 + 26 * t;
         canvas.drawCircle(
@@ -2671,11 +2305,7 @@ class _OtpFxPainter extends CustomPainter {
       old.t != t ||
       old.phase != phase ||
       old.filled != filled ||
-      old.style != style ||
-      old.primary != primary ||
-      old.deep != deep ||
-      old.accent != accent ||
-      old.lite != lite;
+      old.style != style;
 }
 
 /// An inline snackbar preview: renders any of the 36 [SpringSnackStyle]
@@ -2721,35 +2351,13 @@ class SpringSnackBarView extends StatefulWidget {
 }
 
 class _SpringSnackBarViewState extends State<SpringSnackBarView>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 4200),
   )..forward();
   bool _visible = true;
   double _dragX = 0;
-  double _dragFrom = 0;
-
-  /// Springs a released swipe back instead of snapping to zero.
-  late final AnimationController _snap = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 380),
-  )..addListener(() {
-      if (!mounted) return;
-      final k = Curves.easeOutBack.transform(_snap.value);
-      setState(() => _dragX = _dragFrom * (1 - k));
-    });
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Reduced motion: rest at the settled entrance frame with a
-    // full countdown bar, instead of travelling in.
-    if (context.springMotion.shouldReduceMotion(context)) {
-      _c.stop();
-      if (_c.value < 0.14) _c.value = 0.14;
-    }
-  }
 
   @override
   void didUpdateWidget(SpringSnackBarView old) {
@@ -2757,53 +2365,14 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
     if (old.style != widget.style || old.type != widget.type) {
       _visible = true;
       _dragX = 0;
-      _replay();
+      _c.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
     _c.dispose();
-    _snap.dispose();
     super.dispose();
-  }
-
-  bool get _reduced =>
-      context.springMotion.shouldReduceMotion(context);
-
-  void _replay() {
-    if (_reduced) {
-      _c.stop();
-      _c.value = 0.14;
-      return;
-    }
-    _c.duration = context.springMotion
-        .durationFor(const Duration(milliseconds: 4200));
-    _c.forward(from: 0);
-  }
-
-  void _dismiss() {
-    SpringHaptics.selection();
-    setState(() {
-      _visible = false;
-      _dragX = 0;
-    });
-  }
-
-  void _endDrag() {
-    if (_dragX.abs() > 90) {
-      _dismiss();
-      return;
-    }
-    if (_dragX == 0) return;
-    if (_reduced) {
-      setState(() => _dragX = 0);
-      return;
-    }
-    _dragFrom = _dragX;
-    _snap.duration = context.springMotion
-        .durationFor(const Duration(milliseconds: 380));
-    _snap.forward(from: 0);
   }
 
   Color _typeColor(BuildContext context) => switch (widget.type) {
@@ -2844,12 +2413,11 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                 avatar: const Icon(Icons.replay_rounded, size: 18),
                 label: const Text('Show snackbar'),
                 onPressed: () {
-                  SpringHaptics.selection();
                   setState(() {
                     _visible = true;
                     _dragX = 0;
                   });
-                  _replay();
+                  _c.forward(from: 0);
                 },
               ),
             );
@@ -2860,30 +2428,22 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
               final enter =
                   Curves.easeOutBack.transform((_c.value / 0.14).clamp(0.0, 1.0));
               final progress = 1 - ((_c.value - 0.14) / 0.86).clamp(0.0, 1.0);
-              // Swipe feedback: the bar fades as it is dragged
-              // toward the dismiss threshold.
-              final dragFade =
-                  1 - (_dragX.abs() / 220).clamp(0.0, 0.55);
               return Transform.translate(
                 offset: Offset(_dragX, (1 - enter) * 36),
                 child: Opacity(
-                  opacity: enter.clamp(0.0, 1.0) * dragFade,
-                  child: Semantics(
-                    container: true,
-                    label: '${widget.title}. ${widget.message}',
-                    hint: 'Swipe to dismiss, double tap to replay',
-                    onTap: _replay,
-                    child: GestureDetector(
-                      onHorizontalDragUpdate: (d) {
-                        _snap.stop();
-                        setState(() => _dragX += d.delta.dx);
-                      },
-                      onHorizontalDragEnd: (_) => _endDrag(),
-                      onHorizontalDragCancel: _endDrag,
-                      onTap: _replay,
-                      excludeFromSemantics: true,
-                      child: _body(context, progress),
-                    ),
+                  opacity: enter.clamp(0.0, 1.0),
+                  child: GestureDetector(
+                    onHorizontalDragUpdate: (d) =>
+                        setState(() => _dragX += d.delta.dx),
+                    onHorizontalDragEnd: (d) {
+                      if (_dragX.abs() > 90) {
+                        setState(() => _visible = false);
+                      } else {
+                        setState(() => _dragX = 0);
+                      }
+                    },
+                    onTap: () => _c.forward(from: 0),
+                    child: _body(context, progress),
                   ),
                 ),
               );
@@ -2896,7 +2456,6 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
 
   Widget _body(BuildContext context, double progress) {
     final style = widget.style;
-    final lite = context.springQuality == SpringMotionQuality.lite;
     final typeColor = _typeColor(context);
     final dark = context.springIsDark;
     final glass = style == SpringSnackStyle.frosted ||
@@ -3068,8 +2627,7 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
           if (style != SpringSnackStyle.iconOnly) ...[
             const SizedBox(width: 12),
             Flexible(
-              child: SpringDecorative(
-                child: singleLine
+              child: singleLine
                   ? Text(
                       widget.message,
                       maxLines: 1,
@@ -3088,8 +2646,6 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                             Flexible(
                               child: Text(
                                 widget.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: ink,
                                   fontWeight: FontWeight.w800,
@@ -3106,21 +2662,17 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                         ),
                         Text(
                           widget.message,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: subInk, fontSize: 13),
                         ),
                       ],
                     ),
-              ),
             ),
           ],
           if (widget.actionLabel != null &&
               style != SpringSnackStyle.iconOnly) ...[
             const SizedBox(width: 10),
             if (style == SpringSnackStyle.progressBar)
-              SpringDecorative(
-                child: Stack(
+              Stack(
                 alignment: Alignment.center,
                 children: [
                   SizedBox(
@@ -3142,33 +2694,19 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                     ),
                   ),
                 ],
-                ),
               ),
-            SpringTouchTarget(
-              child: TextButton(
-                // Always enabled: a label with no callback still
-                // acknowledges the tap instead of looking live
-                // while doing nothing.
-                onPressed: () {
-                  SpringHaptics.selection();
-                  widget.onAction?.call();
-                },
-                child: Text(
-                  widget.actionLabel!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      TextStyle(color: ink, fontWeight: FontWeight.w800),
-                ),
+            TextButton(
+              onPressed: widget.onAction,
+              child: Text(
+                widget.actionLabel!,
+                style: TextStyle(color: ink, fontWeight: FontWeight.w800),
               ),
             ),
           ],
-          SpringTouchTarget(
-            child: IconButton(
-              tooltip: 'Dismiss',
-              onPressed: _dismiss,
-              icon: Icon(Icons.close_rounded, color: subInk, size: 18),
-            ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() => _visible = false),
+            icon: Icon(Icons.close_rounded, color: subInk, size: 18),
           ),
         ],
       ),
@@ -3208,13 +2746,10 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                 style == SpringSnackStyle.dotted ||
                 style == SpringSnackStyle.spotlight)
               Positioned.fill(
-                child: SpringDecorative(
-                  child: CustomPaint(
-                    painter: _SnackTexturePainter(
-                      style: style,
-                      color: ink,
-                      lite: lite,
-                    ),
+                child: CustomPaint(
+                  painter: _SnackTexturePainter(
+                    style: style,
+                    color: ink,
                   ),
                 ),
               ),
@@ -3271,11 +2806,9 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
       );
     }
     if (style == SpringSnackStyle.iconOnly) {
-      // Wide enough for the icon plus a 48 px dismiss target;
-      // the old 86 px box overflowed its own row.
       snack = Align(
         alignment: Alignment.centerLeft,
-        child: SizedBox(width: 148, child: snack),
+        child: SizedBox(width: 86, child: snack),
       );
     }
     return snack;
@@ -3283,17 +2816,10 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
 }
 
 class _SnackTexturePainter extends CustomPainter {
-  const _SnackTexturePainter({
-    required this.style,
-    required this.color,
-    this.lite = false,
-  });
+  const _SnackTexturePainter({required this.style, required this.color});
 
   final SpringSnackStyle style;
   final Color color;
-
-  /// Lite quality: sparser texture marks.
-  final bool lite;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3310,7 +2836,7 @@ class _SnackTexturePainter extends CustomPainter {
       case SpringSnackStyle.grunge:
         final random = math.Random(7);
         final paint = Paint()..color = color.withValues(alpha: 0.20);
-        for (var i = 0; i < (lite ? 40 : 130); i++) {
+        for (var i = 0; i < 130; i++) {
           canvas.drawCircle(
             Offset(
               random.nextDouble() * size.width,
@@ -3324,7 +2850,7 @@ class _SnackTexturePainter extends CustomPainter {
         final paint = Paint()
           ..color = color.withValues(alpha: 0.14)
           ..strokeWidth = 7;
-        for (var x = -size.height; x < size.width; x += lite ? 36 : 22) {
+        for (var x = -size.height; x < size.width; x += 22) {
           canvas.drawLine(
             Offset(x, size.height),
             Offset(x + size.height, 0),
@@ -3333,8 +2859,8 @@ class _SnackTexturePainter extends CustomPainter {
         }
       case SpringSnackStyle.dotted:
         final paint = Paint()..color = color.withValues(alpha: 0.28);
-        for (var x = 8.0; x < size.width; x += lite ? 26 : 16) {
-          for (var y = 8.0; y < size.height; y += lite ? 26 : 16) {
+        for (var x = 8.0; x < size.width; x += 16) {
+          for (var y = 8.0; y < size.height; y += 16) {
             canvas.drawCircle(Offset(x, y), 1.8, paint);
           }
         }
@@ -3361,7 +2887,7 @@ class _SnackTexturePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SnackTexturePainter old) =>
-      old.style != style || old.color != color || old.lite != lite;
+      old.style != style || old.color != color;
 }
 
 class _DiagonalClipper extends CustomClipper<Path> {

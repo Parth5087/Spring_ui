@@ -2,95 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../buttons/buttons.dart';
 import '../core/glass.dart';
-import '../core/spring_accessibility.dart';
-import '../core/spring_haptics.dart';
-import '../core/spring_motion.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
-
-// ---------------------------------------------------------------------------
-// Accessibility + quality helpers (private; public APIs unchanged).
-//
-// [_springA11y] gives a tappable surface a button role, label, selected /
-// toggled / disabled state and keyboard activation: [SpringFocusable]
-// supplies the labelled button node, focus ring and Enter/Space handling,
-// and the outer [Semantics] merges selected / toggled / value into that
-// node. [touchTarget] enforces the 48px minimum through
-// [SpringTouchTarget] without resizing the painted control.
-// [_SpringAdjustable] is the slider-style variant for scrubbers, ratings
-// and steppers: arrow keys adjust, and the semantics carry value /
-// increased / decreased values.
-// ---------------------------------------------------------------------------
-bool _isLite(BuildContext context) =>
-    context.springQuality == SpringMotionQuality.lite;
-
-Widget _springA11y({
-  required String label,
-  required Widget child,
-  VoidCallback? onActivate,
-  bool? selected,
-  bool? toggled,
-  bool enabled = true,
-  String? value,
-  bool touchTarget = false,
-}) {
-  return Semantics(
-    selected: selected,
-    toggled: toggled,
-    value: value,
-    child: SpringFocusable(
-      label: label,
-      enabled: enabled,
-      onActivate: enabled ? onActivate : null,
-      child: touchTarget ? SpringTouchTarget(child: child) : child,
-    ),
-  );
-}
-
-class _SpringAdjustable extends StatelessWidget {
-  const _SpringAdjustable({
-    required this.label,
-    required this.value,
-    required this.increasedValue,
-    required this.decreasedValue,
-    required this.onIncrease,
-    required this.onDecrease,
-    required this.child,
-    this.enabled = true,
-  });
-
-  final String label;
-  final String value;
-  final String increasedValue;
-  final String decreasedValue;
-  final VoidCallback? onIncrease;
-  final VoidCallback? onDecrease;
-  final Widget child;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final active =
-        enabled && (onIncrease != null || onDecrease != null);
-    return Semantics(
-      slider: true,
-      value: value,
-      increasedValue: increasedValue,
-      decreasedValue: decreasedValue,
-      child: SpringFocusable(
-        label: label,
-        enabled: active,
-        onActivate: active ? onIncrease : null,
-        onIncrease: active ? onIncrease : null,
-        onDecrease: active ? onDecrease : null,
-        child: child,
-      ),
-    );
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Shared polish helpers (private; public APIs unchanged).
@@ -121,10 +38,9 @@ Widget _reveal({
   required Widget child,
   Duration duration = const Duration(milliseconds: 460),
 }) {
-  return Builder(
-    builder: (context) => TweenAnimationBuilder<double>(
+  return TweenAnimationBuilder<double>(
     tween: Tween<double>(end: open ? 1 : 0),
-    duration: context.springMotion.durationFor(duration),
+    duration: duration,
     curve: Curves.easeOutCubic,
     builder: (context, value, child) {
       final v = value.clamp(0.0, 1.0);
@@ -139,13 +55,7 @@ Widget _reveal({
         ),
       );
     },
-    // Collapsed content must not stay reachable by screen reader
-    // or keyboard while it is clipped to zero height.
-    child: ExcludeSemantics(
-      excluding: !open,
-      child: ExcludeFocus(excluding: !open, child: child),
-    ),
-    ),
+    child: child,
   );
 }
 
@@ -155,12 +65,10 @@ Widget _riseIn({
   required int index,
   required Widget child,
 }) {
-  return Builder(
-    builder: (context) => TweenAnimationBuilder<double>(
+  return TweenAnimationBuilder<double>(
     key: key,
     tween: Tween<double>(begin: 0, end: 1),
-    duration: context.springMotion
-        .durationFor(Duration(milliseconds: 520 + index * 90)),
+    duration: Duration(milliseconds: 520 + index * 90),
     curve: Curves.easeOutBack,
     builder: (context, value, child) {
       final v = value.clamp(0.0, 1.0);
@@ -173,7 +81,6 @@ Widget _riseIn({
       );
     },
     child: child,
-    ),
   );
 }
 
@@ -200,12 +107,7 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
       padding: const EdgeInsets.all(18),
       child: Column(
         children: [
-          _springA11y(
-            label: 'Jordan Lee, member, 2 seats, Route 4. '
-                '${_open ? 'Expanded' : 'Collapsed'}',
-            toggled: _open,
-            onActivate: () => setState(() => _open = !_open),
-            child: PressScale(
+          PressScale(
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
@@ -230,15 +132,11 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Jordan Lee',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: context.springInk,
                               fontSize: 17,
                               fontWeight: FontWeight.w900)),
                       Text('Member · 2 seats · Route 4',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: context.springSubInk, fontSize: 12)),
                     ],
@@ -252,7 +150,6 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                       color: context.springSubInk),
                 ),
               ],
-            ),
             ),
           ),
           _reveal(
@@ -269,14 +166,8 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  _springA11y(
-                    label: 'Call driver',
-                    enabled: widget.onCallProfile != null,
-                    onActivate: widget.onCallProfile,
-                    child: PressScale(
-                    // Null callback means disabled, not a dead tap
-                    // that still presses and ticks.
-                    onTap: widget.onCallProfile,
+                  PressScale(
+                    onTap: widget.onCallProfile ?? () {},
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -302,7 +193,6 @@ class _GuardianProfileCardState extends State<GuardianProfileCard> {
                                   fontWeight: FontWeight.w900)),
                         ],
                       ),
-                    ),
                     ),
                   ),
                 ],
@@ -373,7 +263,7 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
     }
     _progress.forward().whenComplete(() {
       if (mounted) {
-        SpringHaptics.success();
+        HapticFeedback.mediumImpact();
         widget.onSaved?.call();
       }
     });
@@ -381,20 +271,7 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _progress,
-      builder: (context, child) => _springA11y(
-        label: _progress.value >= 1
-            ? 'Download saved, tap to reset'
-            : _progress.isAnimating
-                ? 'Downloading, ${(_progress.value * 100).round()} percent'
-                : 'Download pass',
-        value: '${(_progress.value * 10).round() * 10} percent',
-        enabled: !_progress.isAnimating,
-        onActivate: _progress.isAnimating ? null : _start,
-        child: child!,
-      ),
-      child: PressScale(
+    return PressScale(
       onTap: _start,
       child: GlassBox(
         radius: 26,
@@ -412,7 +289,7 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
                     alignment: Alignment.center,
                     children: [
                       CircularProgressIndicator(
-                        value: _progress.value,
+                        value: _progress.value == 0 ? null : _progress.value,
                         strokeWidth: 5,
                         backgroundColor:
                             context.springPrimary.withValues(alpha: 0.15),
@@ -482,7 +359,6 @@ class _LiveDownloadButtonState extends State<LiveDownloadButton>
           ],
         ),
       ),
-      ),
     );
   }
 }
@@ -512,37 +388,23 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _springA11y(
-          label: 'Route 4 members, 7 members, everyone on board. '
-              '${_open ? 'Expanded' : 'Collapsed'}',
-          toggled: _open,
-          onActivate: () => setState(() => _open = !_open),
-          child: PressScale(
+        PressScale(
           onTap: () => setState(() => _open = !_open),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Fan-out spacing shrinks on narrow widths instead of
-              // pushing the last avatar off the card.
-              final openStep = constraints.hasBoundedWidth
-                  ? ((constraints.maxWidth - 52) / 4).clamp(34.0, 62.0)
-                  : 62.0;
-              return SizedBox(
+          child: SizedBox(
             height: 56,
             child: Stack(
               children: [
                 for (var i = 0; i < 4; i++)
                   AnimatedPositioned(
-                    duration: context.springMotion.durationFor(
-                        Duration(milliseconds: 420 + i * 70)),
+                    duration: Duration(milliseconds: 420 + i * 70),
                     curve: Curves.easeOutBack,
-                    left: _open ? i * openStep : i * 34.0,
+                    left: _open ? i * 62.0 : i * 34.0,
                     child: _avatar(_names[i][0], shades[i]),
                   ),
                 AnimatedPositioned(
-                  duration:
-                      context.springMotion.durationFor(const Duration(milliseconds: 700)),
+                  duration: const Duration(milliseconds: 700),
                   curve: Curves.easeOutBack,
-                  left: _open ? 4 * openStep : 4 * 34.0,
+                  left: _open ? 4 * 62.0 : 4 * 34.0,
                   child: Container(
                     width: 52,
                     height: 52,
@@ -561,9 +423,6 @@ class _StudentAvatarStackState extends State<StudentAvatarStack> {
                 ),
               ],
             ),
-              );
-            },
-          ),
           ),
         ),
         SizedBox(height: 12),
@@ -652,28 +511,15 @@ class _BookingStepperState extends State<BookingStepper> {
   int _step = 0; // 0 Plan, 1 Pay, 2 Done
   static const _labels = ['Plan', 'Pay', 'Done'];
 
-  void _advance() {
-    if (_step < 2) {
-      setState(() => _step++);
-      if (_step == 2) {
-        SpringHaptics.success();
-        widget.onBooked?.call();
-      }
-    } else {
-      setState(() => _step = 0);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) => Stack(
+        Stack(
           children: [
             Positioned(
-              left: 26,
-              right: 26,
+              left: 34,
+              right: 34,
               top: 24,
               child: Container(
                 height: 5,
@@ -684,17 +530,15 @@ class _BookingStepperState extends State<BookingStepper> {
               ),
             ),
             Positioned(
-              left: 26,
+              left: 34,
               top: 24,
               child: AnimatedContainer(
-                duration: context.springMotion.durationFor(const Duration(milliseconds: 560)),
+                duration: Duration(milliseconds: 560),
                 curve: Curves.easeOutCubic,
                 height: 5,
-                // Fill follows the widget width, not the screen, so
-                // it lands exactly on the last node in any card.
-                width: constraints.hasBoundedWidth
-                    ? (constraints.maxWidth - 52) * (_step / 2)
-                    : 0,
+                width: _step == 0
+                    ? 0
+                    : (MediaQuery.sizeOf(context).width - 140) * (_step / 2),
                 decoration: BoxDecoration(
                   gradient: context.springFlood,
                   borderRadius: BorderRadius.circular(999),
@@ -779,19 +623,20 @@ class _BookingStepperState extends State<BookingStepper> {
               ],
             ),
           ],
-          ),
         ),
         const SizedBox(height: 20),
-        _springA11y(
-          label: switch (_step) {
-            0 => 'Choose a plan, step 1 of 3',
-            1 => 'Continue to pay, step 2 of 3',
-            _ => 'Booked, view again',
+        PressScale(
+          onTap: () {
+            if (_step < 2) {
+              setState(() => _step++);
+              if (_step == 2) {
+                HapticFeedback.mediumImpact();
+                widget.onBooked?.call();
+              }
+            } else {
+              setState(() => _step = 0);
+            }
           },
-          value: 'Step ${_step + 1} of 3, ${_labels[_step]}',
-          onActivate: _advance,
-          child: PressScale(
-          onTap: _advance,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -822,7 +667,6 @@ class _BookingStepperState extends State<BookingStepper> {
             ),
           ),
         ),
-        ),
       ],
     );
   }
@@ -846,7 +690,7 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
   late final AnimationController _shimmer = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
-  );
+  )..repeat();
 
   @override
   void initState() {
@@ -857,20 +701,9 @@ class _SkeletonTripCardState extends State<SkeletonTripCard>
   void _load() {
     _timer?.cancel();
     setState(() => _loaded = false);
-    if (!_shimmer.isAnimating) _shimmer.repeat();
     _timer = Timer(const Duration(milliseconds: 2200), () {
-      if (mounted) {
-        // Stop shimmering once content replaces the skeleton.
-        _shimmer.stop();
-        setState(() => _loaded = true);
-      }
+      if (mounted) setState(() => _loaded = true);
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_isLite(context)) _shimmer.stop();
   }
 
   @override
@@ -1076,12 +909,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
           children: [
             Expanded(
               flex: 3,
-              child: _springA11y(
-                label: 'Next pickup tomorrow morning 7:40 AM at your gate, Route 4. '
-                    '${_open ? 'Expanded' : 'Collapsed'}',
-                toggled: _open,
-                onActivate: () => setState(() => _open = !_open),
-                child: PressScale(
+              child: PressScale(
                 onTap: () => setState(() => _open = !_open),
                 child: AnimatedContainer(
                   duration: Duration(milliseconds: 460),
@@ -1144,7 +972,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
                     ],
                   ),
                 ),
-              )),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1245,14 +1073,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
         ),
         Padding(
           padding: const EdgeInsets.only(right: 18),
-          child: _springA11y(
-            label: 'Swap pickup and drop',
-            toggled: _swapped,
-            onActivate: () {
-              setState(() => _swapped = !_swapped);
-              widget.onSwapped?.call(_swapped);
-            },
-            child: PressScale(
+          child: PressScale(
             onTap: () {
               setState(() => _swapped = !_swapped);
               widget.onSwapped?.call(_swapped);
@@ -1279,7 +1100,7 @@ class _SwapRouteCardState extends State<SwapRouteCard> {
                 child: const Icon(Icons.swap_vert_rounded, color: Colors.white),
               ),
             ),
-          )),
+          ),
         ),
       ],
     );
@@ -1386,11 +1207,7 @@ class _SparklineTileState extends State<SparklineTile>
   @override
   Widget build(BuildContext context) {
     final positive = widget.change.startsWith('+');
-    return _springA11y(
-      label: '${widget.title}, ${widget.value}, ${widget.change}. '
-          'Tap to replay chart',
-      onActivate: () => _draw.forward(from: 0),
-      child: PressScale(
+    return PressScale(
       onTap: () => _draw.forward(from: 0),
       child: GlassBox(
       radius: 26,
@@ -1433,7 +1250,7 @@ class _SparklineTileState extends State<SparklineTile>
           const SizedBox(height: 10),
           AnimatedBuilder(
             animation: _draw,
-            builder: (context, _) => RepaintBoundary(child: SpringDecorative(child: CustomPaint(
+            builder: (context, _) => CustomPaint(
               size: const Size(double.infinity, 52),
               painter: _SparklinePainter(
                 widget.points,
@@ -1442,10 +1259,9 @@ class _SparklineTileState extends State<SparklineTile>
                 deep: context.springDeep,
                 dot: context.springOpaqueCard,
               ),
-            ))),
+            ),
           ),
         ],
-      ),
       ),
       ),
     );
@@ -1679,11 +1495,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
             ],
           ),
           const SizedBox(height: 16),
-          _springA11y(
-            label: 'Top up together, add 10 trips',
-            value: '$_tripsLeft trips remaining',
-            onActivate: () => setState(() => _tripsLeft += 10),
-            child: PressScale(
+          PressScale(
             onTap: () => setState(() => _tripsLeft += 10),
             child: Container(
               width: double.infinity,
@@ -1704,7 +1516,7 @@ class _PassBalanceSplitState extends State<PassBalanceSplit> {
                   style: TextStyle(
                       color: Colors.white, fontWeight: FontWeight.w900)),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -1730,14 +1542,8 @@ class _CountdownRingState extends State<CountdownRing> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      if (_left <= 0) {
-        timer.cancel();
-        return;
-      }
-      setState(() => _left--);
-      if (_left <= 0) timer.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_left > 0 && mounted) setState(() => _left--);
     });
   }
 
@@ -1780,54 +1586,25 @@ class _CountdownRingState extends State<CountdownRing> {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Per-digit roll: only the changed digit slides.
-                  Semantics(
-                    label: '$text minutes until pickup',
-                    excludeSemantics: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var i = 0; i < text.length; i++)
-                          SizedBox(
-                            width: text[i] == ':' ? 8 : 15,
-                            child: AnimatedSwitcher(
-                              duration: context.springMotion.durationFor(
-                                  const Duration(milliseconds: 340)),
-                              layoutBuilder: (current, previous) =>
-                                  current ?? const SizedBox.shrink(),
-                              transitionBuilder: (child, anim) =>
-                                  ClipRect(
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, 0.45),
-                                    end: Offset.zero,
-                                  ).animate(CurvedAnimation(
-                                    parent: anim,
-                                    curve: Curves.easeOutBack,
-                                  )),
-                                  child: FadeTransition(
-                                    opacity: _fadeFloor(anim),
-                                    child: child,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                text[i],
-                                key: ValueKey<String>('$i-${text[i]}'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: context.springInk,
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w900,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 340),
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: _fadeFloor(anim),
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                                begin: const Offset(0, 0.45),
+                                end: Offset.zero)
+                            .animate(CurvedAnimation(
+                                parent: anim, curve: Curves.easeOutBack)),
+                        child: child,
+                      ),
                     ),
+                    child: Text(text,
+                        key: ValueKey<String>(text),
+                        style: TextStyle(
+                            color: context.springInk,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900)),
                   ),
                   Text('MIN',
                       style: TextStyle(
@@ -1897,14 +1674,8 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
         animation: _p,
         builder: (context, _) {
           final progress = _p.value;
-          final current =
-              (progress * _stops.length).floor().clamp(0, _stops.length - 1);
-          return Semantics(
-            label: 'Route 4 heading home, currently at '
-                '${_stops[current].$1}, '
-                '${(20 - progress * 20).ceil()} minutes remaining',
-            excludeSemantics: true,
-            child: Column(
+          final current = (progress * _stops.length).floor().clamp(0, 3);
+          return Column(
             children: [
               Row(
                 children: [
@@ -1922,14 +1693,11 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                             fontWeight: FontWeight.w900)),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Text('Route 4 · Heading home',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: context.springInk,
-                            fontWeight: FontWeight.w900)),
-                  ),
+                  Text('Route 4 · Heading home',
+                      style: TextStyle(
+                          color: context.springInk,
+                          fontWeight: FontWeight.w900)),
+                  const Spacer(),
                   Text('${(20 - progress * 20).ceil()} min',
                       style: TextStyle(
                           color: _accentInk(context),
@@ -2035,7 +1803,6 @@ class _LiveRouteTimelineState extends State<LiveRouteTimeline>
                   ],
                 ),
             ],
-            ),
           );
         },
       ),
@@ -2066,11 +1833,7 @@ class _FareBreakdownState extends State<FareBreakdown> {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          _springA11y(
-            label: 'Total due 236 dollars. ${_open ? 'Expanded' : 'Collapsed'}',
-            toggled: _open,
-            onActivate: () => setState(() => _open = !_open),
-            child: PressScale(
+          PressScale(
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
@@ -2098,7 +1861,7 @@ class _FareBreakdownState extends State<FareBreakdown> {
                 ),
               ],
             ),
-          )),
+          ),
           _reveal(
             open: _open,
             child: Padding(
@@ -2171,10 +1934,9 @@ class _SpringGaugeState extends State<SpringGauge> {
           duration: Duration(milliseconds: 900),
           curve: Curves.easeOutBack,
           builder: (context, value, _) => SizedBox(
-            width: (MediaQuery.sizeOf(context).width - 80)
-                .clamp(200.0, 250.0),
+            width: 250,
             height: 165,
-            child: RepaintBoundary(child: CustomPaint(
+            child: CustomPaint(
               painter: _GaugePainter(
                 value,
                 gradient: context.springFlood,
@@ -2189,7 +1951,7 @@ class _SpringGaugeState extends State<SpringGauge> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('${(value.clamp(0.0, 1.0) * 100).round()}',
+                    Text('${(value * 100).round()}',
                         style: TextStyle(
                             color: context.springInk,
                             fontSize: 40,
@@ -2203,7 +1965,7 @@ class _SpringGaugeState extends State<SpringGauge> {
                   ],
                 ),
               ),
-            )),
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -2214,9 +1976,6 @@ class _SpringGaugeState extends State<SpringGauge> {
           ),
           child: Slider(
             value: _value,
-            label: '${(_value * 100).round()} percent on time',
-            semanticFormatterCallback: (v) =>
-                '${(v * 100).round()} percent on time',
             onChanged: (v) => setState(() => _value = v),
           ),
         ),
@@ -2331,14 +2090,8 @@ class _FlipClockState extends State<FlipClock> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      if (_seconds <= 0) {
-        timer.cancel();
-        return;
-      }
-      setState(() => _seconds--);
-      if (_seconds <= 0) timer.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_seconds > 0 && mounted) setState(() => _seconds--);
     });
   }
 
@@ -2352,10 +2105,7 @@ class _FlipClockState extends State<FlipClock> {
   Widget build(BuildContext context) {
     final minutes = (_seconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (_seconds % 60).toString().padLeft(2, '0');
-    return Semantics(
-      label: 'Ride arrives in $minutes minutes $seconds seconds',
-      excludeSemantics: true,
-      child: Column(
+    return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2388,7 +2138,6 @@ class _FlipClockState extends State<FlipClock> {
                 fontWeight: FontWeight.w900,
                 color: context.springSubInk)),
       ],
-      ),
     );
   }
 
@@ -2493,19 +2242,13 @@ class _BatteryChargeState extends State<BatteryCharge>
       animation: _c,
       builder: (context, _) {
         final value = Curves.easeInOut.transform(_c.value);
-        return Semantics(
-          label: 'Battery charging',
-          value: '${(value * 100).round()} percent',
-          excludeSemantics: true,
-          child: RepaintBoundary(
-            child: Column(
+        return Column(
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: (MediaQuery.sizeOf(context).width - 90)
-                      .clamp(180.0, 230.0),
+                  width: 230,
                   height: 104,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -2558,8 +2301,6 @@ class _BatteryChargeState extends State<BatteryCharge>
                     fontSize: 18,
                     fontWeight: FontWeight.w900)),
           ],
-            ),
-          ),
         );
       },
     );
@@ -2596,8 +2337,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
                 width: 43,
                 height: 66,
                 child: AnimatedSwitcher(
-                  duration: context.springMotion.durationFor(
-                      Duration(milliseconds: 520 + i * 90)),
+                  duration: Duration(milliseconds: 520 + i * 90),
                   transitionBuilder: (child, animation) => ClipRect(
                     child: SlideTransition(
                       position: Tween<Offset>(
@@ -2609,9 +2349,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
                     ),
                   ),
                   child: Text(digits[i],
-                      // Keyed by digit + position only, so unchanged
-                      // digits do not re-roll when the value changes.
-                      key: ValueKey<String>('${digits[i]}-$i'),
+                      key: ValueKey<String>('${digits[i]}-$i-$_value'),
                       style: TextStyle(
                           color: context.springInk,
                           fontSize: 52,
@@ -2626,8 +2364,7 @@ class _SlotOdometerState extends State<SlotOdometer> {
           child: SpringActionButton(
             label: '+ Add \$25',
             icon: Icons.add_rounded,
-            onTap: () =>
-                setState(() => _value = (_value + 2500) % 100000),
+            onTap: () => setState(() => _value += 1250),
           ),
         ),
       ],
@@ -2669,11 +2406,7 @@ class _DonutChartState extends State<DonutChart>
       context.springAccent,
       context.springPalette.shades[2],
     ];
-    return _springA11y(
-      label: 'Spending donut, total 842 dollars. Trips 46 percent, '
-          'Pass 31 percent, Extra 23 percent. Tap to replay',
-      onActivate: () => _c.forward(from: 0),
-      child: PressScale(
+    return PressScale(
       onTap: () => _c.forward(from: 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -2681,11 +2414,9 @@ class _DonutChartState extends State<DonutChart>
           AnimatedBuilder(
             animation: _c,
             builder: (context, _) => SizedBox(
-              width: (MediaQuery.sizeOf(context).width - 170)
-                  .clamp(140.0, 190.0),
-              height: (MediaQuery.sizeOf(context).width - 170)
-                  .clamp(140.0, 190.0),
-              child: RepaintBoundary(child: CustomPaint(
+              width: 190,
+              height: 190,
+              child: CustomPaint(
                 painter: _DonutPainter(
                     Curves.easeOutBack.transform(_c.value), _parts, colors),
                 child: Center(
@@ -2706,7 +2437,7 @@ class _DonutChartState extends State<DonutChart>
                     ],
                   ),
                 ),
-              )),
+              ),
             ),
           ),
           const SizedBox(width: 24),
@@ -2742,7 +2473,7 @@ class _DonutChartState extends State<DonutChart>
           ),
         ],
       ),
-    ));
+    );
   }
 }
 
@@ -2822,9 +2553,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                         fontSize: 16)),
               ),
               AnimatedSwitcher(
-                duration: context.springMotion.durationFor(const Duration(milliseconds: 300)),
-                layoutBuilder: (current, previous) =>
-                    current ?? const SizedBox.shrink(),
+                duration: const Duration(milliseconds: 300),
                 transitionBuilder: (child, anim) => FadeTransition(
                   opacity: _fadeFloor(anim),
                   child: SlideTransition(
@@ -2846,19 +2575,13 @@ class _BarChartGrowState extends State<BarChartGrow> {
           ),
           const SizedBox(height: 22),
           SizedBox(
-            height: 140 +
-                25 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
+            height: 165,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 for (var i = 0; i < _values.length; i++)
                   Expanded(
-                    child: _springA11y(
-                      label: '${_days[i]}, ${_values[i]} trips',
-                      selected: i == _selected,
-                      touchTarget: true,
-                      onActivate: () => setState(() => _selected = i),
-                      child: PressScale(
+                    child: PressScale(
                       onTap: () => setState(() => _selected = i),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -2914,7 +2637,7 @@ class _BarChartGrowState extends State<BarChartGrow> {
                                   color: context.springSubInk)),
                         ],
                       ),
-                    )),
+                    ),
                   ),
               ],
             ),
@@ -2931,10 +2654,7 @@ class HeatmapCalendar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'December activity heatmap, today the 25th highlighted',
-      excludeSemantics: true,
-      child: GlassBox(
+    return GlassBox(
       radius: 28,
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -2959,8 +2679,7 @@ class HeatmapCalendar extends StatelessWidget {
               final level = (i * 37 % 5) / 4;
               return TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: 1),
-                duration: context.springMotion.durationFor(
-                    Duration(milliseconds: _isLite(context) ? 300 : 420 + i * 28)),
+                duration: Duration(milliseconds: 420 + i * 28),
                 curve: Curves.easeOutBack,
                 builder: (context, value, child) => Transform.scale(
                     scale: 0.35 + 0.65 * value.clamp(0.0, 1.0), child: child),
@@ -3003,7 +2722,7 @@ class HeatmapCalendar extends StatelessWidget {
           ),
         ],
       ),
-    ));
+    );
   }
 }
 
@@ -3085,28 +2804,15 @@ class _AreaChartScrubState extends State<AreaChartScrub> {
   int? _active;
   int _lastTick = -1;
 
-  void _select(int index) {
-    if (widget.points.isEmpty) return;
-    final next = index.clamp(0, widget.points.length - 1);
-    if (next == _active && next == _lastTick) return;
-    if (next != _lastTick) {
-      _lastTick = next;
-      SpringHaptics.selection();
-    }
-    setState(() => _active = next);
-    widget.onScrub?.call(next, widget.points[next]);
-  }
-
   void _scrub(Offset local, double width) {
-    if (width <= 0 || widget.points.isEmpty) return;
     final t = (local.dx / width).clamp(0.0, 1.0);
-    _select((t * (widget.points.length - 1)).round());
-  }
-
-  void _endScrub() {
-    setState(() => _active = null);
-    // Allow the same index to tick again on the next scrub.
-    _lastTick = -1;
+    final index = (t * (widget.points.length - 1)).round();
+    if (index != _lastTick) {
+      _lastTick = index;
+      HapticFeedback.selectionClick();
+    }
+    setState(() => _active = index);
+    widget.onScrub?.call(index, widget.points[index]);
   }
 
   @override
@@ -3114,12 +2820,9 @@ class _AreaChartScrubState extends State<AreaChartScrub> {
     return springCustomize(
       color: widget.color,
       child: Builder(builder: (context) {
-        final index = widget.points.isEmpty
-            ? 0
-            : (_active ?? widget.points.length - 1)
-                .clamp(0, widget.points.length - 1);
-        final value = widget.points.isEmpty ? 0.0 : widget.points[index];
-        final first = widget.points.isEmpty ? 0.0 : widget.points.first;
+        final index = _active ?? widget.points.length - 1;
+        final value = widget.points[index];
+        final first = widget.points.first;
         final delta = first == 0 ? 0.0 : (value - first) / first * 100;
         return GlassBox(
           radius: 30,
@@ -3182,29 +2885,15 @@ class _AreaChartScrubState extends State<AreaChartScrub> {
               const SizedBox(height: 10),
               LayoutBuilder(builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                return _SpringAdjustable(
-                  label: '${widget.title} chart',
-                  value: widget.points.isEmpty
-                      ? 'No data'
-                      : '${index < widget.labels.length ? widget.labels[index] : 'Point ${index + 1}'}, '
-                          '${widget.prefix}${value.round()}',
-                  increasedValue: widget.points.isEmpty
-                      ? 'No data'
-                      : '${widget.prefix}${widget.points[(index + 1).clamp(0, widget.points.length - 1)].round()}',
-                  decreasedValue: widget.points.isEmpty
-                      ? 'No data'
-                      : '${widget.prefix}${widget.points[(index - 1).clamp(0, widget.points.length - 1)].round()}',
-                  enabled: widget.points.isNotEmpty,
-                  onIncrease: () => _select(index + 1),
-                  onDecrease: () => _select(index - 1),
-                  child: GestureDetector(
+                return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) => _scrub(d.localPosition, width),
                   onHorizontalDragStart: (d) => _scrub(d.localPosition, width),
                   onHorizontalDragUpdate: (d) =>
                       _scrub(d.localPosition, width),
-                  onHorizontalDragEnd: (_) => _endScrub(),
-                  onTapUp: (_) => _endScrub(),
+                  onHorizontalDragEnd: (_) =>
+                      setState(() => _active = null),
+                  onTapUp: (_) => setState(() => _active = null),
                   child: SizedBox(
                     height: 150,
                     width: width,
@@ -3212,7 +2901,7 @@ class _AreaChartScrubState extends State<AreaChartScrub> {
                       tween: Tween<double>(begin: 0, end: 1),
                       duration: const Duration(milliseconds: 1100),
                       curve: Curves.easeOutCubic,
-                      builder: (context, t, _) => RepaintBoundary(child: SpringDecorative(child: CustomPaint(
+                      builder: (context, t, _) => CustomPaint(
                         painter: _AreaScrubPainter(
                           points: widget.points,
                           progress: t,
@@ -3232,10 +2921,10 @@ class _AreaChartScrubState extends State<AreaChartScrub> {
                               : '',
                           valueText: '${widget.prefix}${value.round()}',
                         ),
-                      ))),
+                      ),
                     ),
                   ),
-                ));
+                );
               }),
               const SizedBox(height: 6),
               Row(
@@ -3454,7 +3143,7 @@ class _RadialProgressRingsState extends State<RadialProgressRings>
   }
 
   void _toggle(int i) {
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     setState(() => _focus = _focus == i ? null : i);
     widget.onFocus?.call(_focus);
   }
@@ -3485,7 +3174,7 @@ class _RadialProgressRingsState extends State<RadialProgressRings>
                   builder: (context, _) => SizedBox(
                     width: 168,
                     height: 168,
-                    child: RepaintBoundary(child: CustomPaint(
+                    child: CustomPaint(
                       painter: _RingsPainter(
                         rings: widget.rings,
                         colors: colors,
@@ -3540,7 +3229,7 @@ class _RadialProgressRingsState extends State<RadialProgressRings>
                           ],
                         ),
                       ),
-                    )),
+                    ),
                   ),
                 ),
               ),
@@ -3560,13 +3249,7 @@ class _RadialProgressRingsState extends State<RadialProgressRings>
                             color: context.springSubInk, fontSize: 11.5)),
                     const SizedBox(height: 12),
                     for (var i = 0; i < widget.rings.length; i++)
-                      _springA11y(
-                        label: '${widget.rings[i].label}, '
-                            '${(widget.rings[i].value.clamp(0.0, 1.0) * 100).round()} percent',
-                        selected: _focus == i,
-                        touchTarget: true,
-                        onActivate: () => _toggle(i),
-                        child: PressScale(
+                      PressScale(
                         onTap: () => _toggle(i),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 320),
@@ -3614,7 +3297,7 @@ class _RadialProgressRingsState extends State<RadialProgressRings>
                             ],
                           ),
                         ),
-                      )),
+                      ),
                   ],
                 ),
               ),
@@ -3759,11 +3442,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
           maxTotal = math.max(maxTotal, day.fold<double>(0, (s, v) => s + v));
         }
         if (maxTotal == 0) maxTotal = 1;
-        final selected = widget.data.isEmpty
-            ? 0
-            : _selected.clamp(0, widget.data.length - 1);
-        final selectedDay =
-            widget.data.isEmpty ? const <double>[] : widget.data[selected];
+        final selectedDay = widget.data[_selected];
         final total = selectedDay.fold<double>(0, (s, v) => s + v);
         return GlassBox(
           radius: 30,
@@ -3792,7 +3471,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
                       ),
                     ),
                     child: Text(
-                      '${widget.days.isEmpty ? '' : widget.days[selected.clamp(0, widget.days.length - 1)]} · ${total.toStringAsFixed(1)}${widget.unit}',
+                      '${widget.days[_selected]} · ${total.toStringAsFixed(1)}${widget.unit}',
                       key: ValueKey<int>(_selected),
                       style: TextStyle(
                           color: _accentInk(context),
@@ -3810,17 +3489,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
                   children: [
                     for (var d = 0; d < widget.data.length; d++)
                       Expanded(
-                        child: _springA11y(
-                          label: '${d < widget.days.length ? widget.days[d] : 'Day ${d + 1}'}, '
-                              '${widget.data[d].fold<double>(0, (sum, v) => sum + v).toStringAsFixed(1)}${widget.unit}',
-                          selected: d == selected,
-                          touchTarget: true,
-                          onActivate: () {
-                            if (d != _selected) SpringHaptics.selection();
-                            setState(() => _selected = d);
-                            widget.onSelect?.call(d);
-                          },
-                          child: PressScale(
+                        child: PressScale(
                           onTap: () {
                             setState(() => _selected = d);
                             widget.onSelect?.call(d);
@@ -3890,7 +3559,7 @@ class _StackedBarChartState extends State<StackedBarChart> {
                                           : context.springSubInk)),
                             ],
                           ),
-                        )),
+                        ),
                       ),
                   ],
                 ),
@@ -4041,12 +3710,7 @@ class _RadarChartPulseState extends State<RadarChartPulse> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         for (final now in [true, false])
-                          _springA11y(
-                            label: now ? widget.currentLabel : widget.previousLabel,
-                            selected: _now == now,
-                            touchTarget: true,
-                            onActivate: () => setState(() => _now = now),
-                            child: PressScale(
+                          PressScale(
                             onTap: () => setState(() => _now = now),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 340),
@@ -4071,7 +3735,7 @@ class _RadarChartPulseState extends State<RadarChartPulse> {
                                     fontWeight: FontWeight.w900),
                               ),
                             ),
-                          )),
+                          ),
                       ],
                     ),
                   ),
@@ -4099,7 +3763,7 @@ class _RadarChartPulseState extends State<RadarChartPulse> {
                   return SizedBox(
                     height: 230,
                     width: double.infinity,
-                    child: RepaintBoundary(child: SpringDecorative(child: CustomPaint(
+                    child: CustomPaint(
                       painter: _RadarPainter(
                         values: mixed,
                         ghost: widget.previous,
@@ -4109,7 +3773,7 @@ class _RadarChartPulseState extends State<RadarChartPulse> {
                         grid: context.springSubInk.withValues(alpha: 0.22),
                         highlight: _axis,
                       ),
-                    ))),
+                    ),
                   );
                 },
               ),
@@ -4328,7 +3992,7 @@ class _NumberTickerDeltaState extends State<NumberTickerDelta> {
   }
 
   void _bump(int steps) {
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     setState(() => _value += steps * widget.step);
     widget.onChanged?.call(_value);
   }
@@ -4416,13 +4080,7 @@ class _NumberTickerDeltaState extends State<NumberTickerDelta> {
 
   Widget _stepButton(BuildContext context, IconData icon, int dir,
       {bool filled = false}) {
-    return _springA11y(
-      label: dir > 0
-          ? 'Increase by ${widget.step}, long press for ${widget.step * 10}'
-          : 'Decrease by ${widget.step}, long press for ${widget.step * 10}',
-      value: _format(_value),
-      onActivate: () => _bump(dir),
-      child: GestureDetector(
+    return GestureDetector(
       onLongPress: () => _bump(dir * 10),
       child: PressScale(
         onTap: () => _bump(dir),
@@ -4448,7 +4106,7 @@ class _NumberTickerDeltaState extends State<NumberTickerDelta> {
               color: filled ? Colors.white : context.springInk, size: 24),
         ),
       ),
-    ));
+    );
   }
 }
 
@@ -4503,18 +4161,12 @@ class CandlestickChart extends StatefulWidget {
 class _CandlestickChartState extends State<CandlestickChart> {
   late int _selected = widget.candles.length - 1;
 
-  void _select(int i) {
-    if (widget.candles.isEmpty) return;
-    final next = i.clamp(0, widget.candles.length - 1);
-    if (next == _selected) return;
-    SpringHaptics.selection();
-    setState(() => _selected = next);
-    widget.onSelect?.call(next);
-  }
-
   void _pick(Offset local, double width) {
-    if (width <= 0 || widget.candles.isEmpty) return;
-    _select((local.dx / width * widget.candles.length).floor());
+    final i =
+        (local.dx / width * widget.candles.length).floor().clamp(0, widget.candles.length - 1);
+    if (i != _selected) HapticFeedback.selectionClick();
+    setState(() => _selected = i);
+    widget.onSelect?.call(i);
   }
 
   @override
@@ -4522,12 +4174,7 @@ class _CandlestickChartState extends State<CandlestickChart> {
     return springCustomize(
       color: widget.color,
       child: Builder(builder: (context) {
-        final selected = widget.candles.isEmpty
-            ? 0
-            : _selected.clamp(0, widget.candles.length - 1);
-        final candle = widget.candles.isEmpty
-            ? (open: 0.0, high: 0.0, low: 0.0, close: 0.0)
-            : widget.candles[selected];
+        final candle = widget.candles[_selected];
         final up = candle.close >= candle.open;
         final change = candle.open == 0
             ? 0.0
@@ -4590,19 +4237,7 @@ class _CandlestickChartState extends State<CandlestickChart> {
               const SizedBox(height: 12),
               LayoutBuilder(builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                return _SpringAdjustable(
-                  label: '${widget.title} candlestick chart',
-                  value: widget.candles.isEmpty
-                      ? 'No data'
-                      : 'Candle ${selected + 1} of ${widget.candles.length}, '
-                          'close ${candle.close.toStringAsFixed(2)}, '
-                          '${up ? 'up' : 'down'} ${change.abs().toStringAsFixed(1)} percent',
-                  increasedValue: 'Next candle',
-                  decreasedValue: 'Previous candle',
-                  enabled: widget.candles.isNotEmpty,
-                  onIncrease: () => _select(selected + 1),
-                  onDecrease: () => _select(selected - 1),
-                  child: GestureDetector(
+                return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) => _pick(d.localPosition, width),
                   onHorizontalDragStart: (d) => _pick(d.localPosition, width),
@@ -4614,7 +4249,7 @@ class _CandlestickChartState extends State<CandlestickChart> {
                     builder: (context, t, _) => SizedBox(
                       height: 170,
                       width: width,
-                      child: RepaintBoundary(child: SpringDecorative(child: CustomPaint(
+                      child: CustomPaint(
                         painter: _CandlePainter(
                           candles: widget.candles,
                           selected: _selected,
@@ -4624,10 +4259,10 @@ class _CandlestickChartState extends State<CandlestickChart> {
                           grid: context.springSubInk.withValues(alpha: 0.16),
                           accent: context.springAccent,
                         ),
-                      ))),
+                      ),
                     ),
                   ),
-                ));
+                );
               }),
               const SizedBox(height: 12),
               Row(
@@ -4847,12 +4482,8 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
     });
   }
 
-  void _act(VoidCallback? callback, {bool warning = false}) {
-    if (warning) {
-      SpringHaptics.warning();
-    } else {
-      SpringHaptics.success();
-    }
+  void _act(VoidCallback? callback) {
+    HapticFeedback.mediumImpact();
     setState(() => _dx = 0);
     callback?.call();
   }
@@ -4884,24 +4515,13 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
                         icon: Icons.archive_rounded,
                         label: widget.archiveLabel,
                         alignment: Alignment.centerRight,
-                        onTap: () => _act(widget.onArchive, warning: true),
+                        onTap: () => _act(widget.onArchive),
                       ),
                     ),
                   ],
                 ),
               ),
-              _SpringAdjustable(
-                label: '${widget.title}. ${widget.subtitle}',
-                value: _dx > 0
-                    ? '${widget.doneLabel} revealed'
-                    : _dx < 0
-                        ? '${widget.archiveLabel} revealed'
-                        : 'Swipe or use arrow keys to reveal actions',
-                increasedValue: '${widget.doneLabel} revealed',
-                decreasedValue: '${widget.archiveLabel} revealed',
-                onIncrease: () => setState(() => _dx = _reveal),
-                onDecrease: () => setState(() => _dx = -_reveal),
-                child: GestureDetector(
+              GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onHorizontalDragStart: (_) =>
                     setState(() => _dragging = true),
@@ -4916,7 +4536,6 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
                   });
                 },
                 onHorizontalDragEnd: (_) => _settle(),
-                onHorizontalDragCancel: _settle,
                 onTap: _dx == 0
                     ? widget.onTap
                     : () => setState(() => _dx = 0),
@@ -4957,16 +4576,12 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(widget.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                     color: context.springInk,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900)),
                             const SizedBox(height: 3),
                             Text(widget.subtitle,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                     color: context.springSubInk,
                                     fontSize: 12.5)),
@@ -4980,7 +4595,7 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
                     ],
                   ),
                 ),
-              )),
+              ),
             ],
           ),
         );
@@ -4998,15 +4613,7 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
     final shown = alignment == Alignment.centerLeft
         ? (_dx / _reveal).clamp(0.0, 1.0)
         : (-_dx / _reveal).clamp(0.0, 1.0);
-    return ExcludeSemantics(
-      excluding: shown < 0.5,
-      child: ExcludeFocus(
-        excluding: shown < 0.5,
-        child: _springA11y(
-          label: label,
-          enabled: shown >= 0.5,
-          onActivate: shown >= 0.5 ? onTap : null,
-          child: GestureDetector(
+    return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
@@ -5032,7 +4639,7 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
           ),
         ),
       ),
-    ))));
+    );
   }
 }
 
@@ -5100,7 +4707,7 @@ class _TicketStubCardState extends State<TicketStubCard>
   }
 
   void _flip() {
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     setState(() => _back = !_back);
     if (_back) {
       _c.forward();
@@ -5115,15 +4722,7 @@ class _TicketStubCardState extends State<TicketStubCard>
     return springCustomize(
       color: widget.color,
       child: Builder(builder: (context) {
-        return _springA11y(
-          label: _back
-              ? 'Ticket code for ${widget.event}, ${widget.seat}, '
-                  'reference ${widget.reference}. Tap to flip back'
-              : '${widget.event}, ${widget.detail}, ${widget.seat}. '
-                  'Tap for code',
-          toggled: _back,
-          onActivate: _flip,
-          child: PressScale(
+        return PressScale(
           onTap: _flip,
           child: AnimatedBuilder(
             animation: _c,
@@ -5149,7 +4748,7 @@ class _TicketStubCardState extends State<TicketStubCard>
               );
             },
           ),
-        ));
+        );
       }),
     );
   }
@@ -5272,12 +4871,12 @@ class _TicketStubCardState extends State<TicketStubCard>
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: RepaintBoundary(child: SpringDecorative(child: CustomPaint(
+            child: CustomPaint(
               painter: _CodePatternPainter(
                 seed: widget.reference.hashCode,
                 color: context.springDeep,
               ),
-            ))),
+            ),
           ),
           const SizedBox(width: 18),
           Expanded(
@@ -5428,7 +5027,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
   }
 
   void _flip() {
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     setState(() => _back = !_back);
     if (_back) {
       _c.forward();
@@ -5442,16 +5041,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
     return springCustomize(
       color: widget.color,
       child: Builder(builder: (context) {
-        return _springA11y(
-          label: _back
-              ? '${widget.brand} card back, CVV hidden from label. '
-                  'Tap to flip to front'
-              : '${widget.brand} card ending '
-                  '${widget.number.replaceAll(' ', '').length >= 4 ? widget.number.replaceAll(' ', '').substring(widget.number.replaceAll(' ', '').length - 4) : ''}. '
-                  'Tap to flip',
-          toggled: _back,
-          onActivate: _flip,
-          child: GestureDetector(
+        return GestureDetector(
           onTap: _flip,
           child: AnimatedBuilder(
             animation: _c,
@@ -5477,7 +5067,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
               );
             },
           ),
-        ));
+        );
       }),
     );
   }
@@ -5592,13 +5182,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
                     ),
                   ),
                 ),
-                _springA11y(
-                  label: _revealed ? 'Hide card number' : 'Show card number',
-                  toggled: _revealed,
-                  touchTarget: true,
-                  onActivate: () =>
-                      setState(() => _revealed = !_revealed),
-                  child: PressScale(
+                PressScale(
                   onTap: () =>
                       setState(() => _revealed = !_revealed),
                   child: Container(
@@ -5615,7 +5199,7 @@ class _CreditCardFlipState extends State<CreditCardFlip>
                       size: 18,
                     ),
                   ),
-                )),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -5765,10 +5349,8 @@ class _ProductCardAddState extends State<ProductCardAdd> {
   bool _favourite = false;
 
   void _setQty(int qty) {
-    final next = qty.clamp(0, 99);
-    if (next == _qty) return;
-    SpringHaptics.selection();
-    setState(() => _qty = next);
+    HapticFeedback.selectionClick();
+    setState(() => _qty = qty.clamp(0, 99));
     widget.onQuantityChanged?.call(_qty);
   }
 
@@ -5848,17 +5430,7 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                   Positioned(
                     right: 10,
                     top: 10,
-                    child: _springA11y(
-                      label: _favourite
-                          ? 'Remove ${widget.name} from favourites'
-                          : 'Add ${widget.name} to favourites',
-                      toggled: _favourite,
-                      touchTarget: true,
-                      onActivate: () {
-                        setState(() => _favourite = !_favourite);
-                        widget.onFavourite?.call(_favourite);
-                      },
-                      child: PressScale(
+                    child: PressScale(
                       onTap: () {
                         setState(() => _favourite = !_favourite);
                         widget.onFavourite?.call(_favourite);
@@ -5884,7 +5456,7 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                           ),
                         ),
                       ),
-                    )),
+                    ),
                   ),
                 ],
               ),
@@ -5895,16 +5467,12 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(widget.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: context.springInk,
                             fontSize: 17,
                             fontWeight: FontWeight.w900)),
                     const SizedBox(height: 3),
                     Text(widget.tagline,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: context.springSubInk, fontSize: 12.5)),
                     const SizedBox(height: 12),
@@ -5945,11 +5513,7 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                                 child: child),
                           ),
                           child: _qty == 0
-                              ? _springA11y(
-                                  label: 'Add ${widget.name}',
-                                  touchTarget: true,
-                                  onActivate: () => _setQty(1),
-                                  child: PressScale(
+                              ? PressScale(
                                   key: const ValueKey<String>('add'),
                                   onTap: () => _setQty(1),
                                   child: Container(
@@ -5981,7 +5545,7 @@ class _ProductCardAddState extends State<ProductCardAdd> {
                                       ],
                                     ),
                                   ),
-                                ))
+                                )
                               : Container(
                                   key: const ValueKey<String>('stepper'),
                                   padding: const EdgeInsets.all(5),
@@ -6043,13 +5607,7 @@ class _ProductCardAddState extends State<ProductCardAdd> {
 
   Widget _qtyButton(
       BuildContext context, IconData icon, VoidCallback onTap) {
-    final increase = icon == Icons.add_rounded;
-    return _springA11y(
-      label: increase ? 'Increase quantity' : 'Decrease quantity',
-      value: '$_qty',
-      touchTarget: true,
-      onActivate: onTap,
-      child: PressScale(
+    return PressScale(
       onTap: onTap,
       child: Container(
         width: 36,
@@ -6060,7 +5618,6 @@ class _ProductCardAddState extends State<ProductCardAdd> {
         ),
         child: Icon(icon, color: Colors.white, size: 19),
       ),
-    ),
     );
   }
 }
@@ -6109,8 +5666,7 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
   bool _open = false;
 
   void _dismiss(int index) {
-    if (index < 0 || index >= _items.length) return;
-    SpringHaptics.selection();
+    HapticFeedback.selectionClick();
     final removed = _items.removeAt(index);
     setState(() {
       if (_items.isEmpty) _open = false;
@@ -6172,12 +5728,7 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
         }
         return Column(
           children: [
-            _springA11y(
-              label: '${_items.length} notifications. '
-                  '${_open ? 'Expanded' : 'Collapsed, tap to expand'}',
-              toggled: _open,
-              onActivate: () => setState(() => _open = !_open),
-              child: PressScale(
+            PressScale(
               onTap: () => setState(() => _open = !_open),
               child: Stack(
                 clipBehavior: Clip.none,
@@ -6292,7 +5843,7 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
                   ),
                 ],
               ),
-            )),
+            ),
             const SizedBox(height: 6),
             _reveal(
               open: _open,
@@ -6343,15 +5894,11 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700)),
                               const SizedBox(width: 8),
-                              _springA11y(
-                                label: 'Dismiss ${_items[i].title}',
-                                touchTarget: true,
-                                onActivate: () => _dismiss(i),
-                                child: PressScale(
+                              PressScale(
                                 onTap: () => _dismiss(i),
                                 child: Icon(Icons.close_rounded,
                                     size: 18, color: context.springSubInk),
-                              )),
+                              ),
                             ],
                           ),
                         ),
@@ -6488,8 +6035,6 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(widget.plan,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 color: context.springInk,
                                 fontSize: 19,
@@ -6529,15 +6074,7 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                   children: [
                     for (final yearly in [false, true])
                       Expanded(
-                        child: _springA11y(
-                          label: yearly ? 'Yearly billing' : 'Monthly billing',
-                          selected: _yearly == yearly,
-                          touchTarget: true,
-                          onActivate: () => setState(() {
-                            _yearly = yearly;
-                            _chosen = false;
-                          }),
-                          child: PressScale(
+                        child: PressScale(
                           onTap: () => setState(() {
                             _yearly = yearly;
                             _chosen = false;
@@ -6563,7 +6100,7 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                                   fontSize: 13),
                             ),
                           ),
-                        )),
+                        ),
                       ),
                   ],
                 ),
@@ -6635,16 +6172,7 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                   ),
                 ),
               const SizedBox(height: 8),
-              _springA11y(
-                label: _chosen
-                    ? '${widget.plan} plan chosen, ${_yearly ? 'yearly' : 'monthly'}'
-                    : 'Choose ${widget.plan} plan, ${_yearly ? 'yearly' : 'monthly'}',
-                selected: _chosen,
-                onActivate: () {
-                  setState(() => _chosen = !_chosen);
-                  if (_chosen) widget.onChoose?.call(_yearly);
-                },
-                child: PressScale(
+              PressScale(
                 onTap: () {
                   setState(() => _chosen = !_chosen);
                   if (_chosen) widget.onChoose?.call(_yearly);
@@ -6702,7 +6230,7 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
                     ],
                   ),
                 ),
-              )),
+              ),
             ],
           ),
         );

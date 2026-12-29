@@ -16,8 +16,7 @@ import 'package:flutter/material.dart';
 /// slot, and deterministic paper-fibre particles for the tear. All motion is
 /// a pure function of [t], so the loop is seamless and allocation-light.
 class MicroReceiptPainter extends CustomPainter {
-  MicroReceiptPainter(this.t,
-      {this.accent, this.dark = false, this.lite = false});
+  MicroReceiptPainter(this.t, {this.accent, this.dark = false});
 
   final double t;
 
@@ -28,10 +27,6 @@ class MicroReceiptPainter extends CustomPainter {
   /// Dark-theme stage: backdrop dims to warm pearl inside the deep
   /// host frame; the paper itself stays paper-white.
   final bool dark;
-
-  /// Lite quality: fewer paper-fibre particles and texture
-  /// strokes. Scene, timing and colours are unchanged.
-  final bool lite;
 
   Color get _accent => accent ?? _orange;
   Color get _accentDeep =>
@@ -335,7 +330,7 @@ class MicroReceiptPainter extends CustomPainter {
   /// plus faint dust drifting from the slot while the head is printing.
   void _particles(Canvas canvas, double tt, double feedP, double tearP) {
     if (feedP > 0 && feedP < 1) {
-      for (int i = 0; i < (lite ? 7 : 14); i++) {
+      for (int i = 0; i < 14; i++) {
         final double life = (tt * 2.2 + _rand(i * 3 + 1)) % 1.0;
         final double px = _paperX + 6 + _rand(i * 7 + 2) * (_paperW - 12) +
             math.sin((tt + i) * math.pi * 2) * 2;
@@ -345,7 +340,7 @@ class MicroReceiptPainter extends CustomPainter {
       }
     }
     if (tearP <= 0 || tearP >= 0.72) return;
-    for (int i = 0; i < (lite ? 15 : 30); i++) {
+    for (int i = 0; i < 30; i++) {
       final double seedA = _rand(i * 11 + 5);
       final double seedB = _rand(i * 17 + 9);
       final double seedC = _rand(i * 23 + 3);
@@ -441,7 +436,7 @@ class MicroReceiptPainter extends CustomPainter {
           ).createShader(body));
 
     // Fibrous texture: short deterministic strokes and specks in the stock.
-    for (int i = 0; i < (lite ? 36 : 110); i++) {
+    for (int i = 0; i < 110; i++) {
       final double fx = x + 2 + _rand(i * 13 + 1) * (_paperW - 4);
       final double fy = y + _rand(i * 29 + 7) * h;
       final double len = 1.5 + _rand(i * 7 + 3) * 3.5;
@@ -453,7 +448,7 @@ class MicroReceiptPainter extends CustomPainter {
           _stroke(_a(bright ? Colors.white : _gray,
               (bright ? 0.5 : 0.10) * alpha), 0.55));
     }
-    for (int i = 0; i < (lite ? 16 : 46); i++) {
+    for (int i = 0; i < 46; i++) {
       final double fx = x + 2 + _rand(i * 31 + 17) * (_paperW - 4);
       final double fy = y + _rand(i * 41 + 5) * h;
       _circ(canvas, fx, fy, 0.45 + _rand(i + 90) * 0.5,
@@ -998,6 +993,5 @@ class MicroReceiptPainter extends CustomPainter {
   bool shouldRepaint(covariant MicroReceiptPainter oldDelegate) =>
       oldDelegate.t != t ||
       oldDelegate.accent != accent ||
-      oldDelegate.dark != dark ||
-      oldDelegate.lite != lite;
+      oldDelegate.dark != dark;
 }

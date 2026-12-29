@@ -21,8 +21,7 @@ import 'package:flutter/material.dart';
 ///  6 discountTag      7 priceDrop        8 clipCoupon
 ///  9 paymentSuccess  10 easyReturns
 class MicroEcommercePainter extends CustomPainter {
-  MicroEcommercePainter(this.scene, this.t,
-      {this.accent, this.dark = false, this.lite = false});
+  MicroEcommercePainter(this.scene, this.t, {this.accent, this.dark = false});
 
   final int scene;
   final double t;
@@ -34,11 +33,6 @@ class MicroEcommercePainter extends CustomPainter {
   /// Dark-theme stage: the host dims the pearl stage, so scene glows
   /// and shadows deepen slightly to keep their depth.
   final bool dark;
-
-  /// Lite quality: fewer sparkle/confetti particles and a single
-  /// shadow layer instead of three blurred layers. The scene
-  /// itself, its timing and its colours are unchanged.
-  final bool lite;
 
   static const Color _orange = Color(0xFFF97316);
   static const Color _orangeDark = Color(0xFFEA580C);
@@ -113,15 +107,11 @@ class MicroEcommercePainter extends CustomPainter {
   void _shadow(Canvas canvas, Rect r, double radius, [double alpha = 0.10]) {
     if (dark) alpha *= 1.35;
     // Three stacked layers: contact, body and ambient occlusion.
-    final List<List<double>> layers = lite
-        ? <List<double>>[
-            <double>[4, 7, 0.85],
-          ]
-        : <List<double>>[
-            <double>[1.5, 3, 0.55],
-            <double>[5, 8, 0.80],
-            <double>[10, 16, 0.45],
-          ];
+    final List<List<double>> layers = <List<double>>[
+      <double>[1.5, 3, 0.55],
+      <double>[5, 8, 0.80],
+      <double>[10, 16, 0.45],
+    ];
     for (final List<double> layer in layers) {
       canvas.drawRRect(
         _rr(r.translate(0, layer[0]), radius),
@@ -274,7 +264,6 @@ class MicroEcommercePainter extends CustomPainter {
   void _sparkles(Canvas canvas, Offset c, double p, Color color,
       {int n = 6, double radius = 44, double seed = 0}) {
     if (p <= 0 || p >= 1) return;
-    if (lite) n = (n / 2).ceil();
     for (int i = 0; i < n; i++) {
       final double phase = (p + i / n + seed) % 1.0;
       final double twinkle = math.sin(phase * math.pi);
@@ -291,7 +280,6 @@ class MicroEcommercePainter extends CustomPainter {
   void _confetti(Canvas canvas, Offset c, double p,
       {int n = 14, double spread = 74}) {
     if (p <= 0 || p >= 1) return;
-    if (lite) n = (n / 2).ceil();
     const List<Color> palette = <Color>[
       Color(0xFFF97316),
       Color(0xFFFBBF24),
@@ -383,7 +371,6 @@ class MicroEcommercePainter extends CustomPainter {
   void _burst(Canvas canvas, Offset c, double p, Color color,
       [int n = 8, double dist = 26]) {
     if (p <= 0 || p >= 1) return;
-    if (lite) n = (n / 2).ceil();
     final double e = _easeOut(p);
     for (int i = 0; i < n; i++) {
       final double a = i / n * math.pi * 2 + 0.4;
@@ -610,8 +597,7 @@ class MicroEcommercePainter extends CustomPainter {
       oldDelegate.t != t ||
       oldDelegate.scene != scene ||
       oldDelegate.accent != accent ||
-      oldDelegate.dark != dark ||
-      oldDelegate.lite != lite;
+      oldDelegate.dark != dark;
 
   // ---------------------------------------------------------- 0 addToCart
   void _earbudsCase(Canvas canvas, Offset c, double s) {
