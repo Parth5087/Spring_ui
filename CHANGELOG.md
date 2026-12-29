@@ -1,4 +1,14 @@
 ## 0.2.0
+- **Compile fixes:** navigation `part` directives moved before all
+  declarations; example search field semantics moved from the invalid
+  `InputDecoration.semanticsLabel` to a `Semantics` wrapper; a
+  non-const `Semantics` removed from a const expression; a nullable
+  builder child asserted in Date & Time; `durationFor` called on
+  `context.springMotion` (not on `BuildContext`); num clamp results
+  converted with `toDouble()`; ten duplicated `child:` labels removed
+  in Effects; missing glass-extension import added in Micro
+  Animations; `math.abs` replaced with `dirX.abs()`. No visual, API
+  or demo-count change (389 demos).
 - **Core systems, modular imports, playground and pub.dev polish
   (389 demos, counts unchanged):** nine improvements, no demo added,
   removed or renumbered, and no existing widget API changed.

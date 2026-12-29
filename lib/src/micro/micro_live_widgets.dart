@@ -4544,7 +4544,7 @@ class _LivePainter extends CustomPainter {
           (back ? 0.0033 : 0.0069);
       final tip = Offset(
         crown.dx + dirX * length + sway,
-        crown.dy - arch + droop + math.abs(dirX) * h * 0.16,
+        crown.dy - arch + droop + dirX.abs() * h * 0.16,
       );
       final ctrl = Offset(
         crown.dx + dirX * length * 0.42 + sway * (back ? 0.25 : 0.45),

@@ -3496,10 +3496,10 @@ class _VoiceWaveformState extends State<VoiceWaveform> {
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (d) => setState(() =>
                     _progress = (constraints.maxWidth <= 0 ? 0 : d.localPosition.dx / constraints.maxWidth)
-                        .clamp(0.0, 1.0)),
+                        .clamp(0.0, 1.0).toDouble()),
                 onHorizontalDragUpdate: (d) => setState(() =>
                     _progress = (constraints.maxWidth <= 0 ? 0 : d.localPosition.dx / constraints.maxWidth)
-                        .clamp(0.0, 1.0)),
+                        .clamp(0.0, 1.0).toDouble()),
                 child: SizedBox(
                   height: 62,
                   child: Row(
@@ -4011,7 +4011,7 @@ class _GradientAvatarRingState extends State<GradientAvatarRing>
                 SpringHaptics.selection();
                 setState(() => _seen = true);
               },
-              child:             child: PressScale(
+              child: PressScale(
               onTap: () {
                 SpringHaptics.selection();
                 setState(() => _seen = true);
@@ -4598,7 +4598,7 @@ class _CometTrailLoaderState extends State<CometTrailLoader>
             value: _paused ? 'Paused' : 'Loading',
             hint: _paused ? 'Tap to resume' : 'Tap to pause',
             onTap: _toggle,
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _toggle,
             child: Column(
@@ -4747,7 +4747,7 @@ class _LiquidBlobLoaderState extends State<LiquidBlobLoader>
             value: _splashes == 0 ? 'Loading' : 'Splash count $_splashes',
             hint: 'Tap for a squash-and-splash pop',
             onTap: _splash,
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _splash,
             child: Column(
@@ -4916,7 +4916,7 @@ class _DominoWaveLoaderState extends State<DominoWaveLoader>
             value: _forward ? 'Wave moving right' : 'Wave moving left',
             hint: 'Tap to reverse the wave',
             onTap: _flip,
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _flip,
             child: Column(
@@ -5054,7 +5054,7 @@ class _HourglassFlipLoaderState extends State<HourglassFlipLoader>
             value: _flips == 0 ? 'Sand falling' : 'Flipped $_flips times',
             hint: 'Tap to flip now',
             onTap: _flip,
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _flip,
             child: Column(
@@ -5256,7 +5256,7 @@ class _SegmentProgressLoaderState extends State<SegmentProgressLoader>
             value: _restarts == 0 ? 'Loading' : 'Restarted $_restarts times',
             hint: 'Tap to restart',
             onTap: _restart,
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _restart,
             child: AnimatedBuilder(
@@ -5394,7 +5394,7 @@ class _GyroscopeRingsLoaderState extends State<GyroscopeRingsLoader>
             hint: 'Drag horizontally to spin faster',
             onIncrease: () => _nudge(0.5),
             onDecrease: () => _nudge(-0.5),
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) => setState(() => _dragging = true),
             onHorizontalDragUpdate: (d) => setState(
@@ -5947,7 +5947,7 @@ class _InkBloomSurfaceState extends State<InkBloomSurface>
             value: _drops == 0 ? 'No ink yet' : '$_drops ink drops',
             hint: 'Tap to drop ink at that point',
             onTap: () => _dropAt(const Offset(160, 95)),
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) => _dropAt(d.localPosition),
             child: Container(
@@ -6134,7 +6134,7 @@ class _NeonGridHorizonState extends State<NeonGridHorizon>
             hint: 'Drag sideways to steer',
             onIncrease: () => _nudge(0.2),
             onDecrease: () => _nudge(-0.2),
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) => setState(() => _dragging = true),
             onHorizontalDragUpdate: (d) => setState(
@@ -6368,7 +6368,7 @@ class _FireflyFieldState extends State<FireflyField>
                 : 'Gathered $_gathers times',
             hint: 'Tap or drag and the swarm gathers there',
             onTap: _gather,
-            child: child: GestureDetector(
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) {
               SpringHaptics.light();

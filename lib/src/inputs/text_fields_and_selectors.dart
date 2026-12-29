@@ -1023,7 +1023,7 @@ class _ChatComposerState extends State<ChatComposer> {
               ),
             ),
           if (_typing)
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: EdgeInsets.only(bottom: 9),

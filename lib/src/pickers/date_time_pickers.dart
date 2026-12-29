@@ -847,7 +847,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                     // Shade deepens edge-on and lifts as the cell
                     // lands flat, so the flip reads as paper.
                     child: Stack(children: [
-                      c,
+                      c!,
                       Positioned.fill(
                         child: IgnorePointer(
                           child: DecoratedBox(

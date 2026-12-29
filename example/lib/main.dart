@@ -3727,7 +3727,11 @@ class _HomeScreenState extends State<_HomeScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              TextField(
+              Semantics(
+                label: 'Search widgets by name, '
+                    'demo number or category',
+                textField: true,
+                child: TextField(
                 controller: _searchController,
                 onChanged: (value) => setState(
                   () => _query = value.trim().toLowerCase(),
@@ -3735,8 +3739,6 @@ class _HomeScreenState extends State<_HomeScreen> {
                 style: TextStyle(color: context.springInk),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  semanticsLabel: 'Search widgets by name, '
-                      'demo number or category',
                   hintText:
                       'Search name, number or category…',
                   hintStyle:
@@ -3785,6 +3787,7 @@ class _HomeScreenState extends State<_HomeScreen> {
                       width: 1.6,
                     ),
                   ),
+                ),
                 ),
               ),
               const SizedBox(height: 14),

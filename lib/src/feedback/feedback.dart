@@ -834,7 +834,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                 // popping into existence.
                 AnimatedOpacity(
                   opacity: _mode == 0 ? 0 : 1,
-                  duration: context
+                  duration: context.springMotion
                       .durationFor(const Duration(milliseconds: 520)),
                   curve: Curves.easeOutCubic,
                   child: RepaintBoundary(

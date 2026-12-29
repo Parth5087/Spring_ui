@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/glass.dart';
 import '../core/spring_accessibility.dart';
 import '../core/spring_haptics.dart';
 import '../core/spring_motion.dart';

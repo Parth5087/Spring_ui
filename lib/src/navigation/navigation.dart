@@ -40,6 +40,18 @@ import '../core/spring_motion.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
+part 'liquid_glass_nav.dart';
+part 'navigation_actions.dart';
+part 'tabs_and_menus.dart';
+part 'dock_and_menus.dart';
+part 'nav_bars.dart';
+part 'trending_nav_bars.dart';
+part 'premium_nav_bars.dart';
+part 'tab_variants.dart';
+part 'dock_toolbar_lists.dart';
+part 'next_gen_nav.dart';
+part 'glassy_tabs.dart';
+
 // ---------------------------------------------------------------------------
 // System wiring shared by every part below: motion-theme durations,
 // accessible item semantics/focus/keyboard, and slot overlays for the
@@ -263,14 +275,3 @@ Widget _navItemSlotRow({
   );
 }
 
-part 'liquid_glass_nav.dart';
-part 'navigation_actions.dart';
-part 'tabs_and_menus.dart';
-part 'dock_and_menus.dart';
-part 'nav_bars.dart';
-part 'trending_nav_bars.dart';
-part 'premium_nav_bars.dart';
-part 'tab_variants.dart';
-part 'dock_toolbar_lists.dart';
-part 'next_gen_nav.dart';
-part 'glassy_tabs.dart';

@@ -159,7 +159,7 @@ Widget _riseIn({
     builder: (context) => TweenAnimationBuilder<double>(
     key: key,
     tween: Tween<double>(begin: 0, end: 1),
-    duration: context
+    duration: context.springMotion
         .durationFor(Duration(milliseconds: 520 + index * 90)),
     curve: Curves.easeOutBack,
     builder: (context, value, child) {
