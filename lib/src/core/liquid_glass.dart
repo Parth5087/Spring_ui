@@ -136,6 +136,7 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
     with SingleTickerProviderStateMixin {
   Rect? _globalRect;
   bool _measurePending = false;
+  ScrollPosition? _scrollPosition;
   bool _shaderReady = SpringLiquidGlass._program != null;
   Offset _touchLocal = Offset.zero;
   // Smoothed drag velocity (logical px/s): stretches the shader
@@ -162,9 +163,33 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The shader body is positioned by this widget's global rect,
+    // so scrolling must re-measure it: a cached rect leaves the
+    // glass shape behind at its old screen position while the
+    // widget (and its icons/content) move with the scroll — the
+    // bar then renders as a flattened strip under its own icons.
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != _scrollPosition) {
+      _scrollPosition?.removeListener(_scheduleMeasure);
+      _scrollPosition = position;
+      _scrollPosition?.addListener(_scheduleMeasure);
+    }
+    _scheduleMeasure();
+  }
+
+  @override
   void dispose() {
+    _scrollPosition?.removeListener(_scheduleMeasure);
     _press.dispose();
     super.dispose();
+  }
+
+  void _scheduleMeasure() {
+    if (_measurePending) return;
+    _measurePending = true;
+    WidgetsBinding.instance.addPostFrameCallback(_measure);
   }
 
   void _measure(Duration _) {
@@ -242,10 +267,7 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
 
   @override
   Widget build(BuildContext context) {
-    if (!_measurePending) {
-      _measurePending = true;
-      WidgetsBinding.instance.addPostFrameCallback(_measure);
-    }
+    _scheduleMeasure();
     final dark = context.springIsDark;
     final primary = widget.color ?? context.springPrimary;
     final motion = context.springMotion;
@@ -352,14 +374,48 @@ class _SpringLiquidGlassState extends State<SpringLiquidGlass>
           ),
         );
 
+        // A faint glass base under the shader, sized by layout
+        // (never by the measured rect): the body keeps its full
+        // shape and rim even on the frame where the shader rect
+        // is being re-measured after a scroll, instead of
+        // collapsing to whatever strip the stale field covers.
         Widget body = ClipRRect(
           borderRadius: BorderRadius.circular(widget.radius),
-          child: BackdropFilter(
-            filter: filter,
-            child: Padding(
-              padding: widget.padding ?? EdgeInsets.zero,
-              child: widget.child,
-            ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(
+                          alpha: dark ? 0.10 : 0.35,
+                        ),
+                        primary.withValues(
+                          alpha: dark ? 0.08 : 0.05,
+                        ),
+                      ],
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(
+                        alpha: dark ? 0.22 : 0.55,
+                      ),
+                    ),
+                    borderRadius:
+                        BorderRadius.circular(widget.radius),
+                  ),
+                ),
+              ),
+              BackdropFilter(
+                filter: filter,
+                child: Padding(
+                  padding: widget.padding ?? EdgeInsets.zero,
+                  child: widget.child,
+                ),
+              ),
+            ],
           ),
         );
 

@@ -512,8 +512,8 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                       for (var i = 0; i < widget.items.length; i++)
                         if (widget.items[i].badge > 0)
                           Positioned(
-                            left: inset + i * slot + slot / 2 + 8,
-                            top: 8,
+                            left: inset + i * slot + slot / 2 + 9,
+                            top: 6,
                             child: SpringDecorative(
                               child: Container(
                               constraints: const BoxConstraints(
@@ -566,7 +566,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
   }
 }
 
-/// Selection pill/lens: at rest (t=0) a flat grey pill inside the bar;
+/// Selection pill/lens: at rest (t=0) a clear glass pill inside the bar;
 /// while sliding (t=1) a clean clear glass oval — plain thin rim only.
 class _GlassLens extends StatelessWidget {
   const _GlassLens({
@@ -583,14 +583,30 @@ class _GlassLens extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final restFill =
-        dark ? const Color(0xFF111113) : const Color(0xFFE9E9EB);
     if (t <= 0.02) {
-      // Resting pill: flat, exact, no glass.
+      // Resting pill: clear glass oval, never a black fill — a
+      // translucent light wash with a thin rim, so the selected
+      // icon and label read through it exactly as they do under
+      // the travelling lens.
       return Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
-          color: restFill,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? [
+                    Colors.white.withValues(alpha: 0.20),
+                    Colors.white.withValues(alpha: 0.10),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.65),
+                    Colors.white.withValues(alpha: 0.35),
+                  ],
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: dark ? 0.30 : 0.70),
+          ),
         ),
       );
     }

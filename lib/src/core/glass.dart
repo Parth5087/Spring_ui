@@ -634,14 +634,16 @@ class _GlassEdgePainter extends CustomPainter {
           Radius.circular(r > deflate ? r - deflate : r),
         );
 
-    // Inner bevel shadow: thickness inside the rim.
+    // Inner bevel shadow: thickness inside the rim. Kept faint
+    // and tight to the edge so tall cards never show a second
+    // inner outline wandering across the surface.
     if (quality != SpringGlassQuality.minimal) {
       final bevel = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
-        ..color = Colors.black.withValues(alpha: dark ? 0.16 : 0.07);
-      canvas.drawRRect(edge(3.5), bevel);
+        ..strokeWidth = 4
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3)
+        ..color = Colors.black.withValues(alpha: dark ? 0.10 : 0.05);
+      canvas.drawRRect(edge(2), bevel);
     }
 
     // Dark contour: the unlit part of the edge.
@@ -649,30 +651,32 @@ class _GlassEdgePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..color = borderColor == null
-          ? Colors.black.withValues(alpha: dark ? 0.28 : 0.10)
+          ? Colors.black.withValues(alpha: dark ? 0.18 : 0.08)
           : borderColor!.withValues(alpha: 0.45);
     canvas.drawRRect(edge(0.5), contour);
 
     // Directional glint: bright where the bevel faces the light.
+    // Stroked along the rounded-rect rim itself — never as an
+    // ellipse inscribed in the rect, which on a tall card cuts a
+    // large white arc across the interior. The diagonal gradient
+    // lights the top-left corner most, fades through the flanks,
+    // and answers softly at the bottom-right, all within ~1px of
+    // the edge.
     final glintColor = borderColor ?? Colors.white;
-    final arcRect = rect.deflate(0.9);
     final glint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.1
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          glintColor.withValues(alpha: dark ? 0.75 : 0.95),
-          glintColor.withValues(alpha: 0.05),
-          glintColor.withValues(alpha: dark ? 0.38 : 0.55),
+          glintColor.withValues(alpha: dark ? 0.42 : 0.65),
+          glintColor.withValues(alpha: 0.04),
+          glintColor.withValues(alpha: dark ? 0.20 : 0.32),
         ],
         stops: const [0, 0.55, 1],
       ).createShader(rect);
-    // Top-left arc, then the softer bottom-right answering arc.
-    canvas.drawArc(arcRect, 3.45, 1.85, false, glint);
-    canvas.drawArc(arcRect, 0.30, 1.35, false, glint);
+    canvas.drawRRect(edge(0.8), glint);
   }
 
   @override

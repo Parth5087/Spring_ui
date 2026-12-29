@@ -1,4 +1,17 @@
 ## 0.2.0
+- **Glass visual regressions:** the `GlassBox` edge glint is now
+  stroked along the rounded-rect rim instead of as an ellipse
+  inscribed in the rect, which cut a large white arc across tall
+  cards (home category cards); bevel/contour softened to match.
+  `SpringLiquidGlass` re-measures its global rect on scroll (a
+  cached rect left the shader body behind at its old screen
+  position, flattening the Liquid Glass Nav Bar under its icons)
+  and paints a faint layout-sized glass base under the shader so
+  the body keeps its full shape while re-measuring. The nav
+  resting pill is a translucent clear-glass oval instead of a
+  near-black fill, and the badge sits fully inside the bar.
+  Geometry is identical at premium/balanced/lite quality; only
+  effect cost changes. No API or demo-count change (389 demos).
 - **Compile fixes:** navigation `part` directives moved before all
   declarations; example search field semantics moved from the invalid
   `InputDecoration.semanticsLabel` to a `Semantics` wrapper; a
