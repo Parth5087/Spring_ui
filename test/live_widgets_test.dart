@@ -6,21 +6,36 @@ import 'package:spring_ui/spring_ui.dart';
 import 'package:spring_ui/src/live/live_scene_shell.dart';
 
 void main() {
-  test('Glass Navigation tops Navigation Bars, example total 387 demos',
-      () {
+  test('glass bars top Navigation Bars, example total 390 demos', () {
     final example = File('example/lib/main.dart').readAsStringSync();
     final demoCount = RegExp(r"_Demo\('").allMatches(example).length;
 
-    expect(demoCount, 387);
+    expect(demoCount, 390);
     expect(example, contains("name: 'Navigation Bars'"));
-    expect(example, contains("_Demo('Glass Navigation'"));
-    expect(example, contains("'Glass Navigation':"));
-    // Glass Navigation is demo 01: it comes before the previous first
-    // demo, which shifts to 02.
+    const bars = [
+      'Glass Lens Nav Bar',
+      'Hop Glass Nav Bar',
+      'Liquid Notch Nav Bar',
+      'Name Pill Nav Bar',
+    ];
+    for (final bar in bars) {
+      expect(example, contains("_Demo('$bar'"));
+      expect(example, contains("'$bar':"));
+    }
+    // The four bars are demos 01-04, in order, before the previous
+    // first demo, which shifts to 05.
+    var previous = -1;
+    for (final bar in bars) {
+      final at = example.indexOf("_Demo('$bar'");
+      expect(at, greaterThan(previous));
+      previous = at;
+    }
     expect(
-      example.indexOf("_Demo('Glass Navigation'"),
+      previous,
       lessThan(example.indexOf("_Demo('Liquid Glass Nav Bar'")),
     );
+    // The full scene demo is gone.
+    expect(example, isNot(contains('SpringGlassNavigation')));
     expect(example, contains("name: 'Live Widgets'"));
     expect(example, contains("_Demo('Cutting Chai'"));
     expect(example, contains("_Demo('Tide'"));
@@ -94,20 +109,62 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Glass Navigation builds with caption or fallback',
-      (tester) async {
+  testWidgets('four glass bars build and report taps', (tester) async {
+    const items = [
+      NavItem(Icons.home_rounded, 'Home'),
+      NavItem(Icons.search_rounded, 'Search'),
+      NavItem(Icons.bookmark_rounded, 'Saved'),
+      NavItem(Icons.person_rounded, 'Profile'),
+    ];
+    final tapped = <int>[];
+    Widget bar(Widget child) {
+      return SizedBox(width: 390, child: child);
+    }
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: SpringGlassNavigation(height: 720),
+            child: Column(
+              children: [
+                bar(SpringGlassLensNavBar(
+                  items: items,
+                  index: 1,
+                  onChanged: tapped.add,
+                )),
+                bar(SpringHopGlassNavBar(
+                  items: items,
+                  index: 2,
+                  onChanged: tapped.add,
+                )),
+                bar(SpringLiquidNotchNavBar(
+                  items: items,
+                  index: 3,
+                  onChanged: tapped.add,
+                )),
+                bar(SpringNamePillNavBar(
+                  items: items,
+                  index: 3,
+                  onChanged: tapped.add,
+                )),
+              ],
+            ),
           ),
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 120));
 
-    expect(find.byType(SpringGlassNavigation), findsOneWidget);
+    expect(find.byType(SpringGlassLensNavBar), findsOneWidget);
+    expect(find.byType(SpringHopGlassNavBar), findsOneWidget);
+    expect(find.byType(SpringLiquidNotchNavBar), findsOneWidget);
+    expect(find.byType(SpringNamePillNavBar), findsOneWidget);
+    expect(find.text('Profile'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byType(SpringGlassLensNavBar));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tapped, isNotEmpty);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

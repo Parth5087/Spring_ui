@@ -93,8 +93,14 @@ final List<_Category> _categories = [
     blurb: 'Only bottom bars and rails',
     icon: Icons.space_dashboard_rounded,
     demos: [
-      _Demo('Glass Navigation', '4 liquid glass bars · tap icons · drag the feed',
-          () => const SpringGlassNavigation()),
+      _Demo('Glass Lens Nav Bar', 'Drag the clear lens',
+          () => const _GlassBarDemo(kind: 'lens')),
+      _Demo('Hop Glass Nav Bar', 'Ball hops between tabs',
+          () => const _GlassBarDemo(kind: 'hop')),
+      _Demo('Liquid Notch Nav Bar', 'Bump melts along the bar',
+          () => const _GlassBarDemo(kind: 'notch')),
+      _Demo('Name Pill Nav Bar', 'Selected tab shows its name',
+          () => const _GlassBarDemo(kind: 'pill')),
       _Demo('Liquid Glass Nav Bar', 'Slide your finger',
           () => const _NavVariantDemo(kind: 'glass')),
       _Demo('Floating Pill Nav', 'Selected item expands',
@@ -852,9 +858,49 @@ final List<_Category> _categories = [
 
 /// Copyable usage snippet for every demo, keyed by demo title.
 const Map<String, String> _demoSnippets = {
-  'Glass Navigation': r'''SpringGlassNavigation(
-  height: 720,
-  // enableHaptics: true, showCaption: true,
+  'Glass Lens Nav Bar': r'''SpringGlassLensNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.search_rounded, 'Search'),
+    NavItem(Icons.bookmark_rounded, 'Saved'),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 74, iconSize: 24,
+)''',
+  'Hop Glass Nav Bar': r'''SpringHopGlassNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.search_rounded, 'Search'),
+    NavItem(Icons.bookmark_rounded, 'Saved'),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 74, iconSize: 24,
+)''',
+  'Liquid Notch Nav Bar': r'''SpringLiquidNotchNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.search_rounded, 'Search'),
+    NavItem(Icons.bookmark_rounded, 'Saved'),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 74, iconSize: 24,
+)''',
+  'Name Pill Nav Bar': r'''SpringNamePillNavBar(
+  items: const [
+    NavItem(Icons.home_rounded, 'Home'),
+    NavItem(Icons.search_rounded, 'Search'),
+    NavItem(Icons.bookmark_rounded, 'Saved'),
+    NavItem(Icons.person_rounded, 'Profile'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 74, iconSize: 24,
 )''',
   'Liquid Glass Nav Bar': r'''LiquidGlassNavBar(
   items: const [
@@ -2471,6 +2517,52 @@ const _navItems = [
   NavItem(Icons.notifications_rounded, 'Alerts', badge: 3),
   NavItem(Icons.person_rounded, 'Profile'),
 ];
+
+const _glassNavItems = [
+  NavItem(Icons.home_rounded, 'Home'),
+  NavItem(Icons.search_rounded, 'Search'),
+  NavItem(Icons.bookmark_rounded, 'Saved'),
+  NavItem(Icons.person_rounded, 'Profile'),
+];
+
+/// One of the four liquid-glass bars, on the app's own background,
+/// theme and palette. Starting selection follows the supplied scene.
+class _GlassBarDemo extends StatefulWidget {
+  const _GlassBarDemo({required this.kind});
+
+  final String kind;
+
+  @override
+  State<_GlassBarDemo> createState() => _GlassBarDemoState();
+}
+
+class _GlassBarDemoState extends State<_GlassBarDemo> {
+  late int _index = switch (widget.kind) {
+    'lens' => 1,
+    'hop' => 2,
+    _ => 3,
+  };
+
+  void _set(int i) => setState(() => _index = i);
+
+  @override
+  Widget build(BuildContext context) {
+    switch (widget.kind) {
+      case 'hop':
+        return SpringHopGlassNavBar(
+            items: _glassNavItems, index: _index, onChanged: _set);
+      case 'notch':
+        return SpringLiquidNotchNavBar(
+            items: _glassNavItems, index: _index, onChanged: _set);
+      case 'pill':
+        return SpringNamePillNavBar(
+            items: _glassNavItems, index: _index, onChanged: _set);
+      default:
+        return SpringGlassLensNavBar(
+            items: _glassNavItems, index: _index, onChanged: _set);
+    }
+  }
+}
 
 class _NavVariantDemo extends StatefulWidget {
   const _NavVariantDemo({required this.kind});
