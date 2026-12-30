@@ -162,9 +162,43 @@ void main() {
     expect(find.text('Profile'), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byType(SpringGlassLensNavBar));
+    // Design geometry at 390 wide: bar bands are 108/180/134/108 tall
+    // (bar 74 plus ball/bump headroom and shadow), slots centred at
+    // x = 58 + 91.3 * i, bar spanning x = 6..384.
+    expect(tester.getSize(find.byType(SpringGlassLensNavBar)),
+        const Size(390, 108));
+    expect(tester.getSize(find.byType(SpringHopGlassNavBar)),
+        const Size(390, 180));
+    expect(tester.getSize(find.byType(SpringLiquidNotchNavBar)),
+        const Size(390, 134));
+    expect(tester.getSize(find.byType(SpringNamePillNavBar)),
+        const Size(390, 108));
+
+    // Tap the first slot of the lens bar (starts on index 1).
+    await tester.tapAt(const Offset(58, 46));
     await tester.pump(const Duration(milliseconds: 120));
-    expect(tapped, isNotEmpty);
+    expect(tapped.last, 0);
+
+    // Drag the lens across to the last slot.
+    await tester.dragFrom(const Offset(58, 46), const Offset(274, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tapped.last, 3);
+
+    // Hop bar sits below the lens band; its bar centre is 118 into
+    // its band. Tap its first slot (starts on index 2).
+    await tester.tapAt(const Offset(58, 108 + 118));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tapped.last, 0);
+
+    // Notch bar centre is 72 into its band. Tap slot 1 (starts on 3).
+    await tester.tapAt(const Offset(149.3, 108 + 180 + 72));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tapped.last, 1);
+
+    // Name pill: tap the first tab's area (starts on index 3).
+    await tester.tapAt(const Offset(45, 108 + 180 + 134 + 46));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tapped.last, 0);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

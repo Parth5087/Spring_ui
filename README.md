@@ -151,8 +151,11 @@ The category opens with four liquid-glass bars — `SpringGlassLensNavBar`
 (drag the clear lens), `SpringHopGlassNavBar` (the ball hops between
 tabs), `SpringLiquidNotchNavBar` (the bump melts along the top edge)
 and `SpringNamePillNavBar` (the selected tab expands to show its
-name). They sit on your own background and follow the active palette
-and theme, render their glass through the bundled `shaders/nav.frag`
+name). They are the supplied Glass Navigation bars kept whole —
+original shader, geometry and spring physics — with only the scene
+background (transparent outside the bar) and its light/dark mode
+removed, so they sit on your own background and follow your app
+theme. They render through the bundled `shaders/nav.frag`
 with custom Dart spring physics and no extra package, and pause
 off-screen at an adaptive resolution like the Live Widgets scenes.
 `color`, `height`, `iconSize` and `enableHaptics` customise each bar.

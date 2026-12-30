@@ -10,337 +10,1461 @@ iframe.bar{height:190px;min-height:0;background:#101116}
 iframe{display:block;width:100%;height:min(760px,calc(100vh - 90px));min-height:560px;border:0;border-radius:24px;background:#000;overflow:hidden}
 </style></head><body>
 <h1>Glass Bars + Live Widgets</h1><p class="sub">Navigation Bars demos 01–04 (just the four glass bars, on the app background) plus all three Live Widgets scenes autoplay. Tap or drag each bar. Only the most visible item animates. This is an HTML preview, not the Flutter build.</p>
-<section><h2>Navigation 01 · Glass Lens Nav Bar</h2><p>Drag the clear lens</p><iframe class="bar" title="Navigation 01 · Glass Lens Nav Bar" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&#x27;width=device-width,initial-scale=1&#x27;&gt;&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;canvas id=c&gt;&lt;/canvas&gt;&lt;script&gt;
-const kind=0;
-const c=document.getElementById(&#x27;c&#x27;),x=c.getContext(&#x27;2d&#x27;);
-let W=0,H=0,active=true,sel=[1,2,3,3][kind],auto=0,last=performance.now();
-let lens=0,lensV=0,drag=false,dragX=0,squash=0,squashV=0,notch=0,notchV=0;
-let hopFrom=0,hopTo=0,hopU=1,pillL=0,pillR=0,pillOn=[0,0,0,0];
-const labels=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;];
-function geo(){const bw=W-24,bx=12,top=kind==1?86:kind==2?40:10,bh=74;
- return{bx,bw,top,bh,cy:top+bh/2,slot:i=&gt;bx+bw*(i+.5)/4};}
-function pillSlots(g){const raw=pillOn.map(v=&gt;68+95*Math.max(0,Math.min(1,v)));
- const sum=raw.reduce((a,b)=&gt;a+b,0);let px=g.bx+6;const out=[];
- for(let i=0;i&lt;4;i++){const w=raw[i]*(g.bw-12)/sum;out.push({l:px,w,on:pillOn[i]});px+=w;}return out;}
-function prime(){const g=geo();lens=g.slot(sel);notch=g.slot(sel);hopFrom=hopTo=g.slot(sel);
- pillOn=pillOn.map((_,i)=&gt;i==sel?1:0);const l=pillSlots(g)[sel];pillL=l.l;pillR=l.l+l.w;}
-function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
- c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(!lens)prime();}
-addEventListener(&#x27;resize&#x27;,resize);
-function select(i){if(i==sel)return;const g=geo();
- if(kind==1){hopFrom=hopX(g);hopTo=g.slot(i);hopU=0;}sel=i;}
-function hopX(g){const u=hopU,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
- return hopFrom+(hopTo-hopFrom)*e;}
-function spring(o,k,d,dt){o.v+=((o.t-o.x)*k-o.v*d)*dt;o.x+=o.v*dt;}
-function step(dt){const g=geo();auto+=dt;
- if(auto&gt;1.7&amp;&amp;!drag){auto=0;select((sel+1)%4);}
- if(kind==0){const o={x:lens,v:lensV,t:drag?dragX:g.slot(sel)};spring(o,260,drag?30:22,dt);lens=o.x;lensV=o.v;}
- if(kind==1){if(hopU&lt;1){hopU=Math.min(1,hopU+dt/.56);if(hopU&gt;=1)squashV+=7;}
-  const o={x:squash,v:squashV,t:0};spring(o,320,15,dt);squash=o.x;squashV=o.v;}
- if(kind==2){const o={x:notch,v:notchV,t:g.slot(sel)};spring(o,170,19,dt);notch=o.x;notchV=o.v;}
- if(kind==3){for(let i=0;i&lt;4;i++)pillOn[i]+=( (i==sel?1:0)-pillOn[i])*Math.min(1,dt*9);
-  const l=pillSlots(g)[sel];pillL+=(l.l-pillL)*Math.min(1,dt*10);pillR+=(l.l+l.w-pillR)*Math.min(1,dt*10);}}
-function rr(px,py,w,h,r){x.beginPath();x.roundRect(px,py,w,h,r);}
-function icon(i,cx,cy,color,alpha,sc){x.save();x.translate(cx,cy);x.scale(sc||1,sc||1);
- x.strokeStyle=color;x.globalAlpha=alpha;x.lineWidth=2.3;x.lineCap=&#x27;round&#x27;;x.lineJoin=&#x27;round&#x27;;x.beginPath();
- if(i==0){x.moveTo(-10,-1);x.lineTo(0,-10);x.lineTo(10,-1);x.moveTo(-8,-2);x.lineTo(-8,10);x.lineTo(8,10);x.lineTo(8,-2);x.moveTo(-3,10);x.lineTo(-3,3);x.lineTo(3,3);x.lineTo(3,10);}
- if(i==1){x.arc(-2,-2,7.6,0,7);x.moveTo(3.6,3.6);x.lineTo(10,10);}
- if(i==2){x.moveTo(-6.5,-10);x.lineTo(6.5,-10);x.lineTo(6.5,10);x.lineTo(0,5);x.lineTo(-6.5,10);x.closePath();}
- if(i==3){x.arc(0,-5,4.8,0,7);x.moveTo(-8.5,10);x.quadraticCurveTo(-8,3.6,0,3.6);x.quadraticCurveTo(8,3.6,8.5,10);}
- x.stroke();x.restore();x.globalAlpha=1;}
-function glass(px,py,w,h,r,fill,alpha){x.save();x.shadowColor=&#x27;rgba(0,0,0,.45)&#x27;;x.shadowBlur=18;x.shadowOffsetY=8;
- rr(px,py,w,h,r);x.fillStyle=fill;x.globalAlpha=alpha;x.fill();x.restore();
- rr(px,py,w,h,r);const gr=x.createLinearGradient(px,py,px,py+h);
- gr.addColorStop(0,&#x27;rgba(255,255,255,.35)&#x27;);gr.addColorStop(.25,&#x27;rgba(255,255,255,0)&#x27;);
- gr.addColorStop(1,&#x27;rgba(255,255,255,.08)&#x27;);x.fillStyle=gr;x.fill();
- x.strokeStyle=&#x27;rgba(255,255,255,.35)&#x27;;x.lineWidth=1;x.stroke();}
-function draw(){const g=geo();x.clearRect(0,0,W,H);
- x.fillStyle=&#x27;#101116&#x27;;x.fillRect(0,0,W,H);
- if(kind==2){x.save();x.beginPath();x.ellipse(notch,g.top+1,31,29,0,0,7);
-  x.fillStyle=&#x27;rgba(32,33,40,.92)&#x27;;x.fill();x.restore();}
- glass(g.bx,g.top,g.bw,g.bh,26,&#x27;#20212a&#x27;,.92);
- const ink=&#x27;#fff&#x27;,accent=&#x27;#2e9bff&#x27;;
- if(kind==0){const st=Math.min(.32,Math.abs(lensV)/1500);
-  glass(lens-39*(1+st),g.cy-31.5,78*(1+st),63,28,&#x27;#ffffff&#x27;,.20);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,1-Math.abs(lens-g.slot(i))/70);
-   icon(i,g.slot(i),g.cy,on&gt;.5?accent:ink,.48+.52*on,1+.1*on);}}
- if(kind==1){const hx=hopX(g),hy=g.cy-38-50*Math.sin(Math.PI*hopU);
-  for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel&amp;&amp;hopU&gt;=1?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(hx,hy,25*(1+squash*.45),24*(1-squash*.45),0,0,7);
-  x.fillStyle=accent;x.fill();x.restore();icon(sel,hx,hy,&#x27;#fff&#x27;,1);}
- if(kind==2){for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(notch,g.top,24,24,0,0,7);x.fillStyle=&#x27;#f5f7ff&#x27;;x.fill();x.restore();
-  icon(sel,notch,g.top,&#x27;#06070a&#x27;,1);}
- if(kind==3){glass(pillL,g.cy-30,Math.max(40,pillR-pillL),60,30,&#x27;#f0f3ff&#x27;,.95);
-  const slots=pillSlots(g);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,Math.min(1,pillOn[i]));
-   const ix=slots[i].l+slots[i].w/2-27*on;
-   icon(i,ix,g.cy,on&gt;.5?&#x27;#0c121e&#x27;:ink,.48+.52*on);
-   if(on&gt;.55){x.globalAlpha=(on-.55)/.45;x.fillStyle=&#x27;#0c121e&#x27;;
-    x.font=&#x27;700 13px system-ui&#x27;;x.fillText(labels[i],ix+18,g.cy+4.5);x.globalAlpha=1;}}}}
-c.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{const g=geo();auto=0;
- const i=Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4)));
- if(kind==0){drag=true;dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));}
- select(i);});
-c.addEventListener(&#x27;pointermove&#x27;,e=&gt;{if(!drag)return;const g=geo();
- dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));
- select(Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4))));});
-addEventListener(&#x27;pointerup&#x27;,()=&gt;drag=false);
-addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)active=e.data.springLiveActive;});
-resize();prime();
-requestAnimationFrame(function f(n){const dt=Math.min(.033,(n-last)/1000);last=n;
- if(active){step(dt);draw();}requestAnimationFrame(f);});
+<section><h2>Navigation 01 · Glass Lens Nav Bar</h2><p>Drag the clear lens</p><iframe class="bar" title="Navigation 01 · Glass Lens Nav Bar" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
+&lt;title&gt;Glass Navigation Preview&lt;/title&gt;
+&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden;font-family:-apple-system,Roboto,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#t{pointer-events:none}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Four liquid glass bottom navigation bars&quot;&gt;&lt;/canvas&gt;&lt;canvas id=&quot;t&quot;&gt;&lt;/canvas&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+uniform float uDpr;
+#define FlutterFragCoord() vec2(gl_FragCoord.x / uDpr, uSize.y - gl_FragCoord.y / uDpr)
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform vec4 uA;   // lensX, lensStretch, hopX, hopY
+uniform vec4 uB;   // hopSquash, notchX, notchSquash, pillLeft
+uniform float uPillW;
+uniform vec4 uIx;  // name pill icon x positions
+uniform vec4 uOn1; // glass lens: kayu icon active (0..1)
+uniform vec4 uOn2; // hop: which icon is in the ball
+uniform vec4 uOn3; // notch: which icon is in the ball
+uniform vec4 uOn4; // name pill
+uniform vec4 uTh;  // theme (0 light, 1 dark), reveal radius, scroll, design scale
+uniform vec4 uCrop;   // bar kind (0..3), band top (design y), logical width, logical height
+uniform vec4 uAccent; // optional accent override; alpha 1 = use it, 0 = original accent
+out vec4 fragColor;
+
+// All measurements follow the 390 x 844 design screen (y downwards).
+// This is the supplied Glass Navigation shader with only two things
+// removed: the background/feed is transparent outside the bar (the
+// feed is still sampled inside the glass for refraction, exactly as
+// supplied), and the light/dark scene is gone -- uTh.x comes from the
+// host app theme with the reveal radius held fully open. Each demo
+// crops the design canvas to its own bar&#x27;s band via uCrop.
+const float Y1 = 216.0, Y2 = 345.0, Y3 = 474.0, Y4 = 603.0;
+
+float K = 1.0; // Theme of this pixel: 0 light, 1 dark.
+float A = 0.0; // Coverage alpha; 0 outside the bar and its shadow.
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pick(vec4 v, int i) {
+  if (i == 0) return v.x;
+  if (i == 1) return v.y;
+  if (i == 2) return v.z;
+  return v.w;
+}
+
+float sdBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdEll(vec2 p, vec2 r) { return (length(p / r) - 1.0) * min(r.x, r.y); }
+float smin(float a, float b, float k) {
+  float h = sat(0.5 + 0.5 * (b - a) / k);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * sat(dot(pa, ba) / dot(ba, ba)));
+}
+
+// ---------- app feed (sampled only inside the glass) ----------
+vec3 hue(float h) {
+  if (h &lt; 1.0) return vec3(0.25, 0.55, 0.98);
+  if (h &lt; 2.0) return vec3(1.00, 0.58, 0.28);
+  if (h &lt; 3.0) return vec3(0.22, 0.74, 0.55);
+  if (h &lt; 4.0) return vec3(0.93, 0.36, 0.56);
+  return vec3(0.55, 0.42, 0.95);
+}
+
+float fill(float d, float soft) { return 1.0 - smoothstep(-soft, soft, d); }
+
+vec3 bg(vec2 p, float soft) {
+  float e = max(soft, 0.6);
+  vec3 page = mix(vec3(0.945, 0.950, 0.965), vec3(0.035, 0.035, 0.045), K);
+  vec3 card = mix(vec3(1.0), vec3(0.095, 0.098, 0.118), K);
+  vec3 line = mix(vec3(0.83, 0.84, 0.87), vec3(0.235, 0.240, 0.280), K);
+  vec3 col = page;
+
+  float y = p.y + uTh.z;
+  float id = floor(y / 214.0);
+  vec2 q = vec2(p.x, y - id * 214.0);
+  float h = mod(id, 5.0);
+
+  float dc = sdBox(q - vec2(195.0, 107.0), vec2(179.0, 98.0), 22.0);
+  col *= 1.0 - mix(0.07, 0.0, K) * (1.0 - smoothstep(-4.0, 14.0, dc - 1.0)) * (1.0 - fill(dc, e));
+  col = mix(col, card, fill(dc, e));
+
+  // photo-like picture
+  vec2 m = q - vec2(195.0, 74.0);
+  float di = sdBox(m, vec2(167.0, 54.0), 14.0);
+  if (di &lt; e) {
+    vec3 a = hue(h), b = hue(mod(h + 2.0, 5.0));
+    vec3 img = mix(a, b, sat(m.x / 330.0 + 0.5 + m.y / 200.0));
+    img = mix(img, vec3(1.0, 0.93, 0.70), fill(length(m - vec2(92.0 - 40.0 * h, -16.0)) - 17.0, e));
+    float hill1 = 14.0 + 17.0 * sin(m.x * 0.022 + h * 2.0) - m.y;
+    float hill2 = 32.0 + 12.0 * sin(m.x * 0.037 + h * 4.0) - m.y;
+    img = mix(img, a * 0.55, fill(hill1, e));
+    img = mix(img, b * 0.38, fill(hill2, e));
+    img *= mix(1.0, 0.80, K);
+    col = mix(col, img, fill(di, e));
+  }
+  col = mix(col, hue(mod(h + 1.0, 5.0)), fill(length(q - vec2(45.0, 164.0)) - 13.0, e));
+  col = mix(col, line * mix(0.80, 1.45, K), fill(sdBox(q - vec2(127.0, 157.0), vec2(61.0, 4.5), 4.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(162.0, 172.0), vec2(96.0, 3.5), 3.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(343.0, 163.0), vec2(19.0, 9.0), 9.0), e));
+  return col;
+}
+
+// ---------- glass ----------
+float shape(int id, vec2 p) {
+  if (id == 0) return sdBox(p - vec2(195.0, Y1), vec2(189.0, 37.0), 26.0);
+  if (id == 1) return sdBox(p - vec2(195.0, Y2), vec2(189.0, 37.0), 26.0);
+  if (id == 2) {
+    float bar = sdBox(p - vec2(195.0, Y3), vec2(189.0, 37.0), 26.0);
+    float bump = sdEll(p - vec2(uB.y, Y3 - 36.0), vec2(31.0 + 10.0 * uB.z, 29.0 - 6.0 * uB.z));
+    return smin(bar, bump, 16.0);
+  }
+  if (id == 3) return sdBox(p - vec2(195.0, Y4), vec2(189.0, 37.0), 26.0);
+  if (id == 4) {
+    float st = uA.y;
+    return sdBox(p - vec2(uA.x, Y1), vec2(39.0 * (1.0 + st), 31.5 * (1.0 - st * 0.28)), 28.0 * (1.0 - st * 0.2));
+  }
+  if (id == 5) return sdEll(p - vec2(uA.z, uA.w), vec2(25.0 * (1.0 + uB.x * 0.45), 24.0 * (1.0 - uB.x * 0.45)));
+  if (id == 6) return sdEll(p - vec2(uB.y, Y3 - 37.0), vec2(24.0 * (1.0 + uB.z * 0.75), 24.0 * (1.0 - uB.z * 0.35)));
+  return sdBox(p - vec2(uB.w + uPillW * 0.5, Y4), vec2(uPillW * 0.5, 30.0), 30.0);
+}
+
+vec2 grad(int id, vec2 p) {
+  vec2 e = vec2(0.8, 0.0);
+  vec2 g = vec2(shape(id, p + e.xy) - shape(id, p - e.xy), shape(id, p + e.yx) - shape(id, p - e.yx));
+  return g / max(length(g), 1e-4);
+}
+
+// light along the rim
+vec3 rim(vec3 col, float d, vec2 n, float power) {
+  float inside = max(-d, 0.0);
+  float edge = exp(-inside * 1.25);
+  float lit = pow(abs(dot(n, normalize(vec2(-0.45, -0.90)))), 2.0);
+  col = mix(col, vec3(1.0), sat(edge * (0.10 + 0.90 * lit) * mix(0.95, 0.42, K) * power));
+  col = mix(col, vec3(0.0), edge * (1.0 - lit) * mix(0.13, 0.0, K));
+  col += vec3(1.0) * exp(-inside / 6.0) * lit * mix(0.20, 0.045, K);
+  return col;
+}
+
+void shadow(inout vec3 col, int id, vec2 p) {
+  float d = shape(id, p - vec2(0.0, 8.0));
+  float a = mix(0.17, 0.55, K) * (1.0 - smoothstep(-8.0, 20.0, d)) * step(0.0, shape(id, p));
+  col *= 1.0 - a;
+  A = max(A, a);
+}
+
+void barGlass(inout vec3 col, int id, vec2 p) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 20.0), 2.2);
+  vec2 off = n * bend * 26.0;
+  vec3 c;
+  c.r = bg(p - off * 0.92, 13.0).r;
+  c.g = bg(p - off, 13.0).g;
+  c.b = bg(p - off * 1.09, 13.0).b;
+  // milky (light) or smoked (dark) glass
+  vec3 frost = mix(vec3(0.985, 0.988, 0.998), vec3(0.125, 0.128, 0.155), K);
+  c = mix(c, frost, mix(0.66, 0.58, K) - bend * 0.20);
+  c = rim(c, d, n, 1.0);
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// lens and balls: clear glass
+void drop(inout vec3 col, int id, vec2 p, vec2 centre, vec3 tint, float tintA) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 14.0), 2.0);
+  vec2 q = centre + (p - centre) * 0.84 - n * bend * 18.0;
+  vec3 c;
+  c.r = bg(q + n * bend * 5.0, 8.0).r;
+  c.g = bg(q, 8.0).g;
+  c.b = bg(q - n * bend * 6.0, 8.0).b;
+  c = mix(c, col, 0.55);
+  c = mix(c, vec3(1.0), mix(0.45, 0.09, K));
+  c = mix(c, tint, tintA);
+  c = rim(c, d, n, 1.15);
+  vec2 hp = p - centre;
+  c = mix(c, vec3(1.0), mix(0.20, 0.10, K) * (1.0 - smoothstep(-3.0, 9.0, sdEll(hp - vec2(-6.0, -13.0), vec2(15.0, 5.0)))));
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// ---------- icons ----------
+float iconD(int i, vec2 p) {
+  if (i == 0) {
+    float d = seg(p, vec2(-10.0, -1.0), vec2(0.0, -10.0));
+    d = min(d, seg(p, vec2(0.0, -10.0), vec2(10.0, -1.0)));
+    d = min(d, seg(p, vec2(-8.0, -2.5), vec2(-8.0, 10.0)));
+    d = min(d, seg(p, vec2(8.0, -2.5), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-8.0, 10.0), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-3.0, 10.0), vec2(-3.0, 3.0)));
+    d = min(d, seg(p, vec2(3.0, 10.0), vec2(3.0, 3.0)));
+    return min(d, seg(p, vec2(-3.0, 3.0), vec2(3.0, 3.0)));
+  }
+  if (i == 1) {
+    float d = abs(length(p - vec2(-2.0, -2.0)) - 7.6);
+    return min(d, seg(p, vec2(3.6, 3.6), vec2(10.0, 10.0)));
+  }
+  if (i == 2) {
+    float d = seg(p, vec2(-6.5, -10.0), vec2(6.5, -10.0));
+    d = min(d, seg(p, vec2(6.5, -10.0), vec2(6.5, 10.0)));
+    d = min(d, seg(p, vec2(6.5, 10.0), vec2(0.0, 5.0)));
+    d = min(d, seg(p, vec2(0.0, 5.0), vec2(-6.5, 10.0)));
+    return min(d, seg(p, vec2(-6.5, 10.0), vec2(-6.5, -10.0)));
+  }
+  float d = abs(length(p - vec2(0.0, -5.0)) - 4.8);
+  d = min(d, seg(p, vec2(-8.5, 10.0), vec2(-8.0, 7.0)));
+  d = min(d, seg(p, vec2(-8.0, 7.0), vec2(-4.0, 3.6)));
+  d = min(d, seg(p, vec2(-4.0, 3.6), vec2(4.0, 3.6)));
+  d = min(d, seg(p, vec2(4.0, 3.6), vec2(8.0, 7.0)));
+  return min(d, seg(p, vec2(8.0, 7.0), vec2(8.5, 10.0)));
+}
+
+void icon(inout vec3 col, int i, vec2 p, vec2 c, vec3 tint, float alpha, float scale) {
+  vec2 q = (p - c) / scale;
+  if (max(abs(q.x), abs(q.y)) &gt; 14.0 || alpha &lt;= 0.001) return;
+  float d = (iconD(i, q) - 1.15) * scale;
+  float cover = (1.0 - smoothstep(-0.5, 0.6, d)) * alpha;
+  col = mix(col, tint, cover);
+  A = max(A, cover);
+}
+
+void main() {
+  // Crop of the design canvas: this bar&#x27;s band, centred horizontally.
+  float s = max(uTh.w, 0.01);
+  vec2 logical = FlutterFragCoord().xy / uSize * uCrop.zw;
+  vec2 p = vec2((logical.x - (uCrop.z - 390.0 * s) * 0.5) / s,
+                uCrop.y + logical.y / s);
+
+  K = length(p - vec2(352.0, 58.0)) &lt; uTh.y ? uTh.x : 1.0 - uTh.x;
+  vec3 ink = mix(vec3(0.07, 0.08, 0.11), vec3(1.0), K);
+  vec3 accent = mix(vec3(0.04, 0.47, 1.0), vec3(0.18, 0.80, 0.72), K);
+  accent = mix(accent, uAccent.rgb, uAccent.a);
+
+  // Transparent outside the bar: the host app background shows through.
+  vec3 col = vec3(0.0);
+  float kind = uCrop.x;
+
+  if (kind &lt; 0.5) {
+    // 01 glass lens
+    barGlass(col, 0, p);
+    drop(col, 4, p, vec2(uA.x, Y1), vec3(1.0), mix(0.30, 0.04, K));
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn1, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y1), mix(ink, mix(accent, vec3(1.0), K), on), mix(0.48, 1.0, on), 1.0 + 0.10 * on);
+    }
+  } else if (kind &lt; 1.5) {
+    // 02 hop
+    barGlass(col, 1, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn2, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y2), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 5, p, uA.zw, accent, 0.92);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, uA.zw, mix(vec3(1.0), vec3(0.02, 0.13, 0.13), K), pick(uOn2, i), 1.0);
+    }
+  } else if (kind &lt; 2.5) {
+    // 03 liquid notch
+    barGlass(col, 2, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn3, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y3), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 6, p, vec2(uB.y, Y3 - 37.0), mix(vec3(0.08, 0.09, 0.13), vec3(0.96, 0.97, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, vec2(uB.y, Y3 - 37.0), mix(vec3(1.0), vec3(0.06, 0.07, 0.10), K), pick(uOn3, i), 1.0);
+    }
+  } else {
+    // 04 name pill
+    barGlass(col, 3, p);
+    drop(col, 7, p, vec2(uB.w + uPillW * 0.5, Y4), mix(accent, vec3(0.94, 0.96, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn4, i);
+      icon(col, i, p, vec2(pick(uIx, i), Y4), mix(ink, mix(vec3(1.0), vec3(0.05, 0.08, 0.12), K), on), mix(0.48, 1.0, on), 1.0);
+    }
+  }
+
+  col += (hash(p * 3.0) - 0.5) * 0.008 * A;
+  fragColor = vec4(clamp(col, 0.0, 1.0) * A, A);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),tc=document.getElementById(&#x27;t&#x27;),gl=c.getContext(&#x27;webgl2&#x27;,{alpha:true,premultipliedAlpha:true}),x2=tc.getContext(&#x27;2d&#x27;);
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const at=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+const U={};[&#x27;uSize&#x27;,&#x27;uDpr&#x27;,&#x27;uTime&#x27;,&#x27;uA&#x27;,&#x27;uB&#x27;,&#x27;uPillW&#x27;,&#x27;uIx&#x27;,&#x27;uOn1&#x27;,&#x27;uOn2&#x27;,&#x27;uOn3&#x27;,&#x27;uOn4&#x27;,&#x27;uTh&#x27;,&#x27;uCrop&#x27;,&#x27;uAccent&#x27;].forEach(n=&gt;U[n]=gl.getUniformLocation(pr,n));
+
+const KIND=0,BANDTOP=170,BANDH=108;
+let __active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)__active=e.data.springLiveActive});
+const scale=()=&gt;Math.min(W/390,H/BANDH),bandTop=()=&gt;BANDTOP-(H/scale()-BANDH)/2;
+// original NavSim, minus feed scroll / idle auto-demo / sun toggle
+const Y=[216,345,474,603],LABEL=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;],slot=i=&gt;58+91.3*i,cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+const spring=(s,target,k,d,dt)=&gt;{s.v+=((target-s.x)*k-s.v*d)*dt;s.x+=s.v*dt};
+const S={dark:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,rev:2000,scroll:0,sv:0,scrolling:false,ly:0,t:0,sel:[1,2,3,3],idle:0,auto:0,drag:false,dragX:0,
+ lens:{x:slot(1),v:0},hop:{from:slot(2),to:slot(2),u:1,y:0},sq:{x:0,v:0},notch:{x:slot(3),v:0},
+ on1:[0,1,0,0],on4:[{x:0,v:0},{x:0,v:0},{x:0,v:0},{x:1,v:0}],pl:{x:0,v:0},pr:{x:0,v:0},ix:[0,0,0,0],first:true};
+function slots(){const w=S.on4.map(o=&gt;cl(o.x,0,1)),raw=w.map(v=&gt;68+95*v),sum=raw.reduce((a,b)=&gt;a+b);let x=11.5;
+ return raw.map((r,i)=&gt;{const width=r*367/sum,o={left:x,width,on:w[i]};x+=width;return o})}
+function select(bar,i){if(S.sel[bar]===i)return;
+ if(bar===1){S.hop.from=hopX();S.hop.to=slot(i);S.hop.u=0}S.sel[bar]=i}
+function hopX(){const u=S.hop.u,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;return S.hop.from+(S.hop.to-S.hop.from)*e}
+function step(dt){S.t+=dt;
+ spring(S.lens,S.drag?S.dragX:slot(S.sel[0]),260,S.drag?30:22,dt);
+ for(let i=0;i&lt;4;i++)S.on1[i]=cl(1-Math.abs(S.lens.x-slot(i))/70,0,1);
+ if(S.hop.u&lt;1){S.hop.u=Math.min(1,S.hop.u+dt/.56);if(S.hop.u&gt;=1){S.sq.v+=7;S.buzz=true}}
+ spring(S.sq,0,320,15,dt);
+ spring(S.notch,slot(S.sel[2]),170,19,dt);
+ for(let i=0;i&lt;4;i++)spring(S.on4[i],S.sel[3]===i?1:0,230,26,dt);
+ const s=slots(),t=s[S.sel[3]],L=t.left,R=t.left+t.width;
+ if(S.first){S.pl.x=L;S.pr.x=R;S.first=false}
+ const right=(L+R)/2&gt;(S.pl.x+S.pr.x)/2;
+ spring(S.pl,L,right?190:380,right?24:31,dt);spring(S.pr,R,right?380:190,right?31:24,dt);
+ S.ix=s.map(o=&gt;o.left+o.width/2-27*o.on)}
+function onHop(){const u=S.hop.u,sel=S.sel[1],from=Math.round((S.hop.from-58)/91.3),a=[0,0,0,0];
+ if(u&gt;=1)a[sel]=1;else{a[cl(from,0,3)]=cl(1-u*4,0,1);a[sel]=Math.max(a[sel],cl((u-.7)/.3,0,1))}return a}
+function onNotch(){return [0,1,2,3].map(i=&gt;cl(1-Math.abs(S.notch.x-slot(i))/60,0,1))}
+let W,H,dpr;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+ for(const k of [c,tc]){k.width=W*dpr;k.height=H*dpr}gl.viewport(0,0,c.width,c.height)}
+addEventListener(&#x27;resize&#x27;,resize);resize();
+function draw(){const u=S.hop.u,hy=Y[1]-38-50*Math.sin(Math.PI*u),pw=Math.max(40,S.pr.x-S.pl.x);
+ gl.uniform2f(U.uSize,W,H);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uTime,S.t);
+ gl.uniform4f(U.uA,S.lens.x,cl(Math.abs(S.lens.v)/1500,0,.32),hopX(),hy);
+ gl.uniform4f(U.uB,cl(S.sq.x,-.5,.6),S.notch.x,cl(Math.abs(S.notch.v)/900,0,.42),S.pl.x);
+ gl.uniform1f(U.uPillW,pw);gl.uniform4fv(U.uIx,S.ix);gl.uniform4fv(U.uOn1,S.on1);gl.uniform4fv(U.uOn2,onHop());gl.uniform4fv(U.uOn3,onNotch());
+ gl.uniform4fv(U.uOn4,S.on4.map(o=&gt;cl(o.x,0,1)));gl.uniform4f(U.uTh,S.dark?1:0,2000,0,scale());gl.uniform4f(U.uCrop,KIND,bandTop(),W,H);gl.uniform4f(U.uAccent,0,0,0,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);text()}
+const darkAt=(x,y)=&gt;(Math.hypot(x-352,y-58)&lt;S.rev)?S.dark:!S.dark,ink=(x,y,a)=&gt;darkAt(x,y)?&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(18,20,28,&#x27;+a+&#x27;)&#x27;;
+function text(){const s=scale();x2.setTransform(1,0,0,1,0,0);x2.clearRect(0,0,tc.width,tc.height);
+ if(KIND!==3)return;
+ x2.setTransform(s*dpr,0,0,s*dpr,(W-390*s)/2*dpr,-bandTop()*s*dpr);x2.textBaseline=&#x27;middle&#x27;;
+ x2.font=&#x27;700 13px -apple-system,Roboto,sans-serif&#x27;;x2.textAlign=&#x27;left&#x27;;
+ S.on4.forEach((o,i)=&gt;{const a=cl((o.x-.45)/.55,0,1);if(a&gt;0){x2.fillStyle=S.dark?&#x27;rgba(12,18,30,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;;x2.fillText(LABEL[i],S.ix[i]+18,Y[3])}})}
+function at_(e){const s=scale();return[(e.clientX-(W-390*s)/2)/s,bandTop()+e.clientY/s]}
+function hit(px,py){for(let b=0;b&lt;4;b++){const top=b===1||b===2?70:40;if(py&gt;Y[b]-top&amp;&amp;py&lt;Y[b]+40){
+ if(b===3){const s=slots();for(let i=0;i&lt;4;i++)if(px&gt;=s[i].left&amp;&amp;px&lt;s[i].left+s[i].width)return[b,i];return null}
+ return[b,cl(Math.round((px-58)/91.3),0,3)]}}return null}
+c.onpointerdown=e=&gt;{const[px,py]=at_(e),h=hit(px,py);c.setPointerCapture(e.pointerId);
+ if(!h)return;
+ if(h[0]===0){S.drag=true;S.dragX=cl(px,45,345)}select(h[0],h[1])};
+c.onpointermove=e=&gt;{if(!S.drag)return;const px=at_(e)[0];S.dragX=cl(px,45,345);S.sel[0]=cl(Math.round((px-58)/91.3),0,3)};
+c.onpointerup=c.onpointercancel=()=&gt;{S.drag=false};
+{let p;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(p??n))/1000);p=n;
+ if(__active){while(dt&gt;0){const h=Math.min(dt,1/120);step(h);dt-=h}draw()}
+ requestAnimationFrame(f)})}
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
-<section><h2>Navigation 02 · Hop Glass Nav Bar</h2><p>Ball hops between tabs</p><iframe class="bar" title="Navigation 02 · Hop Glass Nav Bar" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&#x27;width=device-width,initial-scale=1&#x27;&gt;&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;canvas id=c&gt;&lt;/canvas&gt;&lt;script&gt;
-const kind=1;
-const c=document.getElementById(&#x27;c&#x27;),x=c.getContext(&#x27;2d&#x27;);
-let W=0,H=0,active=true,sel=[1,2,3,3][kind],auto=0,last=performance.now();
-let lens=0,lensV=0,drag=false,dragX=0,squash=0,squashV=0,notch=0,notchV=0;
-let hopFrom=0,hopTo=0,hopU=1,pillL=0,pillR=0,pillOn=[0,0,0,0];
-const labels=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;];
-function geo(){const bw=W-24,bx=12,top=kind==1?86:kind==2?40:10,bh=74;
- return{bx,bw,top,bh,cy:top+bh/2,slot:i=&gt;bx+bw*(i+.5)/4};}
-function pillSlots(g){const raw=pillOn.map(v=&gt;68+95*Math.max(0,Math.min(1,v)));
- const sum=raw.reduce((a,b)=&gt;a+b,0);let px=g.bx+6;const out=[];
- for(let i=0;i&lt;4;i++){const w=raw[i]*(g.bw-12)/sum;out.push({l:px,w,on:pillOn[i]});px+=w;}return out;}
-function prime(){const g=geo();lens=g.slot(sel);notch=g.slot(sel);hopFrom=hopTo=g.slot(sel);
- pillOn=pillOn.map((_,i)=&gt;i==sel?1:0);const l=pillSlots(g)[sel];pillL=l.l;pillR=l.l+l.w;}
-function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
- c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(!lens)prime();}
-addEventListener(&#x27;resize&#x27;,resize);
-function select(i){if(i==sel)return;const g=geo();
- if(kind==1){hopFrom=hopX(g);hopTo=g.slot(i);hopU=0;}sel=i;}
-function hopX(g){const u=hopU,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
- return hopFrom+(hopTo-hopFrom)*e;}
-function spring(o,k,d,dt){o.v+=((o.t-o.x)*k-o.v*d)*dt;o.x+=o.v*dt;}
-function step(dt){const g=geo();auto+=dt;
- if(auto&gt;1.7&amp;&amp;!drag){auto=0;select((sel+1)%4);}
- if(kind==0){const o={x:lens,v:lensV,t:drag?dragX:g.slot(sel)};spring(o,260,drag?30:22,dt);lens=o.x;lensV=o.v;}
- if(kind==1){if(hopU&lt;1){hopU=Math.min(1,hopU+dt/.56);if(hopU&gt;=1)squashV+=7;}
-  const o={x:squash,v:squashV,t:0};spring(o,320,15,dt);squash=o.x;squashV=o.v;}
- if(kind==2){const o={x:notch,v:notchV,t:g.slot(sel)};spring(o,170,19,dt);notch=o.x;notchV=o.v;}
- if(kind==3){for(let i=0;i&lt;4;i++)pillOn[i]+=( (i==sel?1:0)-pillOn[i])*Math.min(1,dt*9);
-  const l=pillSlots(g)[sel];pillL+=(l.l-pillL)*Math.min(1,dt*10);pillR+=(l.l+l.w-pillR)*Math.min(1,dt*10);}}
-function rr(px,py,w,h,r){x.beginPath();x.roundRect(px,py,w,h,r);}
-function icon(i,cx,cy,color,alpha,sc){x.save();x.translate(cx,cy);x.scale(sc||1,sc||1);
- x.strokeStyle=color;x.globalAlpha=alpha;x.lineWidth=2.3;x.lineCap=&#x27;round&#x27;;x.lineJoin=&#x27;round&#x27;;x.beginPath();
- if(i==0){x.moveTo(-10,-1);x.lineTo(0,-10);x.lineTo(10,-1);x.moveTo(-8,-2);x.lineTo(-8,10);x.lineTo(8,10);x.lineTo(8,-2);x.moveTo(-3,10);x.lineTo(-3,3);x.lineTo(3,3);x.lineTo(3,10);}
- if(i==1){x.arc(-2,-2,7.6,0,7);x.moveTo(3.6,3.6);x.lineTo(10,10);}
- if(i==2){x.moveTo(-6.5,-10);x.lineTo(6.5,-10);x.lineTo(6.5,10);x.lineTo(0,5);x.lineTo(-6.5,10);x.closePath();}
- if(i==3){x.arc(0,-5,4.8,0,7);x.moveTo(-8.5,10);x.quadraticCurveTo(-8,3.6,0,3.6);x.quadraticCurveTo(8,3.6,8.5,10);}
- x.stroke();x.restore();x.globalAlpha=1;}
-function glass(px,py,w,h,r,fill,alpha){x.save();x.shadowColor=&#x27;rgba(0,0,0,.45)&#x27;;x.shadowBlur=18;x.shadowOffsetY=8;
- rr(px,py,w,h,r);x.fillStyle=fill;x.globalAlpha=alpha;x.fill();x.restore();
- rr(px,py,w,h,r);const gr=x.createLinearGradient(px,py,px,py+h);
- gr.addColorStop(0,&#x27;rgba(255,255,255,.35)&#x27;);gr.addColorStop(.25,&#x27;rgba(255,255,255,0)&#x27;);
- gr.addColorStop(1,&#x27;rgba(255,255,255,.08)&#x27;);x.fillStyle=gr;x.fill();
- x.strokeStyle=&#x27;rgba(255,255,255,.35)&#x27;;x.lineWidth=1;x.stroke();}
-function draw(){const g=geo();x.clearRect(0,0,W,H);
- x.fillStyle=&#x27;#101116&#x27;;x.fillRect(0,0,W,H);
- if(kind==2){x.save();x.beginPath();x.ellipse(notch,g.top+1,31,29,0,0,7);
-  x.fillStyle=&#x27;rgba(32,33,40,.92)&#x27;;x.fill();x.restore();}
- glass(g.bx,g.top,g.bw,g.bh,26,&#x27;#20212a&#x27;,.92);
- const ink=&#x27;#fff&#x27;,accent=&#x27;#2e9bff&#x27;;
- if(kind==0){const st=Math.min(.32,Math.abs(lensV)/1500);
-  glass(lens-39*(1+st),g.cy-31.5,78*(1+st),63,28,&#x27;#ffffff&#x27;,.20);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,1-Math.abs(lens-g.slot(i))/70);
-   icon(i,g.slot(i),g.cy,on&gt;.5?accent:ink,.48+.52*on,1+.1*on);}}
- if(kind==1){const hx=hopX(g),hy=g.cy-38-50*Math.sin(Math.PI*hopU);
-  for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel&amp;&amp;hopU&gt;=1?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(hx,hy,25*(1+squash*.45),24*(1-squash*.45),0,0,7);
-  x.fillStyle=accent;x.fill();x.restore();icon(sel,hx,hy,&#x27;#fff&#x27;,1);}
- if(kind==2){for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(notch,g.top,24,24,0,0,7);x.fillStyle=&#x27;#f5f7ff&#x27;;x.fill();x.restore();
-  icon(sel,notch,g.top,&#x27;#06070a&#x27;,1);}
- if(kind==3){glass(pillL,g.cy-30,Math.max(40,pillR-pillL),60,30,&#x27;#f0f3ff&#x27;,.95);
-  const slots=pillSlots(g);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,Math.min(1,pillOn[i]));
-   const ix=slots[i].l+slots[i].w/2-27*on;
-   icon(i,ix,g.cy,on&gt;.5?&#x27;#0c121e&#x27;:ink,.48+.52*on);
-   if(on&gt;.55){x.globalAlpha=(on-.55)/.45;x.fillStyle=&#x27;#0c121e&#x27;;
-    x.font=&#x27;700 13px system-ui&#x27;;x.fillText(labels[i],ix+18,g.cy+4.5);x.globalAlpha=1;}}}}
-c.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{const g=geo();auto=0;
- const i=Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4)));
- if(kind==0){drag=true;dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));}
- select(i);});
-c.addEventListener(&#x27;pointermove&#x27;,e=&gt;{if(!drag)return;const g=geo();
- dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));
- select(Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4))));});
-addEventListener(&#x27;pointerup&#x27;,()=&gt;drag=false);
-addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)active=e.data.springLiveActive;});
-resize();prime();
-requestAnimationFrame(function f(n){const dt=Math.min(.033,(n-last)/1000);last=n;
- if(active){step(dt);draw();}requestAnimationFrame(f);});
+<section><h2>Navigation 02 · Hop Glass Nav Bar</h2><p>Ball hops between tabs</p><iframe class="bar" title="Navigation 02 · Hop Glass Nav Bar" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
+&lt;title&gt;Glass Navigation Preview&lt;/title&gt;
+&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden;font-family:-apple-system,Roboto,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#t{pointer-events:none}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Four liquid glass bottom navigation bars&quot;&gt;&lt;/canvas&gt;&lt;canvas id=&quot;t&quot;&gt;&lt;/canvas&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+uniform float uDpr;
+#define FlutterFragCoord() vec2(gl_FragCoord.x / uDpr, uSize.y - gl_FragCoord.y / uDpr)
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform vec4 uA;   // lensX, lensStretch, hopX, hopY
+uniform vec4 uB;   // hopSquash, notchX, notchSquash, pillLeft
+uniform float uPillW;
+uniform vec4 uIx;  // name pill icon x positions
+uniform vec4 uOn1; // glass lens: kayu icon active (0..1)
+uniform vec4 uOn2; // hop: which icon is in the ball
+uniform vec4 uOn3; // notch: which icon is in the ball
+uniform vec4 uOn4; // name pill
+uniform vec4 uTh;  // theme (0 light, 1 dark), reveal radius, scroll, design scale
+uniform vec4 uCrop;   // bar kind (0..3), band top (design y), logical width, logical height
+uniform vec4 uAccent; // optional accent override; alpha 1 = use it, 0 = original accent
+out vec4 fragColor;
+
+// All measurements follow the 390 x 844 design screen (y downwards).
+// This is the supplied Glass Navigation shader with only two things
+// removed: the background/feed is transparent outside the bar (the
+// feed is still sampled inside the glass for refraction, exactly as
+// supplied), and the light/dark scene is gone -- uTh.x comes from the
+// host app theme with the reveal radius held fully open. Each demo
+// crops the design canvas to its own bar&#x27;s band via uCrop.
+const float Y1 = 216.0, Y2 = 345.0, Y3 = 474.0, Y4 = 603.0;
+
+float K = 1.0; // Theme of this pixel: 0 light, 1 dark.
+float A = 0.0; // Coverage alpha; 0 outside the bar and its shadow.
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pick(vec4 v, int i) {
+  if (i == 0) return v.x;
+  if (i == 1) return v.y;
+  if (i == 2) return v.z;
+  return v.w;
+}
+
+float sdBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdEll(vec2 p, vec2 r) { return (length(p / r) - 1.0) * min(r.x, r.y); }
+float smin(float a, float b, float k) {
+  float h = sat(0.5 + 0.5 * (b - a) / k);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * sat(dot(pa, ba) / dot(ba, ba)));
+}
+
+// ---------- app feed (sampled only inside the glass) ----------
+vec3 hue(float h) {
+  if (h &lt; 1.0) return vec3(0.25, 0.55, 0.98);
+  if (h &lt; 2.0) return vec3(1.00, 0.58, 0.28);
+  if (h &lt; 3.0) return vec3(0.22, 0.74, 0.55);
+  if (h &lt; 4.0) return vec3(0.93, 0.36, 0.56);
+  return vec3(0.55, 0.42, 0.95);
+}
+
+float fill(float d, float soft) { return 1.0 - smoothstep(-soft, soft, d); }
+
+vec3 bg(vec2 p, float soft) {
+  float e = max(soft, 0.6);
+  vec3 page = mix(vec3(0.945, 0.950, 0.965), vec3(0.035, 0.035, 0.045), K);
+  vec3 card = mix(vec3(1.0), vec3(0.095, 0.098, 0.118), K);
+  vec3 line = mix(vec3(0.83, 0.84, 0.87), vec3(0.235, 0.240, 0.280), K);
+  vec3 col = page;
+
+  float y = p.y + uTh.z;
+  float id = floor(y / 214.0);
+  vec2 q = vec2(p.x, y - id * 214.0);
+  float h = mod(id, 5.0);
+
+  float dc = sdBox(q - vec2(195.0, 107.0), vec2(179.0, 98.0), 22.0);
+  col *= 1.0 - mix(0.07, 0.0, K) * (1.0 - smoothstep(-4.0, 14.0, dc - 1.0)) * (1.0 - fill(dc, e));
+  col = mix(col, card, fill(dc, e));
+
+  // photo-like picture
+  vec2 m = q - vec2(195.0, 74.0);
+  float di = sdBox(m, vec2(167.0, 54.0), 14.0);
+  if (di &lt; e) {
+    vec3 a = hue(h), b = hue(mod(h + 2.0, 5.0));
+    vec3 img = mix(a, b, sat(m.x / 330.0 + 0.5 + m.y / 200.0));
+    img = mix(img, vec3(1.0, 0.93, 0.70), fill(length(m - vec2(92.0 - 40.0 * h, -16.0)) - 17.0, e));
+    float hill1 = 14.0 + 17.0 * sin(m.x * 0.022 + h * 2.0) - m.y;
+    float hill2 = 32.0 + 12.0 * sin(m.x * 0.037 + h * 4.0) - m.y;
+    img = mix(img, a * 0.55, fill(hill1, e));
+    img = mix(img, b * 0.38, fill(hill2, e));
+    img *= mix(1.0, 0.80, K);
+    col = mix(col, img, fill(di, e));
+  }
+  col = mix(col, hue(mod(h + 1.0, 5.0)), fill(length(q - vec2(45.0, 164.0)) - 13.0, e));
+  col = mix(col, line * mix(0.80, 1.45, K), fill(sdBox(q - vec2(127.0, 157.0), vec2(61.0, 4.5), 4.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(162.0, 172.0), vec2(96.0, 3.5), 3.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(343.0, 163.0), vec2(19.0, 9.0), 9.0), e));
+  return col;
+}
+
+// ---------- glass ----------
+float shape(int id, vec2 p) {
+  if (id == 0) return sdBox(p - vec2(195.0, Y1), vec2(189.0, 37.0), 26.0);
+  if (id == 1) return sdBox(p - vec2(195.0, Y2), vec2(189.0, 37.0), 26.0);
+  if (id == 2) {
+    float bar = sdBox(p - vec2(195.0, Y3), vec2(189.0, 37.0), 26.0);
+    float bump = sdEll(p - vec2(uB.y, Y3 - 36.0), vec2(31.0 + 10.0 * uB.z, 29.0 - 6.0 * uB.z));
+    return smin(bar, bump, 16.0);
+  }
+  if (id == 3) return sdBox(p - vec2(195.0, Y4), vec2(189.0, 37.0), 26.0);
+  if (id == 4) {
+    float st = uA.y;
+    return sdBox(p - vec2(uA.x, Y1), vec2(39.0 * (1.0 + st), 31.5 * (1.0 - st * 0.28)), 28.0 * (1.0 - st * 0.2));
+  }
+  if (id == 5) return sdEll(p - vec2(uA.z, uA.w), vec2(25.0 * (1.0 + uB.x * 0.45), 24.0 * (1.0 - uB.x * 0.45)));
+  if (id == 6) return sdEll(p - vec2(uB.y, Y3 - 37.0), vec2(24.0 * (1.0 + uB.z * 0.75), 24.0 * (1.0 - uB.z * 0.35)));
+  return sdBox(p - vec2(uB.w + uPillW * 0.5, Y4), vec2(uPillW * 0.5, 30.0), 30.0);
+}
+
+vec2 grad(int id, vec2 p) {
+  vec2 e = vec2(0.8, 0.0);
+  vec2 g = vec2(shape(id, p + e.xy) - shape(id, p - e.xy), shape(id, p + e.yx) - shape(id, p - e.yx));
+  return g / max(length(g), 1e-4);
+}
+
+// light along the rim
+vec3 rim(vec3 col, float d, vec2 n, float power) {
+  float inside = max(-d, 0.0);
+  float edge = exp(-inside * 1.25);
+  float lit = pow(abs(dot(n, normalize(vec2(-0.45, -0.90)))), 2.0);
+  col = mix(col, vec3(1.0), sat(edge * (0.10 + 0.90 * lit) * mix(0.95, 0.42, K) * power));
+  col = mix(col, vec3(0.0), edge * (1.0 - lit) * mix(0.13, 0.0, K));
+  col += vec3(1.0) * exp(-inside / 6.0) * lit * mix(0.20, 0.045, K);
+  return col;
+}
+
+void shadow(inout vec3 col, int id, vec2 p) {
+  float d = shape(id, p - vec2(0.0, 8.0));
+  float a = mix(0.17, 0.55, K) * (1.0 - smoothstep(-8.0, 20.0, d)) * step(0.0, shape(id, p));
+  col *= 1.0 - a;
+  A = max(A, a);
+}
+
+void barGlass(inout vec3 col, int id, vec2 p) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 20.0), 2.2);
+  vec2 off = n * bend * 26.0;
+  vec3 c;
+  c.r = bg(p - off * 0.92, 13.0).r;
+  c.g = bg(p - off, 13.0).g;
+  c.b = bg(p - off * 1.09, 13.0).b;
+  // milky (light) or smoked (dark) glass
+  vec3 frost = mix(vec3(0.985, 0.988, 0.998), vec3(0.125, 0.128, 0.155), K);
+  c = mix(c, frost, mix(0.66, 0.58, K) - bend * 0.20);
+  c = rim(c, d, n, 1.0);
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// lens and balls: clear glass
+void drop(inout vec3 col, int id, vec2 p, vec2 centre, vec3 tint, float tintA) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 14.0), 2.0);
+  vec2 q = centre + (p - centre) * 0.84 - n * bend * 18.0;
+  vec3 c;
+  c.r = bg(q + n * bend * 5.0, 8.0).r;
+  c.g = bg(q, 8.0).g;
+  c.b = bg(q - n * bend * 6.0, 8.0).b;
+  c = mix(c, col, 0.55);
+  c = mix(c, vec3(1.0), mix(0.45, 0.09, K));
+  c = mix(c, tint, tintA);
+  c = rim(c, d, n, 1.15);
+  vec2 hp = p - centre;
+  c = mix(c, vec3(1.0), mix(0.20, 0.10, K) * (1.0 - smoothstep(-3.0, 9.0, sdEll(hp - vec2(-6.0, -13.0), vec2(15.0, 5.0)))));
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// ---------- icons ----------
+float iconD(int i, vec2 p) {
+  if (i == 0) {
+    float d = seg(p, vec2(-10.0, -1.0), vec2(0.0, -10.0));
+    d = min(d, seg(p, vec2(0.0, -10.0), vec2(10.0, -1.0)));
+    d = min(d, seg(p, vec2(-8.0, -2.5), vec2(-8.0, 10.0)));
+    d = min(d, seg(p, vec2(8.0, -2.5), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-8.0, 10.0), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-3.0, 10.0), vec2(-3.0, 3.0)));
+    d = min(d, seg(p, vec2(3.0, 10.0), vec2(3.0, 3.0)));
+    return min(d, seg(p, vec2(-3.0, 3.0), vec2(3.0, 3.0)));
+  }
+  if (i == 1) {
+    float d = abs(length(p - vec2(-2.0, -2.0)) - 7.6);
+    return min(d, seg(p, vec2(3.6, 3.6), vec2(10.0, 10.0)));
+  }
+  if (i == 2) {
+    float d = seg(p, vec2(-6.5, -10.0), vec2(6.5, -10.0));
+    d = min(d, seg(p, vec2(6.5, -10.0), vec2(6.5, 10.0)));
+    d = min(d, seg(p, vec2(6.5, 10.0), vec2(0.0, 5.0)));
+    d = min(d, seg(p, vec2(0.0, 5.0), vec2(-6.5, 10.0)));
+    return min(d, seg(p, vec2(-6.5, 10.0), vec2(-6.5, -10.0)));
+  }
+  float d = abs(length(p - vec2(0.0, -5.0)) - 4.8);
+  d = min(d, seg(p, vec2(-8.5, 10.0), vec2(-8.0, 7.0)));
+  d = min(d, seg(p, vec2(-8.0, 7.0), vec2(-4.0, 3.6)));
+  d = min(d, seg(p, vec2(-4.0, 3.6), vec2(4.0, 3.6)));
+  d = min(d, seg(p, vec2(4.0, 3.6), vec2(8.0, 7.0)));
+  return min(d, seg(p, vec2(8.0, 7.0), vec2(8.5, 10.0)));
+}
+
+void icon(inout vec3 col, int i, vec2 p, vec2 c, vec3 tint, float alpha, float scale) {
+  vec2 q = (p - c) / scale;
+  if (max(abs(q.x), abs(q.y)) &gt; 14.0 || alpha &lt;= 0.001) return;
+  float d = (iconD(i, q) - 1.15) * scale;
+  float cover = (1.0 - smoothstep(-0.5, 0.6, d)) * alpha;
+  col = mix(col, tint, cover);
+  A = max(A, cover);
+}
+
+void main() {
+  // Crop of the design canvas: this bar&#x27;s band, centred horizontally.
+  float s = max(uTh.w, 0.01);
+  vec2 logical = FlutterFragCoord().xy / uSize * uCrop.zw;
+  vec2 p = vec2((logical.x - (uCrop.z - 390.0 * s) * 0.5) / s,
+                uCrop.y + logical.y / s);
+
+  K = length(p - vec2(352.0, 58.0)) &lt; uTh.y ? uTh.x : 1.0 - uTh.x;
+  vec3 ink = mix(vec3(0.07, 0.08, 0.11), vec3(1.0), K);
+  vec3 accent = mix(vec3(0.04, 0.47, 1.0), vec3(0.18, 0.80, 0.72), K);
+  accent = mix(accent, uAccent.rgb, uAccent.a);
+
+  // Transparent outside the bar: the host app background shows through.
+  vec3 col = vec3(0.0);
+  float kind = uCrop.x;
+
+  if (kind &lt; 0.5) {
+    // 01 glass lens
+    barGlass(col, 0, p);
+    drop(col, 4, p, vec2(uA.x, Y1), vec3(1.0), mix(0.30, 0.04, K));
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn1, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y1), mix(ink, mix(accent, vec3(1.0), K), on), mix(0.48, 1.0, on), 1.0 + 0.10 * on);
+    }
+  } else if (kind &lt; 1.5) {
+    // 02 hop
+    barGlass(col, 1, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn2, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y2), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 5, p, uA.zw, accent, 0.92);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, uA.zw, mix(vec3(1.0), vec3(0.02, 0.13, 0.13), K), pick(uOn2, i), 1.0);
+    }
+  } else if (kind &lt; 2.5) {
+    // 03 liquid notch
+    barGlass(col, 2, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn3, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y3), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 6, p, vec2(uB.y, Y3 - 37.0), mix(vec3(0.08, 0.09, 0.13), vec3(0.96, 0.97, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, vec2(uB.y, Y3 - 37.0), mix(vec3(1.0), vec3(0.06, 0.07, 0.10), K), pick(uOn3, i), 1.0);
+    }
+  } else {
+    // 04 name pill
+    barGlass(col, 3, p);
+    drop(col, 7, p, vec2(uB.w + uPillW * 0.5, Y4), mix(accent, vec3(0.94, 0.96, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn4, i);
+      icon(col, i, p, vec2(pick(uIx, i), Y4), mix(ink, mix(vec3(1.0), vec3(0.05, 0.08, 0.12), K), on), mix(0.48, 1.0, on), 1.0);
+    }
+  }
+
+  col += (hash(p * 3.0) - 0.5) * 0.008 * A;
+  fragColor = vec4(clamp(col, 0.0, 1.0) * A, A);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),tc=document.getElementById(&#x27;t&#x27;),gl=c.getContext(&#x27;webgl2&#x27;,{alpha:true,premultipliedAlpha:true}),x2=tc.getContext(&#x27;2d&#x27;);
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const at=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+const U={};[&#x27;uSize&#x27;,&#x27;uDpr&#x27;,&#x27;uTime&#x27;,&#x27;uA&#x27;,&#x27;uB&#x27;,&#x27;uPillW&#x27;,&#x27;uIx&#x27;,&#x27;uOn1&#x27;,&#x27;uOn2&#x27;,&#x27;uOn3&#x27;,&#x27;uOn4&#x27;,&#x27;uTh&#x27;,&#x27;uCrop&#x27;,&#x27;uAccent&#x27;].forEach(n=&gt;U[n]=gl.getUniformLocation(pr,n));
+
+const KIND=1,BANDTOP=227,BANDH=180;
+let __active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)__active=e.data.springLiveActive});
+const scale=()=&gt;Math.min(W/390,H/BANDH),bandTop=()=&gt;BANDTOP-(H/scale()-BANDH)/2;
+// original NavSim, minus feed scroll / idle auto-demo / sun toggle
+const Y=[216,345,474,603],LABEL=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;],slot=i=&gt;58+91.3*i,cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+const spring=(s,target,k,d,dt)=&gt;{s.v+=((target-s.x)*k-s.v*d)*dt;s.x+=s.v*dt};
+const S={dark:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,rev:2000,scroll:0,sv:0,scrolling:false,ly:0,t:0,sel:[1,2,3,3],idle:0,auto:0,drag:false,dragX:0,
+ lens:{x:slot(1),v:0},hop:{from:slot(2),to:slot(2),u:1,y:0},sq:{x:0,v:0},notch:{x:slot(3),v:0},
+ on1:[0,1,0,0],on4:[{x:0,v:0},{x:0,v:0},{x:0,v:0},{x:1,v:0}],pl:{x:0,v:0},pr:{x:0,v:0},ix:[0,0,0,0],first:true};
+function slots(){const w=S.on4.map(o=&gt;cl(o.x,0,1)),raw=w.map(v=&gt;68+95*v),sum=raw.reduce((a,b)=&gt;a+b);let x=11.5;
+ return raw.map((r,i)=&gt;{const width=r*367/sum,o={left:x,width,on:w[i]};x+=width;return o})}
+function select(bar,i){if(S.sel[bar]===i)return;
+ if(bar===1){S.hop.from=hopX();S.hop.to=slot(i);S.hop.u=0}S.sel[bar]=i}
+function hopX(){const u=S.hop.u,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;return S.hop.from+(S.hop.to-S.hop.from)*e}
+function step(dt){S.t+=dt;
+ spring(S.lens,S.drag?S.dragX:slot(S.sel[0]),260,S.drag?30:22,dt);
+ for(let i=0;i&lt;4;i++)S.on1[i]=cl(1-Math.abs(S.lens.x-slot(i))/70,0,1);
+ if(S.hop.u&lt;1){S.hop.u=Math.min(1,S.hop.u+dt/.56);if(S.hop.u&gt;=1){S.sq.v+=7;S.buzz=true}}
+ spring(S.sq,0,320,15,dt);
+ spring(S.notch,slot(S.sel[2]),170,19,dt);
+ for(let i=0;i&lt;4;i++)spring(S.on4[i],S.sel[3]===i?1:0,230,26,dt);
+ const s=slots(),t=s[S.sel[3]],L=t.left,R=t.left+t.width;
+ if(S.first){S.pl.x=L;S.pr.x=R;S.first=false}
+ const right=(L+R)/2&gt;(S.pl.x+S.pr.x)/2;
+ spring(S.pl,L,right?190:380,right?24:31,dt);spring(S.pr,R,right?380:190,right?31:24,dt);
+ S.ix=s.map(o=&gt;o.left+o.width/2-27*o.on)}
+function onHop(){const u=S.hop.u,sel=S.sel[1],from=Math.round((S.hop.from-58)/91.3),a=[0,0,0,0];
+ if(u&gt;=1)a[sel]=1;else{a[cl(from,0,3)]=cl(1-u*4,0,1);a[sel]=Math.max(a[sel],cl((u-.7)/.3,0,1))}return a}
+function onNotch(){return [0,1,2,3].map(i=&gt;cl(1-Math.abs(S.notch.x-slot(i))/60,0,1))}
+let W,H,dpr;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+ for(const k of [c,tc]){k.width=W*dpr;k.height=H*dpr}gl.viewport(0,0,c.width,c.height)}
+addEventListener(&#x27;resize&#x27;,resize);resize();
+function draw(){const u=S.hop.u,hy=Y[1]-38-50*Math.sin(Math.PI*u),pw=Math.max(40,S.pr.x-S.pl.x);
+ gl.uniform2f(U.uSize,W,H);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uTime,S.t);
+ gl.uniform4f(U.uA,S.lens.x,cl(Math.abs(S.lens.v)/1500,0,.32),hopX(),hy);
+ gl.uniform4f(U.uB,cl(S.sq.x,-.5,.6),S.notch.x,cl(Math.abs(S.notch.v)/900,0,.42),S.pl.x);
+ gl.uniform1f(U.uPillW,pw);gl.uniform4fv(U.uIx,S.ix);gl.uniform4fv(U.uOn1,S.on1);gl.uniform4fv(U.uOn2,onHop());gl.uniform4fv(U.uOn3,onNotch());
+ gl.uniform4fv(U.uOn4,S.on4.map(o=&gt;cl(o.x,0,1)));gl.uniform4f(U.uTh,S.dark?1:0,2000,0,scale());gl.uniform4f(U.uCrop,KIND,bandTop(),W,H);gl.uniform4f(U.uAccent,0,0,0,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);text()}
+const darkAt=(x,y)=&gt;(Math.hypot(x-352,y-58)&lt;S.rev)?S.dark:!S.dark,ink=(x,y,a)=&gt;darkAt(x,y)?&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(18,20,28,&#x27;+a+&#x27;)&#x27;;
+function text(){const s=scale();x2.setTransform(1,0,0,1,0,0);x2.clearRect(0,0,tc.width,tc.height);
+ if(KIND!==3)return;
+ x2.setTransform(s*dpr,0,0,s*dpr,(W-390*s)/2*dpr,-bandTop()*s*dpr);x2.textBaseline=&#x27;middle&#x27;;
+ x2.font=&#x27;700 13px -apple-system,Roboto,sans-serif&#x27;;x2.textAlign=&#x27;left&#x27;;
+ S.on4.forEach((o,i)=&gt;{const a=cl((o.x-.45)/.55,0,1);if(a&gt;0){x2.fillStyle=S.dark?&#x27;rgba(12,18,30,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;;x2.fillText(LABEL[i],S.ix[i]+18,Y[3])}})}
+function at_(e){const s=scale();return[(e.clientX-(W-390*s)/2)/s,bandTop()+e.clientY/s]}
+function hit(px,py){for(let b=0;b&lt;4;b++){const top=b===1||b===2?70:40;if(py&gt;Y[b]-top&amp;&amp;py&lt;Y[b]+40){
+ if(b===3){const s=slots();for(let i=0;i&lt;4;i++)if(px&gt;=s[i].left&amp;&amp;px&lt;s[i].left+s[i].width)return[b,i];return null}
+ return[b,cl(Math.round((px-58)/91.3),0,3)]}}return null}
+c.onpointerdown=e=&gt;{const[px,py]=at_(e),h=hit(px,py);c.setPointerCapture(e.pointerId);
+ if(!h)return;
+ if(h[0]===0){S.drag=true;S.dragX=cl(px,45,345)}select(h[0],h[1])};
+c.onpointermove=e=&gt;{if(!S.drag)return;const px=at_(e)[0];S.dragX=cl(px,45,345);S.sel[0]=cl(Math.round((px-58)/91.3),0,3)};
+c.onpointerup=c.onpointercancel=()=&gt;{S.drag=false};
+{let p;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(p??n))/1000);p=n;
+ if(__active){while(dt&gt;0){const h=Math.min(dt,1/120);step(h);dt-=h}draw()}
+ requestAnimationFrame(f)})}
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
-<section><h2>Navigation 03 · Liquid Notch Nav Bar</h2><p>Bump melts along the bar</p><iframe class="bar" title="Navigation 03 · Liquid Notch Nav Bar" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&#x27;width=device-width,initial-scale=1&#x27;&gt;&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;canvas id=c&gt;&lt;/canvas&gt;&lt;script&gt;
-const kind=2;
-const c=document.getElementById(&#x27;c&#x27;),x=c.getContext(&#x27;2d&#x27;);
-let W=0,H=0,active=true,sel=[1,2,3,3][kind],auto=0,last=performance.now();
-let lens=0,lensV=0,drag=false,dragX=0,squash=0,squashV=0,notch=0,notchV=0;
-let hopFrom=0,hopTo=0,hopU=1,pillL=0,pillR=0,pillOn=[0,0,0,0];
-const labels=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;];
-function geo(){const bw=W-24,bx=12,top=kind==1?86:kind==2?40:10,bh=74;
- return{bx,bw,top,bh,cy:top+bh/2,slot:i=&gt;bx+bw*(i+.5)/4};}
-function pillSlots(g){const raw=pillOn.map(v=&gt;68+95*Math.max(0,Math.min(1,v)));
- const sum=raw.reduce((a,b)=&gt;a+b,0);let px=g.bx+6;const out=[];
- for(let i=0;i&lt;4;i++){const w=raw[i]*(g.bw-12)/sum;out.push({l:px,w,on:pillOn[i]});px+=w;}return out;}
-function prime(){const g=geo();lens=g.slot(sel);notch=g.slot(sel);hopFrom=hopTo=g.slot(sel);
- pillOn=pillOn.map((_,i)=&gt;i==sel?1:0);const l=pillSlots(g)[sel];pillL=l.l;pillR=l.l+l.w;}
-function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
- c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(!lens)prime();}
-addEventListener(&#x27;resize&#x27;,resize);
-function select(i){if(i==sel)return;const g=geo();
- if(kind==1){hopFrom=hopX(g);hopTo=g.slot(i);hopU=0;}sel=i;}
-function hopX(g){const u=hopU,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
- return hopFrom+(hopTo-hopFrom)*e;}
-function spring(o,k,d,dt){o.v+=((o.t-o.x)*k-o.v*d)*dt;o.x+=o.v*dt;}
-function step(dt){const g=geo();auto+=dt;
- if(auto&gt;1.7&amp;&amp;!drag){auto=0;select((sel+1)%4);}
- if(kind==0){const o={x:lens,v:lensV,t:drag?dragX:g.slot(sel)};spring(o,260,drag?30:22,dt);lens=o.x;lensV=o.v;}
- if(kind==1){if(hopU&lt;1){hopU=Math.min(1,hopU+dt/.56);if(hopU&gt;=1)squashV+=7;}
-  const o={x:squash,v:squashV,t:0};spring(o,320,15,dt);squash=o.x;squashV=o.v;}
- if(kind==2){const o={x:notch,v:notchV,t:g.slot(sel)};spring(o,170,19,dt);notch=o.x;notchV=o.v;}
- if(kind==3){for(let i=0;i&lt;4;i++)pillOn[i]+=( (i==sel?1:0)-pillOn[i])*Math.min(1,dt*9);
-  const l=pillSlots(g)[sel];pillL+=(l.l-pillL)*Math.min(1,dt*10);pillR+=(l.l+l.w-pillR)*Math.min(1,dt*10);}}
-function rr(px,py,w,h,r){x.beginPath();x.roundRect(px,py,w,h,r);}
-function icon(i,cx,cy,color,alpha,sc){x.save();x.translate(cx,cy);x.scale(sc||1,sc||1);
- x.strokeStyle=color;x.globalAlpha=alpha;x.lineWidth=2.3;x.lineCap=&#x27;round&#x27;;x.lineJoin=&#x27;round&#x27;;x.beginPath();
- if(i==0){x.moveTo(-10,-1);x.lineTo(0,-10);x.lineTo(10,-1);x.moveTo(-8,-2);x.lineTo(-8,10);x.lineTo(8,10);x.lineTo(8,-2);x.moveTo(-3,10);x.lineTo(-3,3);x.lineTo(3,3);x.lineTo(3,10);}
- if(i==1){x.arc(-2,-2,7.6,0,7);x.moveTo(3.6,3.6);x.lineTo(10,10);}
- if(i==2){x.moveTo(-6.5,-10);x.lineTo(6.5,-10);x.lineTo(6.5,10);x.lineTo(0,5);x.lineTo(-6.5,10);x.closePath();}
- if(i==3){x.arc(0,-5,4.8,0,7);x.moveTo(-8.5,10);x.quadraticCurveTo(-8,3.6,0,3.6);x.quadraticCurveTo(8,3.6,8.5,10);}
- x.stroke();x.restore();x.globalAlpha=1;}
-function glass(px,py,w,h,r,fill,alpha){x.save();x.shadowColor=&#x27;rgba(0,0,0,.45)&#x27;;x.shadowBlur=18;x.shadowOffsetY=8;
- rr(px,py,w,h,r);x.fillStyle=fill;x.globalAlpha=alpha;x.fill();x.restore();
- rr(px,py,w,h,r);const gr=x.createLinearGradient(px,py,px,py+h);
- gr.addColorStop(0,&#x27;rgba(255,255,255,.35)&#x27;);gr.addColorStop(.25,&#x27;rgba(255,255,255,0)&#x27;);
- gr.addColorStop(1,&#x27;rgba(255,255,255,.08)&#x27;);x.fillStyle=gr;x.fill();
- x.strokeStyle=&#x27;rgba(255,255,255,.35)&#x27;;x.lineWidth=1;x.stroke();}
-function draw(){const g=geo();x.clearRect(0,0,W,H);
- x.fillStyle=&#x27;#101116&#x27;;x.fillRect(0,0,W,H);
- if(kind==2){x.save();x.beginPath();x.ellipse(notch,g.top+1,31,29,0,0,7);
-  x.fillStyle=&#x27;rgba(32,33,40,.92)&#x27;;x.fill();x.restore();}
- glass(g.bx,g.top,g.bw,g.bh,26,&#x27;#20212a&#x27;,.92);
- const ink=&#x27;#fff&#x27;,accent=&#x27;#2e9bff&#x27;;
- if(kind==0){const st=Math.min(.32,Math.abs(lensV)/1500);
-  glass(lens-39*(1+st),g.cy-31.5,78*(1+st),63,28,&#x27;#ffffff&#x27;,.20);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,1-Math.abs(lens-g.slot(i))/70);
-   icon(i,g.slot(i),g.cy,on&gt;.5?accent:ink,.48+.52*on,1+.1*on);}}
- if(kind==1){const hx=hopX(g),hy=g.cy-38-50*Math.sin(Math.PI*hopU);
-  for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel&amp;&amp;hopU&gt;=1?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(hx,hy,25*(1+squash*.45),24*(1-squash*.45),0,0,7);
-  x.fillStyle=accent;x.fill();x.restore();icon(sel,hx,hy,&#x27;#fff&#x27;,1);}
- if(kind==2){for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(notch,g.top,24,24,0,0,7);x.fillStyle=&#x27;#f5f7ff&#x27;;x.fill();x.restore();
-  icon(sel,notch,g.top,&#x27;#06070a&#x27;,1);}
- if(kind==3){glass(pillL,g.cy-30,Math.max(40,pillR-pillL),60,30,&#x27;#f0f3ff&#x27;,.95);
-  const slots=pillSlots(g);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,Math.min(1,pillOn[i]));
-   const ix=slots[i].l+slots[i].w/2-27*on;
-   icon(i,ix,g.cy,on&gt;.5?&#x27;#0c121e&#x27;:ink,.48+.52*on);
-   if(on&gt;.55){x.globalAlpha=(on-.55)/.45;x.fillStyle=&#x27;#0c121e&#x27;;
-    x.font=&#x27;700 13px system-ui&#x27;;x.fillText(labels[i],ix+18,g.cy+4.5);x.globalAlpha=1;}}}}
-c.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{const g=geo();auto=0;
- const i=Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4)));
- if(kind==0){drag=true;dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));}
- select(i);});
-c.addEventListener(&#x27;pointermove&#x27;,e=&gt;{if(!drag)return;const g=geo();
- dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));
- select(Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4))));});
-addEventListener(&#x27;pointerup&#x27;,()=&gt;drag=false);
-addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)active=e.data.springLiveActive;});
-resize();prime();
-requestAnimationFrame(function f(n){const dt=Math.min(.033,(n-last)/1000);last=n;
- if(active){step(dt);draw();}requestAnimationFrame(f);});
+<section><h2>Navigation 03 · Liquid Notch Nav Bar</h2><p>Bump melts along the bar</p><iframe class="bar" title="Navigation 03 · Liquid Notch Nav Bar" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
+&lt;title&gt;Glass Navigation Preview&lt;/title&gt;
+&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden;font-family:-apple-system,Roboto,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#t{pointer-events:none}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Four liquid glass bottom navigation bars&quot;&gt;&lt;/canvas&gt;&lt;canvas id=&quot;t&quot;&gt;&lt;/canvas&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+uniform float uDpr;
+#define FlutterFragCoord() vec2(gl_FragCoord.x / uDpr, uSize.y - gl_FragCoord.y / uDpr)
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform vec4 uA;   // lensX, lensStretch, hopX, hopY
+uniform vec4 uB;   // hopSquash, notchX, notchSquash, pillLeft
+uniform float uPillW;
+uniform vec4 uIx;  // name pill icon x positions
+uniform vec4 uOn1; // glass lens: kayu icon active (0..1)
+uniform vec4 uOn2; // hop: which icon is in the ball
+uniform vec4 uOn3; // notch: which icon is in the ball
+uniform vec4 uOn4; // name pill
+uniform vec4 uTh;  // theme (0 light, 1 dark), reveal radius, scroll, design scale
+uniform vec4 uCrop;   // bar kind (0..3), band top (design y), logical width, logical height
+uniform vec4 uAccent; // optional accent override; alpha 1 = use it, 0 = original accent
+out vec4 fragColor;
+
+// All measurements follow the 390 x 844 design screen (y downwards).
+// This is the supplied Glass Navigation shader with only two things
+// removed: the background/feed is transparent outside the bar (the
+// feed is still sampled inside the glass for refraction, exactly as
+// supplied), and the light/dark scene is gone -- uTh.x comes from the
+// host app theme with the reveal radius held fully open. Each demo
+// crops the design canvas to its own bar&#x27;s band via uCrop.
+const float Y1 = 216.0, Y2 = 345.0, Y3 = 474.0, Y4 = 603.0;
+
+float K = 1.0; // Theme of this pixel: 0 light, 1 dark.
+float A = 0.0; // Coverage alpha; 0 outside the bar and its shadow.
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pick(vec4 v, int i) {
+  if (i == 0) return v.x;
+  if (i == 1) return v.y;
+  if (i == 2) return v.z;
+  return v.w;
+}
+
+float sdBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdEll(vec2 p, vec2 r) { return (length(p / r) - 1.0) * min(r.x, r.y); }
+float smin(float a, float b, float k) {
+  float h = sat(0.5 + 0.5 * (b - a) / k);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * sat(dot(pa, ba) / dot(ba, ba)));
+}
+
+// ---------- app feed (sampled only inside the glass) ----------
+vec3 hue(float h) {
+  if (h &lt; 1.0) return vec3(0.25, 0.55, 0.98);
+  if (h &lt; 2.0) return vec3(1.00, 0.58, 0.28);
+  if (h &lt; 3.0) return vec3(0.22, 0.74, 0.55);
+  if (h &lt; 4.0) return vec3(0.93, 0.36, 0.56);
+  return vec3(0.55, 0.42, 0.95);
+}
+
+float fill(float d, float soft) { return 1.0 - smoothstep(-soft, soft, d); }
+
+vec3 bg(vec2 p, float soft) {
+  float e = max(soft, 0.6);
+  vec3 page = mix(vec3(0.945, 0.950, 0.965), vec3(0.035, 0.035, 0.045), K);
+  vec3 card = mix(vec3(1.0), vec3(0.095, 0.098, 0.118), K);
+  vec3 line = mix(vec3(0.83, 0.84, 0.87), vec3(0.235, 0.240, 0.280), K);
+  vec3 col = page;
+
+  float y = p.y + uTh.z;
+  float id = floor(y / 214.0);
+  vec2 q = vec2(p.x, y - id * 214.0);
+  float h = mod(id, 5.0);
+
+  float dc = sdBox(q - vec2(195.0, 107.0), vec2(179.0, 98.0), 22.0);
+  col *= 1.0 - mix(0.07, 0.0, K) * (1.0 - smoothstep(-4.0, 14.0, dc - 1.0)) * (1.0 - fill(dc, e));
+  col = mix(col, card, fill(dc, e));
+
+  // photo-like picture
+  vec2 m = q - vec2(195.0, 74.0);
+  float di = sdBox(m, vec2(167.0, 54.0), 14.0);
+  if (di &lt; e) {
+    vec3 a = hue(h), b = hue(mod(h + 2.0, 5.0));
+    vec3 img = mix(a, b, sat(m.x / 330.0 + 0.5 + m.y / 200.0));
+    img = mix(img, vec3(1.0, 0.93, 0.70), fill(length(m - vec2(92.0 - 40.0 * h, -16.0)) - 17.0, e));
+    float hill1 = 14.0 + 17.0 * sin(m.x * 0.022 + h * 2.0) - m.y;
+    float hill2 = 32.0 + 12.0 * sin(m.x * 0.037 + h * 4.0) - m.y;
+    img = mix(img, a * 0.55, fill(hill1, e));
+    img = mix(img, b * 0.38, fill(hill2, e));
+    img *= mix(1.0, 0.80, K);
+    col = mix(col, img, fill(di, e));
+  }
+  col = mix(col, hue(mod(h + 1.0, 5.0)), fill(length(q - vec2(45.0, 164.0)) - 13.0, e));
+  col = mix(col, line * mix(0.80, 1.45, K), fill(sdBox(q - vec2(127.0, 157.0), vec2(61.0, 4.5), 4.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(162.0, 172.0), vec2(96.0, 3.5), 3.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(343.0, 163.0), vec2(19.0, 9.0), 9.0), e));
+  return col;
+}
+
+// ---------- glass ----------
+float shape(int id, vec2 p) {
+  if (id == 0) return sdBox(p - vec2(195.0, Y1), vec2(189.0, 37.0), 26.0);
+  if (id == 1) return sdBox(p - vec2(195.0, Y2), vec2(189.0, 37.0), 26.0);
+  if (id == 2) {
+    float bar = sdBox(p - vec2(195.0, Y3), vec2(189.0, 37.0), 26.0);
+    float bump = sdEll(p - vec2(uB.y, Y3 - 36.0), vec2(31.0 + 10.0 * uB.z, 29.0 - 6.0 * uB.z));
+    return smin(bar, bump, 16.0);
+  }
+  if (id == 3) return sdBox(p - vec2(195.0, Y4), vec2(189.0, 37.0), 26.0);
+  if (id == 4) {
+    float st = uA.y;
+    return sdBox(p - vec2(uA.x, Y1), vec2(39.0 * (1.0 + st), 31.5 * (1.0 - st * 0.28)), 28.0 * (1.0 - st * 0.2));
+  }
+  if (id == 5) return sdEll(p - vec2(uA.z, uA.w), vec2(25.0 * (1.0 + uB.x * 0.45), 24.0 * (1.0 - uB.x * 0.45)));
+  if (id == 6) return sdEll(p - vec2(uB.y, Y3 - 37.0), vec2(24.0 * (1.0 + uB.z * 0.75), 24.0 * (1.0 - uB.z * 0.35)));
+  return sdBox(p - vec2(uB.w + uPillW * 0.5, Y4), vec2(uPillW * 0.5, 30.0), 30.0);
+}
+
+vec2 grad(int id, vec2 p) {
+  vec2 e = vec2(0.8, 0.0);
+  vec2 g = vec2(shape(id, p + e.xy) - shape(id, p - e.xy), shape(id, p + e.yx) - shape(id, p - e.yx));
+  return g / max(length(g), 1e-4);
+}
+
+// light along the rim
+vec3 rim(vec3 col, float d, vec2 n, float power) {
+  float inside = max(-d, 0.0);
+  float edge = exp(-inside * 1.25);
+  float lit = pow(abs(dot(n, normalize(vec2(-0.45, -0.90)))), 2.0);
+  col = mix(col, vec3(1.0), sat(edge * (0.10 + 0.90 * lit) * mix(0.95, 0.42, K) * power));
+  col = mix(col, vec3(0.0), edge * (1.0 - lit) * mix(0.13, 0.0, K));
+  col += vec3(1.0) * exp(-inside / 6.0) * lit * mix(0.20, 0.045, K);
+  return col;
+}
+
+void shadow(inout vec3 col, int id, vec2 p) {
+  float d = shape(id, p - vec2(0.0, 8.0));
+  float a = mix(0.17, 0.55, K) * (1.0 - smoothstep(-8.0, 20.0, d)) * step(0.0, shape(id, p));
+  col *= 1.0 - a;
+  A = max(A, a);
+}
+
+void barGlass(inout vec3 col, int id, vec2 p) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 20.0), 2.2);
+  vec2 off = n * bend * 26.0;
+  vec3 c;
+  c.r = bg(p - off * 0.92, 13.0).r;
+  c.g = bg(p - off, 13.0).g;
+  c.b = bg(p - off * 1.09, 13.0).b;
+  // milky (light) or smoked (dark) glass
+  vec3 frost = mix(vec3(0.985, 0.988, 0.998), vec3(0.125, 0.128, 0.155), K);
+  c = mix(c, frost, mix(0.66, 0.58, K) - bend * 0.20);
+  c = rim(c, d, n, 1.0);
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// lens and balls: clear glass
+void drop(inout vec3 col, int id, vec2 p, vec2 centre, vec3 tint, float tintA) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 14.0), 2.0);
+  vec2 q = centre + (p - centre) * 0.84 - n * bend * 18.0;
+  vec3 c;
+  c.r = bg(q + n * bend * 5.0, 8.0).r;
+  c.g = bg(q, 8.0).g;
+  c.b = bg(q - n * bend * 6.0, 8.0).b;
+  c = mix(c, col, 0.55);
+  c = mix(c, vec3(1.0), mix(0.45, 0.09, K));
+  c = mix(c, tint, tintA);
+  c = rim(c, d, n, 1.15);
+  vec2 hp = p - centre;
+  c = mix(c, vec3(1.0), mix(0.20, 0.10, K) * (1.0 - smoothstep(-3.0, 9.0, sdEll(hp - vec2(-6.0, -13.0), vec2(15.0, 5.0)))));
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// ---------- icons ----------
+float iconD(int i, vec2 p) {
+  if (i == 0) {
+    float d = seg(p, vec2(-10.0, -1.0), vec2(0.0, -10.0));
+    d = min(d, seg(p, vec2(0.0, -10.0), vec2(10.0, -1.0)));
+    d = min(d, seg(p, vec2(-8.0, -2.5), vec2(-8.0, 10.0)));
+    d = min(d, seg(p, vec2(8.0, -2.5), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-8.0, 10.0), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-3.0, 10.0), vec2(-3.0, 3.0)));
+    d = min(d, seg(p, vec2(3.0, 10.0), vec2(3.0, 3.0)));
+    return min(d, seg(p, vec2(-3.0, 3.0), vec2(3.0, 3.0)));
+  }
+  if (i == 1) {
+    float d = abs(length(p - vec2(-2.0, -2.0)) - 7.6);
+    return min(d, seg(p, vec2(3.6, 3.6), vec2(10.0, 10.0)));
+  }
+  if (i == 2) {
+    float d = seg(p, vec2(-6.5, -10.0), vec2(6.5, -10.0));
+    d = min(d, seg(p, vec2(6.5, -10.0), vec2(6.5, 10.0)));
+    d = min(d, seg(p, vec2(6.5, 10.0), vec2(0.0, 5.0)));
+    d = min(d, seg(p, vec2(0.0, 5.0), vec2(-6.5, 10.0)));
+    return min(d, seg(p, vec2(-6.5, 10.0), vec2(-6.5, -10.0)));
+  }
+  float d = abs(length(p - vec2(0.0, -5.0)) - 4.8);
+  d = min(d, seg(p, vec2(-8.5, 10.0), vec2(-8.0, 7.0)));
+  d = min(d, seg(p, vec2(-8.0, 7.0), vec2(-4.0, 3.6)));
+  d = min(d, seg(p, vec2(-4.0, 3.6), vec2(4.0, 3.6)));
+  d = min(d, seg(p, vec2(4.0, 3.6), vec2(8.0, 7.0)));
+  return min(d, seg(p, vec2(8.0, 7.0), vec2(8.5, 10.0)));
+}
+
+void icon(inout vec3 col, int i, vec2 p, vec2 c, vec3 tint, float alpha, float scale) {
+  vec2 q = (p - c) / scale;
+  if (max(abs(q.x), abs(q.y)) &gt; 14.0 || alpha &lt;= 0.001) return;
+  float d = (iconD(i, q) - 1.15) * scale;
+  float cover = (1.0 - smoothstep(-0.5, 0.6, d)) * alpha;
+  col = mix(col, tint, cover);
+  A = max(A, cover);
+}
+
+void main() {
+  // Crop of the design canvas: this bar&#x27;s band, centred horizontally.
+  float s = max(uTh.w, 0.01);
+  vec2 logical = FlutterFragCoord().xy / uSize * uCrop.zw;
+  vec2 p = vec2((logical.x - (uCrop.z - 390.0 * s) * 0.5) / s,
+                uCrop.y + logical.y / s);
+
+  K = length(p - vec2(352.0, 58.0)) &lt; uTh.y ? uTh.x : 1.0 - uTh.x;
+  vec3 ink = mix(vec3(0.07, 0.08, 0.11), vec3(1.0), K);
+  vec3 accent = mix(vec3(0.04, 0.47, 1.0), vec3(0.18, 0.80, 0.72), K);
+  accent = mix(accent, uAccent.rgb, uAccent.a);
+
+  // Transparent outside the bar: the host app background shows through.
+  vec3 col = vec3(0.0);
+  float kind = uCrop.x;
+
+  if (kind &lt; 0.5) {
+    // 01 glass lens
+    barGlass(col, 0, p);
+    drop(col, 4, p, vec2(uA.x, Y1), vec3(1.0), mix(0.30, 0.04, K));
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn1, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y1), mix(ink, mix(accent, vec3(1.0), K), on), mix(0.48, 1.0, on), 1.0 + 0.10 * on);
+    }
+  } else if (kind &lt; 1.5) {
+    // 02 hop
+    barGlass(col, 1, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn2, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y2), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 5, p, uA.zw, accent, 0.92);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, uA.zw, mix(vec3(1.0), vec3(0.02, 0.13, 0.13), K), pick(uOn2, i), 1.0);
+    }
+  } else if (kind &lt; 2.5) {
+    // 03 liquid notch
+    barGlass(col, 2, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn3, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y3), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 6, p, vec2(uB.y, Y3 - 37.0), mix(vec3(0.08, 0.09, 0.13), vec3(0.96, 0.97, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, vec2(uB.y, Y3 - 37.0), mix(vec3(1.0), vec3(0.06, 0.07, 0.10), K), pick(uOn3, i), 1.0);
+    }
+  } else {
+    // 04 name pill
+    barGlass(col, 3, p);
+    drop(col, 7, p, vec2(uB.w + uPillW * 0.5, Y4), mix(accent, vec3(0.94, 0.96, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn4, i);
+      icon(col, i, p, vec2(pick(uIx, i), Y4), mix(ink, mix(vec3(1.0), vec3(0.05, 0.08, 0.12), K), on), mix(0.48, 1.0, on), 1.0);
+    }
+  }
+
+  col += (hash(p * 3.0) - 0.5) * 0.008 * A;
+  fragColor = vec4(clamp(col, 0.0, 1.0) * A, A);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),tc=document.getElementById(&#x27;t&#x27;),gl=c.getContext(&#x27;webgl2&#x27;,{alpha:true,premultipliedAlpha:true}),x2=tc.getContext(&#x27;2d&#x27;);
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const at=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+const U={};[&#x27;uSize&#x27;,&#x27;uDpr&#x27;,&#x27;uTime&#x27;,&#x27;uA&#x27;,&#x27;uB&#x27;,&#x27;uPillW&#x27;,&#x27;uIx&#x27;,&#x27;uOn1&#x27;,&#x27;uOn2&#x27;,&#x27;uOn3&#x27;,&#x27;uOn4&#x27;,&#x27;uTh&#x27;,&#x27;uCrop&#x27;,&#x27;uAccent&#x27;].forEach(n=&gt;U[n]=gl.getUniformLocation(pr,n));
+
+const KIND=2,BANDTOP=402,BANDH=134;
+let __active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)__active=e.data.springLiveActive});
+const scale=()=&gt;Math.min(W/390,H/BANDH),bandTop=()=&gt;BANDTOP-(H/scale()-BANDH)/2;
+// original NavSim, minus feed scroll / idle auto-demo / sun toggle
+const Y=[216,345,474,603],LABEL=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;],slot=i=&gt;58+91.3*i,cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+const spring=(s,target,k,d,dt)=&gt;{s.v+=((target-s.x)*k-s.v*d)*dt;s.x+=s.v*dt};
+const S={dark:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,rev:2000,scroll:0,sv:0,scrolling:false,ly:0,t:0,sel:[1,2,3,3],idle:0,auto:0,drag:false,dragX:0,
+ lens:{x:slot(1),v:0},hop:{from:slot(2),to:slot(2),u:1,y:0},sq:{x:0,v:0},notch:{x:slot(3),v:0},
+ on1:[0,1,0,0],on4:[{x:0,v:0},{x:0,v:0},{x:0,v:0},{x:1,v:0}],pl:{x:0,v:0},pr:{x:0,v:0},ix:[0,0,0,0],first:true};
+function slots(){const w=S.on4.map(o=&gt;cl(o.x,0,1)),raw=w.map(v=&gt;68+95*v),sum=raw.reduce((a,b)=&gt;a+b);let x=11.5;
+ return raw.map((r,i)=&gt;{const width=r*367/sum,o={left:x,width,on:w[i]};x+=width;return o})}
+function select(bar,i){if(S.sel[bar]===i)return;
+ if(bar===1){S.hop.from=hopX();S.hop.to=slot(i);S.hop.u=0}S.sel[bar]=i}
+function hopX(){const u=S.hop.u,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;return S.hop.from+(S.hop.to-S.hop.from)*e}
+function step(dt){S.t+=dt;
+ spring(S.lens,S.drag?S.dragX:slot(S.sel[0]),260,S.drag?30:22,dt);
+ for(let i=0;i&lt;4;i++)S.on1[i]=cl(1-Math.abs(S.lens.x-slot(i))/70,0,1);
+ if(S.hop.u&lt;1){S.hop.u=Math.min(1,S.hop.u+dt/.56);if(S.hop.u&gt;=1){S.sq.v+=7;S.buzz=true}}
+ spring(S.sq,0,320,15,dt);
+ spring(S.notch,slot(S.sel[2]),170,19,dt);
+ for(let i=0;i&lt;4;i++)spring(S.on4[i],S.sel[3]===i?1:0,230,26,dt);
+ const s=slots(),t=s[S.sel[3]],L=t.left,R=t.left+t.width;
+ if(S.first){S.pl.x=L;S.pr.x=R;S.first=false}
+ const right=(L+R)/2&gt;(S.pl.x+S.pr.x)/2;
+ spring(S.pl,L,right?190:380,right?24:31,dt);spring(S.pr,R,right?380:190,right?31:24,dt);
+ S.ix=s.map(o=&gt;o.left+o.width/2-27*o.on)}
+function onHop(){const u=S.hop.u,sel=S.sel[1],from=Math.round((S.hop.from-58)/91.3),a=[0,0,0,0];
+ if(u&gt;=1)a[sel]=1;else{a[cl(from,0,3)]=cl(1-u*4,0,1);a[sel]=Math.max(a[sel],cl((u-.7)/.3,0,1))}return a}
+function onNotch(){return [0,1,2,3].map(i=&gt;cl(1-Math.abs(S.notch.x-slot(i))/60,0,1))}
+let W,H,dpr;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+ for(const k of [c,tc]){k.width=W*dpr;k.height=H*dpr}gl.viewport(0,0,c.width,c.height)}
+addEventListener(&#x27;resize&#x27;,resize);resize();
+function draw(){const u=S.hop.u,hy=Y[1]-38-50*Math.sin(Math.PI*u),pw=Math.max(40,S.pr.x-S.pl.x);
+ gl.uniform2f(U.uSize,W,H);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uTime,S.t);
+ gl.uniform4f(U.uA,S.lens.x,cl(Math.abs(S.lens.v)/1500,0,.32),hopX(),hy);
+ gl.uniform4f(U.uB,cl(S.sq.x,-.5,.6),S.notch.x,cl(Math.abs(S.notch.v)/900,0,.42),S.pl.x);
+ gl.uniform1f(U.uPillW,pw);gl.uniform4fv(U.uIx,S.ix);gl.uniform4fv(U.uOn1,S.on1);gl.uniform4fv(U.uOn2,onHop());gl.uniform4fv(U.uOn3,onNotch());
+ gl.uniform4fv(U.uOn4,S.on4.map(o=&gt;cl(o.x,0,1)));gl.uniform4f(U.uTh,S.dark?1:0,2000,0,scale());gl.uniform4f(U.uCrop,KIND,bandTop(),W,H);gl.uniform4f(U.uAccent,0,0,0,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);text()}
+const darkAt=(x,y)=&gt;(Math.hypot(x-352,y-58)&lt;S.rev)?S.dark:!S.dark,ink=(x,y,a)=&gt;darkAt(x,y)?&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(18,20,28,&#x27;+a+&#x27;)&#x27;;
+function text(){const s=scale();x2.setTransform(1,0,0,1,0,0);x2.clearRect(0,0,tc.width,tc.height);
+ if(KIND!==3)return;
+ x2.setTransform(s*dpr,0,0,s*dpr,(W-390*s)/2*dpr,-bandTop()*s*dpr);x2.textBaseline=&#x27;middle&#x27;;
+ x2.font=&#x27;700 13px -apple-system,Roboto,sans-serif&#x27;;x2.textAlign=&#x27;left&#x27;;
+ S.on4.forEach((o,i)=&gt;{const a=cl((o.x-.45)/.55,0,1);if(a&gt;0){x2.fillStyle=S.dark?&#x27;rgba(12,18,30,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;;x2.fillText(LABEL[i],S.ix[i]+18,Y[3])}})}
+function at_(e){const s=scale();return[(e.clientX-(W-390*s)/2)/s,bandTop()+e.clientY/s]}
+function hit(px,py){for(let b=0;b&lt;4;b++){const top=b===1||b===2?70:40;if(py&gt;Y[b]-top&amp;&amp;py&lt;Y[b]+40){
+ if(b===3){const s=slots();for(let i=0;i&lt;4;i++)if(px&gt;=s[i].left&amp;&amp;px&lt;s[i].left+s[i].width)return[b,i];return null}
+ return[b,cl(Math.round((px-58)/91.3),0,3)]}}return null}
+c.onpointerdown=e=&gt;{const[px,py]=at_(e),h=hit(px,py);c.setPointerCapture(e.pointerId);
+ if(!h)return;
+ if(h[0]===0){S.drag=true;S.dragX=cl(px,45,345)}select(h[0],h[1])};
+c.onpointermove=e=&gt;{if(!S.drag)return;const px=at_(e)[0];S.dragX=cl(px,45,345);S.sel[0]=cl(Math.round((px-58)/91.3),0,3)};
+c.onpointerup=c.onpointercancel=()=&gt;{S.drag=false};
+{let p;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(p??n))/1000);p=n;
+ if(__active){while(dt&gt;0){const h=Math.min(dt,1/120);step(h);dt-=h}draw()}
+ requestAnimationFrame(f)})}
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
-<section><h2>Navigation 04 · Name Pill Nav Bar</h2><p>Selected tab shows its name</p><iframe class="bar" title="Navigation 04 · Name Pill Nav Bar" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&#x27;width=device-width,initial-scale=1&#x27;&gt;&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;canvas id=c&gt;&lt;/canvas&gt;&lt;script&gt;
-const kind=3;
-const c=document.getElementById(&#x27;c&#x27;),x=c.getContext(&#x27;2d&#x27;);
-let W=0,H=0,active=true,sel=[1,2,3,3][kind],auto=0,last=performance.now();
-let lens=0,lensV=0,drag=false,dragX=0,squash=0,squashV=0,notch=0,notchV=0;
-let hopFrom=0,hopTo=0,hopU=1,pillL=0,pillR=0,pillOn=[0,0,0,0];
-const labels=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;];
-function geo(){const bw=W-24,bx=12,top=kind==1?86:kind==2?40:10,bh=74;
- return{bx,bw,top,bh,cy:top+bh/2,slot:i=&gt;bx+bw*(i+.5)/4};}
-function pillSlots(g){const raw=pillOn.map(v=&gt;68+95*Math.max(0,Math.min(1,v)));
- const sum=raw.reduce((a,b)=&gt;a+b,0);let px=g.bx+6;const out=[];
- for(let i=0;i&lt;4;i++){const w=raw[i]*(g.bw-12)/sum;out.push({l:px,w,on:pillOn[i]});px+=w;}return out;}
-function prime(){const g=geo();lens=g.slot(sel);notch=g.slot(sel);hopFrom=hopTo=g.slot(sel);
- pillOn=pillOn.map((_,i)=&gt;i==sel?1:0);const l=pillSlots(g)[sel];pillL=l.l;pillR=l.l+l.w;}
-function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
- c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(!lens)prime();}
-addEventListener(&#x27;resize&#x27;,resize);
-function select(i){if(i==sel)return;const g=geo();
- if(kind==1){hopFrom=hopX(g);hopTo=g.slot(i);hopU=0;}sel=i;}
-function hopX(g){const u=hopU,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
- return hopFrom+(hopTo-hopFrom)*e;}
-function spring(o,k,d,dt){o.v+=((o.t-o.x)*k-o.v*d)*dt;o.x+=o.v*dt;}
-function step(dt){const g=geo();auto+=dt;
- if(auto&gt;1.7&amp;&amp;!drag){auto=0;select((sel+1)%4);}
- if(kind==0){const o={x:lens,v:lensV,t:drag?dragX:g.slot(sel)};spring(o,260,drag?30:22,dt);lens=o.x;lensV=o.v;}
- if(kind==1){if(hopU&lt;1){hopU=Math.min(1,hopU+dt/.56);if(hopU&gt;=1)squashV+=7;}
-  const o={x:squash,v:squashV,t:0};spring(o,320,15,dt);squash=o.x;squashV=o.v;}
- if(kind==2){const o={x:notch,v:notchV,t:g.slot(sel)};spring(o,170,19,dt);notch=o.x;notchV=o.v;}
- if(kind==3){for(let i=0;i&lt;4;i++)pillOn[i]+=( (i==sel?1:0)-pillOn[i])*Math.min(1,dt*9);
-  const l=pillSlots(g)[sel];pillL+=(l.l-pillL)*Math.min(1,dt*10);pillR+=(l.l+l.w-pillR)*Math.min(1,dt*10);}}
-function rr(px,py,w,h,r){x.beginPath();x.roundRect(px,py,w,h,r);}
-function icon(i,cx,cy,color,alpha,sc){x.save();x.translate(cx,cy);x.scale(sc||1,sc||1);
- x.strokeStyle=color;x.globalAlpha=alpha;x.lineWidth=2.3;x.lineCap=&#x27;round&#x27;;x.lineJoin=&#x27;round&#x27;;x.beginPath();
- if(i==0){x.moveTo(-10,-1);x.lineTo(0,-10);x.lineTo(10,-1);x.moveTo(-8,-2);x.lineTo(-8,10);x.lineTo(8,10);x.lineTo(8,-2);x.moveTo(-3,10);x.lineTo(-3,3);x.lineTo(3,3);x.lineTo(3,10);}
- if(i==1){x.arc(-2,-2,7.6,0,7);x.moveTo(3.6,3.6);x.lineTo(10,10);}
- if(i==2){x.moveTo(-6.5,-10);x.lineTo(6.5,-10);x.lineTo(6.5,10);x.lineTo(0,5);x.lineTo(-6.5,10);x.closePath();}
- if(i==3){x.arc(0,-5,4.8,0,7);x.moveTo(-8.5,10);x.quadraticCurveTo(-8,3.6,0,3.6);x.quadraticCurveTo(8,3.6,8.5,10);}
- x.stroke();x.restore();x.globalAlpha=1;}
-function glass(px,py,w,h,r,fill,alpha){x.save();x.shadowColor=&#x27;rgba(0,0,0,.45)&#x27;;x.shadowBlur=18;x.shadowOffsetY=8;
- rr(px,py,w,h,r);x.fillStyle=fill;x.globalAlpha=alpha;x.fill();x.restore();
- rr(px,py,w,h,r);const gr=x.createLinearGradient(px,py,px,py+h);
- gr.addColorStop(0,&#x27;rgba(255,255,255,.35)&#x27;);gr.addColorStop(.25,&#x27;rgba(255,255,255,0)&#x27;);
- gr.addColorStop(1,&#x27;rgba(255,255,255,.08)&#x27;);x.fillStyle=gr;x.fill();
- x.strokeStyle=&#x27;rgba(255,255,255,.35)&#x27;;x.lineWidth=1;x.stroke();}
-function draw(){const g=geo();x.clearRect(0,0,W,H);
- x.fillStyle=&#x27;#101116&#x27;;x.fillRect(0,0,W,H);
- if(kind==2){x.save();x.beginPath();x.ellipse(notch,g.top+1,31,29,0,0,7);
-  x.fillStyle=&#x27;rgba(32,33,40,.92)&#x27;;x.fill();x.restore();}
- glass(g.bx,g.top,g.bw,g.bh,26,&#x27;#20212a&#x27;,.92);
- const ink=&#x27;#fff&#x27;,accent=&#x27;#2e9bff&#x27;;
- if(kind==0){const st=Math.min(.32,Math.abs(lensV)/1500);
-  glass(lens-39*(1+st),g.cy-31.5,78*(1+st),63,28,&#x27;#ffffff&#x27;,.20);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,1-Math.abs(lens-g.slot(i))/70);
-   icon(i,g.slot(i),g.cy,on&gt;.5?accent:ink,.48+.52*on,1+.1*on);}}
- if(kind==1){const hx=hopX(g),hy=g.cy-38-50*Math.sin(Math.PI*hopU);
-  for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel&amp;&amp;hopU&gt;=1?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(hx,hy,25*(1+squash*.45),24*(1-squash*.45),0,0,7);
-  x.fillStyle=accent;x.fill();x.restore();icon(sel,hx,hy,&#x27;#fff&#x27;,1);}
- if(kind==2){for(let i=0;i&lt;4;i++)icon(i,g.slot(i),g.cy,ink,i==sel?0:.48);
-  x.save();x.shadowColor=&#x27;rgba(0,0,0,.5)&#x27;;x.shadowBlur=16;x.shadowOffsetY=8;
-  x.beginPath();x.ellipse(notch,g.top,24,24,0,0,7);x.fillStyle=&#x27;#f5f7ff&#x27;;x.fill();x.restore();
-  icon(sel,notch,g.top,&#x27;#06070a&#x27;,1);}
- if(kind==3){glass(pillL,g.cy-30,Math.max(40,pillR-pillL),60,30,&#x27;#f0f3ff&#x27;,.95);
-  const slots=pillSlots(g);
-  for(let i=0;i&lt;4;i++){const on=Math.max(0,Math.min(1,pillOn[i]));
-   const ix=slots[i].l+slots[i].w/2-27*on;
-   icon(i,ix,g.cy,on&gt;.5?&#x27;#0c121e&#x27;:ink,.48+.52*on);
-   if(on&gt;.55){x.globalAlpha=(on-.55)/.45;x.fillStyle=&#x27;#0c121e&#x27;;
-    x.font=&#x27;700 13px system-ui&#x27;;x.fillText(labels[i],ix+18,g.cy+4.5);x.globalAlpha=1;}}}}
-c.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{const g=geo();auto=0;
- const i=Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4)));
- if(kind==0){drag=true;dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));}
- select(i);});
-c.addEventListener(&#x27;pointermove&#x27;,e=&gt;{if(!drag)return;const g=geo();
- dragX=Math.max(g.bx+39,Math.min(g.bx+g.bw-39,e.clientX));
- select(Math.max(0,Math.min(3,Math.floor((e.clientX-g.bx)/g.bw*4))));});
-addEventListener(&#x27;pointerup&#x27;,()=&gt;drag=false);
-addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)active=e.data.springLiveActive;});
-resize();prime();
-requestAnimationFrame(function f(n){const dt=Math.min(.033,(n-last)/1000);last=n;
- if(active){step(dt);draw();}requestAnimationFrame(f);});
+<section><h2>Navigation 04 · Name Pill Nav Bar</h2><p>Selected tab shows its name</p><iframe class="bar" title="Navigation 04 · Name Pill Nav Bar" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
+&lt;title&gt;Glass Navigation Preview&lt;/title&gt;
+&lt;style&gt;html,body{margin:0;height:100%;background:#101116;overflow:hidden;font-family:-apple-system,Roboto,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#t{pointer-events:none}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Four liquid glass bottom navigation bars&quot;&gt;&lt;/canvas&gt;&lt;canvas id=&quot;t&quot;&gt;&lt;/canvas&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+uniform float uDpr;
+#define FlutterFragCoord() vec2(gl_FragCoord.x / uDpr, uSize.y - gl_FragCoord.y / uDpr)
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform vec4 uA;   // lensX, lensStretch, hopX, hopY
+uniform vec4 uB;   // hopSquash, notchX, notchSquash, pillLeft
+uniform float uPillW;
+uniform vec4 uIx;  // name pill icon x positions
+uniform vec4 uOn1; // glass lens: kayu icon active (0..1)
+uniform vec4 uOn2; // hop: which icon is in the ball
+uniform vec4 uOn3; // notch: which icon is in the ball
+uniform vec4 uOn4; // name pill
+uniform vec4 uTh;  // theme (0 light, 1 dark), reveal radius, scroll, design scale
+uniform vec4 uCrop;   // bar kind (0..3), band top (design y), logical width, logical height
+uniform vec4 uAccent; // optional accent override; alpha 1 = use it, 0 = original accent
+out vec4 fragColor;
+
+// All measurements follow the 390 x 844 design screen (y downwards).
+// This is the supplied Glass Navigation shader with only two things
+// removed: the background/feed is transparent outside the bar (the
+// feed is still sampled inside the glass for refraction, exactly as
+// supplied), and the light/dark scene is gone -- uTh.x comes from the
+// host app theme with the reveal radius held fully open. Each demo
+// crops the design canvas to its own bar&#x27;s band via uCrop.
+const float Y1 = 216.0, Y2 = 345.0, Y3 = 474.0, Y4 = 603.0;
+
+float K = 1.0; // Theme of this pixel: 0 light, 1 dark.
+float A = 0.0; // Coverage alpha; 0 outside the bar and its shadow.
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pick(vec4 v, int i) {
+  if (i == 0) return v.x;
+  if (i == 1) return v.y;
+  if (i == 2) return v.z;
+  return v.w;
+}
+
+float sdBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float sdEll(vec2 p, vec2 r) { return (length(p / r) - 1.0) * min(r.x, r.y); }
+float smin(float a, float b, float k) {
+  float h = sat(0.5 + 0.5 * (b - a) / k);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * sat(dot(pa, ba) / dot(ba, ba)));
+}
+
+// ---------- app feed (sampled only inside the glass) ----------
+vec3 hue(float h) {
+  if (h &lt; 1.0) return vec3(0.25, 0.55, 0.98);
+  if (h &lt; 2.0) return vec3(1.00, 0.58, 0.28);
+  if (h &lt; 3.0) return vec3(0.22, 0.74, 0.55);
+  if (h &lt; 4.0) return vec3(0.93, 0.36, 0.56);
+  return vec3(0.55, 0.42, 0.95);
+}
+
+float fill(float d, float soft) { return 1.0 - smoothstep(-soft, soft, d); }
+
+vec3 bg(vec2 p, float soft) {
+  float e = max(soft, 0.6);
+  vec3 page = mix(vec3(0.945, 0.950, 0.965), vec3(0.035, 0.035, 0.045), K);
+  vec3 card = mix(vec3(1.0), vec3(0.095, 0.098, 0.118), K);
+  vec3 line = mix(vec3(0.83, 0.84, 0.87), vec3(0.235, 0.240, 0.280), K);
+  vec3 col = page;
+
+  float y = p.y + uTh.z;
+  float id = floor(y / 214.0);
+  vec2 q = vec2(p.x, y - id * 214.0);
+  float h = mod(id, 5.0);
+
+  float dc = sdBox(q - vec2(195.0, 107.0), vec2(179.0, 98.0), 22.0);
+  col *= 1.0 - mix(0.07, 0.0, K) * (1.0 - smoothstep(-4.0, 14.0, dc - 1.0)) * (1.0 - fill(dc, e));
+  col = mix(col, card, fill(dc, e));
+
+  // photo-like picture
+  vec2 m = q - vec2(195.0, 74.0);
+  float di = sdBox(m, vec2(167.0, 54.0), 14.0);
+  if (di &lt; e) {
+    vec3 a = hue(h), b = hue(mod(h + 2.0, 5.0));
+    vec3 img = mix(a, b, sat(m.x / 330.0 + 0.5 + m.y / 200.0));
+    img = mix(img, vec3(1.0, 0.93, 0.70), fill(length(m - vec2(92.0 - 40.0 * h, -16.0)) - 17.0, e));
+    float hill1 = 14.0 + 17.0 * sin(m.x * 0.022 + h * 2.0) - m.y;
+    float hill2 = 32.0 + 12.0 * sin(m.x * 0.037 + h * 4.0) - m.y;
+    img = mix(img, a * 0.55, fill(hill1, e));
+    img = mix(img, b * 0.38, fill(hill2, e));
+    img *= mix(1.0, 0.80, K);
+    col = mix(col, img, fill(di, e));
+  }
+  col = mix(col, hue(mod(h + 1.0, 5.0)), fill(length(q - vec2(45.0, 164.0)) - 13.0, e));
+  col = mix(col, line * mix(0.80, 1.45, K), fill(sdBox(q - vec2(127.0, 157.0), vec2(61.0, 4.5), 4.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(162.0, 172.0), vec2(96.0, 3.5), 3.5), e));
+  col = mix(col, line, fill(sdBox(q - vec2(343.0, 163.0), vec2(19.0, 9.0), 9.0), e));
+  return col;
+}
+
+// ---------- glass ----------
+float shape(int id, vec2 p) {
+  if (id == 0) return sdBox(p - vec2(195.0, Y1), vec2(189.0, 37.0), 26.0);
+  if (id == 1) return sdBox(p - vec2(195.0, Y2), vec2(189.0, 37.0), 26.0);
+  if (id == 2) {
+    float bar = sdBox(p - vec2(195.0, Y3), vec2(189.0, 37.0), 26.0);
+    float bump = sdEll(p - vec2(uB.y, Y3 - 36.0), vec2(31.0 + 10.0 * uB.z, 29.0 - 6.0 * uB.z));
+    return smin(bar, bump, 16.0);
+  }
+  if (id == 3) return sdBox(p - vec2(195.0, Y4), vec2(189.0, 37.0), 26.0);
+  if (id == 4) {
+    float st = uA.y;
+    return sdBox(p - vec2(uA.x, Y1), vec2(39.0 * (1.0 + st), 31.5 * (1.0 - st * 0.28)), 28.0 * (1.0 - st * 0.2));
+  }
+  if (id == 5) return sdEll(p - vec2(uA.z, uA.w), vec2(25.0 * (1.0 + uB.x * 0.45), 24.0 * (1.0 - uB.x * 0.45)));
+  if (id == 6) return sdEll(p - vec2(uB.y, Y3 - 37.0), vec2(24.0 * (1.0 + uB.z * 0.75), 24.0 * (1.0 - uB.z * 0.35)));
+  return sdBox(p - vec2(uB.w + uPillW * 0.5, Y4), vec2(uPillW * 0.5, 30.0), 30.0);
+}
+
+vec2 grad(int id, vec2 p) {
+  vec2 e = vec2(0.8, 0.0);
+  vec2 g = vec2(shape(id, p + e.xy) - shape(id, p - e.xy), shape(id, p + e.yx) - shape(id, p - e.yx));
+  return g / max(length(g), 1e-4);
+}
+
+// light along the rim
+vec3 rim(vec3 col, float d, vec2 n, float power) {
+  float inside = max(-d, 0.0);
+  float edge = exp(-inside * 1.25);
+  float lit = pow(abs(dot(n, normalize(vec2(-0.45, -0.90)))), 2.0);
+  col = mix(col, vec3(1.0), sat(edge * (0.10 + 0.90 * lit) * mix(0.95, 0.42, K) * power));
+  col = mix(col, vec3(0.0), edge * (1.0 - lit) * mix(0.13, 0.0, K));
+  col += vec3(1.0) * exp(-inside / 6.0) * lit * mix(0.20, 0.045, K);
+  return col;
+}
+
+void shadow(inout vec3 col, int id, vec2 p) {
+  float d = shape(id, p - vec2(0.0, 8.0));
+  float a = mix(0.17, 0.55, K) * (1.0 - smoothstep(-8.0, 20.0, d)) * step(0.0, shape(id, p));
+  col *= 1.0 - a;
+  A = max(A, a);
+}
+
+void barGlass(inout vec3 col, int id, vec2 p) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 20.0), 2.2);
+  vec2 off = n * bend * 26.0;
+  vec3 c;
+  c.r = bg(p - off * 0.92, 13.0).r;
+  c.g = bg(p - off, 13.0).g;
+  c.b = bg(p - off * 1.09, 13.0).b;
+  // milky (light) or smoked (dark) glass
+  vec3 frost = mix(vec3(0.985, 0.988, 0.998), vec3(0.125, 0.128, 0.155), K);
+  c = mix(c, frost, mix(0.66, 0.58, K) - bend * 0.20);
+  c = rim(c, d, n, 1.0);
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// lens and balls: clear glass
+void drop(inout vec3 col, int id, vec2 p, vec2 centre, vec3 tint, float tintA) {
+  shadow(col, id, p);
+  float d = shape(id, p);
+  float cover = 1.0 - smoothstep(-0.6, 0.6, d);
+  if (cover &lt;= 0.0) return;
+  vec2 n = grad(id, p);
+  float bend = pow(1.0 - sat(-d / 14.0), 2.0);
+  vec2 q = centre + (p - centre) * 0.84 - n * bend * 18.0;
+  vec3 c;
+  c.r = bg(q + n * bend * 5.0, 8.0).r;
+  c.g = bg(q, 8.0).g;
+  c.b = bg(q - n * bend * 6.0, 8.0).b;
+  c = mix(c, col, 0.55);
+  c = mix(c, vec3(1.0), mix(0.45, 0.09, K));
+  c = mix(c, tint, tintA);
+  c = rim(c, d, n, 1.15);
+  vec2 hp = p - centre;
+  c = mix(c, vec3(1.0), mix(0.20, 0.10, K) * (1.0 - smoothstep(-3.0, 9.0, sdEll(hp - vec2(-6.0, -13.0), vec2(15.0, 5.0)))));
+  col = mix(col, c, cover);
+  A = max(A, cover);
+}
+
+// ---------- icons ----------
+float iconD(int i, vec2 p) {
+  if (i == 0) {
+    float d = seg(p, vec2(-10.0, -1.0), vec2(0.0, -10.0));
+    d = min(d, seg(p, vec2(0.0, -10.0), vec2(10.0, -1.0)));
+    d = min(d, seg(p, vec2(-8.0, -2.5), vec2(-8.0, 10.0)));
+    d = min(d, seg(p, vec2(8.0, -2.5), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-8.0, 10.0), vec2(8.0, 10.0)));
+    d = min(d, seg(p, vec2(-3.0, 10.0), vec2(-3.0, 3.0)));
+    d = min(d, seg(p, vec2(3.0, 10.0), vec2(3.0, 3.0)));
+    return min(d, seg(p, vec2(-3.0, 3.0), vec2(3.0, 3.0)));
+  }
+  if (i == 1) {
+    float d = abs(length(p - vec2(-2.0, -2.0)) - 7.6);
+    return min(d, seg(p, vec2(3.6, 3.6), vec2(10.0, 10.0)));
+  }
+  if (i == 2) {
+    float d = seg(p, vec2(-6.5, -10.0), vec2(6.5, -10.0));
+    d = min(d, seg(p, vec2(6.5, -10.0), vec2(6.5, 10.0)));
+    d = min(d, seg(p, vec2(6.5, 10.0), vec2(0.0, 5.0)));
+    d = min(d, seg(p, vec2(0.0, 5.0), vec2(-6.5, 10.0)));
+    return min(d, seg(p, vec2(-6.5, 10.0), vec2(-6.5, -10.0)));
+  }
+  float d = abs(length(p - vec2(0.0, -5.0)) - 4.8);
+  d = min(d, seg(p, vec2(-8.5, 10.0), vec2(-8.0, 7.0)));
+  d = min(d, seg(p, vec2(-8.0, 7.0), vec2(-4.0, 3.6)));
+  d = min(d, seg(p, vec2(-4.0, 3.6), vec2(4.0, 3.6)));
+  d = min(d, seg(p, vec2(4.0, 3.6), vec2(8.0, 7.0)));
+  return min(d, seg(p, vec2(8.0, 7.0), vec2(8.5, 10.0)));
+}
+
+void icon(inout vec3 col, int i, vec2 p, vec2 c, vec3 tint, float alpha, float scale) {
+  vec2 q = (p - c) / scale;
+  if (max(abs(q.x), abs(q.y)) &gt; 14.0 || alpha &lt;= 0.001) return;
+  float d = (iconD(i, q) - 1.15) * scale;
+  float cover = (1.0 - smoothstep(-0.5, 0.6, d)) * alpha;
+  col = mix(col, tint, cover);
+  A = max(A, cover);
+}
+
+void main() {
+  // Crop of the design canvas: this bar&#x27;s band, centred horizontally.
+  float s = max(uTh.w, 0.01);
+  vec2 logical = FlutterFragCoord().xy / uSize * uCrop.zw;
+  vec2 p = vec2((logical.x - (uCrop.z - 390.0 * s) * 0.5) / s,
+                uCrop.y + logical.y / s);
+
+  K = length(p - vec2(352.0, 58.0)) &lt; uTh.y ? uTh.x : 1.0 - uTh.x;
+  vec3 ink = mix(vec3(0.07, 0.08, 0.11), vec3(1.0), K);
+  vec3 accent = mix(vec3(0.04, 0.47, 1.0), vec3(0.18, 0.80, 0.72), K);
+  accent = mix(accent, uAccent.rgb, uAccent.a);
+
+  // Transparent outside the bar: the host app background shows through.
+  vec3 col = vec3(0.0);
+  float kind = uCrop.x;
+
+  if (kind &lt; 0.5) {
+    // 01 glass lens
+    barGlass(col, 0, p);
+    drop(col, 4, p, vec2(uA.x, Y1), vec3(1.0), mix(0.30, 0.04, K));
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn1, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y1), mix(ink, mix(accent, vec3(1.0), K), on), mix(0.48, 1.0, on), 1.0 + 0.10 * on);
+    }
+  } else if (kind &lt; 1.5) {
+    // 02 hop
+    barGlass(col, 1, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn2, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y2), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 5, p, uA.zw, accent, 0.92);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, uA.zw, mix(vec3(1.0), vec3(0.02, 0.13, 0.13), K), pick(uOn2, i), 1.0);
+    }
+  } else if (kind &lt; 2.5) {
+    // 03 liquid notch
+    barGlass(col, 2, p);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn3, i);
+      icon(col, i, p, vec2(58.0 + 91.3 * float(i), Y3), ink, 0.48 * (1.0 - on), 1.0);
+    }
+    drop(col, 6, p, vec2(uB.y, Y3 - 37.0), mix(vec3(0.08, 0.09, 0.13), vec3(0.96, 0.97, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      icon(col, i, p, vec2(uB.y, Y3 - 37.0), mix(vec3(1.0), vec3(0.06, 0.07, 0.10), K), pick(uOn3, i), 1.0);
+    }
+  } else {
+    // 04 name pill
+    barGlass(col, 3, p);
+    drop(col, 7, p, vec2(uB.w + uPillW * 0.5, Y4), mix(accent, vec3(0.94, 0.96, 1.0), K), 0.90);
+    for (int i = 0; i &lt; 4; i++) {
+      float on = pick(uOn4, i);
+      icon(col, i, p, vec2(pick(uIx, i), Y4), mix(ink, mix(vec3(1.0), vec3(0.05, 0.08, 0.12), K), on), mix(0.48, 1.0, on), 1.0);
+    }
+  }
+
+  col += (hash(p * 3.0) - 0.5) * 0.008 * A;
+  fragColor = vec4(clamp(col, 0.0, 1.0) * A, A);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),tc=document.getElementById(&#x27;t&#x27;),gl=c.getContext(&#x27;webgl2&#x27;,{alpha:true,premultipliedAlpha:true}),x2=tc.getContext(&#x27;2d&#x27;);
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const at=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+const U={};[&#x27;uSize&#x27;,&#x27;uDpr&#x27;,&#x27;uTime&#x27;,&#x27;uA&#x27;,&#x27;uB&#x27;,&#x27;uPillW&#x27;,&#x27;uIx&#x27;,&#x27;uOn1&#x27;,&#x27;uOn2&#x27;,&#x27;uOn3&#x27;,&#x27;uOn4&#x27;,&#x27;uTh&#x27;,&#x27;uCrop&#x27;,&#x27;uAccent&#x27;].forEach(n=&gt;U[n]=gl.getUniformLocation(pr,n));
+
+const KIND=3,BANDTOP=557,BANDH=108;
+let __active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;&#x27;springLiveActive&#x27;in e.data)__active=e.data.springLiveActive});
+const scale=()=&gt;Math.min(W/390,H/BANDH),bandTop=()=&gt;BANDTOP-(H/scale()-BANDH)/2;
+// original NavSim, minus feed scroll / idle auto-demo / sun toggle
+const Y=[216,345,474,603],LABEL=[&#x27;Home&#x27;,&#x27;Search&#x27;,&#x27;Saved&#x27;,&#x27;Profile&#x27;],slot=i=&gt;58+91.3*i,cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+const spring=(s,target,k,d,dt)=&gt;{s.v+=((target-s.x)*k-s.v*d)*dt;s.x+=s.v*dt};
+const S={dark:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,rev:2000,scroll:0,sv:0,scrolling:false,ly:0,t:0,sel:[1,2,3,3],idle:0,auto:0,drag:false,dragX:0,
+ lens:{x:slot(1),v:0},hop:{from:slot(2),to:slot(2),u:1,y:0},sq:{x:0,v:0},notch:{x:slot(3),v:0},
+ on1:[0,1,0,0],on4:[{x:0,v:0},{x:0,v:0},{x:0,v:0},{x:1,v:0}],pl:{x:0,v:0},pr:{x:0,v:0},ix:[0,0,0,0],first:true};
+function slots(){const w=S.on4.map(o=&gt;cl(o.x,0,1)),raw=w.map(v=&gt;68+95*v),sum=raw.reduce((a,b)=&gt;a+b);let x=11.5;
+ return raw.map((r,i)=&gt;{const width=r*367/sum,o={left:x,width,on:w[i]};x+=width;return o})}
+function select(bar,i){if(S.sel[bar]===i)return;
+ if(bar===1){S.hop.from=hopX();S.hop.to=slot(i);S.hop.u=0}S.sel[bar]=i}
+function hopX(){const u=S.hop.u,e=u&lt;.5?2*u*u:1-Math.pow(-2*u+2,2)/2;return S.hop.from+(S.hop.to-S.hop.from)*e}
+function step(dt){S.t+=dt;
+ spring(S.lens,S.drag?S.dragX:slot(S.sel[0]),260,S.drag?30:22,dt);
+ for(let i=0;i&lt;4;i++)S.on1[i]=cl(1-Math.abs(S.lens.x-slot(i))/70,0,1);
+ if(S.hop.u&lt;1){S.hop.u=Math.min(1,S.hop.u+dt/.56);if(S.hop.u&gt;=1){S.sq.v+=7;S.buzz=true}}
+ spring(S.sq,0,320,15,dt);
+ spring(S.notch,slot(S.sel[2]),170,19,dt);
+ for(let i=0;i&lt;4;i++)spring(S.on4[i],S.sel[3]===i?1:0,230,26,dt);
+ const s=slots(),t=s[S.sel[3]],L=t.left,R=t.left+t.width;
+ if(S.first){S.pl.x=L;S.pr.x=R;S.first=false}
+ const right=(L+R)/2&gt;(S.pl.x+S.pr.x)/2;
+ spring(S.pl,L,right?190:380,right?24:31,dt);spring(S.pr,R,right?380:190,right?31:24,dt);
+ S.ix=s.map(o=&gt;o.left+o.width/2-27*o.on)}
+function onHop(){const u=S.hop.u,sel=S.sel[1],from=Math.round((S.hop.from-58)/91.3),a=[0,0,0,0];
+ if(u&gt;=1)a[sel]=1;else{a[cl(from,0,3)]=cl(1-u*4,0,1);a[sel]=Math.max(a[sel],cl((u-.7)/.3,0,1))}return a}
+function onNotch(){return [0,1,2,3].map(i=&gt;cl(1-Math.abs(S.notch.x-slot(i))/60,0,1))}
+let W,H,dpr;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+ for(const k of [c,tc]){k.width=W*dpr;k.height=H*dpr}gl.viewport(0,0,c.width,c.height)}
+addEventListener(&#x27;resize&#x27;,resize);resize();
+function draw(){const u=S.hop.u,hy=Y[1]-38-50*Math.sin(Math.PI*u),pw=Math.max(40,S.pr.x-S.pl.x);
+ gl.uniform2f(U.uSize,W,H);gl.uniform1f(U.uDpr,dpr);gl.uniform1f(U.uTime,S.t);
+ gl.uniform4f(U.uA,S.lens.x,cl(Math.abs(S.lens.v)/1500,0,.32),hopX(),hy);
+ gl.uniform4f(U.uB,cl(S.sq.x,-.5,.6),S.notch.x,cl(Math.abs(S.notch.v)/900,0,.42),S.pl.x);
+ gl.uniform1f(U.uPillW,pw);gl.uniform4fv(U.uIx,S.ix);gl.uniform4fv(U.uOn1,S.on1);gl.uniform4fv(U.uOn2,onHop());gl.uniform4fv(U.uOn3,onNotch());
+ gl.uniform4fv(U.uOn4,S.on4.map(o=&gt;cl(o.x,0,1)));gl.uniform4f(U.uTh,S.dark?1:0,2000,0,scale());gl.uniform4f(U.uCrop,KIND,bandTop(),W,H);gl.uniform4f(U.uAccent,0,0,0,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);text()}
+const darkAt=(x,y)=&gt;(Math.hypot(x-352,y-58)&lt;S.rev)?S.dark:!S.dark,ink=(x,y,a)=&gt;darkAt(x,y)?&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(18,20,28,&#x27;+a+&#x27;)&#x27;;
+function text(){const s=scale();x2.setTransform(1,0,0,1,0,0);x2.clearRect(0,0,tc.width,tc.height);
+ if(KIND!==3)return;
+ x2.setTransform(s*dpr,0,0,s*dpr,(W-390*s)/2*dpr,-bandTop()*s*dpr);x2.textBaseline=&#x27;middle&#x27;;
+ x2.font=&#x27;700 13px -apple-system,Roboto,sans-serif&#x27;;x2.textAlign=&#x27;left&#x27;;
+ S.on4.forEach((o,i)=&gt;{const a=cl((o.x-.45)/.55,0,1);if(a&gt;0){x2.fillStyle=S.dark?&#x27;rgba(12,18,30,&#x27;+a+&#x27;)&#x27;:&#x27;rgba(255,255,255,&#x27;+a+&#x27;)&#x27;;x2.fillText(LABEL[i],S.ix[i]+18,Y[3])}})}
+function at_(e){const s=scale();return[(e.clientX-(W-390*s)/2)/s,bandTop()+e.clientY/s]}
+function hit(px,py){for(let b=0;b&lt;4;b++){const top=b===1||b===2?70:40;if(py&gt;Y[b]-top&amp;&amp;py&lt;Y[b]+40){
+ if(b===3){const s=slots();for(let i=0;i&lt;4;i++)if(px&gt;=s[i].left&amp;&amp;px&lt;s[i].left+s[i].width)return[b,i];return null}
+ return[b,cl(Math.round((px-58)/91.3),0,3)]}}return null}
+c.onpointerdown=e=&gt;{const[px,py]=at_(e),h=hit(px,py);c.setPointerCapture(e.pointerId);
+ if(!h)return;
+ if(h[0]===0){S.drag=true;S.dragX=cl(px,45,345)}select(h[0],h[1])};
+c.onpointermove=e=&gt;{if(!S.drag)return;const px=at_(e)[0];S.dragX=cl(px,45,345);S.sel[0]=cl(Math.round((px-58)/91.3),0,3)};
+c.onpointerup=c.onpointercancel=()=&gt;{S.drag=false};
+{let p;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(p??n))/1000);p=n;
+ if(__active){while(dt&gt;0){const h=Math.min(dt,1/120);step(h);dt-=h}draw()}
+ requestAnimationFrame(f)})}
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
 <section><h2>Live Widgets 01 · Cutting Chai</h2><p>Hold to pour · dip the biscuit</p><iframe title="Live Widgets 01 · Cutting Chai" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
