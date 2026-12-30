@@ -156,6 +156,8 @@ final List<_Category> _categories = [
     blurb: 'Only tab bars and segments',
     icon: Icons.tab_rounded,
     demos: [
+      _Demo('Liquid Tab Bar', 'Drag the glass lens',
+          () => const _LiquidTabBarDemo()),
       _Demo('Liquid Tabs', 'Drag the lens', () => const _TabsDemo()),
       _Demo('Directional Tabs', 'Switch tabs',
           () => const DirectionalTabs()),
@@ -1116,6 +1118,18 @@ const Map<String, String> _demoSnippets = {
   'Glass Capsule Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.glassCapsule,onChanged:(i)=>setState(()=>_index=i))''',
   'Magnetic Dock Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.magneticDock,onChanged:(i)=>setState(()=>_index=i))''',
   'Liquid Floating Nav': r'''NextGenNavBar(items:items,index:_index,style:NextGenNavStyle.liquidFloating,onChanged:(i)=>setState(()=>_index=i))''',
+  'Liquid Tab Bar': r'''SpringLiquidTabBar(
+  items: const [
+    NavItem(Icons.chat_bubble_outline_rounded, 'Chat'),
+    NavItem(Icons.newspaper_rounded, 'News'),
+    NavItem(Icons.lightbulb_outline_rounded, 'Ideas'),
+    NavItem(Icons.check_box_outlined, 'Tasks'),
+    NavItem(Icons.group_outlined, 'People'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+  // color: Colors.teal, height: 62.8,
+)''',
   'Liquid Tabs': r'''LiquidTabs(
   labels: const ['Overview', 'Activity', 'Profile'],
   index: _index,
@@ -2561,6 +2575,36 @@ class _GlassBarDemoState extends State<_GlassBarDemo> {
         return SpringGlassLensNavBar(
             items: _glassNavItems, index: _index, onChanged: _set);
     }
+  }
+}
+
+const _liquidTabItems = [
+  NavItem(Icons.chat_bubble_outline_rounded, 'Chat'),
+  NavItem(Icons.newspaper_rounded, 'News'),
+  NavItem(Icons.lightbulb_outline_rounded, 'Ideas'),
+  NavItem(Icons.check_box_outlined, 'Tasks'),
+  NavItem(Icons.group_outlined, 'People'),
+];
+
+/// The supplied Liquid Tab Bar, on the app's own background and
+/// theme. Starting selection follows the supplied scene (first tab).
+class _LiquidTabBarDemo extends StatefulWidget {
+  const _LiquidTabBarDemo();
+
+  @override
+  State<_LiquidTabBarDemo> createState() => _LiquidTabBarDemoState();
+}
+
+class _LiquidTabBarDemoState extends State<_LiquidTabBarDemo> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpringLiquidTabBar(
+      items: _liquidTabItems,
+      index: _index,
+      onChanged: (i) => setState(() => _index = i),
+    );
   }
 }
 

@@ -162,6 +162,30 @@ off-screen at an adaptive resolution like the Live Widgets scenes.
 
 ### Tabs
 
+The category opens with `SpringLiquidTabBar` — the supplied Liquid
+Tab Bar kept whole (original shader, design geometry and lens spring
+physics), with only its scene background (transparent outside the
+bar) and light/dark mode removed, so it sits on your own background
+and follows your app theme. Tap or drag the clear glass lens; it
+lifts, stretches with velocity and settles into a resting pill. It
+renders through the bundled `shaders/tabbar.frag` with no extra
+package, and pauses off-screen at an adaptive resolution like the
+Live Widgets scenes.
+
+```dart
+SpringLiquidTabBar(
+  items: const [
+    NavItem(Icons.chat_bubble_outline_rounded, 'Chat'),
+    NavItem(Icons.newspaper_rounded, 'News'),
+    NavItem(Icons.lightbulb_outline_rounded, 'Ideas'),
+    NavItem(Icons.check_box_outlined, 'Tasks'),
+    NavItem(Icons.group_outlined, 'People'),
+  ],
+  index: _index,
+  onChanged: (i) => setState(() => _index = i),
+)
+```
+
 ```dart
 LiquidLensTabs(
   labels: const ['Overview', 'Activity', 'Profile'],
@@ -171,8 +195,9 @@ LiquidLensTabs(
 )
 ```
 
-All seventeen tab styles take `labels` (or `items` for
-`IconExpandTabs`), `index`, `onChanged`, `color` and `height`.
+The other tab styles take `labels` (or `items` for `IconExpandTabs`
+and `SpringLiquidTabBar`), `index`, `onChanged`, `color` and
+`height`.
 `DirectionalTabs` can also run uncontrolled: omit `index` and it
 manages its own selection.
 
@@ -238,7 +263,7 @@ swatch picker on its home screen.
 `GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
 `MagneticNavBar`, `InkWipeNavBar`, `DynamicIslandNavBar`, `OrbitNavBar`,
 `ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,
-`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `Flip3DTabs`, `ElasticRopeTabs`, `ParticleBurstTabs`, `TextScrambleTabs`, `MagneticDock`,
+`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `Flip3DTabs`, `ElasticRopeTabs`, `ParticleBurstTabs`, `TextScrambleTabs`, `SpringLiquidTabBar`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
 `MorphingToolbar`, `MorphingEditToolbar` (plus button morphs open into an
 editing grid: Trim, Crop, Enhance, Text, Audio, Speed, Duplicate, Undo,

@@ -13,6 +13,7 @@ export 'src/core/glass.dart'
     hide SpringGradientBox, SpringSequentialSwitcher, SpringRollingText;
 export 'src/navigation/navigation.dart';
 export 'src/navigation/spring_glass_navigation.dart';
+export 'src/navigation/spring_liquid_tab_bar.dart';
 export 'src/inputs/inputs.dart';
 export 'src/inputs/modern_inputs.dart';
 export 'src/pickers/date_time_pickers.dart';

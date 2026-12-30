@@ -6,11 +6,11 @@ import 'package:spring_ui/spring_ui.dart';
 import 'package:spring_ui/src/live/live_scene_shell.dart';
 
 void main() {
-  test('glass bars top Navigation Bars, example total 390 demos', () {
+  test('glass bars top Navigation Bars, example total 391 demos', () {
     final example = File('example/lib/main.dart').readAsStringSync();
     final demoCount = RegExp(r"_Demo\('").allMatches(example).length;
 
-    expect(demoCount, 390);
+    expect(demoCount, 391);
     expect(example, contains("name: 'Navigation Bars'"));
     const bars = [
       'Glass Lens Nav Bar',
@@ -36,6 +36,17 @@ void main() {
     );
     // The full scene demo is gone.
     expect(example, isNot(contains('SpringGlassNavigation')));
+    // Liquid Tab Bar tops Tabs, before the previous first demo.
+    expect(example, contains("_Demo('Liquid Tab Bar'"));
+    expect(example, contains("'Liquid Tab Bar':"));
+    expect(
+      example.indexOf("_Demo('Liquid Tab Bar'"),
+      lessThan(example.indexOf("_Demo('Liquid Tabs'")),
+    );
+    expect(
+      example.indexOf("name: 'Tabs'"),
+      lessThan(example.indexOf("_Demo('Liquid Tab Bar'")),
+    );
     expect(example, contains("name: 'Live Widgets'"));
     expect(example, contains("_Demo('Cutting Chai'"));
     expect(example, contains("_Demo('Tide'"));
@@ -48,7 +59,13 @@ void main() {
   test('live scene shaders are bundled and registered', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
 
-    for (final shader in ['nav.frag', 'chai.frag', 'tide.frag', 'lotus.frag']) {
+    for (final shader in [
+      'nav.frag',
+      'tabbar.frag',
+      'chai.frag',
+      'tide.frag',
+      'lotus.frag',
+    ]) {
       expect(pubspec, contains('- shaders/$shader'));
       expect(File('shaders/$shader').existsSync(), isTrue);
     }
@@ -197,6 +214,55 @@ void main() {
 
     // Name pill: tap the first tab's area (starts on index 3).
     await tester.tapAt(const Offset(45, 108 + 180 + 134 + 46));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tapped.last, 0);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('liquid tab bar builds and reports taps and drags',
+      (tester) async {
+    const items = [
+      NavItem(Icons.chat_bubble_outline_rounded, 'Chat'),
+      NavItem(Icons.newspaper_rounded, 'News'),
+      NavItem(Icons.lightbulb_outline_rounded, 'Ideas'),
+      NavItem(Icons.check_box_outlined, 'Tasks'),
+      NavItem(Icons.group_outlined, 'People'),
+    ];
+    final tapped = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            child: SpringLiquidTabBar(
+              items: items,
+              index: 0,
+              onChanged: tapped.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(find.byType(SpringLiquidTabBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Design geometry at 390 wide: the band is 90 tall (lifted lens
+    // above the 62.8 bar, shadow below), the bar spans x = 20.7..369.3
+    // at rest, and the five slots are centred at 67/131/195/259/323,
+    // 40 into the band. First and last slots sit inside the bar.
+    expect(
+        tester.getSize(find.byType(SpringLiquidTabBar)), const Size(390, 90));
+
+    // Tap the last slot (starts on index 0).
+    await tester.tapAt(const Offset(323, 40));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tapped.last, 4);
+
+    // Drag the lens back across to the first slot.
+    await tester.dragFrom(const Offset(323, 40), const Offset(-256, 0));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tapped.last, 0);
     expect(tester.takeException(), isNull);
