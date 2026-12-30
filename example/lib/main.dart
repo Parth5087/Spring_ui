@@ -40,13 +40,13 @@ class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
-        scaffoldBackgroundColor: _palette.backgroundLight,
+        scaffoldBackgroundColor: const Color(0xFFF7F8FA),
         colorScheme: ColorScheme.fromSeed(seedColor: _palette.primary),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: _palette.backgroundDark,
+        scaffoldBackgroundColor: const Color(0xFF0B0D12),
         colorScheme: ColorScheme.fromSeed(
           seedColor: _palette.primary,
           brightness: Brightness.dark,
@@ -2041,7 +2041,8 @@ class _CodeSnippetState extends State<_CodeSnippet> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                         color:
-                            context.springPrimary.withValues(alpha: 0.18)),
+                            (context.springIsDark ? Colors.white : Colors.black)
+                            .withValues(alpha: 0.10)),
                   ),
                   child: SelectableText(
                     widget.code,
@@ -2166,38 +2167,33 @@ class _HomeScreenState extends State<_HomeScreen> {
                 ),
               ),
               SizedBox(height: 18),
-              TextField(
-                onChanged: (v) =>
-                    setState(() => _query = v.trim().toLowerCase()),
-                style: TextStyle(color: context.springInk),
-                decoration: InputDecoration(
-                  hintText: 'Search $total widgets…',
-                  hintStyle: TextStyle(color: context.springSubInk),
-                  prefixIcon: Icon(Icons.search_rounded,
-                      color: context.springSubInk),
-                  filled: true,
-                  fillColor: context.springCard,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    borderSide: BorderSide(
-                        color: context.springPrimary.withValues(alpha: 0.25)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    borderSide: BorderSide(
-                        color: context.springPrimary.withValues(alpha: 0.25)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    borderSide: BorderSide(
-                        color: context.springPrimary, width: 1.6),
+              GlassBox(
+                radius: 999,
+                child: TextField(
+                  onChanged: (v) =>
+                      setState(() => _query = v.trim().toLowerCase()),
+                  style: TextStyle(color: context.springInk),
+                  decoration: InputDecoration(
+                    hintText: 'Search $total widgets…',
+                    hintStyle: TextStyle(color: context.springSubInk),
+                    prefixIcon: Icon(Icons.search_rounded,
+                        color: context.springSubInk),
+                    filled: true,
+                    fillColor: Colors.transparent,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                   ),
                 ),
               ),
               const SizedBox(height: 20),
-              _PalettePicker(
-                selected: widget.palette,
-                onChanged: widget.onPaletteChanged,
+              GlassBox(
+                radius: 26,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: _PalettePicker(
+                  selected: widget.palette,
+                  onChanged: widget.onPaletteChanged,
+                ),
               ),
               const SizedBox(height: 22),
               if (_query.isNotEmpty) ...[
@@ -2215,15 +2211,9 @@ class _HomeScreenState extends State<_HomeScreen> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: PressScale(
                       onTap: () => _open(category, demo.title),
-                      child: Container(
+                      child: GlassBox(
+                        radius: 20,
                         padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: context.springCard,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color:
-                                  context.springPrimary.withValues(alpha: 0.16)),
-                        ),
                         child: Row(
                           children: [
                             Icon(category.icon, color: context.springPrimary),
@@ -2398,18 +2388,14 @@ class _CategoryScreenState extends State<_CategoryScreen> {
                         children: [
                           PressScale(
                             onTap: () => Navigator.of(context).pop(),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: context.springCard,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    color: context.springPrimary
-                                        .withValues(alpha: 0.18)),
+                            child: GlassBox(
+                              radius: 999,
+                              child: SizedBox(
+                                width: 42,
+                                height: 42,
+                                child: Icon(Icons.arrow_back_rounded,
+                                    color: context.springInk),
                               ),
-                              child: Icon(Icons.arrow_back_rounded,
-                                  color: context.springInk),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -2468,10 +2454,11 @@ class _CategoryScreenState extends State<_CategoryScreen> {
         padding: highlighted ? const EdgeInsets.all(14) : EdgeInsets.zero,
         decoration: highlighted
             ? BoxDecoration(
-                color: context.springPrimary.withValues(alpha: 0.08),
+                color: (context.springIsDark ? Colors.white : Colors.black)
+                    .withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                    color: context.springPrimary.withValues(alpha: 0.35)),
+                    color: context.springPrimary.withValues(alpha: 0.45)),
               )
             : null,
         child: Column(
@@ -3111,8 +3098,9 @@ class _StaggerInState extends State<_StaggerIn> {
 }
 
 
-/// Horizontal palette swatch row: tap a swatch and the whole app —
-/// background glow, header, cards and widget gradients — recolors.
+/// Horizontal palette swatch row: tap a swatch and the accents,
+/// icon tiles and widget gradients recolor. The plain background
+/// and clear glass cards stay untinted.
 class _PalettePicker extends StatelessWidget {
   const _PalettePicker({required this.selected, required this.onChanged});
 
@@ -3198,61 +3186,21 @@ class _PalettePicker extends StatelessWidget {
   }
 }
 
-/// Ambient background: deep navy with blue/violet glow orbs at night
-/// (liquid glass pops), soft white mesh in day mode.
+/// Plain clean background: near-white in light theme, near-black
+/// in dark theme. No gradient and no glow orbs, so the clear
+/// glass cards read as real glass over it. Palette changes never
+/// tint the background.
 class _MeshBackground extends StatelessWidget {
   const _MeshBackground();
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.springIsDark;
     return AnimatedContainer(
-      duration: Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 520),
       curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        color: dark
-            ? context.springPalette.backgroundDark
-            : context.springPalette.backgroundLight,
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -120,
-            right: -80,
-            child: _glow(
-                340,
-                context.springPrimary
-                    .withValues(alpha: dark ? 0.34 : 0.20)),
-          ),
-          Positioned(
-            top: 420,
-            left: -140,
-            child: _glow(
-                340,
-                context.springDeep
-                    .withValues(alpha: dark ? 0.30 : 0.22)),
-          ),
-          Positioned(
-            bottom: -60,
-            right: -60,
-            child: _glow(
-                320,
-                context.springPrimary
-                    .withValues(alpha: dark ? 0.16 : 0.18)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _glow(double size, Color color) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
-      ),
+      color: context.springIsDark
+          ? const Color(0xFF0B0D12)
+          : const Color(0xFFF7F8FA),
     );
   }
 }

@@ -24,50 +24,39 @@ class Glass {
     Color? tint,
   }) {
     final dark = brightness == Brightness.dark;
-    final base = tint ?? SpringColors.primaryColor;
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: dark
-            ? [
-                Colors.white.withValues(alpha: 0.08),
-                base.withValues(alpha: 0.10),
-                Colors.white.withValues(alpha: 0.05),
-              ]
-            : [
-                Colors.white.withValues(alpha: 0.72),
-                base.withValues(alpha: 0.10),
-                Colors.white.withValues(alpha: 0.48),
-              ],
-      ),
+      // Clear glass: one flat translucent fill, no colour gradient
+      // and no palette tint wash. An explicit [tint] only deepens
+      // the fill very slightly; it never colours the surface.
+      color: dark
+          ? Colors.white.withValues(alpha: 0.08)
+          : Colors.white.withValues(alpha: 0.42),
       border: Border.all(
-        color: Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
+        color: dark
+            ? Colors.white.withValues(alpha: 0.28)
+            : Colors.white.withValues(alpha: 0.85),
       ),
       boxShadow: [
         BoxShadow(
-          color: dark
-              ? Colors.black.withValues(alpha: 0.28)
-              : base.withValues(alpha: 0.14),
-          blurRadius: 28,
-          offset: const Offset(0, 12),
+          color: Colors.black.withValues(alpha: dark ? 0.32 : 0.08),
+          blurRadius: 24,
+          offset: const Offset(0, 10),
         ),
       ],
     );
   }
 }
 
-/// The package glass: real glass with a minor transparency, used
-/// everywhere glass appears (the B showcase style).
+/// The package glass: clear real glass, used everywhere glass
+/// appears.
 ///
-/// BackdropFilter blur 24 behind a diagonal primary-only tint
-/// (stronger top-left, softer bottom-right, no accent/yellow) so
-/// the glass reads even on a clean
-/// background with no coloured blobs behind it, a white gradient
-/// shine border bright at the top and soft at the bottom, a radial
-/// inner glow from the top-left, a bright top highlight line, and a
-/// soft outer shadow for depth. Still glass: no moving shine band,
+/// A real BackdropFilter blur behind one flat translucent fill —
+/// translucent white in light theme, smoked in dark theme — with
+/// a thin bright rim, a bright top highlight line and a soft
+/// neutral shadow. No colour gradient, no palette tint wash, no
+/// inner glow and no blobs: the surface stays clear over whatever
+/// plain background the host app puts behind it, in both themes,
 /// and every layer sits behind [child] so content stays sharp.
 class GlassBox extends StatelessWidget {
   const GlassBox({
@@ -82,22 +71,19 @@ class GlassBox extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry? padding;
 
-  /// Optional focus/state rim colour. Null keeps the exact white
-  /// gradient shine border (0.45 to 0.10 in dark theme).
+  /// Optional focus/state rim colour. Null keeps the clear white
+  /// rim (brighter at the top, softer at the bottom).
   final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
-    final primary = context.springPrimary;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: dark
-                ? Colors.black.withValues(alpha: 0.35)
-                : primary.withValues(alpha: 0.18),
+            color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -122,32 +108,10 @@ class GlassBox extends StatelessWidget {
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        primary.withValues(alpha: dark ? 0.28 : 0.22),
-                        Colors.white.withValues(alpha: dark ? 0.10 : 0.38),
-                        primary.withValues(alpha: dark ? 0.14 : 0.10),
-                      ],
-                      stops: const [0, 0.55, 1],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.7, -0.9),
-                      radius: 1.1,
-                      colors: [
-                        Colors.white.withValues(
-                          alpha: dark ? 0.28 : 0.55,
-                        ),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
+                    // One flat clear fill: no gradient, no tint.
+                    color: dark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.white.withValues(alpha: 0.42),
                   ),
                 ),
               ),
@@ -162,7 +126,7 @@ class GlassBox extends StatelessWidget {
                       colors: [
                         Colors.white.withValues(alpha: 0),
                         Colors.white.withValues(
-                          alpha: dark ? 0.65 : 0.95,
+                          alpha: dark ? 0.55 : 0.90,
                         ),
                         Colors.white.withValues(alpha: 0),
                       ],
@@ -183,9 +147,9 @@ class GlassBox extends StatelessWidget {
   }
 }
 
-/// Gradient shine border: bright at the top-left, fading to the
-/// bottom-right. Dark theme uses the recipe's white 0.45 to 0.10;
-/// light theme runs brighter so the rim still reads on pale stages.
+/// Clear rim: bright white at the top, fading down. In light
+/// theme the lower rim turns faint neutral grey so the edge still
+/// reads on a near-white background without any colour tint.
 class _ShineBorderPainter extends CustomPainter {
   const _ShineBorderPainter({
     required this.radius,
@@ -207,10 +171,15 @@ class _ShineBorderPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: borderColor == null
-            ? [
-                Colors.white.withValues(alpha: dark ? 0.45 : 0.95),
-                Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
-              ]
+            ? dark
+                ? [
+                    Colors.white.withValues(alpha: 0.38),
+                    Colors.white.withValues(alpha: 0.12),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.95),
+                    Colors.black.withValues(alpha: 0.08),
+                  ]
             : [
                 borderColor!,
                 borderColor!.withValues(alpha: 0.35),
