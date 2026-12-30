@@ -6,60 +6,34 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../core/glass.dart';
-import '../live/live_scene_shell.dart';
+import '../theme/spring_palettes.dart';
 import 'navigation.dart' show NavItem;
 
-// The four liquid-glass navigation bars from the supplied Glass
-// Navigation code, kept as close to the original as possible.
-//
-// The original is one 390 x 844 design screen: the shader draws the
-// whole screen (background feed, then the four bars at design
-// y = 216 / 345 / 474 / 603, slots at x = 58 + 91.3 * i) and Dart
-// runs the spring simulation in design coordinates. Only two things
-// are removed here:
-//
-// 1. The background/feed: outside the bar and its shadow the shader
-//    is transparent, so the host app's own background shows through.
-//    Inside the glass the feed is still sampled for refraction,
-//    exactly as supplied, so the glass look is unchanged.
-// 2. The light/dark scene: no sun/moon button, reveal animation or
-//    private theme state. The shader's dark flag comes from the host
-//    app theme and the reveal radius stays fully open.
-//
-// Each widget crops the design canvas to its own bar's band and maps
-// touch back into the same design coordinates, so bar geometry, icon
-// positions, the lens/ball/notch/pill and the spring physics are the
-// original ones. Feed scrolling and the idle auto-demo are gone.
+// The four liquid-glass navigation bars (Glass Lens, Hop, Liquid
+// Notch, Name Pill), painted in Dart in the same glass family as
+// SpringLiquidTabBar: a 64 tall bar over a real backdrop blur
+// (sigma 18), a clean translucent white (light) / smoked (dark)
+// gradient, a thin rim and a soft shadow, with crisp vector icons.
+// There is no background, feed or colour blob of their own — the
+// bars sit directly on the host app's background and follow its
+// light/dark theme and selected palette. No shader, no package.
 
-/// Design-space bar centre lines, as in the supplied code.
-const _barY = [216.0, 345.0, 474.0, 603.0];
-
-/// Design-space slot centre for tab [i].
-double _slot(int i) => 58 + 91.3 * i;
+const double _barH = 64, _side = 8;
 
 enum _GlassNavKind { lens, hop, notch, pill }
 
 extension on _GlassNavKind {
-  /// Index into the original simulation's per-bar state.
-  int get bar => index;
-
-  /// Top of this bar's crop band in design coordinates. The band
-  /// holds the bar (74 tall), the travelling ball/bump above it and
-  /// the soft shadow below it.
-  double get bandTop => switch (this) {
-        _GlassNavKind.lens => _barY[0] - 46,
-        _GlassNavKind.hop => _barY[1] - 118,
-        _GlassNavKind.notch => _barY[2] - 72,
-        _GlassNavKind.pill => _barY[3] - 46,
+  /// Overall height: the 84 of the Liquid Tab Bar, plus headroom
+  /// above the bar for the travelling ball / bump.
+  double get naturalHeight => switch (this) {
+        _GlassNavKind.lens => 84,
+        _GlassNavKind.hop => 124,
+        _GlassNavKind.notch => 108,
+        _GlassNavKind.pill => 84,
       };
 
-  /// Height of the crop band in design pixels.
-  double get bandHeight => switch (this) {
-        _GlassNavKind.lens => 108,
-        _GlassNavKind.hop => 180,
-        _GlassNavKind.notch => 134,
-        _GlassNavKind.pill => 108,
-      };
+  /// Bar centre line inside the widget.
+  double get cy => naturalHeight - 42;
 }
 
 class _Spring {
@@ -72,208 +46,166 @@ class _Spring {
     v += ((target - x) * k - v * d) * dt;
     x += v * dt;
   }
+
+  bool near(double target) => (target - x).abs() < 0.05 && v.abs() < 0.5;
 }
 
-/// The supplied simulation, minus feed scroll, idle auto-demo and the
-/// sun/moon theme toggle. All four bars' springs still run, exactly
-/// as in the original; each widget shows one bar's band.
-class _NavSim extends ChangeNotifier {
-  _NavSim({required int bar, required int selected}) {
-    sel[bar] = selected;
-    if (bar == 0) {
-      lens.x = _slot(selected);
-      for (var i = 0; i < 4; i++) {
-        on1[i] = i == selected ? 1 : 0;
-      }
-    }
-    if (bar == 1) {
-      _from = _slot(selected);
-      _to = _slot(selected);
-    }
-    if (bar == 2) {
-      notch.x = _slot(selected);
-    }
-    if (bar == 3) {
-      for (var i = 0; i < 4; i++) {
-        on4[i].x = i == selected ? 1 : 0;
-      }
-    }
-  }
+/// Spring simulation for one bar. Only the springs its mechanism
+/// needs move; the ticker stops once everything has settled.
+class _Sim extends ChangeNotifier {
+  _Sim(this.kind, this.sel);
 
-  double t = 0;
-  double dragX = 0;
+  final _GlassNavKind kind;
+  int sel;
+  double width = 390;
   bool drag = false;
-  bool _first = true;
+  double dragX = 0;
+  double hold = 0;
 
-  /// Selected tab per bar, as supplied: [1, 2, 3, 3].
-  final sel = [1, 2, 3, 3];
-  final lens = _Spring(_slot(1));
+  final lens = _Spring();
+  final press = _Spring();
   final squash = _Spring();
-  final notch = _Spring(_slot(3));
+  final notch = _Spring();
   final pillL = _Spring();
   final pillR = _Spring();
-  final on4 = [_Spring(), _Spring(), _Spring(), _Spring(1)];
-  double _from = _slot(2);
-  double _to = _slot(2);
+  final on4 = [_Spring(), _Spring(), _Spring(), _Spring()];
+  double _hopFrom = 0;
+  double _hopTo = 0;
   double hopU = 1;
-  final on1 = <double>[0, 1, 0, 0];
-  var ix = <double>[0, 0, 0, 0];
+  bool _placed = false;
+
+  /// Set for one frame when the hop ball lands (landing haptic).
+  bool landed = false;
+
+  double get barW => width - _side * 2;
+  double slot(int i) => _side + barW * (i + 0.5) / 4;
+  int near(double px) =>
+      ((px - slot(0)) / (barW / 4)).round().clamp(0, 3).toInt();
 
   double get hopX {
     final u = hopU;
     final e = u < 0.5 ? 2 * u * u : 1 - math.pow(-2 * u + 2, 2) / 2;
-    return _from + (_to - _from) * e;
+    return _hopFrom + (_hopTo - _hopFrom) * e;
   }
 
   /// Name pill: each tab's left edge, width and "on" amount (0..1).
-  List<({double left, double width, double on})> slots() {
+  List<({double left, double width, double on})> pillSlots() {
     final w = [for (final s in on4) s.x.clamp(0.0, 1.0).toDouble()];
-    final raw = [for (final v in w) 68 + 95 * v];
+    final raw = [for (final v in w) 64 + 99 * v];
     final sum = raw.reduce((a, b) => a + b);
-    var x = 11.5;
+    var x = _side + 6;
     final result = <({double left, double width, double on})>[];
     for (var i = 0; i < 4; i++) {
-      final width = raw[i] * 367 / sum;
-      result.add((left: x, width: width, on: w[i]));
-      x += width;
+      final slotWidth = raw[i] * (barW - 12) / sum;
+      result.add((left: x, width: slotWidth, on: w[i]));
+      x += slotWidth;
     }
     return result;
   }
 
-  void select(int bar, int i) {
-    if (sel[bar] == i) return;
-    if (bar == 1) {
-      _from = hopX;
-      _to = _slot(i);
-      hopU = 0;
-    }
-    sel[bar] = i;
+  void layout(double w) {
+    if (_placed && w == width) return;
+    width = w;
+    _placed = true;
+    snap();
   }
 
-  /// Snaps every spring onto the selected tab (reduced motion).
-  void snapToSelected(int bar) {
-    lens.x = _slot(sel[0]);
-    lens.v = 0;
-    for (var i = 0; i < 4; i++) {
-      on1[i] = i == sel[0] ? 1 : 0;
+  void select(int i) {
+    if (i == sel) return;
+    if (kind == _GlassNavKind.hop) {
+      _hopFrom = hopX;
+      _hopTo = slot(i);
+      hopU = 0;
     }
-    _from = _slot(sel[1]);
-    _to = _slot(sel[1]);
-    hopU = 1;
+    sel = i;
+    hold = 0.2;
+  }
+
+  /// Snaps every spring onto the selected tab (reduced motion,
+  /// first layout, width change).
+  void snap() {
+    lens.x = slot(sel);
+    lens.v = 0;
+    press.x = 0;
+    press.v = 0;
     squash.x = 0;
     squash.v = 0;
-    notch.x = _slot(sel[2]);
+    notch.x = slot(sel);
     notch.v = 0;
+    _hopFrom = slot(sel);
+    _hopTo = slot(sel);
+    hopU = 1;
     for (var i = 0; i < 4; i++) {
-      on4[i].x = i == sel[3] ? 1 : 0;
+      on4[i].x = i == sel ? 1 : 0;
       on4[i].v = 0;
     }
-    final s = slots();
-    pillL.x = s[sel[3]].left;
+    final s = pillSlots();
+    pillL.x = s[sel].left;
     pillL.v = 0;
-    pillR.x = s[sel[3]].left + s[sel[3]].width;
+    pillR.x = s[sel].left + s[sel].width;
     pillR.v = 0;
-    ix = [for (final o in s) o.left + o.width / 2 - 27 * o.on];
+    hold = 0;
+    drag = false;
     notifyListeners();
   }
 
-  /// Pointer down in design coordinates, for this widget's bar only.
-  /// Returns the tab chosen, or null when the selection did not move.
-  int? down(int bar, double x, double y) {
-    int? i;
-    if (bar == 3) {
-      final s = slots();
-      for (var k = 0; k < 4; k++) {
-        if (x >= s[k].left && x < s[k].left + s[k].width) i = k;
-      }
-    } else {
-      i = ((x - 58) / 91.3).round().clamp(0, 3).toInt();
-    }
-    if (i == null) return null;
-    if (bar == 0) {
-      drag = true;
-      dragX = x.clamp(45.0, 345.0).toDouble();
-    }
-    if (sel[bar] == i) return null;
-    select(bar, i);
-    return i;
+  bool get settled {
+    if (drag || hold > 0) return false;
+    return switch (kind) {
+      _GlassNavKind.lens =>
+        lens.near(slot(sel)) && press.x.abs() < 0.002 && press.v.abs() < 0.02,
+      _GlassNavKind.hop =>
+        hopU >= 1 && squash.x.abs() < 0.002 && squash.v.abs() < 0.02,
+      _GlassNavKind.notch => notch.near(slot(sel)),
+      _GlassNavKind.pill => pillSlots().indexed.every(
+            (e) => on4[e.$1].near(e.$1 == sel ? 1 : 0),
+          ) &&
+          pillL.near(pillSlots()[sel].left) &&
+          pillR.near(pillSlots()[sel].left + pillSlots()[sel].width),
+    };
   }
 
-  /// Pointer move in design coordinates (lens drag only).
-  /// Returns the tab chosen, or null when the selection did not move.
-  int? move(int bar, double x, double y) {
-    if (bar != 0 || !drag) return null;
-    dragX = x.clamp(45.0, 345.0).toDouble();
-    final i = ((x - 58) / 91.3).round().clamp(0, 3).toInt();
-    if (i == sel[0]) return null;
-    sel[0] = i;
-    return i;
-  }
-
-  void up() {
-    drag = false;
-  }
-
-  void advance(double frame, {required bool enableHaptics}) {
+  void advance(double frame) {
     var dt = math.min(frame, 0.033);
     while (dt > 0) {
-      final h = math.min(dt, 1 / 120);
-      _step(h, enableHaptics: enableHaptics);
+      final h = math.min(dt, 1 / 240);
+      _step(h);
       dt -= h;
     }
     notifyListeners();
   }
 
-  void _step(double dt, {required bool enableHaptics}) {
-    t += dt;
-    lens.to(drag ? dragX : _slot(sel[0]), 260, drag ? 30 : 22, dt);
-    for (var i = 0; i < 4; i++) {
-      on1[i] = (1 - (lens.x - _slot(i)).abs() / 70).clamp(0.0, 1.0).toDouble();
+  void _step(double dt) {
+    if (hold > 0) hold -= dt;
+    switch (kind) {
+      case _GlassNavKind.lens:
+        final target = drag ? dragX : slot(sel);
+        lens.to(target, drag ? 520 : 260, drag ? 30 : 22, dt);
+        final lifted = drag || hold > 0 || (target - lens.x).abs() > 8;
+        press.to(lifted ? 1 : 0, 380, 28, dt);
+      case _GlassNavKind.hop:
+        if (hopU < 1) {
+          hopU = math.min(1, hopU + dt / 0.56);
+          if (hopU >= 1) {
+            squash.v += 7;
+            landed = true;
+          }
+        }
+        squash.to(0, 320, 15, dt);
+      case _GlassNavKind.notch:
+        notch.to(slot(sel), 170, 19, dt);
+      case _GlassNavKind.pill:
+        for (var i = 0; i < 4; i++) {
+          on4[i].to(sel == i ? 1 : 0, 230, 26, dt);
+        }
+        final target = pillSlots()[sel];
+        final l = target.left;
+        final r = target.left + target.width;
+        final right = (l + r) / 2 > (pillL.x + pillR.x) / 2;
+        pillL.to(l, right ? 190 : 380, right ? 24 : 31, dt);
+        pillR.to(r, right ? 380 : 190, right ? 31 : 24, dt);
     }
-    if (hopU < 1) {
-      hopU = math.min(1, hopU + dt / 0.56);
-      if (hopU >= 1) {
-        squash.v += 7;
-        if (enableHaptics) HapticFeedback.lightImpact();
-      }
-    }
-    squash.to(0, 320, 15, dt);
-    notch.to(_slot(sel[2]), 170, 19, dt);
-    for (var i = 0; i < 4; i++) {
-      on4[i].to(sel[3] == i ? 1 : 0, 230, 26, dt);
-    }
-    final s = slots();
-    final target = s[sel[3]];
-    final l = target.left;
-    final r = target.left + target.width;
-    if (_first) {
-      pillL.x = l;
-      pillR.x = r;
-      _first = false;
-    }
-    final right = (l + r) / 2 > (pillL.x + pillR.x) / 2;
-    pillL.to(l, right ? 190 : 380, right ? 24 : 31, dt);
-    pillR.to(r, right ? 380 : 190, right ? 31 : 24, dt);
-    ix = [for (final o in s) o.left + o.width / 2 - 27 * o.on];
   }
-
-  List<double> get onHop {
-    final a = <double>[0, 0, 0, 0];
-    final to = sel[1];
-    final from = ((_from - 58) / 91.3).round().clamp(0, 3).toInt();
-    if (hopU >= 1) {
-      a[to] = 1;
-    } else {
-      a[from] = (1 - hopU * 4).clamp(0.0, 1.0).toDouble();
-      a[to] = math.max(a[to], ((hopU - 0.7) / 0.3).clamp(0.0, 1.0).toDouble());
-    }
-    return a;
-  }
-
-  List<double> get onNotch => [
-        for (var i = 0; i < 4; i++)
-          (1 - (notch.x - _slot(i)).abs() / 60).clamp(0.0, 1.0).toDouble(),
-      ];
 }
 
 /// Shared base for the four liquid-glass bars.
@@ -284,32 +216,28 @@ abstract class _GlassNavBarBase extends StatefulWidget {
     required this.index,
     required this.onChanged,
     this.color,
-    this.height = 74,
+    required this.height,
     this.enableHaptics = true,
-  });
+  }) : assert(items.length == 4, 'Glass nav bars need four items');
 
-  /// The four tabs. Labels feed the name pill and accessibility; the
-  /// icons are the designed home/search/saved/profile glyphs drawn by
-  /// the shader, exactly as supplied.
+  /// The four tabs (icon + label).
   final List<NavItem> items;
 
   /// Selected tab index (controlled).
   final int index;
 
-  /// Called with the new index on tap, and live while the lens drags.
+  /// Called with the new index on tap, and live while dragging.
   final ValueChanged<int> onChanged;
 
-  /// Overrides the accent colour where the original design has one
-  /// (active lens icon, hop ball, name pill). Null keeps the original
-  /// accent for the current theme.
+  /// Accent colour (selected icon, hop ball, name pill). Null uses
+  /// the selected palette's primary colour.
   final Color? color;
 
-  /// Bar height in logical pixels at the designed 390 width. The bar
-  /// scales down uniformly on narrower widths, keeping the original
-  /// proportions; the travelling ball/bump band is added above it.
+  /// Overall height in logical pixels; other heights scale the
+  /// whole bar uniformly, keeping the designed proportions.
   final double height;
 
-  /// Whether taps and landings may trigger haptic feedback.
+  /// Whether selection changes and landings may trigger haptics.
   final bool enableHaptics;
 
   _GlassNavKind get kind;
@@ -318,12 +246,11 @@ abstract class _GlassNavBarBase extends StatefulWidget {
   State<_GlassNavBarBase> createState() => _GlassNavBarState();
 }
 
-/// Liquid-glass bar with a clear lens you can tap or drag between tabs.
-///
-/// The lens stretches with its spring velocity and settles on the
-/// selected icon, which stays visible through the glass. It sits on
-/// the host app's background and follows its light/dark theme; no
-/// extra package is required.
+/// Liquid-glass bar with a clear lens you can tap or drag between
+/// tabs. The lens lifts and stretches with its spring velocity, the
+/// selected icon stays visible through the glass in the accent
+/// colour, and it settles back into the bar. It sits on the host
+/// app's background and follows its theme; no shader, no package.
 class SpringGlassLensNavBar extends _GlassNavBarBase {
   /// Creates a glass lens navigation bar.
   const SpringGlassLensNavBar({
@@ -332,7 +259,7 @@ class SpringGlassLensNavBar extends _GlassNavBarBase {
     required super.index,
     required super.onChanged,
     super.color,
-    super.height,
+    super.height = 84,
     super.enableHaptics,
   });
 
@@ -340,12 +267,10 @@ class SpringGlassLensNavBar extends _GlassNavBarBase {
   _GlassNavKind get kind => _GlassNavKind.lens;
 }
 
-/// Liquid-glass bar whose accent ball hops between tabs.
-///
-/// The ball arcs up out of the bar, squashes on landing with a light
-/// haptic, and carries the selected icon with it. It sits on the host
-/// app's background and follows its light/dark theme; no extra
-/// package is required.
+/// Liquid-glass bar whose accent ball hops between tabs, arcing up
+/// out of the bar and squashing on landing with a light haptic. It
+/// sits on the host app's background and follows its theme; no
+/// shader, no package.
 class SpringHopGlassNavBar extends _GlassNavBarBase {
   /// Creates a hop glass navigation bar.
   const SpringHopGlassNavBar({
@@ -354,7 +279,7 @@ class SpringHopGlassNavBar extends _GlassNavBarBase {
     required super.index,
     required super.onChanged,
     super.color,
-    super.height,
+    super.height = 124,
     super.enableHaptics,
   });
 
@@ -362,11 +287,10 @@ class SpringHopGlassNavBar extends _GlassNavBarBase {
   _GlassNavKind get kind => _GlassNavKind.hop;
 }
 
-/// Liquid-glass bar with a liquid bump that travels along its top edge.
-///
-/// The bump and its ball stretch with spring velocity as they melt
-/// from one tab to the next. It sits on the host app's background and
-/// follows its light/dark theme; no extra package is required.
+/// Liquid-glass bar with a liquid bump that melts along its top
+/// edge from tab to tab, carrying a clean disc with the selected
+/// icon. It sits on the host app's background and follows its
+/// theme; no shader, no package.
 class SpringLiquidNotchNavBar extends _GlassNavBarBase {
   /// Creates a liquid notch navigation bar.
   const SpringLiquidNotchNavBar({
@@ -375,7 +299,7 @@ class SpringLiquidNotchNavBar extends _GlassNavBarBase {
     required super.index,
     required super.onChanged,
     super.color,
-    super.height,
+    super.height = 108,
     super.enableHaptics,
   });
 
@@ -383,12 +307,11 @@ class SpringLiquidNotchNavBar extends _GlassNavBarBase {
   _GlassNavKind get kind => _GlassNavKind.notch;
 }
 
-/// Liquid-glass bar whose selected tab expands into a name pill.
-///
-/// The pill's leading and trailing edges spring at different rates, so
-/// it stretches toward the new tab and settles showing its label. It
-/// sits on the host app's background and follows its light/dark
-/// theme; no extra package is required.
+/// Liquid-glass bar whose selected tab expands into an accent name
+/// pill showing its icon and label; the pill's edges spring at
+/// different rates so it stretches toward the new tab. It sits on
+/// the host app's background and follows its theme; no shader, no
+/// package.
 class SpringNamePillNavBar extends _GlassNavBarBase {
   /// Creates a name pill navigation bar.
   const SpringNamePillNavBar({
@@ -397,7 +320,7 @@ class SpringNamePillNavBar extends _GlassNavBarBase {
     required super.index,
     required super.onChanged,
     super.color,
-    super.height,
+    super.height = 84,
     super.enableHaptics,
   });
 
@@ -407,97 +330,32 @@ class SpringNamePillNavBar extends _GlassNavBarBase {
 
 class _GlassNavBarState extends State<_GlassNavBarBase>
     with SingleTickerProviderStateMixin {
-  late final _NavSim _sim;
+  late final _Sim _sim = _Sim(widget.kind, _clampedIndex);
   late final Ticker _ticker;
   Duration _last = Duration.zero;
-  bool _hasLast = false;
-
-  /// Starts active so the bar animates from the first frame; the
-  /// visibility gate pauses it once it is measured off screen, and a
-  /// tap always reactivates it so touch can never land on a frozen bar.
-  bool _visible = true;
-  bool _touched = false;
-  bool _reducedMotion = false;
-  final SpringLiveRenderGovernor _governor = SpringLiveRenderGovernor();
-  ui.FragmentShader? _shader;
-  bool _shaderFailed = false;
-
-  int get _bar => widget.kind.bar;
 
   int get _clampedIndex => widget.index.clamp(0, 3).toInt();
 
   @override
   void initState() {
     super.initState();
-    _sim = _NavSim(bar: _bar, selected: _clampedIndex);
     _ticker = createTicker((elapsed) {
-      if (!_hasLast) {
-        _hasLast = true;
-        _last = elapsed;
-        return;
-      }
-      final dt = (elapsed - _last).inMicroseconds / 1e6;
+      _sim.advance((elapsed - _last).inMicroseconds / 1e6);
       _last = elapsed;
-      _governor.observeFrame(dt);
-      _sim.advance(dt, enableHaptics: widget.enableHaptics);
+      if (_sim.landed) {
+        _sim.landed = false;
+        if (widget.enableHaptics) HapticFeedback.lightImpact();
+      }
+      if (_sim.settled) _ticker.stop();
     });
-    _loadShader();
-    _syncTicker();
   }
 
   @override
   void didUpdateWidget(_GlassNavBarBase oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_clampedIndex != _sim.sel[_bar]) {
-      _sim.select(_bar, _clampedIndex);
-      if (_reducedMotion) {
-        _sim.snapToSelected(_bar);
-      } else {
-        _touched = true;
-        _syncTicker();
-      }
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced && !_reducedMotion) {
-      _sim.snapToSelected(_bar);
-    }
-    _reducedMotion = reduced;
-    _syncTicker();
-  }
-
-  void _setVisible(bool visible) {
-    _visible = visible;
-    _syncTicker();
-  }
-
-  void _syncTicker() {
-    final shouldRun = (_visible || _touched) && !_reducedMotion;
-    if (shouldRun && !_ticker.isActive) {
-      _hasLast = false;
-      _ticker.start();
-    } else if (!shouldRun && _ticker.isActive) {
-      _ticker.stop();
-    }
-  }
-
-  Future<void> _loadShader() async {
-    try {
-      final program = await ui.FragmentProgram.fromAsset(
-        springLiveShaderAsset('nav.frag'),
-      );
-      if (mounted) {
-        setState(() => _shader = program.fragmentShader());
-      }
-    } catch (_) {
-      // The fallback bar stays up; icons and taps still work.
-      if (mounted) {
-        setState(() => _shaderFailed = true);
-      }
+    if (_clampedIndex != _sim.sel) {
+      _sim.select(_clampedIndex);
+      _wake();
     }
   }
 
@@ -505,425 +363,652 @@ class _GlassNavBarState extends State<_GlassNavBarBase>
   void dispose() {
     _ticker.dispose();
     _sim.dispose();
-    _shader?.dispose();
     super.dispose();
   }
 
-  /// Design scale for a widget of [width]: the design canvas is 390
-  /// wide and the bar is 74 tall.
-  double _scale(double width) {
-    return math.min(width / 390, widget.height / 74);
+  void _wake() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sim.snap();
+      return;
+    }
+    if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
   }
 
-  /// Widget position -> original design coordinates.
-  Offset _design(Offset position, double width) {
-    final s = _scale(width);
-    return Offset(
-      (position.dx - (width - 390 * s) / 2) / s,
-      widget.kind.bandTop + position.dy / s,
-    );
-  }
-
-  void _report(int? chosen) {
-    if (chosen == null) return;
+  void _select(int i) {
+    if (i == _sim.sel) return;
+    _sim.select(i);
     if (widget.enableHaptics) HapticFeedback.selectionClick();
-    if (_reducedMotion) _sim.snapToSelected(_bar);
-    widget.onChanged(chosen);
+    widget.onChanged(i);
+  }
+
+  int _tabAt(double px) {
+    if (widget.kind == _GlassNavKind.pill) {
+      final slots = _sim.pillSlots();
+      for (var i = 0; i < 4; i++) {
+        if (px >= slots[i].left && px < slots[i].left + slots[i].width) {
+          return i;
+        }
+      }
+    }
+    return _sim.near(px);
+  }
+
+  void _down(double px) {
+    _sim.hold = 0.2;
+    if (widget.kind == _GlassNavKind.lens) {
+      _sim.drag = true;
+      _sim.dragX = px.clamp(_sim.slot(0), _sim.slot(3)).toDouble();
+    }
+    _select(_tabAt(px));
+    _wake();
+  }
+
+  void _drag(double px) {
+    if (widget.kind == _GlassNavKind.lens) {
+      _sim.drag = true;
+      _sim.dragX = px.clamp(_sim.slot(0), _sim.slot(3)).toDouble();
+    }
+    _select(_tabAt(px));
+    _wake();
+  }
+
+  void _end() {
+    if (!_sim.drag) return;
+    _sim.drag = false;
+    _sim.hold = 0.1;
+    _wake();
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
-    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    return SpringLiveVisibilityGate(
-      onActiveChanged: _setVisible,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth.isFinite
-              ? constraints.maxWidth
-              : 390.0;
-          final s = _scale(width);
-          final height = widget.kind.bandHeight * s;
-          return Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (event) {
-              _touched = true;
-              _syncTicker();
-              final p = _design(event.localPosition, width);
-              _report(_sim.down(_bar, p.dx, p.dy));
-            },
-            onPointerMove: (event) {
-              final p = _design(event.localPosition, width);
-              _report(_sim.move(_bar, p.dx, p.dy));
-            },
-            onPointerUp: (_) => _sim.up(),
-            onPointerCancel: (_) => _sim.up(),
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  if (_shader != null)
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size(width, height),
-                        painter: _GlassNavPainter(
-                          shader: _shader!,
-                          sim: _sim,
-                          kind: widget.kind,
-                          scale: s,
-                          dark: dark,
-                          accent: widget.color,
-                          labels: [
-                            for (var i = 0; i < 4; i++)
-                              i < widget.items.length
-                                  ? widget.items[i].label
-                                  : '',
-                          ],
-                          governor: _governor,
-                          devicePixelRatio: devicePixelRatio,
+    final accent = widget.color ?? context.springPrimary;
+    final natural = widget.kind.naturalHeight;
+    final scale = widget.height / natural;
+    return Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 400 * scale),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth.isFinite
+                ? math.min(box.maxWidth / scale, 400.0)
+                : 400.0;
+            _sim.layout(width);
+            return SizedBox(
+              width: width * scale,
+              height: widget.height,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: width,
+                  height: natural,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) => _down(d.localPosition.dx),
+                    onHorizontalDragStart: (d) => _drag(d.localPosition.dx),
+                    onHorizontalDragUpdate: (d) => _drag(d.localPosition.dx),
+                    onHorizontalDragEnd: (_) => _end(),
+                    onHorizontalDragCancel: _end,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Real blur behind the bar, same as the
+                        // Liquid Tab Bar.
+                        Positioned(
+                          left: _side,
+                          top: widget.kind.cy - _barH / 2,
+                          width: width - _side * 2,
+                          height: _barH,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(40),
+                            child: BackdropFilter(
+                              filter:
+                                  ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
                         ),
-                      ),
-                    )
-                  else
-                    _fallback(width, height, s, dark),
-                  ..._semantics(width, height, s),
-                ],
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _GlassNavPainter(
+                              sim: _sim,
+                              dark: dark,
+                              accent: accent,
+                              items: widget.items,
+                            ),
+                          ),
+                        ),
+                        ..._semantics(),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
-  /// Bar and icons shown while the shader loads or if it cannot
-  /// compile, in the same design geometry. Never a blank card.
-  Widget _fallback(double width, double height, double s, bool dark) {
-    return ListenableBuilder(
-      listenable: _sim,
-      builder: (context, child) {
-        return CustomPaint(
-          size: Size(width, height),
-          painter: _GlassNavFallbackPainter(
-            sim: _sim,
-            kind: widget.kind,
-            scale: s,
-            dark: dark,
-            accent: widget.color,
-            items: widget.items,
-            shaderFailed: _shaderFailed,
-          ),
-        );
-      },
-    );
-  }
-
-  List<Widget> _semantics(double width, double height, double s) {
-    final barTop = (_barY[_bar] - 37 - widget.kind.bandTop) * s;
-    final originX = (width - 390 * s) / 2;
+  List<Widget> _semantics() {
+    final slotW = _sim.barW / 4;
     return [
-      for (var i = 0; i < 4 && i < widget.items.length; i++)
+      for (var i = 0; i < 4; i++)
         Positioned(
-          left: originX + (11.5 + 91.3 * i) * s,
-          top: barTop,
-          width: 91.3 * s,
-          height: 74 * s,
-          child: Semantics(
-            button: true,
-            selected: i == _sim.sel[_bar],
-            label: widget.items[i].label,
-            onTap: () {
-              _touched = true;
-              _syncTicker();
-              if (_sim.sel[_bar] != i) {
-                _sim.select(_bar, i);
-                _report(i);
-              }
-            },
-            child: const SizedBox.expand(),
+          left: _sim.slot(i) - slotW / 2,
+          top: widget.kind.cy - _barH / 2,
+          width: slotW,
+          height: _barH,
+          child: IgnorePointer(
+            ignoringSemantics: false,
+            child: AnimatedBuilder(
+              animation: _sim,
+              builder: (context, child) => Semantics(
+                button: true,
+                selected: i == _sim.sel,
+                label: widget.items[i].label,
+                onTap: () {
+                  _sim.hold = 0.2;
+                  _select(i);
+                  _wake();
+                },
+                child: const SizedBox.expand(),
+              ),
+            ),
           ),
         ),
     ];
   }
 }
 
-/// Paints the original shader cropped to one bar's band, plus the
-/// name-pill label text exactly as the original overlay drew it.
+/// Paints the bar and its indicator in the Liquid Tab Bar's glass
+/// family: same gradient, rim, shadow and icon ink.
 class _GlassNavPainter extends CustomPainter {
   _GlassNavPainter({
-    required this.shader,
     required this.sim,
-    required this.kind,
-    required this.scale,
     required this.dark,
     required this.accent,
-    required this.labels,
-    required this.governor,
-    required this.devicePixelRatio,
+    required this.items,
   }) : super(repaint: sim);
 
-  final ui.FragmentShader shader;
-  final _NavSim sim;
-  final _GlassNavKind kind;
-  final double scale;
+  final _Sim sim;
   final bool dark;
-  final Color? accent;
-  final List<String> labels;
-  final SpringLiveRenderGovernor governor;
-  final double devicePixelRatio;
+  final Color accent;
+  final List<NavItem> items;
+
+  static RRect _pill(Rect r) =>
+      RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+
+  Color _w(double a) => Colors.white.withValues(alpha: a.clamp(0.0, 1.0));
+  Color _k(double a) => Colors.black.withValues(alpha: a.clamp(0.0, 1.0));
+  Color get _ink => dark ? const Color(0xFFF4F4F6) : const Color(0xFF0E0F12);
+
+  // Shadow only outside the shape (same as the Liquid Tab Bar).
+  void _shadow(Canvas c, RRect shape, double dy, double sigma, double alpha) {
+    c.save();
+    c.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(shape.outerRect.inflate(40)),
+        Path()..addRRect(shape),
+      ),
+    );
+    c.drawRRect(
+      shape.shift(Offset(0, dy)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: alpha.clamp(0.0, 1.0))
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
+    );
+    c.restore();
+  }
+
+  void _rim(Canvas c, RRect shape, List<Color> colors, double w) {
+    c.drawRRect(
+      shape.deflate(w / 2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w
+        ..shader = ui.Gradient.linear(
+          shape.outerRect.topCenter,
+          shape.outerRect.bottomCenter,
+          colors,
+          const [0, 0.5, 1],
+        ),
+    );
+  }
+
+  /// The bar glass: the Liquid Tab Bar's exact gradient and rim.
+  void _glassBar(Canvas canvas, RRect bar, double press) {
+    _shadow(canvas, bar, 8, 12, dark ? 0.45 : 0.10);
+    canvas.drawRRect(
+      bar,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          bar.outerRect.topCenter,
+          bar.outerRect.bottomCenter,
+          [
+            dark
+                ? Color.lerp(
+                    const Color(0xD92A2A2E), const Color(0xE6393A3E), press)!
+                : _w(0.86),
+            dark
+                ? Color.lerp(
+                    const Color(0xD9222225), const Color(0xE6323337), press)!
+                : _w(0.74),
+          ],
+        ),
+    );
+    _rim(
+      canvas,
+      bar,
+      dark ? [_w(0.30), _w(0.06), _w(0.16)] : [_w(1), _k(0.07), _k(0.14)],
+      1,
+    );
+  }
+
+  void _icon(Canvas canvas, int i, Offset center, Color color,
+      {double size = 25, double zoom = 1}) {
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: String.fromCharCode(items[i].icon.codePoint),
+        style: TextStyle(
+          fontSize: size * zoom,
+          fontFamily: items[i].icon.fontFamily,
+          package: items[i].icon.fontPackage,
+          color: color,
+        ),
+      ),
+    )..layout();
+    painter.paint(
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
+    );
+    painter.dispose();
+  }
+
+  Rect get _barRect => Rect.fromCenter(
+        center: Offset(sim.width / 2, sim.kind.cy),
+        width: sim.barW,
+        height: _barH,
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintSpringLiveShader(
-      canvas: canvas,
-      size: size,
-      shader: shader,
-      governor: governor,
-      devicePixelRatio: devicePixelRatio,
-      values: (width, height) => <double>[
-        // uSize, uTime
-        width,
-        height,
-        sim.t,
-        // uA: lensX, lensStretch, hopX, hopY
-        sim.lens.x,
-        (sim.lens.v.abs() / 1500).clamp(0.0, 0.32).toDouble(),
-        sim.hopX,
-        _barY[1] - 38 - 50 * math.sin(math.pi * sim.hopU),
-        // uB: hopSquash, notchX, notchSquash, pillLeft
-        sim.squash.x.clamp(-0.5, 0.6).toDouble(),
-        sim.notch.x,
-        (sim.notch.v.abs() / 900).clamp(0.0, 0.42).toDouble(),
-        sim.pillL.x,
-        // uPillW, uIx
-        math.max(40.0, sim.pillR.x - sim.pillL.x),
-        ...sim.ix,
-        ...sim.on1,
-        ...sim.onHop,
-        ...sim.onNotch,
-        for (final spring in sim.on4) spring.x.clamp(0.0, 1.0).toDouble(),
-        // uTh: app theme, reveal fully open, no feed scroll, scale
-        dark ? 1 : 0,
-        2000,
-        0,
-        scale,
-        // uCrop: kind, band top, logical width, logical height
-        kind.bar.toDouble(),
-        kind.bandTop,
-        size.width,
-        size.height,
-        // uAccent: override colour, alpha 1 = use it
-        accent?.r ?? 0,
-        accent?.g ?? 0,
-        accent?.b ?? 0,
-        accent == null ? 0 : 1,
-      ],
-    );
-    if (kind == _GlassNavKind.pill) {
-      _pillLabels(canvas, size);
+    switch (sim.kind) {
+      case _GlassNavKind.lens:
+        _paintLens(canvas);
+      case _GlassNavKind.hop:
+        _paintHop(canvas);
+      case _GlassNavKind.notch:
+        _paintNotch(canvas);
+      case _GlassNavKind.pill:
+        _paintPill(canvas);
     }
   }
 
-  void _pillLabels(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.translate((size.width - 390 * scale) / 2, -kind.bandTop * scale);
-    canvas.scale(scale);
+  void _paintLens(Canvas canvas) {
+    final p = sim.press.x.clamp(0.0, 1.0).toDouble();
+    final s = 1 + 0.03 * p;
+    final bar = _pill(
+      Rect.fromCenter(
+        center: Offset(sim.width / 2, sim.kind.cy),
+        width: sim.barW * s,
+        height: _barH * s,
+      ),
+    );
+    _glassBar(canvas, bar, p);
+
+    // Clear glass lens, clamped inside the bar at both ends.
+    final stretch = (sim.lens.v.abs() / 3200).clamp(0.0, 0.18).toDouble();
+    final lensW =
+        ui.lerpDouble(80, 96, p)! * (1 + stretch);
+    final lensH = ui.lerpDouble(54, 74, p)! * (1 - stretch * 0.45);
+    final cx = sim.lens.x
+        .clamp(_side + lensW / 2, sim.width - _side - lensW / 2)
+        .toDouble();
+    final lens = _pill(
+      Rect.fromCenter(
+        center: Offset(cx, sim.kind.cy),
+        width: lensW,
+        height: lensH,
+      ),
+    );
+    _shadow(canvas, lens, 7, 9, dark ? 0.50 : 0.14);
+    final r = lens.outerRect;
+    canvas.drawRRect(
+      lens,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          r.topCenter,
+          r.bottomCenter,
+          dark
+              ? const [
+                  Color(0xFF303034),
+                  Color(0xFF3C3D42),
+                  Color(0xFF303034),
+                ]
+              : const [
+                  Color(0xFFF6F7F9),
+                  Color(0xFFFFFFFF),
+                  Color(0xFFF3F4F7),
+                ],
+          const [0, 0.5, 1],
+        ),
+    );
+
     for (var i = 0; i < 4; i++) {
-      final a = ((sim.on4[i].x - 0.45) / 0.55).clamp(0.0, 1.0).toDouble();
-      if (a <= 0 || labels[i].isEmpty) continue;
+      final ix = sim.width / 2 + (sim.slot(i) - sim.width / 2) * s;
+      final near =
+          (1 - (ix - cx).abs() / (sim.barW / 4)).clamp(0.0, 1.0).toDouble();
+      final zoom = 1 + 0.17 * p * near * near * (3 - 2 * near);
+      _icon(
+        canvas,
+        i,
+        Offset(ix, sim.kind.cy),
+        i == sim.sel ? accent : _ink.withValues(alpha: 0.55),
+        zoom: zoom,
+      );
+    }
+
+    // Glass rim on top, same as the Liquid Tab Bar lens.
+    canvas.save();
+    canvas.clipRRect(lens);
+    canvas.drawRRect(
+      lens.deflate(1.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5)
+        ..shader = ui.Gradient.linear(
+          r.topCenter,
+          r.bottomCenter,
+          [
+            _k(dark ? 0.75 : 0.09),
+            _k(0),
+            _k(dark ? 0.70 : 0.08),
+          ],
+          const [0, 0.5, 1],
+        ),
+    );
+    canvas.restore();
+    _rim(
+      canvas,
+      lens,
+      dark
+          ? [_w(0.42), _w(0.04), _w(0.28)]
+          : [_k(0.16), _k(0.10), _k(0.20)],
+      1,
+    );
+    _rim(
+      canvas,
+      lens.deflate(1),
+      [_w(dark ? 0.14 : 1), _w(0), _w(dark ? 0.10 : 0.9)],
+      1.2,
+    );
+  }
+
+  void _paintHop(Canvas canvas) {
+    final bar = _pill(_barRect);
+    _glassBar(canvas, bar, 0);
+    final barTop = sim.kind.cy - _barH / 2;
+    final ballCenter = Offset(
+      sim.hopX,
+      barTop + 4 - 46 * math.sin(math.pi * sim.hopU),
+    );
+    final sq = sim.squash.x.clamp(-0.4, 0.6).toDouble();
+
+    for (var i = 0; i < 4; i++) {
+      if (i == sim.sel) continue;
+      _icon(
+        canvas,
+        i,
+        Offset(sim.slot(i), sim.kind.cy),
+        _ink.withValues(alpha: 0.55),
+      );
+    }
+
+    // Accent ball carrying the selected icon.
+    canvas.save();
+    canvas.translate(ballCenter.dx, ballCenter.dy);
+    canvas.scale(1 + 0.16 * sq, 1 - 0.20 * sq);
+    final ball = Rect.fromCircle(center: Offset.zero, radius: 26);
+    _shadow(
+      canvas,
+      RRect.fromRectAndRadius(ball, const Radius.circular(26)),
+      7,
+      9,
+      dark ? 0.50 : 0.16,
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      26,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          ball.topCenter,
+          ball.bottomCenter,
+          [
+            Color.lerp(accent, Colors.white, 0.18)!,
+            accent,
+            Color.lerp(accent, Colors.black, 0.12)!,
+          ],
+          const [0, 0.5, 1],
+        ),
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      25.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = _w(0.35),
+    );
+    canvas.restore();
+    _icon(canvas, sim.sel, ballCenter, Colors.white);
+  }
+
+  void _paintNotch(Canvas canvas) {
+    final barRect = _barRect;
+    final barTop = barRect.top;
+    final stretch =
+        (sim.notch.v.abs() / 900).clamp(0.0, 0.42).toDouble();
+    final bumpW = 118 * (1 + stretch);
+    final bumpH = 36 * (1 - stretch * 0.4);
+    final cx = sim.notch.x
+        .clamp(_side + 30, sim.width - _side - 30)
+        .toDouble();
+
+    // Bar and bump as one liquid shape, same glass as the family.
+    final bump = Path()
+      ..moveTo(cx - bumpW / 2, barTop + 6)
+      ..cubicTo(
+        cx - bumpW * 0.28,
+        barTop + 6,
+        cx - 34,
+        barTop - bumpH,
+        cx,
+        barTop - bumpH,
+      )
+      ..cubicTo(
+        cx + 34,
+        barTop - bumpH,
+        cx + bumpW * 0.28,
+        barTop + 6,
+        cx + bumpW / 2,
+        barTop + 6,
+      )
+      ..close();
+    final shape = Path.combine(
+      PathOperation.union,
+      Path()..addRRect(_pill(barRect)),
+      bump,
+    );
+    canvas.save();
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(shape.getBounds().inflate(40)),
+        shape,
+      ),
+    );
+    canvas.drawPath(
+      shape.shift(const Offset(0, 8)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: dark ? 0.45 : 0.10)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    canvas.restore();
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, barTop - bumpH),
+          Offset(0, barRect.bottom),
+          [
+            dark ? const Color(0xD92A2A2E) : _w(0.86),
+            dark ? const Color(0xD9222225) : _w(0.74),
+          ],
+        ),
+    );
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = ui.Gradient.linear(
+          Offset(0, barTop - bumpH),
+          Offset(0, barRect.bottom),
+          dark ? [_w(0.30), _w(0.06), _w(0.16)] : [_w(1), _k(0.07), _k(0.14)],
+          const [0, 0.5, 1],
+        ),
+    );
+
+    for (var i = 0; i < 4; i++) {
+      if (i == sim.sel) continue;
+      _icon(
+        canvas,
+        i,
+        Offset(sim.slot(i), sim.kind.cy),
+        _ink.withValues(alpha: 0.55),
+      );
+    }
+
+    // Clean disc riding the bump, selected icon inside.
+    final discCenter = Offset(cx, barTop - 6);
+    canvas.save();
+    canvas.translate(discCenter.dx, discCenter.dy);
+    canvas.scale(1 + stretch * 0.5, 1 - stretch * 0.3);
+    _shadow(
+      canvas,
+      RRect.fromRectAndRadius(
+        Rect.fromCircle(center: Offset.zero, radius: 25),
+        const Radius.circular(25),
+      ),
+      6,
+      8,
+      dark ? 0.50 : 0.18,
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      25,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, -25),
+          const Offset(0, 25),
+          dark
+              ? const [Color(0xFFFFFFFF), Color(0xFFE8EAF0)]
+              : const [Color(0xFF2A2C34), Color(0xFF101218)],
+        ),
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      24.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = dark ? _k(0.10) : _w(0.25),
+    );
+    canvas.restore();
+    _icon(
+      canvas,
+      sim.sel,
+      discCenter,
+      dark ? const Color(0xFF0E0F12) : Colors.white,
+    );
+  }
+
+  void _paintPill(Canvas canvas) {
+    final bar = _pill(_barRect);
+    _glassBar(canvas, bar, 0);
+    final slots = sim.pillSlots();
+
+    // Accent name pill.
+    final pillRect = Rect.fromLTWH(
+      sim.pillL.x,
+      sim.kind.cy - 27,
+      math.max(40.0, sim.pillR.x - sim.pillL.x),
+      54,
+    );
+    final pill = _pill(pillRect);
+    _shadow(canvas, pill, 6, 9, dark ? 0.45 : 0.16);
+    canvas.drawRRect(
+      pill,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          pillRect.topCenter,
+          pillRect.bottomCenter,
+          [
+            Color.lerp(accent, Colors.white, 0.16)!,
+            accent,
+            Color.lerp(accent, Colors.black, 0.10)!,
+          ],
+          const [0, 0.5, 1],
+        ),
+    );
+    canvas.drawRRect(
+      pill.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = _w(0.35),
+    );
+
+    for (var i = 0; i < 4; i++) {
+      final on = slots[i].on;
+      final ix = slots[i].left + slots[i].width / 2 - 27 * on;
+      _icon(
+        canvas,
+        i,
+        Offset(ix, sim.kind.cy),
+        i == sim.sel ? Colors.white : _ink.withValues(alpha: 0.55),
+      );
+      final a = ((on - 0.45) / 0.55).clamp(0.0, 1.0).toDouble();
+      if (a <= 0 || items[i].label.isEmpty) continue;
       final painter = TextPainter(
         textDirection: TextDirection.ltr,
         text: TextSpan(
-          text: labels[i],
+          text: items[i].label,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: (dark ? const Color(0xFF0C121E) : Colors.white)
-                .withValues(alpha: a),
+            color: Colors.white.withValues(alpha: a),
           ),
         ),
       )..layout();
       painter.paint(
         canvas,
-        Offset(sim.ix[i] + 18, _barY[3] - painter.height / 2),
+        Offset(ix + 18, sim.kind.cy - painter.height / 2),
       );
       painter.dispose();
     }
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_GlassNavPainter oldDelegate) {
-    return oldDelegate.shader != shader ||
-        oldDelegate.dark != dark ||
-        oldDelegate.accent != accent ||
-        oldDelegate.scale != scale ||
-        oldDelegate.kind != kind;
-  }
-}
-
-/// Plain bar with icons, in the original design geometry, shown while
-/// the shader loads or if it cannot compile.
-class _GlassNavFallbackPainter extends CustomPainter {
-  _GlassNavFallbackPainter({
-    required this.sim,
-    required this.kind,
-    required this.scale,
-    required this.dark,
-    required this.accent,
-    required this.items,
-    required this.shaderFailed,
-  });
-
-  final _NavSim sim;
-  final _GlassNavKind kind;
-  final double scale;
-  final bool dark;
-  final Color? accent;
-  final List<NavItem> items;
-  final bool shaderFailed;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = scale;
-    canvas.save();
-    canvas.translate((size.width - 390 * s) / 2, -kind.bandTop * s);
-    canvas.scale(s);
-    final y = _barY[kind.bar];
-    final ink = dark ? Colors.white : const Color(0xFF12141C);
-    final accentColor = accent ??
-        (dark ? const Color(0xFF2ECCB8) : const Color(0xFF0A78FF));
-
-    final barRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(6, y - 37, 378, 74),
-      const Radius.circular(26),
-    );
-    canvas.drawRRect(
-      barRect.shift(const Offset(0, 8)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: dark ? 0.35 : 0.12)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-    );
-    canvas.drawRRect(
-      barRect,
-      Paint()
-        ..color = dark
-            ? const Color(0xFF202128)
-            : const Color(0xFFF2F3F7),
-    );
-
-    // Selection indicator in the original position for this bar.
-    final indicator = Paint()..color = accentColor;
-    switch (kind) {
-      case _GlassNavKind.lens:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: Offset(sim.lens.x, y),
-              width: 78,
-              height: 63,
-            ),
-            const Radius.circular(28),
-          ),
-          Paint()..color = ink.withValues(alpha: 0.14),
-        );
-      case _GlassNavKind.hop:
-        canvas.drawCircle(
-          Offset(
-            sim.hopX,
-            _barY[1] - 38 - 50 * math.sin(math.pi * sim.hopU),
-          ),
-          24,
-          indicator,
-        );
-      case _GlassNavKind.notch:
-        canvas.drawCircle(
-          Offset(sim.notch.x, y - 37),
-          24,
-          Paint()
-            ..color = dark ? Colors.white : const Color(0xFF14161F),
-        );
-      case _GlassNavKind.pill:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              sim.pillL.x,
-              y - 30,
-              math.max(40.0, sim.pillR.x - sim.pillL.x),
-              60,
-            ),
-            const Radius.circular(30),
-          ),
-          Paint()
-            ..color = dark ? const Color(0xFFF0F5FF) : accentColor,
-        );
-    }
-
-    for (var i = 0; i < 4 && i < items.length; i++) {
-      final selected = sim.sel[kind.bar] == i;
-      double centerX = _slot(i);
-      double centerY = y;
-      var color = ink.withValues(alpha: selected ? 1 : 0.48);
-      if (kind == _GlassNavKind.hop && selected) {
-        centerX = sim.hopX;
-        centerY = _barY[1] - 38 - 50 * math.sin(math.pi * sim.hopU);
-        color = dark ? const Color(0xFF052121) : Colors.white;
-      }
-      if (kind == _GlassNavKind.notch && selected) {
-        centerX = sim.notch.x;
-        centerY = y - 37;
-        color = dark ? const Color(0xFF0F111A) : Colors.white;
-      }
-      if (kind == _GlassNavKind.pill) {
-        centerX = sim.ix[i];
-        if (selected) {
-          color = dark ? const Color(0xFF0C121E) : Colors.white;
-        }
-      }
-      final iconPainter = TextPainter(
-        textDirection: TextDirection.ltr,
-        text: TextSpan(
-          text: String.fromCharCode(items[i].icon.codePoint),
-          style: TextStyle(
-            fontSize: 24,
-            fontFamily: items[i].icon.fontFamily,
-            package: items[i].icon.fontPackage,
-            color: color,
-          ),
-        ),
-      )..layout();
-      iconPainter.paint(
-        canvas,
-        Offset(
-          centerX - iconPainter.width / 2,
-          centerY - iconPainter.height / 2,
-        ),
-      );
-      iconPainter.dispose();
-      if (kind == _GlassNavKind.pill && selected) {
-        final labelPainter = TextPainter(
-          textDirection: TextDirection.ltr,
-          text: TextSpan(
-            text: items[i].label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: dark ? const Color(0xFF0C121E) : Colors.white,
-            ),
-          ),
-        )..layout();
-        labelPainter.paint(
-          canvas,
-          Offset(sim.ix[i] + 18, y - labelPainter.height / 2),
-        );
-        labelPainter.dispose();
-      }
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_GlassNavFallbackPainter oldDelegate) => true;
+  bool shouldRepaint(_GlassNavPainter old) =>
+      old.dark != dark || old.accent != accent || old.items != items;
 }

@@ -869,7 +869,7 @@ const Map<String, String> _demoSnippets = {
   ],
   index: _index,
   onChanged: (i) => setState(() => _index = i),
-  // color: Colors.teal, height: 74,
+  // color: Colors.teal,
 )''',
   'Hop Glass Nav Bar': r'''SpringHopGlassNavBar(
   items: const [
@@ -880,7 +880,7 @@ const Map<String, String> _demoSnippets = {
   ],
   index: _index,
   onChanged: (i) => setState(() => _index = i),
-  // color: Colors.teal, height: 74,
+  // color: Colors.teal,
 )''',
   'Liquid Notch Nav Bar': r'''SpringLiquidNotchNavBar(
   items: const [
@@ -891,7 +891,7 @@ const Map<String, String> _demoSnippets = {
   ],
   index: _index,
   onChanged: (i) => setState(() => _index = i),
-  // color: Colors.teal, height: 74,
+  // color: Colors.teal,
 )''',
   'Name Pill Nav Bar': r'''SpringNamePillNavBar(
   items: const [
@@ -902,7 +902,7 @@ const Map<String, String> _demoSnippets = {
   ],
   index: _index,
   onChanged: (i) => setState(() => _index = i),
-  // color: Colors.teal, height: 74,
+  // color: Colors.teal,
 )''',
   'Liquid Glass Nav Bar': r'''LiquidGlassNavBar(
   items: const [

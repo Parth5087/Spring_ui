@@ -70,7 +70,6 @@ void main() {
     final pubspec = File('pubspec.yaml').readAsStringSync();
 
     for (final shader in [
-      'nav.frag',
       'chai.frag',
       'tide.frag',
       'lotus.frag',
@@ -78,9 +77,11 @@ void main() {
       expect(pubspec, contains('- shaders/$shader'));
       expect(File('shaders/$shader').existsSync(), isTrue);
     }
-    // The updated Liquid Tab Bar is shader-free Dart.
+    // The Liquid Tab Bar and the four glass bars are shader-free Dart.
     expect(pubspec, isNot(contains('tabbar.frag')));
     expect(File('shaders/tabbar.frag').existsSync(), isFalse);
+    expect(pubspec, isNot(contains('nav.frag')));
+    expect(File('shaders/nav.frag').existsSync(), isFalse);
     expect(pubspec, isNot(contains('sensors_plus')));
   });
 
@@ -191,41 +192,40 @@ void main() {
     expect(find.text('Profile'), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    // Design geometry at 390 wide: bar bands are 108/180/134/108 tall
-    // (bar 74 plus ball/bump headroom and shadow), slots centred at
-    // x = 58 + 91.3 * i, bar spanning x = 6..384.
+    // Same glass family as the Liquid Tab Bar: 64 bar, heights
+    // 84/124/108/84 (ball/bump headroom above), slots centred at
+    // x = 8 + 374 * (i + 0.5) / 4 at 390 wide.
     expect(tester.getSize(find.byType(SpringGlassLensNavBar)),
-        const Size(390, 108));
+        const Size(390, 84));
     expect(tester.getSize(find.byType(SpringHopGlassNavBar)),
-        const Size(390, 180));
+        const Size(390, 124));
     expect(tester.getSize(find.byType(SpringLiquidNotchNavBar)),
-        const Size(390, 134));
-    expect(tester.getSize(find.byType(SpringNamePillNavBar)),
         const Size(390, 108));
+    expect(tester.getSize(find.byType(SpringNamePillNavBar)),
+        const Size(390, 84));
 
     // Tap the first slot of the lens bar (starts on index 1).
-    await tester.tapAt(const Offset(58, 46));
+    await tester.tapAt(const Offset(54.75, 42));
     await tester.pump(const Duration(milliseconds: 120));
     expect(tapped.last, 0);
 
     // Drag the lens across to the last slot.
-    await tester.dragFrom(const Offset(58, 46), const Offset(274, 0));
+    await tester.dragFrom(const Offset(54.75, 42), const Offset(280.5, 0));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tapped.last, 3);
 
-    // Hop bar sits below the lens band; its bar centre is 118 into
-    // its band. Tap its first slot (starts on index 2).
-    await tester.tapAt(const Offset(58, 108 + 118));
+    // Hop bar centre is 82 into its band. Tap slot 0 (starts on 2).
+    await tester.tapAt(const Offset(54.75, 84 + 82));
     await tester.pump(const Duration(milliseconds: 400));
     expect(tapped.last, 0);
 
-    // Notch bar centre is 72 into its band. Tap slot 1 (starts on 3).
-    await tester.tapAt(const Offset(149.3, 108 + 180 + 72));
+    // Notch bar centre is 66 into its band. Tap slot 1 (starts on 3).
+    await tester.tapAt(const Offset(148.25, 84 + 124 + 66));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tapped.last, 1);
 
     // Name pill: tap the first tab's area (starts on index 3).
-    await tester.tapAt(const Offset(45, 108 + 180 + 134 + 46));
+    await tester.tapAt(const Offset(45, 84 + 124 + 108 + 42));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tapped.last, 0);
     expect(tester.takeException(), isNull);
