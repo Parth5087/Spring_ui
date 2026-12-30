@@ -101,6 +101,8 @@ final List<_Category> _categories = [
           () => const _GlassBarDemo(kind: 'notch')),
       _Demo('Name Pill Nav Bar', 'Selected tab shows its name',
           () => const _GlassBarDemo(kind: 'pill')),
+      _Demo('Liquid Tab Bar', 'Drag the glass lens',
+          () => const _LiquidTabBarDemo()),
       _Demo('Liquid Glass Nav Bar', 'Slide your finger',
           () => const _NavVariantDemo(kind: 'glass')),
       _Demo('Floating Pill Nav', 'Selected item expands',
@@ -156,8 +158,6 @@ final List<_Category> _categories = [
     blurb: 'Only tab bars and segments',
     icon: Icons.tab_rounded,
     demos: [
-      _Demo('Liquid Tab Bar', 'Drag the glass lens',
-          () => const _LiquidTabBarDemo()),
       _Demo('Liquid Tabs', 'Drag the lens', () => const _TabsDemo()),
       _Demo('Directional Tabs', 'Switch tabs',
           () => const DirectionalTabs()),

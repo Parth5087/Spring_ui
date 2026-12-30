@@ -36,16 +36,26 @@ void main() {
     );
     // The full scene demo is gone.
     expect(example, isNot(contains('SpringGlassNavigation')));
-    // Liquid Tab Bar tops Tabs, before the previous first demo.
+    // Liquid Tab Bar sits in Navigation Bars as demo 05, after the
+    // four glass bars and before the previous first demo.
     expect(example, contains("_Demo('Liquid Tab Bar'"));
     expect(example, contains("'Liquid Tab Bar':"));
     expect(
+      example.indexOf("_Demo('Name Pill Nav Bar'"),
+      lessThan(example.indexOf("_Demo('Liquid Tab Bar'")),
+    );
+    expect(
       example.indexOf("_Demo('Liquid Tab Bar'"),
+      lessThan(example.indexOf("_Demo('Liquid Glass Nav Bar'")),
+    );
+    // Tabs is back to its previous order, Liquid Tabs first.
+    expect(
+      example.indexOf("name: 'Tabs'"),
       lessThan(example.indexOf("_Demo('Liquid Tabs'")),
     );
     expect(
-      example.indexOf("name: 'Tabs'"),
-      lessThan(example.indexOf("_Demo('Liquid Tab Bar'")),
+      example.indexOf("_Demo('Liquid Tab Bar'"),
+      lessThan(example.indexOf("name: 'Tabs'")),
     );
     expect(example, contains("name: 'Live Widgets'"));
     expect(example, contains("_Demo('Cutting Chai'"));

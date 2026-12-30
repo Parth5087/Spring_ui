@@ -9,59 +9,7 @@ section{margin:0 auto 26px;max-width:430px}h2{font-size:19px;margin:0 2px 3px}se
 iframe.bar{height:190px;min-height:0;background:#101116}
 iframe{display:block;width:100%;height:min(760px,calc(100vh - 90px));min-height:560px;border:0;border-radius:24px;background:#000;overflow:hidden}
 </style></head><body>
-<h1>Liquid Tab Bar + Glass Bars + Live Widgets</h1><p class="sub">Tabs demo 01 Liquid Tab Bar and Navigation Bars demos 01–04 (just the bars, on the app background) plus all three Live Widgets scenes autoplay. Tap or drag each bar. Only the most visible item animates. This is an HTML preview, not the Flutter build.</p>
-<section><h2>Tabs 01 · Liquid Tab Bar</h2><p>Drag the glass lens</p><iframe class="bar" title="Tabs 01 · Liquid Tab Bar" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
-&lt;title&gt;Liquid Tab Bar Preview&lt;/title&gt;&lt;style&gt;html,body{margin:0;height:100%;font-family:-apple-system,Roboto,sans-serif}body{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px}
-h1{font-size:24px;margin:0}button{border:0;border-radius:20px;padding:10px 18px;font:600 14px inherit;cursor:pointer}canvas{width:min(100vw,400px);height:84px;touch-action:none;user-select:none;-webkit-user-select:none}&lt;/style&gt;&lt;/head&gt;
-&lt;body&gt;&lt;h1&gt;Liquid Tab Bar&lt;/h1&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Liquid glass tab bar&quot;&gt;&lt;/canvas&gt;&lt;button id=&quot;b&quot;&gt;Light / Dark&lt;/button&gt;&lt;p id=&quot;h&quot;&gt;Tap or press and drag&lt;/p&gt;
-&lt;script&gt;
-const c=document.getElementById(&#x27;c&#x27;),g=c.getContext(&#x27;2d&#x27;),H=84,BH=64,SIDE=8,CY=42;
-const q=new URLSearchParams(location.search);
-let dark=q.has(&#x27;theme&#x27;)?q.get(&#x27;theme&#x27;)===&#x27;dark&#x27;:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,W=360,dpr=1;
-const S={sel:0,x:0,v:0,press:0,pv:0,hold:0,drag:false,dragX:0};
-const cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v)),lerp=(a,b,t)=&gt;a+(b-a)*t;
-const spacing=()=&gt;(W-SIDE*2-8)/5.3,pillW=()=&gt;spacing()*1.3,slot=i=&gt;SIDE+4+pillW()/2+i*spacing(),near=x=&gt;cl(Math.round((x-slot(0))/spacing()),0,4);
-function step(dt){const t=S.drag?S.dragX:slot(S.sel);S.v+=((t-S.x)*(S.drag?520:260)-S.v*(S.drag?40:25))*dt;S.x+=S.v*dt;if(S.hold&gt;0)S.hold-=dt;
- const up=S.drag||S.hold&gt;0||Math.abs(t-S.x)&gt;8;S.pv+=(((up?1:0)-S.press)*380-S.pv*28)*dt;S.press+=S.pv*dt}
-const W_=a=&gt;`rgba(255,255,255,${cl(a,0,1)})`,K=a=&gt;`rgba(0,0,0,${cl(a,0,1)})`;
-const rr=(cx,cy,w,h)=&gt;({l:cx-w/2,t:cy-h/2,w,h,cx,cy});
-const shrink=(r,d)=&gt;rr(r.cx,r.cy,r.w-2*d,r.h-2*d);
-function path(r,p=new Path2D()){p.roundRect(r.l,r.t,r.w,r.h,r.h/2);return p}
-const vgrad=(r,cols,stops)=&gt;{const gr=g.createLinearGradient(0,r.t,0,r.t+r.h);cols.forEach((col,i)=&gt;gr.addColorStop(stops?stops[i]:i/(cols.length-1),col));return gr};
-function shadow(r,dy,sig,a){g.save();const out=new Path2D();out.rect(r.l-40,r.t-40,r.w+80,r.h+80);path(r,out);g.clip(out,&#x27;evenodd&#x27;);g.filter=`blur(${sig*dpr}px)`;g.fillStyle=K(a);g.fill(path(rr(r.cx,r.cy+dy,r.w,r.h)));g.restore()}
-function rim(r,cols,stops,w){g.strokeStyle=vgrad(r,cols,stops);g.lineWidth=w;g.stroke(path(shrink(r,w/2)))}
-const ICONS=[[&quot;M-8.4  5.6C-9.9  3.8  -10.8  1.6  -10.8  -.8C-10.8  -6.4  -5.9  -10.6  .3  -10.6C6.5  -10.6  11.4  -6.4  11.4  -.8C11.4  4.8  6.5  9  .3  9C-1.3  9  -2.8  8.8  -4.1  8.3L-10  10.4Z&quot;], [&quot;M-3.1 -11.0H8.1A3.4 3.4 0 0 1 11.5 -7.6V7.6A3.4 3.4 0 0 1 8.1 11.0H-3.1A3.4 3.4 0 0 1 -6.5 7.6V-7.6A3.4 3.4 0 0 1 -3.1 -11.0Z&quot;, &quot;M-6.5  -4.5L-8.2  -4.5Q-11.2  -4.5  -11.2  -1.5L-11.2  7.6Q-11.2  11  -7.8  11L-4  11&quot;, &quot;M-1.6  -5L6.6  -5M-1.6  -.2L2.4  -.2&quot;], [&quot;M-4  8.6L-4  6C-4  3.6  -8.2  1.6  -8.2  -3.2C-8.2  -7.6  -4.6  -11.2  0  -11.2C4.6  -11.2  8.2  -7.6  8.2  -3.2C8.2  1.6  4  3.6  4  6L4  8.6Z&quot;, &quot;M-2.6  11.4L2.6  11.4&quot;], [&quot;M-6.5 -10.5H6.5A4.0 4.0 0 0 1 10.5 -6.5V6.5A4.0 4.0 0 0 1 6.5 10.5H-6.5A4.0 4.0 0 0 1 -10.5 6.5V-6.5A4.0 4.0 0 0 1 -6.5 -10.5Z&quot;, &quot;M-4.8  .4L-1.4  3.8L5  -3.4&quot;], [&quot;M-2.2  9.2C-5  8.4  -5.8  4.6  -3.4  1.6C-4.6  -3  -2.6  -10  3.2  -10C9  -10  11  -3  9.8  1.6C12.2  4.6  11.4  8.4  8.6  9.2Q8  11.6  6.2  11.2Q4.8  10.9  4.8  9.4L1.6  9.4Q1.6  10.9  .2  11.2Q-1.6  11.6  -2.2  9.2Z&quot;, &quot;M-5.4  9.8Q-6.4  11.8  -7.8  11Q-8.6  10.4  -8.4  9C-11.2  8  -12  4.6  -9.6  1.6C-10.8  -2.6  -9.2  -9  -4.4  -9.8&quot;]].map(a=&gt;a.map(s=&gt;new Path2D(s)));
-function draw(){const p=cl(S.press,0,1),on=cl(p*2.2,0,1),sc=1+.03*S.press,bar=rr(W/2,CY,(W-SIDE*2)*sc,BH*sc);
- g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
- shadow(bar,8,12,dark?.45:.10);
- g.fillStyle=vgrad(bar,dark?[`rgba(${lerp(42,57,p)},${lerp(42,58,p)},${lerp(46,62,p)},.87)`,`rgba(${lerp(34,50,p)},${lerp(34,51,p)},${lerp(37,55,p)},.87)`]:[W_(.86),W_(.74)]);g.fill(path(bar));
- rim(bar,dark?[W_(.30),W_(.06),W_(.16)]:[W_(1),K(.07),K(.14)],[0,.5,1],1);
- if(p&lt;.5){g.fillStyle=K((dark?.48:.085)*(1-p*2));g.fill(path(rr(S.x,CY,pillW(),54)))}
- const st=cl(Math.abs(S.v)/3200,0,.18),lens=rr(S.x,CY,lerp(pillW(),pillW()*1.24,p)*(1+st),lerp(54,74,p)*(1-st*.45));
- if(on&gt;0){shadow(lens,7,9,(dark?.50:.14)*on);
-  g.fillStyle=vgrad(lens,dark?[`rgba(48,48,52,${on})`,`rgba(60,61,66,${on})`,`rgba(48,48,52,${on})`]:[`rgba(246,247,249,${.97*on})`,`rgba(255,255,255,${.97*on})`,`rgba(243,244,247,${.97*on})`]);g.fill(path(lens))}
- g.strokeStyle=dark?&#x27;#f4f4f6&#x27;:&#x27;#0e0f12&#x27;;g.lineWidth=2.1;g.lineCap=&#x27;round&#x27;;g.lineJoin=&#x27;round&#x27;;
- ICONS.forEach((paths,i)=&gt;{const ix=W/2+(slot(i)-W/2)*sc,n=cl(1-Math.abs(ix-S.x)/spacing(),0,1),z=1+.17*p*n*n*(3-2*n);
-  g.save();g.translate(ix,CY);g.scale(z*1.05,z*1.05);paths.forEach(pt=&gt;g.stroke(pt));g.restore()});
- if(on&gt;0){g.save();g.clip(path(lens));
-  g.filter=`blur(${3.5*dpr}px)`;g.lineWidth=7;g.strokeStyle=vgrad(lens,[K((dark?.75:.09)*on),K(0),K((dark?.70:.08)*on)]);g.stroke(path(shrink(lens,1.5)));
-  const a=(dark?.55:.6)*on,cg=g.createConicGradient(0,lens.cx,lens.cy);
-  [[0,&#x27;0,200,255&#x27;,0],[.12,&#x27;0,200,255&#x27;,.8],[.25,&#x27;180,108,255&#x27;,1],[.38,&#x27;255,107,138&#x27;,.8],[.5,&#x27;255,176,0&#x27;,0],[.62,&#x27;255,197,61&#x27;,.8],[.75,&#x27;82,224,138&#x27;,1],[.88,&#x27;0,200,255&#x27;,.8],[1,&#x27;0,200,255&#x27;,0]].forEach(([s,col,m])=&gt;cg.addColorStop(s,`rgba(${col},${a*m})`));
-  g.filter=`blur(${1.2*dpr}px)`;g.lineWidth=2.2;g.strokeStyle=cg;g.stroke(path(shrink(lens,3)));g.restore();
-  rim(lens,dark?[W_(.42*on),W_(.04*on),W_(.28*on)]:[K(.16*on),K(.10*on),K(.20*on)],[0,.5,1],1);
-  rim(shrink(lens,1),[W_((dark?.14:1)*on),W_(0),W_((dark?.10:.9)*on)],[0,.45,1],1.2)}}
-function theme(){document.body.style.background=dark?&#x27;#08182f&#x27;:&#x27;#e7effd&#x27;;document.body.style.color=dark?&#x27;#fff&#x27;:&#x27;#12141c&#x27;;draw()}
-function resize(){dpr=devicePixelRatio||1;W=Math.min(400,innerWidth);c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);S.x=slot(S.sel);draw()}
-addEventListener(&#x27;resize&#x27;,resize);
-document.getElementById(&#x27;b&#x27;).onclick=()=&gt;{dark=!dark;theme()};
-const select=i=&gt;{S.sel=i},px=e=&gt;(e.clientX-c.getBoundingClientRect().left);
-let held=false;
-c.onpointerdown=e=&gt;{held=true;S.down=px(e);c.setPointerCapture(e.pointerId);S.hold=.2;select(near(px(e)))};
-c.onpointermove=e=&gt;{if(!held)return;const x=px(e);if(!S.drag&amp;&amp;Math.abs(x-S.down)&lt;6)return;S.drag=true;S.dragX=cl(x,slot(0),slot(4));select(near(x))};
-c.onpointerup=c.onpointercancel=()=&gt;{held=false;if(S.drag){S.drag=false;S.hold=.1}};
-resize();theme();
-let last;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(last??n))/1000);last=n;while(dt&gt;0){const h=Math.min(dt,1/240);step(h);dt-=h}draw();requestAnimationFrame(f)});
-&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
+<h1>Liquid Tab Bar + Glass Bars + Live Widgets</h1><p class="sub">Navigation Bars demos 01–05 (the four glass bars plus the Liquid Tab Bar) (just the bars, on the app background) plus all three Live Widgets scenes autoplay. Tap or drag each bar. Only the most visible item animates. This is an HTML preview, not the Flutter build.</p>
 <section><h2>Navigation 01 · Glass Lens Nav Bar</h2><p>Drag the clear lens</p><iframe class="bar" title="Navigation 01 · Glass Lens Nav Bar" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
 &lt;title&gt;Glass Navigation Preview&lt;/title&gt;
@@ -1517,6 +1465,58 @@ c.onpointerup=c.onpointercancel=()=&gt;{S.drag=false};
 {let p;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(p??n))/1000);p=n;
  if(__active){while(dt&gt;0){const h=Math.min(dt,1/120);step(h);dt-=h}draw()}
  requestAnimationFrame(f)})}
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
+<section><h2>Navigation 05 · Liquid Tab Bar</h2><p>Drag the glass lens</p><iframe class="bar" title="Navigation 05 · Liquid Tab Bar" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Liquid Tab Bar Preview&lt;/title&gt;&lt;style&gt;html,body{margin:0;height:100%;font-family:-apple-system,Roboto,sans-serif}body{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px}
+h1{font-size:24px;margin:0}button{border:0;border-radius:20px;padding:10px 18px;font:600 14px inherit;cursor:pointer}canvas{width:min(100vw,400px);height:84px;touch-action:none;user-select:none;-webkit-user-select:none}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;h1&gt;Liquid Tab Bar&lt;/h1&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Liquid glass tab bar&quot;&gt;&lt;/canvas&gt;&lt;button id=&quot;b&quot;&gt;Light / Dark&lt;/button&gt;&lt;p id=&quot;h&quot;&gt;Tap or press and drag&lt;/p&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),g=c.getContext(&#x27;2d&#x27;),H=84,BH=64,SIDE=8,CY=42;
+const q=new URLSearchParams(location.search);
+let dark=q.has(&#x27;theme&#x27;)?q.get(&#x27;theme&#x27;)===&#x27;dark&#x27;:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,W=360,dpr=1;
+const S={sel:0,x:0,v:0,press:0,pv:0,hold:0,drag:false,dragX:0};
+const cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v)),lerp=(a,b,t)=&gt;a+(b-a)*t;
+const spacing=()=&gt;(W-SIDE*2-8)/5.3,pillW=()=&gt;spacing()*1.3,slot=i=&gt;SIDE+4+pillW()/2+i*spacing(),near=x=&gt;cl(Math.round((x-slot(0))/spacing()),0,4);
+function step(dt){const t=S.drag?S.dragX:slot(S.sel);S.v+=((t-S.x)*(S.drag?520:260)-S.v*(S.drag?40:25))*dt;S.x+=S.v*dt;if(S.hold&gt;0)S.hold-=dt;
+ const up=S.drag||S.hold&gt;0||Math.abs(t-S.x)&gt;8;S.pv+=(((up?1:0)-S.press)*380-S.pv*28)*dt;S.press+=S.pv*dt}
+const W_=a=&gt;`rgba(255,255,255,${cl(a,0,1)})`,K=a=&gt;`rgba(0,0,0,${cl(a,0,1)})`;
+const rr=(cx,cy,w,h)=&gt;({l:cx-w/2,t:cy-h/2,w,h,cx,cy});
+const shrink=(r,d)=&gt;rr(r.cx,r.cy,r.w-2*d,r.h-2*d);
+function path(r,p=new Path2D()){p.roundRect(r.l,r.t,r.w,r.h,r.h/2);return p}
+const vgrad=(r,cols,stops)=&gt;{const gr=g.createLinearGradient(0,r.t,0,r.t+r.h);cols.forEach((col,i)=&gt;gr.addColorStop(stops?stops[i]:i/(cols.length-1),col));return gr};
+function shadow(r,dy,sig,a){g.save();const out=new Path2D();out.rect(r.l-40,r.t-40,r.w+80,r.h+80);path(r,out);g.clip(out,&#x27;evenodd&#x27;);g.filter=`blur(${sig*dpr}px)`;g.fillStyle=K(a);g.fill(path(rr(r.cx,r.cy+dy,r.w,r.h)));g.restore()}
+function rim(r,cols,stops,w){g.strokeStyle=vgrad(r,cols,stops);g.lineWidth=w;g.stroke(path(shrink(r,w/2)))}
+const ICONS=[[&quot;M-8.4  5.6C-9.9  3.8  -10.8  1.6  -10.8  -.8C-10.8  -6.4  -5.9  -10.6  .3  -10.6C6.5  -10.6  11.4  -6.4  11.4  -.8C11.4  4.8  6.5  9  .3  9C-1.3  9  -2.8  8.8  -4.1  8.3L-10  10.4Z&quot;], [&quot;M-3.1 -11.0H8.1A3.4 3.4 0 0 1 11.5 -7.6V7.6A3.4 3.4 0 0 1 8.1 11.0H-3.1A3.4 3.4 0 0 1 -6.5 7.6V-7.6A3.4 3.4 0 0 1 -3.1 -11.0Z&quot;, &quot;M-6.5  -4.5L-8.2  -4.5Q-11.2  -4.5  -11.2  -1.5L-11.2  7.6Q-11.2  11  -7.8  11L-4  11&quot;, &quot;M-1.6  -5L6.6  -5M-1.6  -.2L2.4  -.2&quot;], [&quot;M-4  8.6L-4  6C-4  3.6  -8.2  1.6  -8.2  -3.2C-8.2  -7.6  -4.6  -11.2  0  -11.2C4.6  -11.2  8.2  -7.6  8.2  -3.2C8.2  1.6  4  3.6  4  6L4  8.6Z&quot;, &quot;M-2.6  11.4L2.6  11.4&quot;], [&quot;M-6.5 -10.5H6.5A4.0 4.0 0 0 1 10.5 -6.5V6.5A4.0 4.0 0 0 1 6.5 10.5H-6.5A4.0 4.0 0 0 1 -10.5 6.5V-6.5A4.0 4.0 0 0 1 -6.5 -10.5Z&quot;, &quot;M-4.8  .4L-1.4  3.8L5  -3.4&quot;], [&quot;M-2.2  9.2C-5  8.4  -5.8  4.6  -3.4  1.6C-4.6  -3  -2.6  -10  3.2  -10C9  -10  11  -3  9.8  1.6C12.2  4.6  11.4  8.4  8.6  9.2Q8  11.6  6.2  11.2Q4.8  10.9  4.8  9.4L1.6  9.4Q1.6  10.9  .2  11.2Q-1.6  11.6  -2.2  9.2Z&quot;, &quot;M-5.4  9.8Q-6.4  11.8  -7.8  11Q-8.6  10.4  -8.4  9C-11.2  8  -12  4.6  -9.6  1.6C-10.8  -2.6  -9.2  -9  -4.4  -9.8&quot;]].map(a=&gt;a.map(s=&gt;new Path2D(s)));
+function draw(){const p=cl(S.press,0,1),on=cl(p*2.2,0,1),sc=1+.03*S.press,bar=rr(W/2,CY,(W-SIDE*2)*sc,BH*sc);
+ g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ shadow(bar,8,12,dark?.45:.10);
+ g.fillStyle=vgrad(bar,dark?[`rgba(${lerp(42,57,p)},${lerp(42,58,p)},${lerp(46,62,p)},.87)`,`rgba(${lerp(34,50,p)},${lerp(34,51,p)},${lerp(37,55,p)},.87)`]:[W_(.86),W_(.74)]);g.fill(path(bar));
+ rim(bar,dark?[W_(.30),W_(.06),W_(.16)]:[W_(1),K(.07),K(.14)],[0,.5,1],1);
+ if(p&lt;.5){g.fillStyle=K((dark?.48:.085)*(1-p*2));g.fill(path(rr(S.x,CY,pillW(),54)))}
+ const st=cl(Math.abs(S.v)/3200,0,.18),lens=rr(S.x,CY,lerp(pillW(),pillW()*1.24,p)*(1+st),lerp(54,74,p)*(1-st*.45));
+ if(on&gt;0){shadow(lens,7,9,(dark?.50:.14)*on);
+  g.fillStyle=vgrad(lens,dark?[`rgba(48,48,52,${on})`,`rgba(60,61,66,${on})`,`rgba(48,48,52,${on})`]:[`rgba(246,247,249,${.97*on})`,`rgba(255,255,255,${.97*on})`,`rgba(243,244,247,${.97*on})`]);g.fill(path(lens))}
+ g.strokeStyle=dark?&#x27;#f4f4f6&#x27;:&#x27;#0e0f12&#x27;;g.lineWidth=2.1;g.lineCap=&#x27;round&#x27;;g.lineJoin=&#x27;round&#x27;;
+ ICONS.forEach((paths,i)=&gt;{const ix=W/2+(slot(i)-W/2)*sc,n=cl(1-Math.abs(ix-S.x)/spacing(),0,1),z=1+.17*p*n*n*(3-2*n);
+  g.save();g.translate(ix,CY);g.scale(z*1.05,z*1.05);paths.forEach(pt=&gt;g.stroke(pt));g.restore()});
+ if(on&gt;0){g.save();g.clip(path(lens));
+  g.filter=`blur(${3.5*dpr}px)`;g.lineWidth=7;g.strokeStyle=vgrad(lens,[K((dark?.75:.09)*on),K(0),K((dark?.70:.08)*on)]);g.stroke(path(shrink(lens,1.5)));
+  const a=(dark?.55:.6)*on,cg=g.createConicGradient(0,lens.cx,lens.cy);
+  [[0,&#x27;0,200,255&#x27;,0],[.12,&#x27;0,200,255&#x27;,.8],[.25,&#x27;180,108,255&#x27;,1],[.38,&#x27;255,107,138&#x27;,.8],[.5,&#x27;255,176,0&#x27;,0],[.62,&#x27;255,197,61&#x27;,.8],[.75,&#x27;82,224,138&#x27;,1],[.88,&#x27;0,200,255&#x27;,.8],[1,&#x27;0,200,255&#x27;,0]].forEach(([s,col,m])=&gt;cg.addColorStop(s,`rgba(${col},${a*m})`));
+  g.filter=`blur(${1.2*dpr}px)`;g.lineWidth=2.2;g.strokeStyle=cg;g.stroke(path(shrink(lens,3)));g.restore();
+  rim(lens,dark?[W_(.42*on),W_(.04*on),W_(.28*on)]:[K(.16*on),K(.10*on),K(.20*on)],[0,.5,1],1);
+  rim(shrink(lens,1),[W_((dark?.14:1)*on),W_(0),W_((dark?.10:.9)*on)],[0,.45,1],1.2)}}
+function theme(){document.body.style.background=dark?&#x27;#08182f&#x27;:&#x27;#e7effd&#x27;;document.body.style.color=dark?&#x27;#fff&#x27;:&#x27;#12141c&#x27;;draw()}
+function resize(){dpr=devicePixelRatio||1;W=Math.min(400,innerWidth);c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);S.x=slot(S.sel);draw()}
+addEventListener(&#x27;resize&#x27;,resize);
+document.getElementById(&#x27;b&#x27;).onclick=()=&gt;{dark=!dark;theme()};
+const select=i=&gt;{S.sel=i},px=e=&gt;(e.clientX-c.getBoundingClientRect().left);
+let held=false;
+c.onpointerdown=e=&gt;{held=true;S.down=px(e);c.setPointerCapture(e.pointerId);S.hold=.2;select(near(px(e)))};
+c.onpointermove=e=&gt;{if(!held)return;const x=px(e);if(!S.drag&amp;&amp;Math.abs(x-S.down)&lt;6)return;S.drag=true;S.dragX=cl(x,slot(0),slot(4));select(near(x))};
+c.onpointerup=c.onpointercancel=()=&gt;{held=false;if(S.drag){S.drag=false;S.hold=.1}};
+resize();theme();
+let last;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(last??n))/1000);last=n;while(dt&gt;0){const h=Math.min(dt,1/240);step(h);dt-=h}draw();requestAnimationFrame(f)});
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
 <section><h2>Live Widgets 01 · Cutting Chai</h2><p>Hold to pour · dip the biscuit</p><iframe title="Live Widgets 01 · Cutting Chai" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;

@@ -142,7 +142,7 @@ LiquidGlassNavBar(
 )
 ```
 
-All thirty-four controlled bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
+All thirty-five controlled bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
 `DynamicIslandNavBar`, …) share this shape: `items`, `index`,
 `onChanged`, plus `color` / `iconSize` (and `height` where the bar
 does not expand).
@@ -160,9 +160,7 @@ with custom Dart spring physics and no extra package, and pause
 off-screen at an adaptive resolution like the Live Widgets scenes.
 `color`, `height`, `iconSize` and `enableHaptics` customise each bar.
 
-### Tabs
-
-The category opens with `SpringLiquidTabBar` — the updated supplied
+Demo 05 is `SpringLiquidTabBar` — the updated supplied
 Liquid Tab Bar kept whole. It is a single self-contained widget: no
 extra package and no shader, the bar, glass lens and vector icons are
 painted in Dart over a real backdrop blur. It sits on your own
@@ -185,6 +183,9 @@ SpringLiquidTabBar(
 )
 ```
 
+
+### Tabs
+
 ```dart
 LiquidLensTabs(
   labels: const ['Overview', 'Activity', 'Profile'],
@@ -194,10 +195,8 @@ LiquidLensTabs(
 )
 ```
 
-The other tab styles take `labels` (or `items` for `IconExpandTabs`
-and `SpringLiquidTabBar`), `index`, `onChanged`, `color` and
-`height`; `SpringLiquidTabBar` also takes `enableHaptics` and an
-optional `dark` override.
+The tab styles take `labels` (or `items` for `IconExpandTabs`),
+`index`, `onChanged`, `color` and `height`.
 `DirectionalTabs` can also run uncontrolled: omit `index` and it
 manages its own selection.
 
@@ -259,11 +258,11 @@ swatch picker on its home screen.
 
 ## Widget catalogue
 
-**Navigation** — `SpringGlassLensNavBar`, `SpringHopGlassNavBar`, `SpringLiquidNotchNavBar`, `SpringNamePillNavBar` (liquid-glass shader bars), `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
+**Navigation** — `SpringGlassLensNavBar`, `SpringHopGlassNavBar`, `SpringLiquidNotchNavBar`, `SpringNamePillNavBar` (liquid-glass shader bars), `SpringLiquidTabBar`, `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
 `GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
 `MagneticNavBar`, `InkWipeNavBar`, `DynamicIslandNavBar`, `OrbitNavBar`,
 `ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,
-`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `Flip3DTabs`, `ElasticRopeTabs`, `ParticleBurstTabs`, `TextScrambleTabs`, `SpringLiquidTabBar`, `MagneticDock`,
+`IconExpandTabs`, `PillSlideTabs`, `SegmentedGlassTabs`, `MagneticSnapTabs`, `WaveFillTabs`, `OrbitDotTabs`, `Flip3DTabs`, `ElasticRopeTabs`, `ParticleBurstTabs`, `TextScrambleTabs`, `MagneticDock`,
 `ExpandingActionBar`, `ElasticDrawer`, `RadialMenu`, `GooeyFabMenu`,
 `MorphingToolbar`, `MorphingEditToolbar` (plus button morphs open into an
 editing grid: Trim, Crop, Enhance, Text, Audio, Speed, Duplicate, Undo,
