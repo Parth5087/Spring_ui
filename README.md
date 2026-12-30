@@ -162,15 +162,14 @@ off-screen at an adaptive resolution like the Live Widgets scenes.
 
 ### Tabs
 
-The category opens with `SpringLiquidTabBar` — the supplied Liquid
-Tab Bar kept whole (original shader, design geometry and lens spring
-physics), with only its scene background (transparent outside the
-bar) and light/dark mode removed, so it sits on your own background
-and follows your app theme. Tap or drag the clear glass lens; it
-lifts, stretches with velocity and settles into a resting pill. It
-renders through the bundled `shaders/tabbar.frag` with no extra
-package, and pauses off-screen at an adaptive resolution like the
-Live Widgets scenes.
+The category opens with `SpringLiquidTabBar` — the updated supplied
+Liquid Tab Bar kept whole. It is a single self-contained widget: no
+extra package and no shader, the bar, glass lens and vector icons are
+painted in Dart over a real backdrop blur. It sits on your own
+background and follows your app theme (pass `dark:` to force one).
+Tap or drag the clear glass lens; it lifts, stretches with velocity
+and settles into a resting pill, and its ticker stops once settled
+so an idle bar costs no frames.
 
 ```dart
 SpringLiquidTabBar(
@@ -197,7 +196,8 @@ LiquidLensTabs(
 
 The other tab styles take `labels` (or `items` for `IconExpandTabs`
 and `SpringLiquidTabBar`), `index`, `onChanged`, `color` and
-`height`.
+`height`; `SpringLiquidTabBar` also takes `enableHaptics` and an
+optional `dark` override.
 `DirectionalTabs` can also run uncontrolled: omit `index` and it
 manages its own selection.
 

@@ -61,7 +61,6 @@ void main() {
 
     for (final shader in [
       'nav.frag',
-      'tabbar.frag',
       'chai.frag',
       'tide.frag',
       'lotus.frag',
@@ -69,6 +68,9 @@ void main() {
       expect(pubspec, contains('- shaders/$shader'));
       expect(File('shaders/$shader').existsSync(), isTrue);
     }
+    // The updated Liquid Tab Bar is shader-free Dart.
+    expect(pubspec, isNot(contains('tabbar.frag')));
+    expect(File('shaders/tabbar.frag').existsSync(), isFalse);
     expect(pubspec, isNot(contains('sensors_plus')));
   });
 
@@ -249,23 +251,29 @@ void main() {
 
     expect(find.byType(SpringLiquidTabBar), findsOneWidget);
     expect(tester.takeException(), isNull);
-    // Design geometry at 390 wide: the band is 90 tall (lifted lens
-    // above the 62.8 bar, shadow below), the bar spans x = 20.7..369.3
-    // at rest, and the five slots are centred at 67/131/195/259/323,
-    // 40 into the band. First and last slots sit inside the bar.
+    // Supplied geometry at 390 wide: 84 tall overall, the 64 bar
+    // centred at y = 42 spanning x = 8..382 at rest, five slots
+    // centred at about 56.9/125.9/195/264.1/333.1. First and last
+    // slots sit inside the bar.
     expect(
-        tester.getSize(find.byType(SpringLiquidTabBar)), const Size(390, 90));
+        tester.getSize(find.byType(SpringLiquidTabBar)), const Size(390, 84));
 
     // Tap the last slot (starts on index 0).
-    await tester.tapAt(const Offset(323, 40));
+    await tester.tapAt(const Offset(333.1, 42));
     await tester.pump(const Duration(milliseconds: 200));
     expect(tapped.last, 4);
 
     // Drag the lens back across to the first slot.
-    await tester.dragFrom(const Offset(323, 40), const Offset(-256, 0));
+    await tester.dragFrom(const Offset(333.1, 42), const Offset(-276.2, 0));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tapped.last, 0);
     expect(tester.takeException(), isNull);
+
+    // The supplied settled logic stops the ticker: after the lens
+    // settles, no further frame is scheduled.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

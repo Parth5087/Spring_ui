@@ -1128,7 +1128,7 @@ const Map<String, String> _demoSnippets = {
   ],
   index: _index,
   onChanged: (i) => setState(() => _index = i),
-  // color: Colors.teal, height: 62.8,
+  // color: Colors.teal, height: 84,
 )''',
   'Liquid Tabs': r'''LiquidTabs(
   labels: const ['Overview', 'Activity', 'Profile'],

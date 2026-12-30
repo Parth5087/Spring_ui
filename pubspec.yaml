@@ -26,7 +26,6 @@ dev_dependencies:
 flutter:
   shaders:
     - shaders/nav.frag
-    - shaders/tabbar.frag
     - shaders/chai.frag
     - shaders/tide.frag
     - shaders/lotus.frag
