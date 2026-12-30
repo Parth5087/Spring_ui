@@ -142,10 +142,23 @@ LiquidGlassNavBar(
 )
 ```
 
-All thirty bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
+All thirty controlled bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
 `DynamicIslandNavBar`, …) share this shape: `items`, `index`,
 `onChanged`, plus `color` / `iconSize` (and `height` where the bar
 does not expand).
+
+The category opens with `SpringGlassNavigation`, a full shader scene
+showing four liquid-glass bars over a live scrolling feed — Glass Lens
+(drag the lens), Hop (the ball jumps between tabs), Liquid Notch (the
+bump travels along the bar) and Name Pill (the selected tab expands to
+show its name). Tap any icon, drag outside the bars to scroll the
+feed, and tap the sun/moon button to flip the scene between light and
+dark with a circular reveal; after three idle seconds the bars demo
+themselves. It renders through the bundled `shaders/nav.frag` with
+custom Dart spring physics and no extra package, at an adaptive
+resolution, pausing off-screen like the Live Widgets scenes.
+`height`, `borderRadius`, `enableHaptics` and `showCaption`
+customise it.
 
 ### Tabs
 
@@ -221,7 +234,7 @@ swatch picker on its home screen.
 
 ## Widget catalogue
 
-**Navigation** — `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
+**Navigation** — `SpringGlassNavigation` (four liquid-glass bars over a live feed, shader scene), `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
 `GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
 `MagneticNavBar`, `InkWipeNavBar`, `DynamicIslandNavBar`, `OrbitNavBar`,
 `ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,
@@ -343,7 +356,7 @@ flutter run
 
 Widgets live in category folders under `lib/src/` — `theme`, `core`,
 `navigation`, `inputs`, `buttons`, `feedback`, `charts`, `effects`,
-`micro`, `feed` and `live`. Live Widget shaders live in `shaders/`.
+`micro`, `feed` and `live`. Live Widget and glass-navigation shaders live in `shaders/`.
 One import still gives you everything:
 
 ```dart

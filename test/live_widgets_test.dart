@@ -6,11 +6,21 @@ import 'package:spring_ui/spring_ui.dart';
 import 'package:spring_ui/src/live/live_scene_shell.dart';
 
 void main() {
-  test('Live Widgets category brings the example total to 386 demos', () {
+  test('Glass Navigation tops Navigation Bars, example total 387 demos',
+      () {
     final example = File('example/lib/main.dart').readAsStringSync();
     final demoCount = RegExp(r"_Demo\('").allMatches(example).length;
 
-    expect(demoCount, 386);
+    expect(demoCount, 387);
+    expect(example, contains("name: 'Navigation Bars'"));
+    expect(example, contains("_Demo('Glass Navigation'"));
+    expect(example, contains("'Glass Navigation':"));
+    // Glass Navigation is demo 01: it comes before the previous first
+    // demo, which shifts to 02.
+    expect(
+      example.indexOf("_Demo('Glass Navigation'"),
+      lessThan(example.indexOf("_Demo('Liquid Glass Nav Bar'")),
+    );
     expect(example, contains("name: 'Live Widgets'"));
     expect(example, contains("_Demo('Cutting Chai'"));
     expect(example, contains("_Demo('Tide'"));
@@ -23,7 +33,7 @@ void main() {
   test('live scene shaders are bundled and registered', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
 
-    for (final shader in ['chai.frag', 'tide.frag', 'lotus.frag']) {
+    for (final shader in ['nav.frag', 'chai.frag', 'tide.frag', 'lotus.frag']) {
       expect(pubspec, contains('- shaders/$shader'));
       expect(File('shaders/$shader').existsSync(), isTrue);
     }
@@ -79,6 +89,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
 
     expect(find.textContaining('TIDE'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Glass Navigation builds with caption or fallback',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SpringGlassNavigation(height: 720),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(find.byType(SpringGlassNavigation), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

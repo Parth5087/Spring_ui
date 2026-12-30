@@ -93,6 +93,8 @@ final List<_Category> _categories = [
     blurb: 'Only bottom bars and rails',
     icon: Icons.space_dashboard_rounded,
     demos: [
+      _Demo('Glass Navigation', '4 liquid glass bars · tap icons · drag the feed',
+          () => const SpringGlassNavigation()),
       _Demo('Liquid Glass Nav Bar', 'Slide your finger',
           () => const _NavVariantDemo(kind: 'glass')),
       _Demo('Floating Pill Nav', 'Selected item expands',
@@ -850,6 +852,10 @@ final List<_Category> _categories = [
 
 /// Copyable usage snippet for every demo, keyed by demo title.
 const Map<String, String> _demoSnippets = {
+  'Glass Navigation': r'''SpringGlassNavigation(
+  height: 720,
+  // enableHaptics: true, showCaption: true,
+)''',
   'Liquid Glass Nav Bar': r'''LiquidGlassNavBar(
   items: const [
     NavItem(Icons.home_rounded, 'Home'),
