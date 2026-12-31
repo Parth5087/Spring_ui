@@ -35,22 +35,22 @@ class Glass {
         end: Alignment.bottomRight,
         colors: dark
             ? [
-                Colors.white.withValues(alpha: 0.11),
-                Colors.white.withValues(alpha: 0.04),
+                Colors.white.withValues(alpha: 0.055),
+                Colors.white.withValues(alpha: 0.018),
               ]
             : [
-                Colors.white.withValues(alpha: 0.34),
-                Colors.white.withValues(alpha: 0.14),
+                Colors.white.withValues(alpha: 0.26),
+                Colors.white.withValues(alpha: 0.10),
               ],
       ),
       border: Border.all(
         color: dark
-            ? Colors.white.withValues(alpha: 0.32)
-            : Colors.white.withValues(alpha: 0.90),
+            ? Colors.white.withValues(alpha: 0.42)
+            : Colors.white.withValues(alpha: 0.95),
       ),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: dark ? 0.38 : 0.10),
+          color: Colors.black.withValues(alpha: dark ? 0.26 : 0.08),
           blurRadius: 28,
           offset: const Offset(0, 12),
         ),
@@ -66,8 +66,8 @@ class Glass {
 /// clear white in light theme, smoked in dark theme — with the
 /// optical layers that make glass read as glass: a directional
 /// rim (bright top-left, dark contour bottom-right), an inner
-/// top highlight band, an inner bottom shadow, a subtle static
-/// diagonal sheen and a soft neutral shadow. No palette tint
+/// top highlight band, an inner bottom shadow, a feathered
+/// top-left light falloff and a soft neutral shadow. No palette tint
 /// wash, no coloured glow and no blobs, and every layer sits
 /// behind [child] so content stays sharp.
 class GlassBox extends StatelessWidget {
@@ -109,7 +109,7 @@ class GlassBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(effectiveRadius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.40 : 0.11),
+            color: Colors.black.withValues(alpha: dark ? 0.28 : 0.09),
             blurRadius: 28,
             offset: const Offset(0, 12),
           ),
@@ -154,7 +154,7 @@ class GlassBox extends StatelessWidget {
 
 /// Optical depth inside the glass, painted behind the content:
 /// low-opacity neutral fill (so the backdrop blur actually shows),
-/// a static diagonal sheen band, an inner top highlight and an
+/// a feathered top-left light falloff, an inner top highlight and an
 /// inner bottom shadow. All neutral — no palette tint.
 class _GlassDepthPainter extends CustomPainter {
   const _GlassDepthPainter({required this.radius, required this.dark});
@@ -178,42 +178,31 @@ class _GlassDepthPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: dark
               ? [
-                  Colors.white.withValues(alpha: 0.10),
-                  Colors.white.withValues(alpha: 0.035),
+                  Colors.white.withValues(alpha: 0.055),
+                  Colors.white.withValues(alpha: 0.018),
                 ]
               : [
-                  Colors.white.withValues(alpha: 0.32),
-                  Colors.white.withValues(alpha: 0.13),
+                  Colors.white.withValues(alpha: 0.26),
+                  Colors.white.withValues(alpha: 0.10),
                 ],
         ).createShader(rect),
     );
 
-    // Static diagonal sheen: one soft light band across the
-    // top-left, like light catching a real glass pane. It never
-    // moves (no sweep). The band width follows the pane height
-    // as well as its width, so a short wide pill (the search
-    // field) keeps the same visible sheen as a tall card
-    // instead of washing out into flat white.
-    final bandWidth = size.width * 0.42 < size.height * 1.1 + 40
-        ? size.width * 0.42
-        : size.height * 1.1 + 40;
-    final sheenTop = size.width * 0.30;
-    final sheen = Path()
-      ..moveTo(sheenTop - size.height * 0.55, size.height)
-      ..lineTo(sheenTop, 0)
-      ..lineTo(sheenTop + bandWidth, 0)
-      ..lineTo(sheenTop + bandWidth - size.height * 0.55, size.height)
-      ..close();
-    canvas.drawPath(
-      sheen,
+    // Soft light falloff from the top-left corner: a feathered
+    // multi-stop gradient with no band edge, so no sharp diagonal
+    // line ever crosses the pane.
+    canvas.drawRect(
+      rect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: dark ? 0.075 : 0.20),
+            Colors.white.withValues(alpha: dark ? 0.045 : 0.14),
+            Colors.white.withValues(alpha: dark ? 0.015 : 0.05),
             Colors.white.withValues(alpha: 0),
           ],
+          stops: const [0, 0.45, 1],
         ).createShader(rect),
     );
 
@@ -226,9 +215,11 @@ class _GlassDepthPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Colors.white.withValues(alpha: dark ? 0.13 : 0.38),
+            Colors.white.withValues(alpha: dark ? 0.07 : 0.26),
+            Colors.white.withValues(alpha: dark ? 0.02 : 0.08),
             Colors.white.withValues(alpha: 0),
           ],
+          stops: const [0, 0.55, 1],
         ).createShader(topBand),
     );
 
@@ -247,7 +238,7 @@ class _GlassDepthPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: dark ? 0.30 : 0.07),
+            Colors.black.withValues(alpha: dark ? 0.16 : 0.05),
           ],
         ).createShader(bottomBand),
     );
@@ -287,14 +278,14 @@ class _ShineBorderPainter extends CustomPainter {
         colors: borderColor == null
             ? dark
                 ? [
-                    Colors.white.withValues(alpha: 0.60),
-                    Colors.white.withValues(alpha: 0.14),
-                    Colors.black.withValues(alpha: 0.55),
+                    Colors.white.withValues(alpha: 0.55),
+                    Colors.white.withValues(alpha: 0.30),
+                    Colors.white.withValues(alpha: 0.22),
                   ]
                 : [
                     Colors.white.withValues(alpha: 1),
-                    Colors.white.withValues(alpha: 0.35),
-                    Colors.black.withValues(alpha: 0.20),
+                    Colors.white.withValues(alpha: 0.65),
+                    Colors.black.withValues(alpha: 0.14),
                   ]
             : [
                 borderColor!,
@@ -319,8 +310,8 @@ class _ShineBorderPainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: dark ? 0.28 : 0.65),
-            Colors.white.withValues(alpha: 0),
+            Colors.white.withValues(alpha: dark ? 0.20 : 0.55),
+            Colors.white.withValues(alpha: dark ? 0.06 : 0.18),
           ],
         ).createShader(rect);
       canvas.drawRRect(

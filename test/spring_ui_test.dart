@@ -42,7 +42,12 @@ void main() {
     // directional rim with an inner refraction line. No palette
     // tint and no coloured glow anywhere in the glass.
     expect(glass, contains('_GlassDepthPainter'));
-    expect(glass, contains('Static diagonal sheen'));
+    expect(glass, contains('Soft light falloff'));
+    // No hard sheen band path: no sharp diagonal line.
+    expect(glass, isNot(contains('bandWidth')));
+    // Rim never fades to black in dark theme, so the border
+    // stays continuous at the bottom-right corner.
+    expect(glass, isNot(contains('Colors.black.withValues(alpha: 0.55)')));
     expect(glass, contains('Inner top highlight band'));
     expect(glass, contains('Inner bottom shadow'));
     expect(glass, contains('Inner refraction line'));
@@ -80,14 +85,16 @@ void main() {
   test('palette swatches stay inside the card, search pill is glass', () {
     final example = File('example/lib/main.dart').readAsStringSync();
     final glass = File('lib/src/core/glass.dart').readAsStringSync();
-    // No full-width overflow row spilling past the palette card.
+    // The swatch row scrolls through the whole card width,
+    // edge to edge, with start/end content padding so the
+    // first and last swatches rest fully visible.
     expect(example, isNot(contains('OverflowBox')));
-    expect(example, contains('swatch row lives inside the palette card'));
-    // Pill radius clamped to the true pill edge and the sheen
-    // band sized by pane height, so the search pill keeps the
-    // same glass depth as the category cards.
+    expect(example, contains('scrolls through the whole card width'));
+    expect(example,
+        contains('padding: const EdgeInsets.fromLTRB(18, 3, 18, 3)'));
+    // Pill radius clamped to the true pill edge, so the search
+    // pill keeps the same glass depth as the category cards.
     expect(glass, contains('effectiveRadius'));
-    expect(glass, contains('size.height * 1.1 + 40'));
   });
 
   testWidgets('GlassBox builds in both themes', (tester) async {

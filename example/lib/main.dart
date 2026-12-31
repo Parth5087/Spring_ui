@@ -2189,7 +2189,6 @@ class _HomeScreenState extends State<_HomeScreen> {
               const SizedBox(height: 20),
               GlassBox(
                 radius: 26,
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 child: _PalettePicker(
                   selected: widget.palette,
                   onChanged: widget.onPaletteChanged,
@@ -3112,36 +3111,40 @@ class _PalettePicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.palette_rounded,
-                size: 18, color: context.springPrimary),
-            SizedBox(width: 8),
-            Text('Colour palette',
-                style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 15,
-                    color: context.springInk)),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(selected.name,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+          child: Row(
+            children: [
+              Icon(Icons.palette_rounded,
+                  size: 18, color: context.springPrimary),
+              SizedBox(width: 8),
+              Text('Colour palette',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: context.springSubInk)),
-            ),
-          ],
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                      color: context.springInk)),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(selected.name,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: context.springSubInk)),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        // The swatch row lives inside the palette card: it takes
-        // the card's own inset (no full-width overflow), so the
-        // first swatch and its selected ring are fully visible
-        // and scrolling clips at the card's inner edge, never
-        // spilling past the card on either side.
+        // The swatch row scrolls through the whole card width,
+        // edge to edge: its viewport is the full card (clipped
+        // only by the card's rounded corners), while the scroll
+        // content carries start/end padding so the first and
+        // last swatches, selected ring included, rest fully
+        // visible and never cut at either end.
         SizedBox(
-          height: 54,
+          height: 56,
           child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            padding: const EdgeInsets.fromLTRB(18, 3, 18, 3),
             scrollDirection: Axis.horizontal,
             itemCount: SpringPalettes.all.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
@@ -3177,9 +3180,11 @@ class _PalettePicker extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: 8),
-        Text(selected.description,
-            style: TextStyle(color: context.springSubInk, fontSize: 12)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+          child: Text(selected.description,
+              style: TextStyle(color: context.springSubInk, fontSize: 12)),
+        ),
       ],
     );
   }
