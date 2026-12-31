@@ -871,7 +871,11 @@ class _SharedMorphCardState extends State<SharedMorphCard> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
           gradient: _open ? context.springFlood : null,
-          color: _open ? null : context.springOpaqueCard,
+          color: _open
+              ? null
+              : context.springIsDark
+                  ? Colors.white.withValues(alpha: 0.06)
+                  : Colors.white.withValues(alpha: 0.35),
           border: Border.all(
               color: context.springPrimary.withValues(alpha: 0.22)),
           boxShadow: [
@@ -1172,7 +1176,6 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 300,
-        color: context.springOpaqueCard,
         child: Stack(
           children: [
             Transform.translate(
@@ -1267,9 +1270,17 @@ class _ParallaxHeaderState extends State<ParallaxHeader> {
               children: [
                 Container(
                   decoration: BoxDecoration(
-color: context.springCard,
+                    color: context.springIsDark
+                        ? Colors.white.withValues(alpha: 0.07)
+                        : Colors.white.withValues(alpha: 0.42),
                     borderRadius:
                         BorderRadius.vertical(top: Radius.circular(28)),
+                    border: Border(
+                      top: BorderSide(
+                        color: Colors.white.withValues(
+                            alpha: context.springIsDark ? 0.35 : 0.9),
+                      ),
+                    ),
                   ),
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
                   child: Column(

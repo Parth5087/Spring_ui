@@ -1006,13 +1006,11 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
   Widget _tile(String label, String value, String sub, {int index = 0}) {
     return _riseIn(
       index: index,
-      child: Container(
+      child: SizedBox(
       width: double.infinity,
+      child: GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.springSurface,
-        borderRadius: BorderRadius.circular(24),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1032,6 +1030,7 @@ class _BentoTripSummaryState extends State<BentoTripSummary> {
               style:
                   TextStyle(color: context.springSubInk, fontSize: 11)),
         ],
+      ),
       ),
       ),
     );
@@ -5744,32 +5743,15 @@ class _NotificationStackCardState extends State<NotificationStackCard> {
                           1,
                         )..setTranslationRaw(0, _open ? 0 : i * 9.0, 0),
                         transformAlignment: Alignment.bottomCenter,
-                        decoration: BoxDecoration(
-                          color: context.springOpaqueCard,
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color:
-                                context.springSubInk.withValues(alpha: 0.12),
-                          ),
+                        decoration: Glass.surface(
+                          radius: 28,
+                          brightness: Theme.of(context).brightness,
                         ),
                       ),
                     ),
-                  Container(
+                  GlassBox(
+                    radius: 28,
                     padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: context.springOpaqueCard,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: context.springSubInk.withValues(alpha: 0.12),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.springDeep.withValues(alpha: 0.14),
-                          blurRadius: 22,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
                     child: Row(
                       children: [
                         Stack(
@@ -5993,27 +5975,12 @@ class _PricingPlanCardState extends State<PricingPlanCard> {
       color: widget.color,
       child: Builder(builder: (context) {
         final price = _yearly ? widget.yearlyPrice : widget.monthlyPrice;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutBack,
+        return GlassBox(
+          radius: 32,
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: context.springOpaqueCard,
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-              color: _chosen
-                  ? SpringColors.success
-                  : context.springPrimary.withValues(alpha: 0.55),
-              width: _chosen ? 2.4 : 1.6,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: context.springDeep.withValues(alpha: 0.18),
-                blurRadius: 28,
-                offset: const Offset(0, 14),
-              ),
-            ],
-          ),
+          borderColor: _chosen
+              ? SpringColors.success
+              : context.springPrimary.withValues(alpha: 0.55),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

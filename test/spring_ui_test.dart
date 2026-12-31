@@ -111,4 +111,16 @@ void main() {
       expect(find.byType(BackdropFilter), findsWidgets);
     }
   });
+
+  test('stage 2 cards/charts local surfaces are clear glass', () {
+    final charts = File('lib/src/charts/charts.dart').readAsStringSync();
+    final effects = File('lib/src/effects/effects.dart').readAsStringSync();
+    // Bento tiles, notification front card and pricing card go
+    // through GlassBox; stack back layers use blur-free surface.
+    expect(charts, contains('Glass.surface('));
+    expect(charts, contains('borderColor: _chosen'));
+    // Shared Morph closed face and Parallax sheet are translucent.
+    expect(effects, contains('Colors.white.withValues(alpha: 0.35)'));
+    expect(effects, contains('Colors.white.withValues(alpha: 0.42)'));
+  });
 }
