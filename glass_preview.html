@@ -1,11 +1,46 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spring UI — Clear Glass Home</title><style>
-*{box-sizing:border-box;font-family:-apple-system,system-ui,sans-serif}body{margin:0;background:#e8eaee;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;padding:24px}
-.phone{width:360px;max-width:92vw;border-radius:44px;padding:26px 20px 34px;box-shadow:0 24px 60px rgba(0,0,0,.18)}
-.light{background:#F7F8FA;color:#101828}.dark{background:#0B0D12;color:#fff}h1{margin:0;font-size:30px}.sub{opacity:.65;font-weight:600;margin:4px 0 18px}.dim{opacity:.65}
-.glass{border-radius:26px;padding:18px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
-.light .glass{background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.95);outline:1px solid rgba(0,0,0,.05);box-shadow:0 10px 24px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.9)}
-.dark .glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
-.search{border-radius:999px;padding:14px 20px;opacity:.85;font-weight:600}.palette{margin-top:16px}.dots{display:flex;gap:12px;margin-top:12px}.dot{width:42px;height:42px;border-radius:50%}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.tile{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#4a90f7,#2862bd);margin-bottom:34px}
-.card h2{margin:0 0 4px;font-size:18px}.card p{margin:0;opacity:.65;font-size:12px;line-height:1.4}.count{color:#4584F7;font-weight:800;font-size:12px;margin-top:8px}
-.label{text-align:center;font-weight:800;opacity:.55;margin-top:14px}</style></head><body><div><div class="phone light"><h1>Spring UI</h1><div class="sub">391 premium animated widgets</div><div class="glass search">Search 391 widgets…</div><div class="glass palette"><b>Colour palette</b> <span class="dim">Spring Blue</span><div class="dots"><div class="dot" style="background:#4584F7"></div><div class="dot" style="background:#3c4a63"></div><div class="dot" style="background:#a03a4a"></div><div class="dot" style="background:#55684f"></div><div class="dot" style="background:#8a6552"></div><div class="dot" style="background:#2e9e77"></div></div></div><div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">35 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div></div><div class="label">light theme · plain background · clear glass</div></div><div><div class="phone dark"><h1>Spring UI</h1><div class="sub">391 premium animated widgets</div><div class="glass search">Search 391 widgets…</div><div class="glass palette"><b>Colour palette</b> <span class="dim">Spring Blue</span><div class="dots"><div class="dot" style="background:#4584F7"></div><div class="dot" style="background:#3c4a63"></div><div class="dot" style="background:#a03a4a"></div><div class="dot" style="background:#55684f"></div><div class="dot" style="background:#8a6552"></div><div class="dot" style="background:#2e9e77"></div></div></div><div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">35 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div></div><div class="label">dark theme · plain background · clear glass</div></div></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring UI clear glass</title><style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#dfe3ea;display:flex;gap:28px;justify-content:center;flex-wrap:wrap;padding:28px}
+.phone{width:360px;border-radius:44px;padding:26px 20px 30px;box-shadow:0 24px 60px rgba(0,0,0,.25);overflow:hidden}
+.phone.light{background:linear-gradient(180deg,#fff,#F7F8FA 45%,#E9EDF2);color:#10131a}
+.phone.dark{background:linear-gradient(180deg,#171B23,#0B0D12 45%,#07090D);color:#f4f4f6}
+h1{color:#4584F7;margin:0;font-size:34px}.sub{opacity:.75;font-weight:700;margin:4px 0 18px}
+.glass{position:relative;border-radius:26px;backdrop-filter:blur(18px);overflow:hidden;
+ background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.13));
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 28px rgba(0,0,0,.11),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -14px 22px rgba(0,0,0,.07)}
+.dark .glass{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+ border-color:rgba(255,255,255,.32);box-shadow:0 12px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -14px 22px rgba(0,0,0,.3)}
+.glass::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.20) 38%,transparent 58%);pointer-events:none}
+.dark .glass::before{background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.075) 38%,transparent 58%)}
+.search{border-radius:999px;padding:16px 20px;opacity:.95;margin-bottom:16px}
+.palette{padding:16px 18px;margin-bottom:16px}.dim{opacity:.65}.small{font-size:12px;margin-top:8px}
+.dots{display:flex;gap:12px;margin-top:12px}.dot{width:44px;height:44px;border-radius:50%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{padding:18px;min-height:150px}
+.tile{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#4584F7,#2862BD);margin-bottom:34px}
+.card h2{font-size:18px;margin:0 0 3px}.card p{font-size:12px;opacity:.65;margin:0 0 8px;line-height:1.35}
+.count{color:#4584F7;font-weight:800;font-size:12px}.label{text-align:center;opacity:.6;font-size:12px;margin-top:10px}
+.notchlabel{font-weight:800;margin:20px 0 8px;font-size:13px}
+.notchwrap{position:relative;height:96px;margin-top:6px}
+.bar{position:absolute;left:8px;right:8px;bottom:8px;height:64px;border-radius:40px;display:flex;align-items:center;justify-content:space-around;
+ background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.74));border:1px solid rgba(0,0,0,.08);box-shadow:0 8px 20px rgba(0,0,0,.10);font-size:22px}
+.dark .bar{background:linear-gradient(180deg,rgba(42,42,46,.85),rgba(34,34,37,.85));border-color:rgba(255,255,255,.2)}
+.bump{position:absolute;bottom:58px;width:110px;height:42px;border-radius:60px 60px 0 0;
+ background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.74))}
+.dark .bump{background:linear-gradient(180deg,rgba(42,42,46,.85),rgba(34,34,37,.85))}
+.disc{position:absolute;bottom:52px;width:50px;height:50px;border-radius:50%;background:linear-gradient(180deg,#2A2C34,#101218);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+.dark .disc{background:linear-gradient(180deg,#fff,#E8EAF0);color:#101218}
+</style></head><body><div><div class="phone light"><h1>Spring UI</h1><div class="sub">391 premium animated widgets</div>
+<div class="glass search">⌕&nbsp; Search 391 widgets…</div>
+<div class="glass palette"><b>Colour palette</b> <span class="dim">Spring Blue</span><div class="dots"><div class="dot" style="background:#4584F7"></div><div class="dot" style="background:#3c4a63"></div><div class="dot" style="background:#a03a4a"></div><div class="dot" style="background:#55684f"></div><div class="dot" style="background:#8a6552"></div><div class="dot" style="background:#2e9e77"></div></div><div class="dim small">The signature Spring UI blue</div></div>
+<div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">35 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div>
+<div class="notchlabel">03 Liquid Notch — first / last slot</div>
+<div class="notchwrap"><div class="bump" style="left:38px"></div><div class="disc" style="left:34px">⌂</div><div class="bar"><span></span><span>⌕</span><span>🔖</span><span>👤</span></div></div>
+<div class="notchwrap"><div class="bump" style="right:38px"></div><div class="disc" style="right:34px">👤</div><div class="bar"><span>⌂</span><span>⌕</span><span>🔖</span><span></span></div></div>
+</div><div class="label">light theme · neutral depth background · clear glass · notch inside bar</div></div><div><div class="phone dark"><h1>Spring UI</h1><div class="sub">391 premium animated widgets</div>
+<div class="glass search">⌕&nbsp; Search 391 widgets…</div>
+<div class="glass palette"><b>Colour palette</b> <span class="dim">Spring Blue</span><div class="dots"><div class="dot" style="background:#4584F7"></div><div class="dot" style="background:#3c4a63"></div><div class="dot" style="background:#a03a4a"></div><div class="dot" style="background:#55684f"></div><div class="dot" style="background:#8a6552"></div><div class="dot" style="background:#2e9e77"></div></div><div class="dim small">The signature Spring UI blue</div></div>
+<div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">35 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div>
+<div class="notchlabel">03 Liquid Notch — first / last slot</div>
+<div class="notchwrap"><div class="bump" style="left:38px"></div><div class="disc" style="left:34px">⌂</div><div class="bar"><span></span><span>⌕</span><span>🔖</span><span>👤</span></div></div>
+<div class="notchwrap"><div class="bump" style="right:38px"></div><div class="disc" style="right:34px">👤</div><div class="bar"><span>⌂</span><span>⌕</span><span>🔖</span><span></span></div></div>
+</div><div class="label">dark theme · neutral depth background · clear glass · notch inside bar</div></div></body></html>

@@ -34,19 +34,41 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
-  test('clear glass stage 1: no tint gradient, plain example background', () {
+  test('clear glass depth: optical layers, neutral background', () {
     final glass = File('lib/src/core/glass.dart').readAsStringSync();
     final example = File('example/lib/main.dart').readAsStringSync();
-    // GlassBox fill is flat and neutral: no palette tint, no glow.
-    expect(glass, contains('One flat clear fill'));
+    // Low-opacity neutral fill so the backdrop blur shows, plus
+    // the optical layers: sheen, top highlight, bottom shadow,
+    // directional rim with an inner refraction line. No palette
+    // tint and no coloured glow anywhere in the glass.
+    expect(glass, contains('_GlassDepthPainter'));
+    expect(glass, contains('Static diagonal sheen'));
+    expect(glass, contains('Inner top highlight band'));
+    expect(glass, contains('Inner bottom shadow'));
+    expect(glass, contains('Inner refraction line'));
     expect(glass, isNot(contains('RadialGradient')));
     expect(glass, isNot(contains('primary.withValues')));
-    // Example background is plain and palette-independent.
+    // Example background: slight neutral depth only, palette
+    // changes never tint it.
     expect(example, contains('0xFFF7F8FA'));
     expect(example, contains('0xFF0B0D12'));
+    expect(example, contains('0xFFE9EDF2'));
+    expect(example, contains('0xFF171B23'));
     expect(example, isNot(contains('_glow(')));
     expect(example, isNot(contains('backgroundLight')));
     expect(example, isNot(contains('backgroundDark')));
+  });
+
+  test('liquid notch bump and disc stay inside the bar', () {
+    final nav = File('lib/src/navigation/spring_glass_navigation.dart')
+        .readAsStringSync();
+    // Disc centre clamped to the first/last slot centres and to
+    // a full disc radius inside the bar; bump feet clamped
+    // inside the bar ends so no pointed tail spills out.
+    expect(nav, contains('.clamp(sim.slot(0), sim.slot(3))'));
+    expect(nav, contains('.clamp(_side + 27, sim.width - _side - 27)'));
+    expect(nav, contains('math.max(_side + 2, cx - bumpW / 2)'));
+    expect(nav, contains('math.min(sim.width - _side - 2, cx + bumpW / 2)'));
   });
 
   testWidgets('GlassBox builds in both themes', (tester) async {

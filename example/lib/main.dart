@@ -3186,21 +3186,39 @@ class _PalettePicker extends StatelessWidget {
   }
 }
 
-/// Plain clean background: near-white in light theme, near-black
-/// in dark theme. No gradient and no glow orbs, so the clear
-/// glass cards read as real glass over it. Palette changes never
-/// tint the background.
+/// Plain clean background with a very slight neutral depth:
+/// light falls off gently from the top (near-white to a touch
+/// deeper neutral grey; near-black with a faint neutral lift in
+/// dark theme), so the clear glass cards have something real to
+/// blur and refract. No colour gradient, no glow orbs, and
+/// palette changes never tint the background.
 class _MeshBackground extends StatelessWidget {
   const _MeshBackground();
 
   @override
   Widget build(BuildContext context) {
+    final dark = context.springIsDark;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 520),
       curve: Curves.easeOutCubic,
-      color: context.springIsDark
-          ? const Color(0xFF0B0D12)
-          : const Color(0xFFF7F8FA),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [
+                  Color(0xFF171B23),
+                  Color(0xFF0B0D12),
+                  Color(0xFF07090D),
+                ]
+              : const [
+                  Color(0xFFFFFFFF),
+                  Color(0xFFF7F8FA),
+                  Color(0xFFE9EDF2),
+                ],
+          stops: const [0, 0.45, 1],
+        ),
+      ),
     );
   }
 }

@@ -26,22 +26,33 @@ class Glass {
     final dark = brightness == Brightness.dark;
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      // Clear glass: one flat translucent fill, no colour gradient
-      // and no palette tint wash. An explicit [tint] only deepens
-      // the fill very slightly; it never colours the surface.
-      color: dark
-          ? Colors.white.withValues(alpha: 0.08)
-          : Colors.white.withValues(alpha: 0.42),
+      // Clear glass with optical depth: a low-opacity neutral
+      // gradient (bright top, clearer bottom) so the backdrop
+      // shows through, never a palette tint wash. An explicit
+      // [tint] is ignored for colour; the surface stays neutral.
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark
+            ? [
+                Colors.white.withValues(alpha: 0.11),
+                Colors.white.withValues(alpha: 0.04),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.34),
+                Colors.white.withValues(alpha: 0.14),
+              ],
+      ),
       border: Border.all(
         color: dark
-            ? Colors.white.withValues(alpha: 0.28)
-            : Colors.white.withValues(alpha: 0.85),
+            ? Colors.white.withValues(alpha: 0.32)
+            : Colors.white.withValues(alpha: 0.90),
       ),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: dark ? 0.32 : 0.08),
-          blurRadius: 24,
-          offset: const Offset(0, 10),
+          color: Colors.black.withValues(alpha: dark ? 0.38 : 0.10),
+          blurRadius: 28,
+          offset: const Offset(0, 12),
         ),
       ],
     );
@@ -51,13 +62,14 @@ class Glass {
 /// The package glass: clear real glass, used everywhere glass
 /// appears.
 ///
-/// A real BackdropFilter blur behind one flat translucent fill —
-/// translucent white in light theme, smoked in dark theme — with
-/// a thin bright rim, a bright top highlight line and a soft
-/// neutral shadow. No colour gradient, no palette tint wash, no
-/// inner glow and no blobs: the surface stays clear over whatever
-/// plain background the host app puts behind it, in both themes,
-/// and every layer sits behind [child] so content stays sharp.
+/// A real BackdropFilter blur behind a low-opacity neutral fill —
+/// clear white in light theme, smoked in dark theme — with the
+/// optical layers that make glass read as glass: a directional
+/// rim (bright top-left, dark contour bottom-right), an inner
+/// top highlight band, an inner bottom shadow, a subtle static
+/// diagonal sheen and a soft neutral shadow. No palette tint
+/// wash, no coloured glow and no blobs, and every layer sits
+/// behind [child] so content stays sharp.
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
@@ -83,9 +95,9 @@ class GlassBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: dark ? 0.40 : 0.11),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -93,8 +105,8 @@ class GlassBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: 24,
-          sigmaY: 24,
+          sigmaX: 18,
+          sigmaY: 18,
           tileMode: TileMode.mirror,
         ),
         child: CustomPaint(
@@ -106,32 +118,8 @@ class GlassBox extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    // One flat clear fill: no gradient, no tint.
-                    color: dark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.white.withValues(alpha: 0.42),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 1,
-                left: radius * 0.6,
-                right: radius * 0.6,
-                child: Container(
-                  height: 1.5,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withValues(alpha: 0),
-                        Colors.white.withValues(
-                          alpha: dark ? 0.55 : 0.90,
-                        ),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
+                child: CustomPaint(
+                  painter: _GlassDepthPainter(radius: radius, dark: dark),
                 ),
               ),
               Padding(
@@ -147,7 +135,110 @@ class GlassBox extends StatelessWidget {
   }
 }
 
-/// Clear rim: bright white at the top, fading down. In light
+
+/// Optical depth inside the glass, painted behind the content:
+/// low-opacity neutral fill (so the backdrop blur actually shows),
+/// a static diagonal sheen band, an inner top highlight and an
+/// inner bottom shadow. All neutral — no palette tint.
+class _GlassDepthPainter extends CustomPainter {
+  const _GlassDepthPainter({required this.radius, required this.dark});
+
+  final double radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    // Low-opacity fill: bright at the top, clearer at the bottom.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [
+                  Colors.white.withValues(alpha: 0.10),
+                  Colors.white.withValues(alpha: 0.035),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.32),
+                  Colors.white.withValues(alpha: 0.13),
+                ],
+        ).createShader(rect),
+    );
+
+    // Static diagonal sheen: one soft light band across the
+    // top-left, like light catching a real glass pane. It never
+    // moves (no sweep).
+    final sheen = Path()
+      ..moveTo(-size.width * 0.25, size.height)
+      ..lineTo(size.width * 0.30, 0)
+      ..lineTo(size.width * 0.72, 0)
+      ..lineTo(size.width * 0.17, size.height)
+      ..close();
+    canvas.drawPath(
+      sheen,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: dark ? 0.075 : 0.20),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(rect),
+    );
+
+    // Inner top highlight band.
+    final topBand = Rect.fromLTWH(0, 0, size.width, size.height * 0.30);
+    canvas.drawRect(
+      topBand,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: dark ? 0.13 : 0.38),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(topBand),
+    );
+
+    // Inner bottom shadow, giving the pane thickness.
+    final bottomBand = Rect.fromLTWH(
+      0,
+      size.height * 0.72,
+      size.width,
+      size.height * 0.28,
+    );
+    canvas.drawRect(
+      bottomBand,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0),
+            Colors.black.withValues(alpha: dark ? 0.30 : 0.07),
+          ],
+        ).createShader(bottomBand),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassDepthPainter oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.dark != dark;
+}
+
+/// Clear rim: bright white at the top-left, dark contour at the
+/// bottom-right. In light
 /// theme the lower rim turns faint neutral grey so the edge still
 /// reads on a near-white background without any colour tint.
 class _ShineBorderPainter extends CustomPainter {
@@ -173,12 +264,14 @@ class _ShineBorderPainter extends CustomPainter {
         colors: borderColor == null
             ? dark
                 ? [
-                    Colors.white.withValues(alpha: 0.38),
-                    Colors.white.withValues(alpha: 0.12),
+                    Colors.white.withValues(alpha: 0.60),
+                    Colors.white.withValues(alpha: 0.14),
+                    Colors.black.withValues(alpha: 0.55),
                   ]
                 : [
-                    Colors.white.withValues(alpha: 0.95),
-                    Colors.black.withValues(alpha: 0.08),
+                    Colors.white.withValues(alpha: 1),
+                    Colors.white.withValues(alpha: 0.35),
+                    Colors.black.withValues(alpha: 0.20),
                   ]
             : [
                 borderColor!,
@@ -193,6 +286,28 @@ class _ShineBorderPainter extends CustomPainter {
       ),
       paint,
     );
+    // Inner refraction line: a second, fainter bright edge just
+    // inside the rim, strongest at the top-left.
+    if (borderColor == null) {
+      final inner = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: dark ? 0.28 : 0.65),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(rect);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          rect.deflate(2),
+          Radius.circular(radius > 2 ? radius - 2 : radius),
+        ),
+        inner,
+      );
+    }
   }
 
   @override

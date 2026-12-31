@@ -819,27 +819,43 @@ class _GlassNavPainter extends CustomPainter {
         (sim.notch.v.abs() / 900).clamp(0.0, 0.42).toDouble();
     final bumpW = 118 * (1 + stretch);
     final bumpH = 36 * (1 - stretch * 0.4);
+    // The disc centre never leaves the first/last slot centres
+    // (spring overshoot included) and always keeps the whole
+    // disc inside the bar.
     final cx = sim.notch.x
-        .clamp(_side + 30, sim.width - _side - 30)
+        .clamp(sim.slot(0), sim.slot(3))
+        .clamp(_side + 27, sim.width - _side - 27)
         .toDouble();
+
+    // Bump feet are clamped inside the bar ends, so at the first
+    // and last slot the bump melts into the corner instead of
+    // spilling past the edge into a pointed tail. Control points
+    // stay between foot and centre, keeping the profile smooth
+    // and continuous on both sides.
+    final footL = math.max(_side + 2, cx - bumpW / 2);
+    final footR = math.min(sim.width - _side - 2, cx + bumpW / 2);
+    final shoulderL = footL + (cx - footL) * 0.55;
+    final shoulderR = footR - (footR - cx) * 0.55;
+    final crestL = cx - math.min(34.0, (cx - footL) * 0.6);
+    final crestR = cx + math.min(34.0, (footR - cx) * 0.6);
 
     // Bar and bump as one liquid shape, same glass as the family.
     final bump = Path()
-      ..moveTo(cx - bumpW / 2, barTop + 6)
+      ..moveTo(footL, barTop + 6)
       ..cubicTo(
-        cx - bumpW * 0.28,
+        shoulderL,
         barTop + 6,
-        cx - 34,
+        crestL,
         barTop - bumpH,
         cx,
         barTop - bumpH,
       )
       ..cubicTo(
-        cx + 34,
+        crestR,
         barTop - bumpH,
-        cx + bumpW * 0.28,
+        shoulderR,
         barTop + 6,
-        cx + bumpW / 2,
+        footR,
         barTop + 6,
       )
       ..close();
