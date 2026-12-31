@@ -97,8 +97,6 @@ final List<_Category> _categories = [
           () => const _GlassBarDemo(kind: 'lens')),
       _Demo('Hop Glass Nav Bar', 'Ball hops between tabs',
           () => const _GlassBarDemo(kind: 'hop')),
-      _Demo('Liquid Notch Nav Bar', 'Bump melts along the bar',
-          () => const _GlassBarDemo(kind: 'notch')),
       _Demo('Name Pill Nav Bar', 'Selected tab shows its name',
           () => const _GlassBarDemo(kind: 'pill')),
       _Demo('Liquid Tab Bar', 'Drag the glass lens',
@@ -872,17 +870,6 @@ const Map<String, String> _demoSnippets = {
   // color: Colors.teal,
 )''',
   'Hop Glass Nav Bar': r'''SpringHopGlassNavBar(
-  items: const [
-    NavItem(Icons.home_rounded, 'Home'),
-    NavItem(Icons.search_rounded, 'Search'),
-    NavItem(Icons.bookmark_rounded, 'Saved'),
-    NavItem(Icons.person_rounded, 'Profile'),
-  ],
-  index: _index,
-  onChanged: (i) => setState(() => _index = i),
-  // color: Colors.teal,
-)''',
-  'Liquid Notch Nav Bar': r'''SpringLiquidNotchNavBar(
   items: const [
     NavItem(Icons.home_rounded, 'Home'),
     NavItem(Icons.search_rounded, 'Search'),
@@ -2525,7 +2512,7 @@ const _glassNavItems = [
   NavItem(Icons.person_rounded, 'Profile'),
 ];
 
-/// One of the four liquid-glass bars, on the app's own background,
+/// One of the three liquid-glass bars, on the app's own background,
 /// theme and palette. Starting selection follows the supplied scene.
 class _GlassBarDemo extends StatefulWidget {
   const _GlassBarDemo({required this.kind});
@@ -2550,9 +2537,6 @@ class _GlassBarDemoState extends State<_GlassBarDemo> {
     switch (widget.kind) {
       case 'hop':
         return SpringHopGlassNavBar(
-            items: _glassNavItems, index: _index, onChanged: _set);
-      case 'notch':
-        return SpringLiquidNotchNavBar(
             items: _glassNavItems, index: _index, onChanged: _set);
       case 'pill':
         return SpringNamePillNavBar(

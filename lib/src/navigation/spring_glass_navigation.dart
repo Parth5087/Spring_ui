@@ -9,8 +9,8 @@ import '../core/glass.dart';
 import '../theme/spring_palettes.dart';
 import 'navigation.dart' show NavItem;
 
-// The four liquid-glass navigation bars (Glass Lens, Hop, Liquid
-// Notch, Name Pill), painted in Dart in the same glass family as
+// The three liquid-glass navigation bars (Glass Lens, Hop, Name
+// Pill), painted in Dart in the same glass family as
 // SpringLiquidTabBar: a 64 tall bar over a real backdrop blur
 // (sigma 18), a clean translucent white (light) / smoked (dark)
 // gradient, a thin rim and a soft shadow, with crisp vector icons.
@@ -20,15 +20,14 @@ import 'navigation.dart' show NavItem;
 
 const double _barH = 64, _side = 8;
 
-enum _GlassNavKind { lens, hop, notch, pill }
+enum _GlassNavKind { lens, hop, pill }
 
 extension on _GlassNavKind {
   /// Overall height: the 84 of the Liquid Tab Bar, plus headroom
-  /// above the bar for the travelling ball / bump.
+  /// above the bar for the travelling ball.
   double get naturalHeight => switch (this) {
         _GlassNavKind.lens => 84,
         _GlassNavKind.hop => 124,
-        _GlassNavKind.notch => 108,
         _GlassNavKind.pill => 84,
       };
 
@@ -65,7 +64,6 @@ class _Sim extends ChangeNotifier {
   final lens = _Spring();
   final press = _Spring();
   final squash = _Spring();
-  final notch = _Spring();
   final pillL = _Spring();
   final pillR = _Spring();
   final on4 = [_Spring(), _Spring(), _Spring(), _Spring()];
@@ -130,8 +128,6 @@ class _Sim extends ChangeNotifier {
     press.v = 0;
     squash.x = 0;
     squash.v = 0;
-    notch.x = slot(sel);
-    notch.v = 0;
     _hopFrom = slot(sel);
     _hopTo = slot(sel);
     hopU = 1;
@@ -156,7 +152,6 @@ class _Sim extends ChangeNotifier {
         lens.near(slot(sel)) && press.x.abs() < 0.002 && press.v.abs() < 0.02,
       _GlassNavKind.hop =>
         hopU >= 1 && squash.x.abs() < 0.002 && squash.v.abs() < 0.02,
-      _GlassNavKind.notch => notch.near(slot(sel)),
       _GlassNavKind.pill => pillSlots().indexed.every(
             (e) => on4[e.$1].near(e.$1 == sel ? 1 : 0),
           ) &&
@@ -192,8 +187,6 @@ class _Sim extends ChangeNotifier {
           }
         }
         squash.to(0, 320, 15, dt);
-      case _GlassNavKind.notch:
-        notch.to(slot(sel), 170, 19, dt);
       case _GlassNavKind.pill:
         for (var i = 0; i < 4; i++) {
           on4[i].to(sel == i ? 1 : 0, 230, 26, dt);
@@ -208,7 +201,7 @@ class _Sim extends ChangeNotifier {
   }
 }
 
-/// Shared base for the four liquid-glass bars.
+/// Shared base for the three liquid-glass bars.
 abstract class _GlassNavBarBase extends StatefulWidget {
   const _GlassNavBarBase({
     super.key,
@@ -285,26 +278,6 @@ class SpringHopGlassNavBar extends _GlassNavBarBase {
 
   @override
   _GlassNavKind get kind => _GlassNavKind.hop;
-}
-
-/// Liquid-glass bar with a liquid bump that melts along its top
-/// edge from tab to tab, carrying a clean disc with the selected
-/// icon. It sits on the host app's background and follows its
-/// theme; no shader, no package.
-class SpringLiquidNotchNavBar extends _GlassNavBarBase {
-  /// Creates a liquid notch navigation bar.
-  const SpringLiquidNotchNavBar({
-    super.key,
-    required super.items,
-    required super.index,
-    required super.onChanged,
-    super.color,
-    super.height = 108,
-    super.enableHaptics,
-  });
-
-  @override
-  _GlassNavKind get kind => _GlassNavKind.notch;
 }
 
 /// Liquid-glass bar whose selected tab expands into an accent name
@@ -645,8 +618,6 @@ class _GlassNavPainter extends CustomPainter {
         _paintLens(canvas);
       case _GlassNavKind.hop:
         _paintHop(canvas);
-      case _GlassNavKind.notch:
-        _paintNotch(canvas);
       case _GlassNavKind.pill:
         _paintPill(canvas);
     }
@@ -810,155 +781,6 @@ class _GlassNavPainter extends CustomPainter {
     );
     canvas.restore();
     _icon(canvas, sim.sel, ballCenter, Colors.white);
-  }
-
-  void _paintNotch(Canvas canvas) {
-    final barRect = _barRect;
-    final barTop = barRect.top;
-    final stretch =
-        (sim.notch.v.abs() / 900).clamp(0.0, 0.42).toDouble();
-    final bumpW = 118 * (1 + stretch);
-    // Crest stays inside the widget band (bar top is 34 down).
-    final bumpH = 32 * (1 - stretch * 0.4);
-    // The disc centre never leaves the first/last slot centres
-    // (spring overshoot included) and always keeps the whole
-    // disc — including its velocity stretch — inside the bar.
-    final discR = 25 * (1 + stretch * 0.5);
-    final cx = sim.notch.x
-        .clamp(sim.slot(0), sim.slot(3))
-        .clamp(_side + discR + 1, sim.width - _side - discR - 1)
-        .toDouble();
-
-    // Bump feet are clamped inside the bar ends, so at the first
-    // and last slot the bump melts into the corner instead of
-    // spilling past the edge into a pointed tail. Control points
-    // move monotonically from foot to centre on both sides
-    // (foot < shoulder < crest < centre, mirrored on the
-    // right), so the profile can never hook back into a point.
-    final footL = math.max(_side + 2, cx - bumpW / 2);
-    final footR = math.min(sim.width - _side - 2, cx + bumpW / 2);
-    final shoulderL = footL + (cx - footL) * 0.25;
-    final crestL = footL + (cx - footL) * 0.62;
-    final crestR = cx + (footR - cx) * 0.38;
-    final shoulderR = cx + (footR - cx) * 0.75;
-
-    // Bar and bump as one liquid shape, same glass as the family.
-    final bump = Path()
-      ..moveTo(footL, barTop + 6)
-      ..cubicTo(
-        shoulderL,
-        barTop + 6,
-        crestL,
-        barTop - bumpH,
-        cx,
-        barTop - bumpH,
-      )
-      ..cubicTo(
-        crestR,
-        barTop - bumpH,
-        shoulderR,
-        barTop + 6,
-        footR,
-        barTop + 6,
-      )
-      ..close();
-    final shape = Path.combine(
-      PathOperation.union,
-      Path()..addRRect(_pill(barRect)),
-      bump,
-    );
-    canvas.save();
-    canvas.clipPath(
-      Path.combine(
-        PathOperation.difference,
-        Path()..addRect(shape.getBounds().inflate(40)),
-        shape,
-      ),
-    );
-    canvas.drawPath(
-      shape.shift(const Offset(0, 8)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: dark ? 0.45 : 0.10)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
-    );
-    canvas.restore();
-    canvas.drawPath(
-      shape,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, barTop - bumpH),
-          Offset(0, barRect.bottom),
-          [
-            dark ? const Color(0xD92A2A2E) : _w(0.86),
-            dark ? const Color(0xD9222225) : _w(0.74),
-          ],
-        ),
-    );
-    canvas.drawPath(
-      shape,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..shader = ui.Gradient.linear(
-          Offset(0, barTop - bumpH),
-          Offset(0, barRect.bottom),
-          dark ? [_w(0.30), _w(0.06), _w(0.16)] : [_w(1), _k(0.07), _k(0.14)],
-          const [0, 0.5, 1],
-        ),
-    );
-
-    for (var i = 0; i < 4; i++) {
-      if (i == sim.sel) continue;
-      _icon(
-        canvas,
-        i,
-        Offset(sim.slot(i), sim.kind.cy),
-        _ink.withValues(alpha: 0.55),
-      );
-    }
-
-    // Clean disc riding the bump, selected icon inside.
-    final discCenter = Offset(cx, barTop - 6);
-    canvas.save();
-    canvas.translate(discCenter.dx, discCenter.dy);
-    canvas.scale(1 + stretch * 0.5, 1 - stretch * 0.3);
-    _shadow(
-      canvas,
-      RRect.fromRectAndRadius(
-        Rect.fromCircle(center: Offset.zero, radius: 25),
-        const Radius.circular(25),
-      ),
-      6,
-      8,
-      dark ? 0.50 : 0.18,
-    );
-    canvas.drawCircle(
-      Offset.zero,
-      25,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, -25),
-          const Offset(0, 25),
-          dark
-              ? const [Color(0xFFFFFFFF), Color(0xFFE8EAF0)]
-              : const [Color(0xFF2A2C34), Color(0xFF101218)],
-        ),
-    );
-    canvas.drawCircle(
-      Offset.zero,
-      24.5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = dark ? _k(0.10) : _w(0.25),
-    );
-    canvas.restore();
-    _icon(
-      canvas,
-      sim.sel,
-      discCenter,
-      dark ? const Color(0xFF0E0F12) : Colors.white,
-    );
   }
 
   void _paintPill(Canvas canvas) {

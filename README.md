@@ -142,16 +142,15 @@ LiquidGlassNavBar(
 )
 ```
 
-All thirty-five controlled bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
+All thirty-four controlled bars (`FloatingPillNavBar`, `WavyNavBar`, `NextGenNavBar` with twelve liquid-glass styles including `hop` and `liquidNotch`,
 `DynamicIslandNavBar`, …) share this shape: `items`, `index`,
 `onChanged`, plus `color` / `iconSize` (and `height` where the bar
 does not expand).
 
-The category opens with four liquid-glass bars — `SpringGlassLensNavBar`
+The category opens with three liquid-glass bars — `SpringGlassLensNavBar`
 (drag the clear lens), `SpringHopGlassNavBar` (the ball hops between
-tabs), `SpringLiquidNotchNavBar` (the bump melts along the top edge)
-and `SpringNamePillNavBar` (the selected tab expands to show its
-name). They are painted in Dart in the same glass family as demo 05
+tabs) and `SpringNamePillNavBar` (the selected tab expands to show its
+name). They are painted in Dart in the same glass family as demo 04
 `SpringLiquidTabBar`: a 64 bar over a real backdrop blur, clean
 translucent white (light) / smoked (dark) glass, a thin rim, a soft
 shadow and crisp icons — no background, feed or colour blobs of
@@ -160,7 +159,7 @@ background and follow your app theme and selected palette; the
 ticker stops once each bar has settled. `color`, `height` and
 `enableHaptics` customise each bar.
 
-Demo 05 is `SpringLiquidTabBar` — the updated supplied
+Demo 04 is `SpringLiquidTabBar` — the updated supplied
 Liquid Tab Bar kept whole. It is a single self-contained widget: no
 extra package and no shader, the bar, glass lens and vector icons are
 painted in Dart over a real backdrop blur. It sits on your own
@@ -258,7 +257,7 @@ swatch picker on its home screen.
 
 ## Widget catalogue
 
-**Navigation** — `SpringGlassLensNavBar`, `SpringHopGlassNavBar`, `SpringLiquidNotchNavBar`, `SpringNamePillNavBar` (Dart-painted liquid-glass bars), `SpringLiquidTabBar`, `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
+**Navigation** — `SpringGlassLensNavBar`, `SpringHopGlassNavBar`, `SpringNamePillNavBar` (Dart-painted liquid-glass bars), `SpringLiquidTabBar`, `LiquidGlassNavBar`, `FloatingPillNavBar`, `DotIndicatorNavBar`, `CenterFabNavBar`, `LabelNavBar`, `TopSegmentNav`, `SideRailNav`, `ScrollShrinkNavBar`,
 `GooeyCenterNavBar`, `SaggingBallNavBar`, `WavyNavBar`, `PogoNavBar`,
 `MagneticNavBar`, `InkWipeNavBar`, `DynamicIslandNavBar`, `OrbitNavBar`,
 `ElasticRopeNavBar`, `LiquidSplitNavBar`, `ParticleTrailNavBar`, `LiquidTabs`, `LiquidLensTabs`, `GooeyTabs`, `UnderlineMorphTabs`,

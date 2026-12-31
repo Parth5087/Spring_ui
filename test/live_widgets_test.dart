@@ -6,24 +6,23 @@ import 'package:spring_ui/spring_ui.dart';
 import 'package:spring_ui/src/live/live_scene_shell.dart';
 
 void main() {
-  test('glass bars top Navigation Bars, example total 391 demos', () {
+  test('glass bars top Navigation Bars, example total 390 demos', () {
     final example = File('example/lib/main.dart').readAsStringSync();
     final demoCount = RegExp(r"_Demo\('").allMatches(example).length;
 
-    expect(demoCount, 391);
+    expect(demoCount, 390);
     expect(example, contains("name: 'Navigation Bars'"));
     const bars = [
       'Glass Lens Nav Bar',
       'Hop Glass Nav Bar',
-      'Liquid Notch Nav Bar',
       'Name Pill Nav Bar',
     ];
     for (final bar in bars) {
       expect(example, contains("_Demo('$bar'"));
       expect(example, contains("'$bar':"));
     }
-    // The four bars are demos 01-04, in order, before the previous
-    // first demo, which shifts to 05.
+    // The three bars are demos 01-03, in order, before the
+    // Liquid Tab Bar at 04.
     var previous = -1;
     for (final bar in bars) {
       final at = example.indexOf("_Demo('$bar'");
@@ -36,8 +35,8 @@ void main() {
     );
     // The full scene demo is gone.
     expect(example, isNot(contains('SpringGlassNavigation')));
-    // Liquid Tab Bar sits in Navigation Bars as demo 05, after the
-    // four glass bars and before the previous first demo.
+    // Liquid Tab Bar sits in Navigation Bars as demo 04, after the
+    // three glass bars and before the previous first demo.
     expect(example, contains("_Demo('Liquid Tab Bar'"));
     expect(example, contains("'Liquid Tab Bar':"));
     expect(
@@ -139,7 +138,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('four glass bars build and report taps', (tester) async {
+  testWidgets('three glass bars build and report taps', (tester) async {
     const items = [
       NavItem(Icons.home_rounded, 'Home'),
       NavItem(Icons.search_rounded, 'Search'),
@@ -167,11 +166,6 @@ void main() {
                   index: 2,
                   onChanged: tapped.add,
                 )),
-                bar(SpringLiquidNotchNavBar(
-                  items: items,
-                  index: 3,
-                  onChanged: tapped.add,
-                )),
                 bar(SpringNamePillNavBar(
                   items: items,
                   index: 3,
@@ -187,20 +181,17 @@ void main() {
 
     expect(find.byType(SpringGlassLensNavBar), findsOneWidget);
     expect(find.byType(SpringHopGlassNavBar), findsOneWidget);
-    expect(find.byType(SpringLiquidNotchNavBar), findsOneWidget);
     expect(find.byType(SpringNamePillNavBar), findsOneWidget);
     expect(find.text('Profile'), findsWidgets);
     expect(tester.takeException(), isNull);
 
     // Same glass family as the Liquid Tab Bar: 64 bar, heights
-    // 84/124/108/84 (ball/bump headroom above), slots centred at
+    // 84/124/84 (ball headroom above), slots centred at
     // x = 8 + 374 * (i + 0.5) / 4 at 390 wide.
     expect(tester.getSize(find.byType(SpringGlassLensNavBar)),
         const Size(390, 84));
     expect(tester.getSize(find.byType(SpringHopGlassNavBar)),
         const Size(390, 124));
-    expect(tester.getSize(find.byType(SpringLiquidNotchNavBar)),
-        const Size(390, 108));
     expect(tester.getSize(find.byType(SpringNamePillNavBar)),
         const Size(390, 84));
 
