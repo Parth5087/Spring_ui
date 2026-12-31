@@ -3133,15 +3133,16 @@ class _PalettePicker extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
+        // The swatch row lives inside the palette card: it takes
+        // the card's own inset (no full-width overflow), so the
+        // first swatch and its selected ring are fully visible
+        // and scrolling clips at the card's inner edge, never
+        // spilling past the card on either side.
         SizedBox(
           height: 54,
-          child: OverflowBox(
-            maxWidth: MediaQuery.sizeOf(context).width,
-            child: SizedBox(
-              width: MediaQuery.sizeOf(context).width,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                scrollDirection: Axis.horizontal,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            scrollDirection: Axis.horizontal,
             itemCount: SpringPalettes.all.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
@@ -3173,9 +3174,7 @@ class _PalettePicker extends StatelessWidget {
                   ),
                 ),
               );
-                },
-              ),
-            ),
+            },
           ),
         ),
         const SizedBox(height: 8),

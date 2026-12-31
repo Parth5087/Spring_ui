@@ -90,9 +90,23 @@ class GlassBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.springIsDark;
-    return DecoratedBox(
+    // A pill radius (999) is clamped to half the shorter side,
+    // so the rim, clip and depth layers all trace the same true
+    // pill edge instead of an overscaled corner.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var effectiveRadius = radius;
+        if (constraints.maxHeight.isFinite) {
+          effectiveRadius =
+              effectiveRadius.clamp(0, constraints.maxHeight / 2).toDouble();
+        }
+        if (constraints.maxWidth.isFinite) {
+          effectiveRadius =
+              effectiveRadius.clamp(0, constraints.maxWidth / 2).toDouble();
+        }
+        return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(effectiveRadius),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: dark ? 0.40 : 0.11),
@@ -102,7 +116,7 @@ class GlassBox extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(effectiveRadius),
       child: BackdropFilter(
         filter: ImageFilter.blur(
           sigmaX: 18,
@@ -111,7 +125,7 @@ class GlassBox extends StatelessWidget {
         ),
         child: CustomPaint(
           foregroundPainter: _ShineBorderPainter(
-            radius: radius,
+            radius: effectiveRadius,
             dark: dark,
             borderColor: borderColor,
           ),
@@ -119,7 +133,7 @@ class GlassBox extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _GlassDepthPainter(radius: radius, dark: dark),
+                  painter: _GlassDepthPainter(radius: effectiveRadius, dark: dark),
                 ),
               ),
               Padding(
@@ -131,6 +145,8 @@ class GlassBox extends StatelessWidget {
         ),
       ),
       ),
+        );
+      },
     );
   }
 }
@@ -174,12 +190,19 @@ class _GlassDepthPainter extends CustomPainter {
 
     // Static diagonal sheen: one soft light band across the
     // top-left, like light catching a real glass pane. It never
-    // moves (no sweep).
+    // moves (no sweep). The band width follows the pane height
+    // as well as its width, so a short wide pill (the search
+    // field) keeps the same visible sheen as a tall card
+    // instead of washing out into flat white.
+    final bandWidth = size.width * 0.42 < size.height * 1.1 + 40
+        ? size.width * 0.42
+        : size.height * 1.1 + 40;
+    final sheenTop = size.width * 0.30;
     final sheen = Path()
-      ..moveTo(-size.width * 0.25, size.height)
-      ..lineTo(size.width * 0.30, 0)
-      ..lineTo(size.width * 0.72, 0)
-      ..lineTo(size.width * 0.17, size.height)
+      ..moveTo(sheenTop - size.height * 0.55, size.height)
+      ..lineTo(sheenTop, 0)
+      ..lineTo(sheenTop + bandWidth, 0)
+      ..lineTo(sheenTop + bandWidth - size.height * 0.55, size.height)
       ..close();
     canvas.drawPath(
       sheen,

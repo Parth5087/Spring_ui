@@ -66,9 +66,28 @@ void main() {
     // a full disc radius inside the bar; bump feet clamped
     // inside the bar ends so no pointed tail spills out.
     expect(nav, contains('.clamp(sim.slot(0), sim.slot(3))'));
-    expect(nav, contains('.clamp(_side + 27, sim.width - _side - 27)'));
+    // Disc clamp includes its velocity stretch radius.
+    expect(nav, contains('final discR = 25 * (1 + stretch * 0.5);'));
+    expect(
+        nav, contains('.clamp(_side + discR + 1, sim.width - _side - discR - 1)'));
     expect(nav, contains('math.max(_side + 2, cx - bumpW / 2)'));
     expect(nav, contains('math.min(sim.width - _side - 2, cx + bumpW / 2)'));
+    // Monotonic bump control points: no hooked pointed tail.
+    expect(nav, contains('final crestR = cx + (footR - cx) * 0.38;'));
+    expect(nav, contains('final shoulderR = cx + (footR - cx) * 0.75;'));
+  });
+
+  test('palette swatches stay inside the card, search pill is glass', () {
+    final example = File('example/lib/main.dart').readAsStringSync();
+    final glass = File('lib/src/core/glass.dart').readAsStringSync();
+    // No full-width overflow row spilling past the palette card.
+    expect(example, isNot(contains('OverflowBox')));
+    expect(example, contains('swatch row lives inside the palette card'));
+    // Pill radius clamped to the true pill edge and the sheen
+    // band sized by pane height, so the search pill keeps the
+    // same glass depth as the category cards.
+    expect(glass, contains('effectiveRadius'));
+    expect(glass, contains('size.height * 1.1 + 40'));
   });
 
   testWidgets('GlassBox builds in both themes', (tester) async {
