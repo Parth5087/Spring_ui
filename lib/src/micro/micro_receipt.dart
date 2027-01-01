@@ -24,9 +24,20 @@ class MicroReceiptPainter extends CustomPainter {
   /// signature receipt orange.
   final Color? accent;
 
-  /// Dark-theme stage: backdrop dims to warm pearl inside the deep
-  /// host frame; the paper itself stays paper-white.
+  /// Dark-theme glass stage: free-floating labels flip to light ink;
+  /// the paper itself stays paper-white in both themes.
   final bool dark;
+
+  /// Ink for text sitting directly on the glass stage.
+  Color get _stageInk => dark ? Colors.white : _ink;
+
+  /// Secondary ink for text sitting directly on the glass stage.
+  Color get _stageSub =>
+      dark ? Colors.white.withValues(alpha: 0.72) : _gray;
+
+  /// Hairline colour on the glass stage.
+  Color get _stageLine =>
+      dark ? Colors.white.withValues(alpha: 0.28) : _faint;
 
   Color get _accent => accent ?? _orange;
   Color get _accentDeep =>
@@ -52,8 +63,7 @@ class MicroReceiptPainter extends CustomPainter {
     final double tt = t % 1.0;
     final double feedP = _seg(tt, 0.06, 0.46);
     final double tearP = _seg(tt, 0.60, 0.86);
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _w, _h),
-        _fill(dark ? const Color(0xFFF1E9DA) : Colors.white));
+    // No opaque stage fill: the host clear glass shows through.
     canvas.clipRect(const Rect.fromLTWH(0, 0, _w, _h - _reserved));
     _background(canvas, tt, feedP, tearP);
     _sideUi(canvas, tt, feedP, tearP);
@@ -66,24 +76,16 @@ class MicroReceiptPainter extends CustomPainter {
   // ------------------------------------------------------------------ scene
 
   void _background(Canvas canvas, double tt, double feedP, double tearP) {
-    // Soft studio backdrop: cool vertical wash, warm centre glow.
-    const Rect stage = Rect.fromLTWH(0, 0, _w, _h - _reserved);
-    canvas.drawRect(
-        stage,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: dark
-                ? const <Color>[Color(0xFFF3ECDD), Color(0xFFE4D9C4)]
-                : const <Color>[Color(0xFFFCFDFF), Color(0xFFEDF2F8)],
-          ).createShader(stage));
+    // Soft centre glow and guide rings over the clear glass — no
+    // opaque backdrop wash.
     for (int i = 5; i >= 1; i--) {
-      _circ(canvas, 170, 78, 24.0 + i * 13, _a(_halo, 0.10 + 0.05 * i));
+      _circ(canvas, 170, 78, 24.0 + i * 13,
+          _a(dark ? _accent : _halo, 0.05 + 0.03 * i));
     }
-    canvas.drawCircle(const Offset(170, 78), 61, _stroke(_a(_faint, 0.5), 1));
     canvas.drawCircle(
-        const Offset(170, 78), 74, _stroke(_a(_faint, 0.22), 1));
+        const Offset(170, 78), 61, _stroke(_a(_stageLine, 0.5), 1));
+    canvas.drawCircle(
+        const Offset(170, 78), 74, _stroke(_a(_stageLine, 0.22), 1));
 
     // Dot grid that fades away from the stage centre.
     for (double x = 14; x < _w; x += 16) {
@@ -91,7 +93,9 @@ class MicroReceiptPainter extends CustomPainter {
         final double d = math.sqrt(
             math.pow(x - 170, 2).toDouble() + math.pow(y - 74, 2).toDouble());
         final double fade = _clamp01(1.15 - d / 150);
-        if (fade > 0.03) _circ(canvas, x, y, 0.8, _a(_gray, 0.15 * fade));
+        if (fade > 0.03) {
+          _circ(canvas, x, y, 0.8, _a(_stageSub, 0.15 * fade));
+        }
       }
     }
 
@@ -119,7 +123,7 @@ class MicroReceiptPainter extends CustomPainter {
     final int active = feedP < 1 ? 0 : (tearP < 1 ? 1 : 2);
     const List<String> steps = <String>['FEED', 'TEAR', 'DONE'];
     const List<String> nums = <String>['01', '02', '03'];
-    _line(canvas, 30, 52, 30, 104, _a(_faint, 0.9), 1.4);
+    _line(canvas, 30, 52, 30, 104, _a(_stageLine, 0.9), 1.4);
     final double spine = active == 0
         ? feedP * 0.5
         : active == 1
@@ -141,15 +145,15 @@ class MicroReceiptPainter extends CustomPainter {
             Offset(30, y), 6.2, _stroke(_a(_accent, 0.4), 1));
       }
       _circ(canvas, 30, y, on ? 3.6 : 2.6,
-          on ? _accent : (done ? _green : _faint));
+          on ? _accent : (done ? _green : _stageLine));
       if (done) {
         _line(canvas, 28.6, y, 29.7, y + 1.1, Colors.white, 0.9);
         _line(canvas, 29.7, y + 1.1, 31.6, y - 1.2, Colors.white, 0.9);
       } else {
         _circ(canvas, 29.2, y - 0.9, 0.9, _a(Colors.white, on ? 0.75 : 0.5));
       }
-      _text(canvas, nums[i], 42, y - 7, 5, _gray, spacing: 0.8);
-      _text(canvas, steps[i], 42, y - 1, 6.5, on ? _ink : _gray,
+      _text(canvas, nums[i], 42, y - 7, 5, _stageSub, spacing: 0.8);
+      _text(canvas, steps[i], 42, y - 1, 6.5, on ? _stageInk : _stageSub,
           weight: on ? FontWeight.w800 : FontWeight.w600, spacing: 1.1);
     }
 
@@ -205,7 +209,7 @@ class MicroReceiptPainter extends CustomPainter {
     canvas.drawPath(glyph, _fill(Colors.white));
     _text(canvas, label, 308, 94.5, 7.5, Colors.white,
         weight: FontWeight.w800, align: TextAlign.center, spacing: 1.2);
-    _text(canvas, 'tap', 300, 114, 5.5, _gray,
+    _text(canvas, 'tap', 300, 114, 5.5, _stageSub,
         align: TextAlign.center, spacing: 1.4);
 
     // Success badge that pops in once the tear completes.

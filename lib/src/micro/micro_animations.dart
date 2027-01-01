@@ -86,19 +86,18 @@ enum SpringMicroScene {
 
 /// A looping premium micro-animation scene card.
 ///
-/// Layered mesh-gradient stage, ambient accent glow, floating
-/// particles, a moving glass sheen and a detailed illustrated story
-/// with depth shadows and spring physics. Tap to replay.
+/// Clear-glass stage (the home-approved [GlassBox]) with ambient
+/// accent glow, floating particles, a moving glass sheen and a
+/// detailed illustrated story with depth shadows and spring physics.
+/// Tap to replay (spring press).
 ///
-/// The stage, frame, status pill and progress hairline follow the
-/// active palette in both themes: in dark mode the illustrated stage
-/// becomes a dimmed pearl panel inside a deep palette frame (the
-/// artwork's ink stays readable instead of glaring pure white, and
-/// nothing washes out). Scene identity colours (commerce orange,
-/// healthcare teal) are kept; passing [color] recolours the scene
-/// accent itself. The loop seam dips and settles — the card never
-/// fades fully out — and reduced-motion settings hold the finished
-/// scene instead of looping.
+/// The illustrated scene keeps its identity colours (commerce
+/// orange, healthcare teal) and light object panels; free-floating
+/// scene text and the header/status follow the theme ink in both
+/// themes, and the status pill is a flat chip. Passing [color]
+/// recolours the scene accent itself. The loop seam dips and
+/// settles — the card never fades fully out — and reduced-motion
+/// settings hold the finished scene instead of looping.
 class SpringMicroAnimation extends StatefulWidget {
   const SpringMicroAnimation({
     super.key,
@@ -174,61 +173,16 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
           final palette = context.springPalette;
           final dark = context.springIsDark;
           final accent = _microAccent(i, widget.color);
-          // Illustrated stage: bright pearl in light mode, dimmed
-          // palette-tinted pearl in dark mode. The artwork is drawn in
-          // dark ink, so the stage stays light in both themes — but in
-          // dark mode it is framed deep and no longer glares white.
-          final stage = dark
-              ? <Color>[
-                  Color.lerp(Colors.white, palette.shades.last, 0.45)!,
-                  Color.lerp(palette.shades.last,
-                      palette.shades.length > 4
-                          ? palette.shades[4]
-                          : palette.shades.last,
-                      0.30)!,
-                  Color.lerp(palette.accent, Colors.white, 0.68)!,
-                ]
-              : <Color>[
-                  Colors.white,
-                  palette.shades.last,
-                  Color.lerp(palette.accent, Colors.white, 0.82)!,
-                ];
           return Semantics(
             button: true,
             label: '${_titles[i]} animation, tap to replay',
-            child: GestureDetector(
+            child: PressScale(
+              haptic: false,
               onTap: _replay,
-              child: Container(
-                height: widget.height,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: stage,
-                    stops: const [0, 0.55, 1],
-                  ),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: dark
-                        ? palette.primary.withValues(alpha: 0.55)
-                        : Colors.white,
-                    width: 1.4,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.deep.withValues(alpha: dark ? 0.55 : 0.20),
-                      blurRadius: 34,
-                      offset: const Offset(0, 18),
-                    ),
-                    BoxShadow(
-                      color: accent.withValues(alpha: dark ? 0.30 : 0.14),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
+              child: GlassBox(
+                radius: 28,
+                child: SizedBox(
+                  height: widget.height,
                   child: AnimatedBuilder(
                     animation: _c,
                     builder: (context, _) {
@@ -314,22 +268,19 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                                           fontSize: 10,
                                           letterSpacing: 1.6,
                                           fontWeight: FontWeight.w800,
-                                          color: palette.deep
-                                              .withValues(alpha: 0.62),
+                                          color: context.springSubInk,
                                         ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
-                                  // Title ink is constant: the stage is
-                                  // light in both themes by design.
                                   Text(
                                     _titles[i],
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 19,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 0.4,
-                                      color: Color(0xFF111111),
+                                      color: context.springInk,
                                     ),
                                   ),
                                 ],
@@ -340,63 +291,83 @@ class _SpringMicroAnimationState extends State<SpringMicroAnimation>
                               right: 0,
                               bottom: 12,
                               child: Center(
+                                // Flat chip that morphs width/colour
+                                // into its done state.
                                 child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 320),
+                                  duration: const Duration(milliseconds: 360),
                                   curve: Curves.easeOutCubic,
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 13, vertical: 6),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(999),
-                                    gradient: LinearGradient(
-                                      colors: done
-                                          ? <Color>[
-                                              palette.shades.length > 1
-                                                  ? palette.shades[1]
-                                                  : palette.deep,
-                                              palette.shades.first,
-                                            ]
-                                          : <Color>[
-                                              Colors.white
-                                                  .withValues(alpha: 0.95),
-                                              palette.shades.last
-                                                  .withValues(alpha: 0.88),
-                                            ],
-                                    ),
+                                    color: done
+                                        ? palette.primary
+                                        : context.springSurface,
                                     border: Border.all(
                                       color: done
                                           ? Colors.white
                                               .withValues(alpha: 0.35)
-                                          : palette.primary
-                                              .withValues(alpha: 0.30),
+                                          : context.springInk
+                                              .withValues(alpha: 0.10),
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: palette.deep
-                                            .withValues(alpha: 0.22),
+                                        color: Colors.black.withValues(
+                                          alpha: dark ? 0.28 : 0.10,
+                                        ),
                                         blurRadius: 18,
                                         offset: const Offset(0, 8),
                                       ),
                                     ],
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (done) ...[
-                                        Icon(Icons.check_circle_rounded,
-                                            size: 14, color: palette.accent),
-                                        const SizedBox(width: 6),
-                                      ],
-                                      Text(
-                                        _status(i, t),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: done
-                                              ? Colors.white
-                                              : const Color(0xFF3F3F3A),
+                                  child: AnimatedSize(
+                                    duration:
+                                        const Duration(milliseconds: 360),
+                                    curve: Curves.easeOutCubic,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AnimatedSwitcher(
+                                          duration: const Duration(
+                                              milliseconds: 300),
+                                          switchInCurve: Curves.easeOutBack,
+                                          transitionBuilder:
+                                              (child, animation) =>
+                                                  ScaleTransition(
+                                            scale: animation,
+                                            child: FadeTransition(
+                                              opacity: animation,
+                                              child: child,
+                                            ),
+                                          ),
+                                          child: done
+                                              ? const Padding(
+                                                  key: ValueKey('done'),
+                                                  padding: EdgeInsets.only(
+                                                      right: 6),
+                                                  child: Icon(
+                                                    Icons
+                                                        .check_circle_rounded,
+                                                    size: 14,
+                                                    color: Colors.white,
+                                                  ),
+                                                )
+                                              : const SizedBox.shrink(
+                                                  key: ValueKey('pending'),
+                                                ),
                                         ),
-                                      ),
-                                    ],
+                                        Text(
+                                          _status(i, t),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: done
+                                                ? Colors.white
+                                                : context.springInk,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -521,7 +492,9 @@ Color _microAccent(int scene, Color? override) {
   return const Color(0xFF7C3AED);
 }
 
-/// Ambient mesh glow, dot grid and floor light behind every scene.
+/// Ambient accent glow, dot grid and floor light behind every scene,
+/// painted inside the clear-glass stage (scene colour, kept soft so
+/// the glass still reads clear).
 class _PremiumBackdropPainter extends CustomPainter {
   const _PremiumBackdropPainter(
       this.scene, this.t, this.accent, this.primary, this.dark);
@@ -545,13 +518,13 @@ class _PremiumBackdropPainter extends CustomPainter {
       );
     }
 
-    final glow = dark ? 1.35 : 1.0;
+    final glow = dark ? 1.25 : 0.8;
     orb(Offset(size.width * 0.88 + drift, size.height * 0.08), 118, accent,
-        0.30 * glow);
+        0.22 * glow);
     orb(Offset(size.width * 0.06 - drift, size.height * 0.92), 132, primary,
-        0.24 * glow);
+        0.17 * glow);
     orb(Offset(size.width * 0.52, size.height * 1.05), 150,
-        const Color(0xFFFACC15), 0.14 * glow);
+        const Color(0xFFFACC15), 0.09 * glow);
     final dot = Paint()
       ..color = primary.withValues(alpha: dark ? 0.10 : 0.07);
     for (var x = 14.0; x < size.width; x += 22) {
@@ -580,8 +553,9 @@ class _PremiumBackdropPainter extends CustomPainter {
       old.dark != dark;
 }
 
-/// Glass sheen, vignette and deterministic floating particles above
-/// the illustration — the light layer that gives the card depth.
+/// Moving sheen (shimmer) and deterministic floating particles above
+/// the illustration. Rim/depth come from the host [GlassBox] itself,
+/// so no second rim or top band is painted here.
 class _PremiumGlassPainter extends CustomPainter {
   const _PremiumGlassPainter(this.scene, this.t, this.accent, this.dark);
   final int scene;
@@ -611,25 +585,6 @@ class _PremiumGlassPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    // Top glass highlight + soft vignette.
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height * 0.42),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white.withValues(alpha: 0.34), Colors.white.withValues(alpha: 0)],
-        ).createShader(rect),
-    );
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          radius: 1.05,
-          colors: [Colors.transparent, const Color(0xFF0F172A).withValues(alpha: 0.10)],
-          stops: const [0.68, 1],
-        ).createShader(rect),
-    );
     // Floating particles with parallax depth.
     for (var i = 0; i < 22; i++) {
       final seed = (i * 37.7) % 1;
@@ -645,14 +600,6 @@ class _PremiumGlassPainter extends CustomPainter {
               .withValues(alpha: 0.16 + 0.30 * twinkle * depth),
       );
     }
-    // Inner rim light.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.deflate(0.8), const Radius.circular(27)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = Colors.white.withValues(alpha: dark ? 0.45 : 0.75),
-    );
   }
 
   @override

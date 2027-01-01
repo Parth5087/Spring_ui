@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 /// E-commerce micro-animations, drawn entirely with [CustomPainter].
 ///
-/// Premium realistic style: minimalist light-gray `#F4F4F2` ground
-/// (painted by the host), black bold type and orange accent `#F97316`,
+/// Premium realistic style on the host's clear-glass stage: bold
+/// type (theme ink for free-floating labels, dark ink on the light
+/// object panels) and orange accent `#F97316`,
 /// rendered with layered depth shadows, multi-stop gradients, gloss
 /// highlights, rim light, richer materials (cardboard, glass, metal,
 /// fabric), sparkle / confetti particles and physics timing —
@@ -30,9 +31,17 @@ class MicroEcommercePainter extends CustomPainter {
   /// signature commerce orange.
   final Color? accent;
 
-  /// Dark-theme stage: the host dims the pearl stage, so scene glows
-  /// and shadows deepen slightly to keep their depth.
+  /// Dark-theme glass stage: scene glows deepen slightly and
+  /// free-floating labels flip to light ink; light object panels
+  /// keep their dark ink in both themes.
   final bool dark;
+
+  /// Ink for text sitting directly on the glass stage.
+  Color get _stageInk => dark ? Colors.white : _ink;
+
+  /// Secondary ink for text sitting directly on the glass stage.
+  Color get _stageSub =>
+      dark ? Colors.white.withValues(alpha: 0.72) : _gray;
 
   static const Color _orange = Color(0xFFF97316);
   static const Color _orangeDark = Color(0xFFEA580C);
@@ -1287,7 +1296,7 @@ class MicroEcommercePainter extends CustomPainter {
     canvas.drawRRect(
         _rr(Rect.fromCenter(center: Offset(wh.dx, wh.dy + 5), width: 13, height: 15), 2),
         _fill(Colors.white));
-    _text(canvas, 'Warehouse', Offset(wh.dx, wh.dy + 18), 9, _gray,
+    _text(canvas, 'Warehouse', Offset(wh.dx, wh.dy + 18), 9, _stageSub,
         weight: FontWeight.w700, align: TextAlign.center);
 
     // home pin drops at destination
@@ -1298,7 +1307,7 @@ class MicroEcommercePainter extends CustomPainter {
     if (pinP > 0) _pin(canvas, Offset(home.dx, home.dy + pinY), 13, _accent);
     _sparkles(canvas, Offset(home.dx, home.dy - 6), _seg(0.74, 1), _accent,
         n: 6, radius: 34, seed: 0.15);
-    _text(canvas, 'Home', Offset(home.dx, home.dy + 28), 9, _gray,
+    _text(canvas, 'Home', Offset(home.dx, home.dy + 28), 9, _stageSub,
         weight: FontWeight.w700, align: TextAlign.center);
 
     // ETA pill counts 12 -> 5 min
@@ -1678,7 +1687,7 @@ class MicroEcommercePainter extends CustomPainter {
         n: 7, radius: 52, seed: 0.3);
     _check(canvas, Offset(boxX + 40, boxY - 30), 14, _seg(0.78, 0.95), _green);
     if (_seg(0.82, 0.95) > 0) {
-      _text(canvas, 'Delivered', Offset(cx - 26, 14), 13, _ink,
+      _text(canvas, 'Delivered', Offset(cx - 26, 14), 13, _stageInk,
           weight: FontWeight.w900, align: TextAlign.center);
     }
   }
@@ -1931,7 +1940,7 @@ class MicroEcommercePainter extends CustomPainter {
 
     // old price, strike draws across
     final Offset oldPos = Offset(card.left + 118, card.top + 52);
-    _text(canvas, '\$249', oldPos, 19, _gray, weight: FontWeight.w800);
+    _text(canvas, '\$249', oldPos, 19, _stageSub, weight: FontWeight.w800);
     final double strike = _easeOut(_seg(0.34, 0.56));
     if (strike > 0) {
       canvas.drawLine(Offset(oldPos.dx - 3, oldPos.dy + 15),
@@ -2243,9 +2252,9 @@ class MicroEcommercePainter extends CustomPainter {
     // amount counts up
     final double amtP = _easeOut(_seg(0.36, 0.72));
     final int amt = (129 * amtP).round();
-    _text(canvas, '\$$amt', Offset(cx + 112, 30), 30, _ink,
+    _text(canvas, '\$$amt', Offset(cx + 112, 30), 30, _stageInk,
         weight: FontWeight.w900, align: TextAlign.center);
-    _text(canvas, 'paid', Offset(cx + 112, 64), 11, _gray,
+    _text(canvas, 'paid', Offset(cx + 112, 64), 11, _stageSub,
         weight: FontWeight.w700, align: TextAlign.center);
 
     // check draws itself inside a circle
@@ -2361,7 +2370,7 @@ class MicroEcommercePainter extends CustomPainter {
         ]));
     _gloss(canvas, homeGlass, 4, 0.55);
     canvas.drawCircle(Offset(homeDoor.right - 8, homeDoor.center.dy + 10), 3.2, _fill(_accent));
-    _text(canvas, 'You', Offset(homeDoor.center.dx, 118), 9.5, _gray,
+    _text(canvas, 'You', Offset(homeDoor.center.dx, 118), 9.5, _stageSub,
         weight: FontWeight.w700, align: TextAlign.center);
 
     // dashed return arc path
@@ -2426,7 +2435,7 @@ class MicroEcommercePainter extends CustomPainter {
     _box(canvas, boxPos, 50, 40, squash: squash);
     canvas.restore();
     // return label on box route
-    _text(canvas, '30-day returns', Offset(cx - 6, 12), 11, _gray,
+    _text(canvas, '30-day returns', Offset(cx - 6, 12), 11, _stageSub,
         weight: FontWeight.w800, align: TextAlign.center);
 
     _sparkles(canvas, Offset(store.center.dx, store.top + 18),

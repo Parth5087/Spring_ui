@@ -8,6 +8,195 @@ import 'package:flutter/services.dart';
 import '../core/glass.dart';
 import '../theme/spring_palettes.dart';
 
+// ---------------------------------------------------------------------------
+// Shared private polish helpers: staggered reveal and shimmer overlay.
+// Large local surfaces use the home-approved clear glass (GlassBox /
+// Glass.surface / springCard / springSurface) with theme ink; named
+// coloured styles (tilt-shine finishes, snack styles) keep their design.
+// ---------------------------------------------------------------------------
+
+/// Staggered entrance: fade + rise + settle, delayed by [index].
+/// Wraps existing content only — no reserved space — and honours
+/// reduced-motion by showing the settled state immediately.
+class _FeedReveal extends StatefulWidget {
+  const _FeedReveal({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_FeedReveal> createState() => _FeedRevealState();
+}
+
+class _FeedRevealState extends State<_FeedReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 540),
+  );
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _timer?.cancel();
+      _c.value = 1;
+    } else if (!_c.isAnimating && _c.value == 0) {
+      _timer = Timer(Duration(milliseconds: 70 * widget.index), () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) {
+        final eased = Curves.easeOutCubic.transform(_c.value);
+        return Opacity(
+          opacity: eased,
+          child: Transform.translate(
+            offset: Offset(0, 14 * (1 - eased)),
+            child: Transform.scale(
+              scale: 0.97 + 0.03 * eased,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// A soft light band sweeping across a loading surface (shimmer).
+/// Pure overlay: it never changes layout size.
+class _FeedShimmer extends StatefulWidget {
+  const _FeedShimmer({required this.radius});
+
+  final double radius;
+
+  @override
+  State<_FeedShimmer> createState() => _FeedShimmerState();
+}
+
+class _FeedShimmerState extends State<_FeedShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return const SizedBox.shrink();
+    }
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.radius),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return AnimatedBuilder(
+                animation: _c,
+                builder: (context, _) {
+                  final x = -110 + (constraints.maxWidth + 220) * _c.value;
+                  return Transform.translate(
+                    offset: Offset(x, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        width: 110,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0),
+                              Colors.white.withValues(
+                                alpha: context.springIsDark ? 0.10 : 0.35,
+                              ),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Flat spring-press chip used for small actions (spin / replay / undo).
+class _FeedPressChip extends StatelessWidget {
+  const _FeedPressChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.ink,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Color? ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = ink ?? context.springInk;
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: ink == null
+              ? context.springSurface
+              : ink!.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: colour.withValues(alpha: 0.14),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: colour),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: colour,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Shine finishes for [SpringTiltShineCard].
 enum SpringShineStyle {
   /// Soft light spot that follows the pointer.
@@ -454,10 +643,10 @@ class _SpringTiltShineCardState extends State<SpringTiltShineCard>
                 },
               ),
               const SizedBox(height: 10),
-              TextButton.icon(
-                onPressed: () => _spin.forward(from: 0),
-                icon: const Icon(Icons.threesixty_rounded, size: 18),
-                label: const Text('Spin'),
+              _FeedPressChip(
+                icon: Icons.threesixty_rounded,
+                label: 'Spin',
+                onTap: () => _spin.forward(from: 0),
               ),
             ],
           );
@@ -669,10 +858,13 @@ class _SpringClipChartState extends State<SpringClipChart>
       color: widget.color,
       child: Builder(
         builder: (context) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LayoutBuilder(
+          return GlassBox(
+            radius: 28,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LayoutBuilder(
                 builder: (context, constraints) {
                   final width = constraints.maxWidth;
                   return GestureDetector(
@@ -704,24 +896,30 @@ class _SpringClipChartState extends State<SpringClipChart>
                   );
                 },
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _scrub == null
-                        ? 'Drag to scrub'
-                        : 'Point ${_scrub! + 1}: '
-                            '${widget.points[_scrub!].toStringAsFixed(0)}',
-                    style: TextStyle(color: context.springSubInk),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _reveal.forward(from: 0),
-                    icon: const Icon(Icons.replay_rounded, size: 18),
-                    label: const Text('Replay'),
-                  ),
-                ],
-              ),
-            ],
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Sequential swap: old label out before new is read.
+                    SpringSequentialSwitcher(
+                      switchKey: _scrub ?? -1,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _scrub == null
+                            ? 'Drag to scrub'
+                            : 'Point ${_scrub! + 1}: '
+                                '${widget.points[_scrub!].toStringAsFixed(0)}',
+                        style: TextStyle(color: context.springSubInk),
+                      ),
+                    ),
+                    _FeedPressChip(
+                      icon: Icons.replay_rounded,
+                      label: 'Replay',
+                      onTap: () => _reveal.forward(from: 0),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -1361,21 +1559,15 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                     },
                     child: Transform.translate(
                       offset: Offset(0, _drag),
-                      child: Container(
+                      // Morphing container in clear glass: height,
+                      // width and radius travel together; accent icon
+                      // and flat chips keep the colour identity.
+                      child: SizedBox(
                         height: height,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(radius),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              context.springPrimary,
-                              context.springDeep,
-                            ],
-                          ),
-                        ),
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
+                        child: GlassBox(
+                          radius: radius,
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -1390,7 +1582,7 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                                   eased > 0.5
                                       ? Icons.close_rounded
                                       : Icons.open_in_full_rounded,
-                                  color: Colors.white70,
+                                  color: context.springSubInk,
                                 ),
                               ],
                             ),
@@ -1398,28 +1590,28 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                             Text(
                               widget.title,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: context.springInk,
                                 fontSize: ui.lerpDouble(20, 30, eased),
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             Text(
                               widget.subtitle,
-                              style: const TextStyle(color: Colors.white70),
+                              style: TextStyle(color: context.springSubInk),
                             ),
                             if (eased > 0.35) ...[
                               const SizedBox(height: 18),
                               Opacity(
                                 opacity:
                                     ((eased - 0.35) / 0.65).clamp(0.0, 1.0),
-                                child: const Text(
+                                child: Text(
                                   'The same card, grown into a page. '
                                   'Shared elements travelled with the '
                                   'morph instead of cross-fading, and a '
                                   'drag down hands its speed to the '
                                   'collapse.',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: context.springInk,
                                     height: 1.45,
                                   ),
                                 ),
@@ -1428,26 +1620,42 @@ class _SpringExpandableCardState extends State<SpringExpandableCard>
                               Wrap(
                                 spacing: 8,
                                 children: [
-                                  for (final chip in const [
-                                    'Spring physics',
-                                    'Drag to dismiss',
-                                    'Shared elements',
-                                  ])
-                                    Chip(
-                                      label: Text(chip),
-                                      backgroundColor:
-                                          Colors.white.withValues(
-                                        alpha: 0.18,
+                                  for (var i = 0; i < 3; i++)
+                                    _FeedReveal(
+                                      index: i,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: context.springSurface,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: context.springInk
+                                                .withValues(alpha: 0.10),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          const [
+                                            'Spring physics',
+                                            'Drag to dismiss',
+                                            'Shared elements',
+                                          ][i],
+                                          style: TextStyle(
+                                            color: context.springInk,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
-                                      labelStyle: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                      side: BorderSide.none,
                                     ),
                                 ],
                               ),
                             ],
                           ],
+                          ),
                         ),
                       ),
                     ),
@@ -1497,6 +1705,7 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
   double _pull = 0;
   bool _refreshing = false;
   bool _done = false;
+  int _refreshCount = 0;
   late final AnimationController _spin = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -1526,6 +1735,7 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
       setState(() {
         _refreshing = false;
         _done = true;
+        _refreshCount++;
       });
       await Future<void>.delayed(const Duration(milliseconds: 650));
       if (!mounted) return;
@@ -1582,17 +1792,10 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
               });
             },
             onVerticalDragEnd: (_) => _release(),
-            child: Container(
-              height: 300,
-              decoration: BoxDecoration(
-                color: context.springSurface,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: context.springInk.withValues(alpha: 0.10),
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
+            child: GlassBox(
+              radius: 24,
+              child: SizedBox(
+                height: 300,
                 child: Stack(
                   children: [
                     Positioned(
@@ -1640,30 +1843,49 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                       child: Column(
                         children: [
                           const SizedBox(height: 14),
-                          Text(
-                            _refreshing
-                                ? 'Refreshing…'
+                          SpringSequentialSwitcher(
+                            switchKey: _refreshing
+                                ? 'refreshing'
                                 : _done
-                                    ? 'Updated just now'
+                                    ? 'done'
                                     : _pull >= _trigger
-                                        ? 'Release to refresh'
-                                        : 'Pull down',
-                            style: TextStyle(
-                              color: context.springSubInk,
-                              fontWeight: FontWeight.w600,
+                                        ? 'release'
+                                        : 'pull',
+                            child: Text(
+                              _refreshing
+                                  ? 'Refreshing…'
+                                  : _done
+                                      ? 'Updated just now'
+                                      : _pull >= _trigger
+                                          ? 'Release to refresh'
+                                          : 'Pull down',
+                              style: TextStyle(
+                                color: context.springSubInk,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 10),
                           for (var i = 0; i < 4; i++)
-                            Container(
-                              margin: const EdgeInsets.fromLTRB(
-                                  16, 0, 16, 10),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: context.springOpaqueCard,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
+                            _FeedReveal(
+                              key: ValueKey('pull-row-$_refreshCount-$i'),
+                              index: i,
+                              child: Container(
+                                margin: const EdgeInsets.fromLTRB(
+                                    16, 0, 16, 10),
+                                decoration: BoxDecoration(
+                                  color: context.springSurface,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: context.springInk
+                                        .withValues(alpha: 0.08),
+                                  ),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Row(
                                 children: [
                                   CircleAvatar(
                                     backgroundColor: context.springPrimary
@@ -1684,13 +1906,20 @@ class _SpringPullRefreshState extends State<SpringPullRefresh>
                                       ),
                                     ),
                                   ),
-                                  Text(
-                                    '${i + 2}m',
-                                    style: TextStyle(
-                                      color: context.springSubInk,
+                                      Text(
+                                        '${i + 2}m',
+                                        style: TextStyle(
+                                          color: context.springSubInk,
+                                        ),
+                                      ),
+                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    // Shimmer sweep while refreshing.
+                                    if (_refreshing)
+                                      const _FeedShimmer(radius: 16),
+                                  ],
+                                ),
                               ),
                             ),
                         ],
@@ -1812,11 +2041,14 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
       color: widget.color,
       child: Builder(
         builder: (context) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: Listenable.merge([_fx, _shake]),
+          return GlassBox(
+            radius: 28,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedBuilder(
+                  animation: Listenable.merge([_fx, _shake]),
                 builder: (context, _) {
                   final shakeX = _phase == _OtpPhase.error
                       ? math.sin(_shake.value * math.pi * 6) *
@@ -1859,34 +2091,48 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
                   );
                 },
               ),
-              Text(
-                switch (_phase) {
-                  _OtpPhase.entering => 'Enter 1234 to verify',
-                  _OtpPhase.verifying => 'Verifying…',
-                  _OtpPhase.success => 'Verified & secured',
-                  _OtpPhase.error => 'Wrong code — try 1234',
-                },
-                style: TextStyle(
-                  color: _phase == _OtpPhase.error
-                      ? Colors.redAccent
-                      : context.springSubInk,
-                  fontWeight: FontWeight.w600,
+                SpringSequentialSwitcher(
+                  switchKey: _phase,
+                  child: Text(
+                    switch (_phase) {
+                      _OtpPhase.entering => 'Enter 1234 to verify',
+                      _OtpPhase.verifying => 'Verifying…',
+                      _OtpPhase.success => 'Verified & secured',
+                      _OtpPhase.error => 'Wrong code — try 1234',
+                    },
+                    style: TextStyle(
+                      color: _phase == _OtpPhase.error
+                          ? Colors.redAccent
+                          : context.springSubInk,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final key in const [
-                    '1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0',
-                  ])
-                    _key(context, key),
-                  _key(context, '↺', onTap: _reset),
-                ],
-              ),
-            ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (var i = 0; i < 11; i++)
+                      _FeedReveal(
+                        index: i ~/ 3,
+                        child: _key(
+                          context,
+                          const [
+                            '1', '2', '3', '4', '5', '6',
+                            '7', '8', '9', '⌫', '0',
+                          ][i],
+                        ),
+                      ),
+                    _FeedReveal(
+                      index: 3,
+                      child: _key(context, '↺', onTap: _reset),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -1956,17 +2202,18 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
             : context.springInk.withValues(alpha: 0.22);
     return Transform.translate(
       offset: offset,
-      child: Transform.scale(
+      child: AnimatedScale(
         scale: scale,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutBack,
         child: Container(
           width: 58,
           height: 68,
           margin: const EdgeInsets.symmetric(horizontal: 5),
-          decoration: BoxDecoration(
-            color: context.springOpaqueCard,
-            borderRadius: BorderRadius.circular(
-              widget.style == SpringFeedOtpStyle.sigil ? 29 : 16,
-            ),
+          decoration: Glass.surface(
+            radius: widget.style == SpringFeedOtpStyle.sigil ? 29 : 16,
+            brightness: Theme.of(context).brightness,
+          ).copyWith(
             border: Border.all(color: border, width: active ? 2.4 : 1.6),
             boxShadow: filled
                 ? [
@@ -2027,23 +2274,27 @@ class _SpringFeedOtpState extends State<SpringFeedOtp>
   }
 
   Widget _key(BuildContext context, String label, {VoidCallback? onTap}) {
-    return Material(
-      color: context.springSurface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap ?? () => _tap(label),
-        child: SizedBox(
-          width: 52,
-          height: 46,
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: context.springInk,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+    // Spring press on a flat glass-family key.
+    return PressScale(
+      haptic: false,
+      onTap: onTap ?? () => _tap(label),
+      child: Container(
+        width: 52,
+        height: 46,
+        decoration: BoxDecoration(
+          color: context.springSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: context.springInk.withValues(alpha: 0.08),
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: context.springInk,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -2358,6 +2609,7 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
   )..forward();
   bool _visible = true;
   double _dragX = 0;
+  int _replayCount = 0;
 
   @override
   void didUpdateWidget(SpringSnackBarView old) {
@@ -2365,6 +2617,7 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
     if (old.style != widget.style || old.type != widget.type) {
       _visible = true;
       _dragX = 0;
+      _replayCount++;
       _c.forward(from: 0);
     }
   }
@@ -2409,13 +2662,14 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
         builder: (context) {
           if (!_visible) {
             return Center(
-              child: ActionChip(
-                avatar: const Icon(Icons.replay_rounded, size: 18),
-                label: const Text('Show snackbar'),
-                onPressed: () {
+              child: _FeedPressChip(
+                icon: Icons.replay_rounded,
+                label: 'Show snackbar',
+                onTap: () {
                   setState(() {
                     _visible = true;
                     _dragX = 0;
+                    _replayCount++;
                   });
                   _c.forward(from: 0);
                 },
@@ -2442,7 +2696,10 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                         setState(() => _dragX = 0);
                       }
                     },
-                    onTap: () => _c.forward(from: 0),
+                    onTap: () {
+                      setState(() => _replayCount++);
+                      _c.forward(from: 0);
+                    },
                     child: _body(context, progress),
                   ),
                 ),
@@ -2483,9 +2740,17 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
         style == SpringSnackStyle.material ||
         style == SpringSnackStyle.nativeAlert ||
         style == SpringSnackStyle.materialSingleLine;
-    final ink = lightSurface
-        ? const Color(0xFF0F172A)
-        : glass && !dark
+    // Neutral styles sit on clear glass, so their ink follows the
+    // theme; coloured/named styles keep white (or dark on light type).
+    final neutralSurface = style == SpringSnackStyle.material ||
+        style == SpringSnackStyle.nativeAlert ||
+        style == SpringSnackStyle.materialSingleLine ||
+        style == SpringSnackStyle.outlined ||
+        style == SpringSnackStyle.minimal ||
+        style == SpringSnackStyle.slimLine;
+    final ink = neutralSurface || glass
+        ? context.springInk
+        : lightSurface
             ? const Color(0xFF0F172A)
             : Colors.white;
     final subInk = ink.withValues(alpha: 0.72);
@@ -2547,15 +2812,18 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
               ),
             ],
           ),
-        SpringSnackStyle.outlined => BoxDecoration(
-            color: context.springOpaqueCard,
-            borderRadius: BorderRadius.circular(radius),
+        SpringSnackStyle.outlined => Glass.surface(
+            radius: radius,
+            brightness: Theme.of(context).brightness,
+          ).copyWith(
             border: Border.all(color: typeColor, width: 1.8),
           ),
         SpringSnackStyle.minimal ||
         SpringSnackStyle.slimLine =>
-          BoxDecoration(
-            color: context.springOpaqueCard,
+          Glass.surface(
+            radius: radius,
+            brightness: Theme.of(context).brightness,
+          ).copyWith(
             border: Border(left: BorderSide(color: typeColor, width: 4)),
           ),
         SpringSnackStyle.dynamicIsland => BoxDecoration(
@@ -2565,9 +2833,11 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
         _ => BoxDecoration(
             color: glass
                 ? Colors.transparent
-                : lightSurface
-                    ? Colors.white
-                    : typeColor,
+                : neutralSurface
+                    ? context.springCard
+                    : lightSurface
+                        ? Colors.white
+                        : typeColor,
             borderRadius: BorderRadius.circular(radius),
             border: null,
             boxShadow: style == SpringSnackStyle.floating ||
@@ -2613,22 +2883,29 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
               ],
             )
           else
-            Container(
-              width: singleLine ? 28 : 38,
-              height: singleLine ? 28 : 38,
-              decoration: BoxDecoration(
-                color: ink.withValues(alpha: 0.16),
-                shape: style == SpringSnackStyle.pixel
-                    ? BoxShape.rectangle
-                    : BoxShape.circle,
+            _FeedReveal(
+              key: ValueKey('snack-icon-$_replayCount'),
+              index: 0,
+              child: Container(
+                width: singleLine ? 28 : 38,
+                height: singleLine ? 28 : 38,
+                decoration: BoxDecoration(
+                  color: ink.withValues(alpha: 0.16),
+                  shape: style == SpringSnackStyle.pixel
+                      ? BoxShape.rectangle
+                      : BoxShape.circle,
+                ),
+                child: Icon(_icon, color: ink, size: singleLine ? 17 : 21),
               ),
-              child: Icon(_icon, color: ink, size: singleLine ? 17 : 21),
             ),
           if (style != SpringSnackStyle.iconOnly) ...[
             const SizedBox(width: 12),
             Flexible(
-              child: singleLine
-                  ? Text(
+              child: _FeedReveal(
+                key: ValueKey('snack-text-$_replayCount'),
+                index: 1,
+                child: singleLine
+                    ? Text(
                       widget.message,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2660,12 +2937,13 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                             ),
                           ],
                         ),
-                        Text(
-                          widget.message,
-                          style: TextStyle(color: subInk, fontSize: 13),
-                        ),
-                      ],
-                    ),
+                          Text(
+                            widget.message,
+                            style: TextStyle(color: subInk, fontSize: 13),
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ],
           if (widget.actionLabel != null &&
@@ -2695,18 +2973,32 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                   ),
                 ],
               ),
-            TextButton(
-              onPressed: widget.onAction,
-              child: Text(
-                widget.actionLabel!,
-                style: TextStyle(color: ink, fontWeight: FontWeight.w800),
+            PressScale(
+              onTap: widget.onAction,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: ink.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  widget.actionLabel!,
+                  style: TextStyle(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
               ),
             ),
           ],
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: () => setState(() => _visible = false),
-            icon: Icon(Icons.close_rounded, color: subInk, size: 18),
+          PressScale(
+            onTap: () => setState(() => _visible = false),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(Icons.close_rounded, color: subInk, size: 18),
+            ),
           ),
         ],
       ),
@@ -2754,6 +3046,8 @@ class _SpringSnackBarViewState extends State<SpringSnackBarView>
                 ),
               ),
             content,
+            // Shimmer sheen sweep on the glass styles.
+            if (glass) _FeedShimmer(radius: radius),
             Positioned(
               left: 0,
               right: 0,

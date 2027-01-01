@@ -2,10 +2,13 @@ import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
-/// Premium healthcare micro-scenes: layered gradients, gloss, soft
-/// depth shadows, glow and drifting particles over detailed vectors.
+/// Premium healthcare micro-scenes on the host's clear-glass stage:
+/// layered gradients, gloss, soft depth shadows, glow and drifting
+/// particles over detailed vectors. No opaque stage fill is painted;
+/// free-floating labels follow the theme ink, light object panels
+/// keep their dark ink.
 ///
-/// The host draws the black header and the status pill in the bottom
+/// The host draws the header and the status pill in the bottom
 /// 34 logical pixels, so every scene keeps its artwork above that strip.
 /// Canvas is expected to be roughly 340 x 168. [t] runs from 0 to 1.
 class MicroHealthcarePainter extends CustomPainter {
@@ -18,9 +21,19 @@ class MicroHealthcarePainter extends CustomPainter {
   /// signature healthcare orange. Teal/red medical semantics stay.
   final Color? accent;
 
-  /// Dark-theme stage: background wash dims to a warm pearl so the
-  /// card sits inside the deep host frame without glaring.
+  /// Dark-theme glass stage: free-floating labels flip to light ink.
   final bool dark;
+
+  /// Ink for text sitting directly on the glass stage.
+  Color get stageInk => dark ? Colors.white : ink;
+
+  /// Secondary ink for text sitting directly on the glass stage.
+  Color get stageSub =>
+      dark ? Colors.white.withValues(alpha: 0.72) : slate;
+
+  /// Muted ink for text sitting directly on the glass stage.
+  Color get stageMuted =>
+      dark ? Colors.white.withValues(alpha: 0.55) : muted;
 
   Color get _accent => accent ?? orange;
   Color get _accentDark =>
@@ -485,23 +498,8 @@ class MicroHealthcarePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double w = size.width;
     final double h = size.height;
-    final Rect full = Rect.fromLTWH(0, 0, w, h);
-    canvas.drawRect(
-      full,
-      diagGradient(
-          full,
-          dark
-              ? const <Color>[
-                  Color(0xFFF6EBDB),
-                  Color(0xFFF0DFC6),
-                  Color(0xFFDDEEE4),
-                ]
-              : const <Color>[
-                  Color(0xFFFFFBF5),
-                  Color(0xFFFFF3E2),
-                  Color(0xFFF0FDF9),
-                ]),
-    );
+    // No opaque stage fill: the host clear glass shows through;
+    // only the coloured ambient glows/dots/particles are painted.
     radialGlow(canvas, Offset(w * 0.16, h * 0.10), 150, amber, 0.20);
     radialGlow(canvas, Offset(w * 0.88, h * 0.92), 150, teal, 0.12);
     radialGlow(canvas, Offset(w * 0.62, h * 0.02), 110, rose, 0.10);
@@ -635,9 +633,9 @@ class MicroHealthcarePainter extends CustomPainter {
     ring(canvas, heartAt, 27.0 * beat, _accent.withValues(alpha: 0.22), 1.2);
     drawHeart(canvas, heartAt, 19.0 * beat, red);
     final int bpm = lerp(58, 72, easeOut(seg(0.12, 0.82))).round();
-    txt(canvas, bpm.toString(), const Offset(282, 94), 27, ink, center: true, weight: FontWeight.w900);
+    txt(canvas, bpm.toString(), const Offset(282, 94), 27, stageInk, center: true, weight: FontWeight.w900);
     txt(canvas, 'BPM', const Offset(282, 114), 9, _accentDark, center: true, weight: FontWeight.w900);
-    txt(canvas, 'Resting', const Offset(282, 126), 8.5, muted, center: true, weight: FontWeight.w600);
+    txt(canvas, 'Resting', const Offset(282, 126), 8.5, stageMuted, center: true, weight: FontWeight.w600);
     for (int i = 0; i < 2; i++) {
       final double ringP = clamp01((t * 1.25 + i * 0.5) % 1.0);
       ring(canvas, heartAt, lerp(30, 52, ringP),
@@ -792,7 +790,7 @@ class MicroHealthcarePainter extends CustomPainter {
     gloss(canvas, bottle, 13, 0.14);
     gloss(canvas, cap, 6, 0.20);
     particles(canvas, const Offset(190, 58), 8, 118, 42, amber, 2.9);
-    txt(canvas, '2x daily', const Offset(271, 132), 8.5, slate, center: true, weight: FontWeight.w700);
+    txt(canvas, '2x daily', const Offset(271, 132), 8.5, stageSub, center: true, weight: FontWeight.w700);
   }
 
   // 2 ---------------------------------------------------------------------
@@ -925,7 +923,7 @@ class MicroHealthcarePainter extends CustomPainter {
     radialGlow(canvas, center, 74, _accent, 0.16);
     particles(canvas, center, 10, 86, 56, teal, 4.1);
     sparkle(canvas, Offset(center.dx - 62, 96), 3.4, amber, 0.4 + pulse(1.6, 0.2) * 0.6);
-    txt(canvas, 'DNA', Offset(center.dx, 132), 8.5, slate, center: true, weight: FontWeight.w900);
+    txt(canvas, 'DNA', Offset(center.dx, 132), 8.5, stageSub, center: true, weight: FontWeight.w900);
     sparkle(canvas, const Offset(104, 22), 4, amber, 0.65);
     sparkle(canvas, const Offset(238, 108), 3.5, teal, 0.55);
   }
@@ -1126,7 +1124,7 @@ class MicroHealthcarePainter extends CustomPainter {
       );
       if (major) {
         final int label = 96 + (i ~/ 3) * 2;
-        txt(canvas, label.toString(), Offset(151, y), 8, slate, weight: FontWeight.w700);
+        txt(canvas, label.toString(), Offset(151, y), 8, stageSub, weight: FontWeight.w700);
       }
     }
     line(canvas, Offset(124, columnTop), Offset(145, columnTop), _accentDark, 1.4);
@@ -1144,13 +1142,13 @@ class MicroHealthcarePainter extends CustomPainter {
       );
     }
     final double value = lerp(96.4, 98.6, rise);
-    txt(canvas, 'BODY TEMP', const Offset(250, 30), 8.5, muted, center: true, weight: FontWeight.w900);
+    txt(canvas, 'BODY TEMP', const Offset(250, 30), 8.5, stageMuted, center: true, weight: FontWeight.w900);
     txt(
       canvas,
       value.toStringAsFixed(1) + '°F',
       const Offset(250, 58),
       34,
-      ink,
+      stageInk,
       center: true,
       weight: FontWeight.w900,
     );
@@ -1170,7 +1168,7 @@ class MicroHealthcarePainter extends CustomPainter {
     canvas.drawPath(check, stroke(Colors.white, 2.0));
     txt(canvas, 'Normal', Offset(status.center.dx + 10, status.center.dy), 11, green, center: true, weight: FontWeight.w900);
     canvas.restore();
-    txt(canvas, 'Healthy range', const Offset(250, 120), 8.5, muted, center: true, weight: FontWeight.w600);
+    txt(canvas, 'Healthy range', const Offset(250, 120), 8.5, stageMuted, center: true, weight: FontWeight.w600);
     radialGlow(canvas, bulb, 46, _accent, 0.26);
     gloss(canvas, tube, 12, 0.18);
     for (int i = 0; i < 5; i++) {
@@ -1575,7 +1573,7 @@ class MicroHealthcarePainter extends CustomPainter {
     radialGlow(canvas, center, 72, _accent, 0.20);
     gloss(canvas, record, 14, 0.08);
     particles(canvas, center, 8, 76, 54, amber, 9.8);
-    txt(canvas, 'Care ready', const Offset(104, 132), 8.5, slate, center: true, weight: FontWeight.w800);
+    txt(canvas, 'Care ready', const Offset(104, 132), 8.5, stageSub, center: true, weight: FontWeight.w800);
   }
 
   // 8 ---------------------------------------------------------------------
@@ -1662,7 +1660,7 @@ class MicroHealthcarePainter extends CustomPainter {
     }
     final bool breathingIn = t < 0.5;
     final String label = breathingIn ? 'Breathe in' : 'Breathe out';
-    txt(canvas, label, Offset(center.dx, 124), 12, ink, center: true, weight: FontWeight.w900);
+    txt(canvas, label, Offset(center.dx, 124), 12, stageInk, center: true, weight: FontWeight.w900);
     final Rect track = Rect.fromLTWH(center.dx - 42, 112, 84, 4);
     canvas.drawRRect(rr(track, 2), fill(_accentSoft));
     final double phaseP = breathingIn ? seg(0.0, 0.5) : seg(0.5, 1.0);
