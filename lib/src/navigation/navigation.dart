@@ -1168,7 +1168,7 @@ class _ReorderStopsState extends State<ReorderStops> {
           margin: EdgeInsets.only(bottom: i == _stops.length - 1 ? 0 : 10),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: context.springOpaqueCard,
+            color: context.springCard,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
                 color: context.springPrimary.withValues(alpha: 0.16)),
@@ -1538,34 +1538,25 @@ class _OriginMenuState extends State<OriginMenu> {
                   child: AnimatedOpacity(
                     opacity: _open ? 1 : 0.35,
                     duration: const Duration(milliseconds: 300),
-                    child: Container(
-                      width: 238,
+                    child: GlassBox(
+                      radius: 20,
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: context.springOpaqueCard,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color:
-                                context.springPrimary.withValues(alpha: 0.18)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: context.springDeep.withValues(
-                                alpha: context.springIsDark ? 0.45 : 0.18),
-                            blurRadius: 26,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
-                      ),
-                      child: Column(
+                      child: SizedBox(
+                        width: 238,
+                        child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _menuItem(Icons.edit_rounded, 'Rename Layer', '⌘R'),
-                          _menuItem(Icons.copy_rounded, 'Duplicate', '⌘D'),
+                          _menuItem(Icons.edit_rounded, 'Rename Layer', '⌘R',
+                              index: 0),
+                          _menuItem(Icons.copy_rounded, 'Duplicate', '⌘D',
+                              index: 1),
                           _menuItem(
-                              Icons.palette_rounded, 'Copy Styles', '⌥C'),
+                              Icons.palette_rounded, 'Copy Styles', '⌥C',
+                              index: 2),
                           _menuItem(Icons.delete_rounded, 'Delete', '⌫',
-                              danger: true),
+                              danger: true, index: 3),
                         ],
+                        ),
                       ),
                     ),
                   ),
@@ -1618,10 +1609,23 @@ class _OriginMenuState extends State<OriginMenu> {
   }
 
   Widget _menuItem(IconData icon, String label, String shortcut,
-      {bool danger = false}) {
+      {bool danger = false, int index = 0}) {
     final selected = _selected == label;
     final tint = danger ? SpringColors.danger : context.springPrimary;
-    return PressScale(
+    // Staggered reveal as the menu opens: each row fades/slides in
+    // a beat after the one above it (Interval delay, no timers).
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: _open ? 1 : 0),
+      duration: const Duration(milliseconds: 460),
+      curve: Interval(index * 0.14, 1, curve: Curves.easeOutCubic),
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 10),
+          child: child,
+        ),
+      ),
+      child: PressScale(
       onTap: () => setState(() => _selected = label),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
@@ -1676,6 +1680,7 @@ class _OriginMenuState extends State<OriginMenu> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -2274,23 +2279,9 @@ class _SpringLaunchPinState extends State<SpringLaunchPin> {
                 child: AnimatedOpacity(
                   opacity: _launched ? 1 : 0.35,
                   duration: const Duration(milliseconds: 300),
-                  child: Container(
-                    width: double.infinity,
+                  child: GlassBox(
+                    radius: 26,
                     padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: context.springOpaqueCard,
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(
-                          color: context.springPrimary.withValues(alpha: 0.18)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.springDeep.withValues(
-                              alpha: context.springIsDark ? 0.45 : 0.18),
-                          blurRadius: 28,
-                          offset: const Offset(0, 14),
-                        ),
-                      ],
-                    ),
                     child: Row(
                       children: [
                         Container(
@@ -2546,7 +2537,7 @@ class _GooeyFabMenuState extends State<GooeyFabMenu> {
                                 shape: BoxShape.circle,
                                 gradient: _selected == i
                                     ? context.springFlood
-                                    : _flatGradient(context.springOpaqueCard),
+                                    : _flatGradient(context.springCard),
                                 border: Border.all(
                                   color: context.springPrimary
                                       .withValues(alpha: 0.22),
@@ -2713,7 +2704,7 @@ class _RadialMenuState extends State<RadialMenu> {
                               shape: BoxShape.circle,
                               gradient: _selected == i
                                   ? context.springFlood
-                                  : _flatGradient(context.springOpaqueCard),
+                                  : _flatGradient(context.springCard),
                               border: Border.all(
                                 color: context.springPrimary
                                     .withValues(alpha: 0.22),
@@ -2819,11 +2810,10 @@ class _ElasticDrawerState extends State<ElasticDrawer> {
       borderRadius: BorderRadius.circular(30),
       child: Container(
         height: 225,
-        decoration: BoxDecoration(
-          color: context.springSurface,
-          border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.16),
-          ),
+        decoration: Glass.surface(
+          radius: 30,
+          brightness:
+              context.springIsDark ? Brightness.dark : Brightness.light,
         ),
         child: Stack(
           children: [
@@ -3453,11 +3443,10 @@ class _LabelNavBarState extends State<LabelNavBar> {
     final active = _dragIndex ?? widget.index;
     return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: Container(
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: context.springSurface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.14)),
+      decoration: Glass.surface(
+        radius: 24,
+        brightness:
+            context.springIsDark ? Brightness.dark : Brightness.light,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -3480,17 +3469,39 @@ class _LabelNavBarState extends State<LabelNavBar> {
             },
             child: Stack(
               children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutCubic,
-                  left: slot * active,
-                  top: 0,
-                  bottom: 0,
-                  width: slot,
+                // Viscous lens: spring overshoot with a slight
+                // stretch while travelling, left clamped inside the
+                // bar so first/last slots never poke out.
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: slot * active),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 480),
+                  curve: Curves.easeOutBack,
+                  builder: (context, value, child) {
+                    final maxLeft = slot * (widget.items.length - 1);
+                    final left = value.clamp(0.0, maxLeft);
+                    final travel =
+                        ((slot * active - value).abs() / slot).clamp(0.0, 1.0);
+                    return Positioned(
+                      left: left,
+                      top: 0,
+                      bottom: 0,
+                      width: slot,
+                      child: Transform.scale(
+                        scaleX: 1 + travel * 0.06,
+                        child: child,
+                      ),
+                    );
+                  },
                   child: Container(
                     decoration: BoxDecoration(
-                      color: context.springOpaqueCard,
+                      color: context.springCard,
                       borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                            alpha: context.springIsDark ? 0.35 : 0.8),
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: SpringColors.deep.withValues(alpha: 0.14),
@@ -3588,11 +3599,10 @@ class _TopSegmentNavState extends State<TopSegmentNav> {
     final active = _dragIndex ?? widget.index;
     return springCustomize(color: widget.color, height: widget.height, child: Container(
       padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: context.springSurface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.14)),
+      decoration: Glass.surface(
+        radius: 999,
+        brightness:
+            context.springIsDark ? Brightness.dark : Brightness.light,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -3776,22 +3786,11 @@ class SideRailNav extends StatelessWidget {
 
 BoxDecoration _navBarDecoration(BuildContext context,
     {double radius = 999, bool shadow = true}) {
-  return BoxDecoration(
-    color: context.springOpaqueCard,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-        color: context.springPrimary.withValues(alpha: 0.16)),
-    boxShadow: shadow
-        ? [
-            BoxShadow(
-              color: Colors.black
-                  .withValues(alpha: context.springIsDark ? 0.35 : 0.10),
-              blurRadius: 22,
-              offset: const Offset(0, 9),
-            ),
-          ]
-        : null,
+  final glass = Glass.surface(
+    radius: radius,
+    brightness: context.springIsDark ? Brightness.dark : Brightness.light,
   );
+  return shadow ? glass : glass.copyWith(boxShadow: const []);
 }
 
 Widget _navIcon(BuildContext context, NavItem item, bool selected,
@@ -4217,7 +4216,7 @@ class _GooeyCenterNavBarState extends State<GooeyCenterNavBar> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
-                    color: context.springOpaqueCard,
+                    color: context.springSurface,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                         color:
@@ -4345,7 +4344,7 @@ class _SaggingBallNavBarState extends State<SaggingBallNavBar> {
                   child: CustomPaint(
                     painter: _SagPainter(
                       centreX: centre,
-                      fill: context.springOpaqueCard,
+                      fill: context.springCard,
                       rim: context.springPrimary.withValues(alpha: 0.16),
                     ),
                   ),
@@ -4546,9 +4545,7 @@ class _WavyNavBarState extends State<WavyNavBar> {
                   child: CustomPaint(
                     painter: _WavePainter(
                       centreX: animCentre,
-                      fill: context.springIsDark
-                          ? const Color(0xFF141C2E)
-                          : context.springOpaqueCard,
+                      fill: context.springCard,
                       rim: context.springPrimary.withValues(alpha: 0.14),
                     ),
                   ),
@@ -5078,20 +5075,9 @@ class _WipeClipper extends CustomClipper<Rect> {
 
 BoxDecoration _premiumNavSurface(BuildContext context,
     {double radius = 24}) {
-  return BoxDecoration(
-    color: context.springOpaqueCard,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-        color: context.springPrimary
-            .withValues(alpha: context.springIsDark ? 0.24 : 0.14)),
-    boxShadow: [
-      BoxShadow(
-        color:
-            context.springDeep.withValues(alpha: context.springIsDark ? 0.35 : 0.12),
-        blurRadius: 22,
-        offset: const Offset(0, 9),
-      ),
-    ],
+  return Glass.surface(
+    radius: radius,
+    brightness: context.springIsDark ? Brightness.dark : Brightness.light,
   );
 }
 
@@ -5492,7 +5478,7 @@ class _OrbitNavBarState extends State<OrbitNavBar>
                                                   : null,
                                               color: active
                                                   ? null
-                                                  : context.springOpaqueCard,
+                                                  : context.springCard,
                                               shape: BoxShape.circle,
                                               border: Border.all(
                                                   color: context.springPrimary
@@ -6549,11 +6535,10 @@ class _GooeyTabsState extends State<GooeyTabs> with _TabDrag<GooeyTabs> {
   Widget build(BuildContext context) {
     return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 54,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.springSurface,
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.18)),
+      decoration: Glass.surface(
+        radius: 999,
+        brightness:
+            context.springIsDark ? Brightness.dark : Brightness.light,
       ),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -6790,11 +6775,10 @@ class _IconExpandTabsState extends State<IconExpandTabs> {
     return springCustomize(color: widget.color, height: widget.height, iconSize: widget.iconSize, child: Container(
       height: 58,
       padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.springSurface,
-        border: Border.all(
-            color: context.springPrimary.withValues(alpha: 0.18)),
+      decoration: Glass.surface(
+        radius: 999,
+        brightness:
+            context.springIsDark ? Brightness.dark : Brightness.light,
       ),
       child: Row(
         children: [
@@ -6913,7 +6897,7 @@ class _PillSlideTabsState extends State<PillSlideTabs>
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
-                        color: context.springSurface,
+                        color: context.springCard,
                         border: Border.all(
                           color: context.springPrimary
                               .withValues(alpha: 0.22),
@@ -7038,7 +7022,7 @@ class _SegmentedGlassTabsState extends State<SegmentedGlassTabs>
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        color: context.springOpaqueCard,
+                        color: context.springCard,
                         border: Border.all(
                           color: context.springPrimary
                               .withValues(alpha: 0.30),
@@ -7523,12 +7507,10 @@ class _Flip3DTabsState extends State<Flip3DTabs>
   Widget build(BuildContext context) {
     return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 58,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.springSurface,
-        border: Border.all(
-          color: context.springPrimary.withValues(alpha: 0.18),
-        ),
+      decoration: Glass.surface(
+        radius: 999,
+        brightness:
+            context.springIsDark ? Brightness.dark : Brightness.light,
       ),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -7842,13 +7824,11 @@ class _ParticleBurstTabsState extends State<ParticleBurstTabs>
                       top: 13,
                       height: 58,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: context.springSurface,
-                          border: Border.all(
-                            color: context.springPrimary
-                                .withValues(alpha: 0.18),
-                          ),
+                        decoration: Glass.surface(
+                          radius: 999,
+                          brightness: context.springIsDark
+                              ? Brightness.dark
+                              : Brightness.light,
                         ),
                       ),
                     ),
@@ -8026,12 +8006,10 @@ class _TextScrambleTabsState extends State<TextScrambleTabs>
   Widget build(BuildContext context) {
     return springCustomize(color: widget.color, height: widget.height, child: Container(
       height: 58,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.springSurface,
-        border: Border.all(
-          color: context.springPrimary.withValues(alpha: 0.22),
-        ),
+      decoration: Glass.surface(
+        radius: 999,
+        brightness:
+            context.springIsDark ? Brightness.dark : Brightness.light,
       ),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -9013,12 +8991,11 @@ class _ScrollHideToolbarState extends State<ScrollHideToolbar> {
               borderRadius: BorderRadius.circular(28),
               child: Container(
                 height: 248,
-                decoration: BoxDecoration(
-                  color: context.springSurface,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: context.springPrimary.withValues(alpha: 0.20),
-                  ),
+                decoration: Glass.surface(
+                  radius: 28,
+                  brightness: context.springIsDark
+                      ? Brightness.dark
+                      : Brightness.light,
                 ),
                 child: Stack(
                   children: [
@@ -9417,7 +9394,7 @@ class _CommandPaletteBarState extends State<CommandPaletteBar> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            color: context.springSurface,
+            color: context.springCard,
             border: Border.all(
               color: context.springPrimary.withValues(alpha: 0.16),
             ),
@@ -10095,12 +10072,11 @@ class _StickySectionListState extends State<StickySectionList> {
               borderRadius: BorderRadius.circular(28),
               child: Container(
                 height: 262,
-                decoration: BoxDecoration(
-                  color: context.springSurface,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: context.springPrimary.withValues(alpha: 0.20),
-                  ),
+                decoration: Glass.surface(
+                  radius: 28,
+                  brightness: context.springIsDark
+                      ? Brightness.dark
+                      : Brightness.light,
                 ),
                 child: Stack(
                   children: [
@@ -10239,7 +10215,7 @@ class _StickySectionListState extends State<StickySectionList> {
           borderRadius: BorderRadius.circular(17),
           gradient: active
               ? context.springFlood
-              : _flatGradient(context.springOpaqueCard),
+              : _flatGradient(context.springSurface),
           border: Border.all(
             color: context.springPrimary.withValues(alpha: 0.16),
           ),

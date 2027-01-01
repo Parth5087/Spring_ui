@@ -236,7 +236,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                 duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.fromLTRB(8, 6, 18, 6),
                 decoration: BoxDecoration(
-                  color: context.springOpaqueCard,
+                  color: context.springCard,
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(
                       color: up ? context.springPrimary : context.springSubInk.withValues(alpha: 0.25),
@@ -331,7 +331,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                 duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic,
                 width: wide ? double.infinity : 64, height: 64,
                 decoration: BoxDecoration(
-                  color: context.springOpaqueCard, borderRadius: BorderRadius.circular(99),
+                  color: context.springCard, borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: context.springPrimary.withValues(alpha: wide ? 0.7 : 0.25), width: 1.6),
                   boxShadow: [BoxShadow(color: context.springPrimary.withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 8))],
                 ),
@@ -354,13 +354,14 @@ class _SpringModernInputState extends State<SpringModernInput>
               child: _open
                   ? Padding(padding: const EdgeInsets.only(top: 10), child: Column(children: [
                       for (final s in ['Liquid glass', 'Premium animation', 'Spring physics'])
-                        GestureDetector(
+                        PressScale(
                           onTap: () { _controller.text = s; _changed(s); },
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                            decoration: BoxDecoration(color: context.springSurface,
-                                borderRadius: BorderRadius.circular(16)),
+                            decoration: BoxDecoration(color: context.springCard,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: context.springPrimary.withValues(alpha: 0.14))),
                             child: Row(children: [
                               Icon(Icons.trending_up_rounded, color: context.springPrimary, size: 19),
                               const SizedBox(width: 12),
@@ -445,7 +446,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                       margin: EdgeInsets.symmetric(horizontal: done ? 1 : 4),
                       transform: Matrix4.translationValues(0, i < code.length && !done ? -6 : 0, 0),
                       decoration: BoxDecoration(
-                        color: done ? Colors.transparent : context.springOpaqueCard,
+                        color: done ? Colors.transparent : context.springCard,
                         shape: BoxShape.circle,
                         border: done ? null : Border.all(
                             color: i == code.length ? context.springPrimary
@@ -491,7 +492,7 @@ class _SpringModernInputState extends State<SpringModernInput>
                     margin: const EdgeInsets.symmetric(horizontal: 11),
                     decoration: BoxDecoration(shape: BoxShape.circle,
                         gradient: i < pin.length ? context.springFlood : null,
-                        color: i < pin.length ? null : context.springOpaqueCard,
+                        color: i < pin.length ? null : context.springCard,
                         border: Border.all(color: context.springPrimary.withValues(alpha: 0.5), width: 1.6)),
                     child: i < pin.length
                         ? const Icon(Icons.check_rounded, color: Colors.white, size: 13) : null),
@@ -501,7 +502,8 @@ class _SpringModernInputState extends State<SpringModernInput>
             for (final row in const [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']])
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (final k in row)
-                  Padding(padding: const EdgeInsets.all(5), child: GestureDetector(
+                  Padding(padding: const EdgeInsets.all(5), child: PressScale(
+                    haptic: false,
                     onTap: k.isEmpty ? null : () {
                       HapticFeedback.selectionClick();
                       var v = _controller.text;
@@ -516,9 +518,9 @@ class _SpringModernInputState extends State<SpringModernInput>
                     child: AnimatedContainer(duration: const Duration(milliseconds: 220),
                       width: 66, height: 56, alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: k.isEmpty ? Colors.transparent : context.springOpaqueCard,
+                        color: k.isEmpty ? Colors.transparent : context.springCard,
                         borderRadius: BorderRadius.circular(20),
-                        border: k.isEmpty ? null : Border.all(color: context.springSubInk.withValues(alpha: 0.18)),
+                        border: k.isEmpty ? null : Border.all(color: context.springSubInk.withValues(alpha: 0.30)),
                         boxShadow: k.isEmpty ? const [] : [BoxShadow(
                             color: Colors.black.withValues(alpha: context.springIsDark ? 0.3 : 0.07),
                             blurRadius: 12, offset: const Offset(0, 5))],
@@ -530,7 +532,8 @@ class _SpringModernInputState extends State<SpringModernInput>
         // 08 — giant centred amount, step pills on both sides.
         case SpringInputStyle.amountRoll:
           final amount = int.tryParse(_controller.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-          Widget step(IconData icon, int delta) => GestureDetector(
+          Widget step(IconData icon, int delta) => PressScale(
+                haptic: false,
                 onTap: () {
                   HapticFeedback.selectionClick();
                   _controller.text = '${math.max(0, amount + delta)}';
@@ -556,7 +559,7 @@ class _SpringModernInputState extends State<SpringModernInput>
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
               for (final v in [100, 250, 500, 1000])
-                GestureDetector(
+                PressScale(
                   onTap: () { _controller.text = '$v'; _changed('$v'); },
                   child: AnimatedContainer(duration: const Duration(milliseconds: 280),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -584,7 +587,7 @@ class _SpringModernInputState extends State<SpringModernInput>
               duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
               padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
               decoration: BoxDecoration(
-                color: context.springOpaqueCard,
+                color: context.springCard,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                     color: _focused || _open
@@ -660,7 +663,8 @@ class _SpringModernInputState extends State<SpringModernInput>
                               builder: (context, t, child) => Transform.translate(
                                   offset: Offset((1 - t) * -26, 0),
                                   child: Opacity(opacity: t.clamp(0, 1), child: child)),
-                              child: GestureDetector(
+                              child: PressScale(
+                                haptic: false,
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   setState(() { _selected = i; _open = false; });
@@ -709,7 +713,7 @@ class _SpringModernInputState extends State<SpringModernInput>
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 9, runSpacing: 9, crossAxisAlignment: WrapCrossAlignment.center, children: [
               for (var i = 0; i < _tags.length; i++)
-                GestureDetector(
+                PressScale(
                   onTap: () => setState(() => _tags.removeAt(i)),
                   child: AnimatedContainer(duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack,
                     padding: EdgeInsets.symmetric(horizontal: 14 + (i % 3) * 3, vertical: 9 + (i % 2) * 3),
@@ -758,9 +762,12 @@ class _SpringModernInputState extends State<SpringModernInput>
           final has = _controller.text.trim().isNotEmpty;
           return AnimatedContainer(
             duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+            transform: Matrix4.diagonal3Values(
+                _focused ? 1.012 : 1, _focused ? 1.012 : 1, 1),
+            transformAlignment: Alignment.center,
             padding: const EdgeInsets.fromLTRB(18, 7, 7, 7),
             decoration: BoxDecoration(
-              color: context.springOpaqueCard,
+              color: context.springCard,
               borderRadius: BorderRadius.circular(99),
               border: Border.all(
                   color: _focused
@@ -814,7 +821,7 @@ class _SpringModernInputState extends State<SpringModernInput>
               duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
               padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
               decoration: BoxDecoration(
-                color: context.springOpaqueCard, borderRadius: BorderRadius.circular(24),
+                color: context.springCard, borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                     color: _validEmail
                         ? context.springPrimary
@@ -1042,13 +1049,13 @@ class _SpringModernInputState extends State<SpringModernInput>
                           builder: (context, t, child) => Transform.translate(
                               offset: Offset((1 - t) * (i.isEven ? -36 : 36), 0),
                               child: Opacity(opacity: t.clamp(0, 1), child: child)),
-                          child: GestureDetector(
+                          child: PressScale(
                             onTap: () { setState(() { _selected = i; _open = false; }); _changed(_options[i]); },
                             child: Container(
                               margin: EdgeInsets.only(bottom: 8, left: i * 10.0, right: (3 - i) * 10.0),
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                               decoration: BoxDecoration(
-                                  color: context.springOpaqueCard, borderRadius: BorderRadius.circular(16),
+                                  color: context.springCard, borderRadius: BorderRadius.circular(16),
                                   border: Border.all(color: i == _selected
                                       ? context.springPrimary : context.springSubInk.withValues(alpha: 0.18), width: 1.5)),
                               child: Row(children: [
@@ -1107,7 +1114,7 @@ class _SpringModernInputState extends State<SpringModernInput>
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(color: context.springOpaqueCard, borderRadius: BorderRadius.circular(18),
+              decoration: BoxDecoration(color: context.springCard, borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22), width: 1.6)),
               child: Row(children: [
                 Icon(Icons.credit_card_rounded, color: context.springPrimary),
@@ -1129,8 +1136,11 @@ class _SpringModernInputState extends State<SpringModernInput>
           return Column(children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+              transform: Matrix4.diagonal3Values(
+                  _focused ? 1.012 : 1, _focused ? 1.012 : 1, 1),
+              transformAlignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(color: context.springOpaqueCard,
+              decoration: BoxDecoration(color: context.springCard,
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(
                       color: _focused ? context.springPrimary : context.springSubInk.withValues(alpha: 0.22),
@@ -1160,13 +1170,14 @@ class _SpringModernInputState extends State<SpringModernInput>
                           builder: (context, t, child) => Transform.translate(
                               offset: Offset(0, (1 - t) * 14),
                               child: Opacity(opacity: t.clamp(0, 1), child: child)),
-                          child: GestureDetector(
+                          child: PressScale(
                             onTap: () { _controller.text = hits[i]; _focus.unfocus(); _changed(hits[i]); },
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              decoration: BoxDecoration(color: context.springSurface,
-                                  borderRadius: BorderRadius.circular(18)),
+                              decoration: BoxDecoration(color: context.springCard,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: context.springPrimary.withValues(alpha: 0.14))),
                               child: Row(children: [
                                 _gradCircle(context, Icons.place_rounded, size: 34),
                                 const SizedBox(width: 12),

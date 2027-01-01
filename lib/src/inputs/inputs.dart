@@ -2454,8 +2454,10 @@ class _ChatComposerState extends State<ChatComposer> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 17),
                   decoration: BoxDecoration(
-                    color: context.springSurface,
+                    color: context.springCard,
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: context.springPrimary.withValues(alpha: 0.16)),
                   ),
                   child: TextField(
                     controller: _controller,
@@ -2512,7 +2514,18 @@ class _RadioBloomState extends State<RadioBloom> {
     return Column(
       children: [
         for (var i = 0; i < _options.length; i++)
-          Padding(
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: Duration(milliseconds: 420 + i * 90),
+            curve: Curves.easeOutCubic,
+            builder: (context, t, child) => Opacity(
+              opacity: t.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, (1 - t) * 14),
+                child: child,
+              ),
+            ),
+            child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: PressScale(
               onTap: () => setState(() => _index = i),
@@ -2524,7 +2537,7 @@ class _RadioBloomState extends State<RadioBloom> {
                   borderRadius: BorderRadius.circular(20),
                   color: i == _index
                       ? context.springPrimary.withValues(alpha: 0.14)
-                      : context.springOpaqueCard,
+                      : context.springCard,
                   border: Border.all(
                     color: i == _index
                         ? context.springPrimary
@@ -2593,6 +2606,7 @@ class _RadioBloomState extends State<RadioBloom> {
                   ],
                 ),
               ),
+            ),
             ),
           ),
       ],
@@ -2943,7 +2957,7 @@ class _SpringCheckboxState extends State<SpringCheckbox>
                           width: 30,
                           height: 30,
                           decoration: BoxDecoration(
-                            color: context.springOpaqueCard,
+                            color: context.springCard,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: Color.lerp(
@@ -5224,7 +5238,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: context.springOpaqueCard,
+          color: context.springCard,
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
               color: context.springSubInk.withValues(alpha: 0.45), width: 2),
@@ -5263,7 +5277,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: Color.lerp(context.springOpaqueCard, primary, e),
+                color: Color.lerp(context.springCard, primary, e),
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(
                     color: Color.lerp(
@@ -5317,7 +5331,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
           width: 27,
           height: 27,
           decoration: BoxDecoration(
-            color: Color.lerp(context.springOpaqueCard, primary, e),
+            color: Color.lerp(context.springCard, primary, e),
             borderRadius: BorderRadius.circular(8 + 6 * e),
             border: Border.all(
                 color: Color.lerp(
@@ -5368,7 +5382,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
               width: 28 + 9 * squash,
               height: 28 - 6 * squash,
               decoration: BoxDecoration(
-                color: Color.lerp(context.springOpaqueCard, primary, e),
+                color: Color.lerp(context.springCard, primary, e),
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(9 + 7 * squash),
                   topRight: Radius.circular(9 + 3 * squash),
@@ -5398,7 +5412,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: context.springOpaqueCard,
+          color: context.springCard,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
               color: primary.withValues(alpha: 0.45 + 0.55 * e),
@@ -5459,7 +5473,7 @@ Widget _premiumCheckboxBox(BuildContext context, SpringCheckboxStyle style,
         e<0.04?outlineBox():filledBox(),
       ]));
     case SpringCheckboxStyle.drawPathCheck:
-      return SizedBox(width:48,height:48,child:Center(child:Container(width:32,height:32,decoration:BoxDecoration(color:context.springOpaqueCard,borderRadius:BorderRadius.circular(10),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.45),primary,e)!,width:2)),child:CustomPaint(painter:_DrawPathCheckPainter(t,primary)))));
+      return SizedBox(width:48,height:48,child:Center(child:Container(width:32,height:32,decoration:BoxDecoration(color:context.springCard,borderRadius:BorderRadius.circular(10),border:Border.all(color:Color.lerp(context.springSubInk.withValues(alpha:.45),primary,e)!,width:2)),child:CustomPaint(painter:_DrawPathCheckPainter(t,primary)))));
     case SpringCheckboxStyle.starBurstCheck:
       final burst=math.sin(e*math.pi);
       return SizedBox(width:48,height:48,child:Stack(alignment:Alignment.center,clipBehavior:Clip.hardEdge,children:[
@@ -5620,7 +5634,7 @@ class _QuantityDial extends StatelessWidget {
           height: 78,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: context.springOpaqueCard,
+            color: context.springCard,
             border: Border.all(
                 color: palette.primary.withValues(alpha: 0.22)),
             boxShadow: [
@@ -6096,7 +6110,7 @@ class _QuantityElasticMercuryState extends State<_QuantityElasticMercury> {
                   height: 54,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
-                    color: context.springOpaqueCard,
+                    color: context.springCard,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                         color: palette.primary.withValues(alpha: 0.28)),
@@ -6237,7 +6251,7 @@ class _QuantityCoinStack extends StatelessWidget {
           width: 182,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: context.springOpaqueCard,
+            color: context.springCard,
             borderRadius: BorderRadius.circular(999),
             border:
                 Border.all(color: palette.primary.withValues(alpha: 0.24)),
@@ -6380,7 +6394,7 @@ class _QuantityStretchDragState extends State<_QuantityStretchDrag> {
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
-                  color: context.springOpaqueCard,
+                  color: context.springCard,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                       color: palette.primary.withValues(alpha: 0.26)),
@@ -6539,7 +6553,7 @@ class _QuantityBlurRollState extends State<_QuantityBlurRoll> {
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: context.springOpaqueCard,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: palette.primary.withValues(alpha: 0.26)),
         boxShadow: [
@@ -6638,7 +6652,7 @@ class _QuantityLiquidFill extends StatelessWidget {
       width: 206,
       height: 60,
       decoration: BoxDecoration(
-        color: context.springOpaqueCard,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: palette.primary.withValues(alpha: 0.30)),
       ),
@@ -7055,7 +7069,7 @@ class _QuantityHoldRepeatState extends State<_QuantityHoldRepeat> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
       decoration: BoxDecoration(
-        color: context.springOpaqueCard,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(999),
         border:
             Border.all(color: palette.primary.withValues(alpha: 0.22)),
@@ -7316,7 +7330,7 @@ class _QuantityWaveNumberState extends State<_QuantityWaveNumber>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
       decoration: BoxDecoration(
-        color: context.springOpaqueCard,
+        color: context.springCard,
         borderRadius: BorderRadius.circular(999),
         border:
             Border.all(color: palette.primary.withValues(alpha: 0.22)),
@@ -7476,16 +7490,12 @@ class _QuantityGlassLensState extends State<_QuantityGlassLens>
   Widget build(BuildContext context) {
     final palette = _paletteOf(context, widget.color);
     final dark = context.springIsDark;
-    return Container(
-      width: 216,
-      height: 68,
-      decoration: BoxDecoration(
-        color: context.springOpaqueCard,
-        borderRadius: BorderRadius.circular(999),
-        border:
-            Border.all(color: palette.primary.withValues(alpha: 0.22)),
-      ),
-      child: Stack(
+    return GlassBox(
+      radius: 999,
+      child: SizedBox(
+        width: 216,
+        height: 68,
+        child: Stack(
         alignment: Alignment.center,
         children: [
           // Tick marks the lens glides over.
@@ -7568,6 +7578,7 @@ class _QuantityGlassLensState extends State<_QuantityGlassLens>
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -7602,14 +7613,11 @@ class _QuantityScrollPickerState extends State<_QuantityScrollPicker> {
         while (_drag >= 26) { _drag -= 26; _set(widget.value - 1); }
       },
       onVerticalDragEnd: (_) => setState(() => _drag = 0),
-      child: Container(
-        width: 150, height: 132,
-        decoration: BoxDecoration(
-          color: context.springOpaqueCard,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: palette.primary.withValues(alpha: 0.25)),
-        ),
-        child: Stack(alignment: Alignment.center, children: [
+      child: GlassBox(
+        radius: 28,
+        child: SizedBox(
+          width: 150, height: 132,
+          child: Stack(alignment: Alignment.center, children: [
           Container(height: 44, margin: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(gradient: palette.flood,
               borderRadius: BorderRadius.circular(16))),
@@ -7627,7 +7635,8 @@ class _QuantityScrollPickerState extends State<_QuantityScrollPicker> {
           ]),
           const Positioned(top: 4, child: Icon(Icons.keyboard_arrow_up_rounded, size: 18)),
           const Positioned(bottom: 4, child: Icon(Icons.keyboard_arrow_down_rounded, size: 18)),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -7654,7 +7663,7 @@ class _QuantityQuickPresets extends StatelessWidget {
               width: 52, height: 44, alignment: Alignment.center,
               decoration: BoxDecoration(
                 gradient: value == n ? palette.flood : null,
-                color: value == n ? null : context.springOpaqueCard,
+                color: value == n ? null : context.springSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: palette.primary.withValues(alpha: 0.30)),
               ),
@@ -7738,7 +7747,7 @@ class _QuantityCaseUnitState extends State<_QuantityCaseUnit> {
     final step = _cases ? 12 : 1;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 200, height: 42, padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: context.springOpaqueCard,
+        decoration: BoxDecoration(color: context.springCard,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: palette.primary.withValues(alpha: 0.25))),
         child: Stack(children: [
@@ -7907,7 +7916,7 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
       height: 30,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: context.springOpaqueCard,
+        color: context.springCard,
         border: Border.all(
           color: Color.lerp(context.springSubInk.withValues(alpha: 0.4),
               palette.primary, e)!,
@@ -8024,7 +8033,7 @@ class _SpringRadioState<T> extends State<SpringRadio<T>>
           height: 30,
           decoration: BoxDecoration(
             gradient: e > 0.02 ? palette.flood : null,
-            color: e > 0.02 ? null : context.springOpaqueCard,
+            color: e > 0.02 ? null : context.springCard,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: Color.lerp(context.springSubInk.withValues(alpha: 0.4),
@@ -8819,7 +8828,11 @@ class _SpringSliderState extends State<SpringSlider> {
                 left: thumbX - 17,
                 top: 7,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  transform: Matrix4.diagonal3Values(
+                      _dragging ? 1.15 : 1, _dragging ? 1.15 : 1, 1),
+                  transformAlignment: Alignment.center,
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(

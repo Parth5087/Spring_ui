@@ -643,15 +643,20 @@ extension SpringThemeColors on BuildContext {
       ? Colors.white.withValues(alpha: 0.72)
       : SpringColors.navy;
 
-  /// Card/bar surface: white in light mode, smoked glass in dark mode.
+  /// Card/bar surface: clear glass fill in both themes — translucent
+  /// neutral white so the backdrop shows through, never an opaque
+  /// white panel in light mode and never palette tinted. Pair with a
+  /// bright rim (see [Glass.surface]) for the full glass read; large
+  /// cards that need real blur use [GlassBox] instead.
   Color get springCard => springIsDark
-      ? Colors.white.withValues(alpha: 0.10)
-      : Colors.white;
+      ? Colors.white.withValues(alpha: 0.055)
+      : Colors.white.withValues(alpha: 0.42);
 
-  /// Soft card/row surface colour for the current brightness.
+  /// Soft card/row surface colour for the current brightness: the
+  /// same clear glass family, one step quieter than [springCard].
   Color get springSurface => springIsDark
-      ? Colors.white.withValues(alpha: 0.08)
-      : SpringColors.surface;
+      ? Colors.white.withValues(alpha: 0.04)
+      : Colors.white.withValues(alpha: 0.30);
 
   /// Fully opaque card colour. Use where a translucent surface would
   /// let content behind show through, e.g. a swipe-to-delete row
