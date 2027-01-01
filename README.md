@@ -1,12 +1,12 @@
 # Spring UI
 
-**100+ premium, spring-animated Flutter widgets** — liquid glass navigation,
+**390 premium, spring-animated Flutter widget demos in 21 categories** — liquid glass navigation,
 buttons, inputs, charts, loaders and effects. Zero dependencies, dark and
 light themes, and motion that stays smooth on every phone.
 
 ## Features
 
-- **100+ widgets** in one import — navigation, inputs, feedback, charts,
+- **390 demos in 21 categories** in one import — navigation, inputs, feedback, charts,
   loaders and custom-painted effects
 - **Spring physics everywhere** — elastic pills, squash toggles, gooey
   menus, rubber-band overscroll

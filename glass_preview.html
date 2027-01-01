@@ -27,18 +27,51 @@ h1{color:#4584F7;margin:0;font-size:34px}.sub{opacity:.75;font-weight:700;margin
 .dark .bump{background:linear-gradient(180deg,rgba(42,42,46,.85),rgba(34,34,37,.85))}
 .disc{position:absolute;bottom:52px;width:50px;height:50px;border-radius:50%;background:linear-gradient(180deg,#2A2C34,#101218);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
 .dark .disc{background:linear-gradient(180deg,#fff,#E8EAF0);color:#101218}
+
+@keyframes press{0%,100%{transform:scale(1)}50%{transform:scale(.96)}}
+@keyframes lensmove{0%,100%{transform:translateX(0) scaleX(1)}25%{transform:translateX(70px) scaleX(1.25)}50%{transform:translateX(140px)}75%{transform:translateX(210px) scaleX(1.25)}}
+@keyframes fillbar{0%,100%{width:25%}50%{width:82%}}
+@keyframes rolld{0%,70%,100%{transform:translateY(0);opacity:1}80%{transform:translateY(-12px);opacity:0}85%{transform:translateY(12px);opacity:0}95%{transform:translateY(0);opacity:1}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes slideknob{0%,100%{left:4px}55%,75%{left:calc(100% - 48px)}}
+.stage2{margin-top:22px}.stage2 h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin:18px 0 8px}
+.pillbtn{display:inline-block;padding:8px 18px;border-radius:99px;background:#4584F7;color:#fff;font-weight:700;animation:press 2.4s ease-in-out infinite}
+.lensbar{position:relative;height:56px;border-radius:99px;display:flex;align-items:center;justify-content:space-around;font-size:20px}
+.lens{position:absolute;left:10px;top:6px;width:64px;height:44px;border-radius:99px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.14);animation:lensmove 5s ease-in-out infinite}
+.fillbar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:10px}.fillbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4584F7,#7db1ff);animation:fillbar 3.2s ease-in-out infinite}
+.rolld{display:inline-block;animation:rolld 2.8s ease-in-out infinite}
+.shim{height:14px;border-radius:7px;margin:8px 0;background:linear-gradient(90deg,rgba(127,127,127,.18) 25%,rgba(127,127,127,.42) 50%,rgba(127,127,127,.18) 75%);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
+.slidebox{position:relative;height:52px;border-radius:99px;margin-top:12px}.slidebox b{position:absolute;inset:0;display:grid;place-items:center;opacity:.7;font-size:14px}
+.knob{position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:50%;background:#4584F7;color:#fff;display:grid;place-items:center;animation:slideknob 3.6s ease-in-out infinite}
+.pad{padding:16px;margin-bottom:12px}.big{font-size:32px;font-weight:800}
 </style></head><body><div><div class="phone light"><h1>Spring UI</h1><div class="sub">390 premium animated widgets</div>
 <div class="glass search">⌕&nbsp; Search 390 widgets…</div>
 <div class="glass palette"><b>Colour palette</b> <span class="dim">Spring Blue</span><div class="dots"><div class="dot" style="background:#4584F7"></div><div class="dot" style="background:#3c4a63"></div><div class="dot" style="background:#a03a4a"></div><div class="dot" style="background:#55684f"></div><div class="dot" style="background:#8a6552"></div><div class="dot" style="background:#2e9e77"></div></div><div class="dim small">The signature Spring UI blue</div></div>
-<div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">35 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div>
-<div class="notchlabel">03 Liquid Notch — first / last slot</div>
+<div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">34 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div>
+
+<div class="stage2">
+<h3>Inputs — clear glass field</h3><div class="glass pad"><b>Email</b><div class="dim">parth@example.com</div><div class="fillbar"><i></i></div></div>
+<h3>Navigation — viscous lens</h3><div class="glass lensbar"><div class="lens"></div><span>⌂</span><span>◎</span><span>♡</span><span>☰</span></div>
+<h3>Date &amp; Time — per-digit roll</h3><div class="glass pad"><div class="big">10:4<span class="rolld">5</span> AM</div><div class="dim">Fakt badlayelo ank fare che</div></div>
+<h3>Buttons + Feedback — spring press / slide</h3><div class="glass pad"><span class="pillbtn">Press · 0.96</span><div class="glass slidebox"><b>Slide to confirm</b><div class="knob">→</div></div></div>
+<h3>Effects + Feed + Micro — shimmer</h3><div class="glass pad"><div class="shim" style="width:70%"></div><div class="shim" style="width:45%"></div></div>
+</div>
+<div class="notchlabel">Stage 2 overnight — local only, not committed</div>
 <div class="notchwrap"><div class="bump" style="left:38px"></div><div class="disc" style="left:34px">⌂</div><div class="bar"><span></span><span>⌕</span><span>🔖</span><span>👤</span></div></div>
 <div class="notchwrap"><div class="bump" style="right:38px"></div><div class="disc" style="right:34px">👤</div><div class="bar"><span>⌂</span><span>⌕</span><span>🔖</span><span></span></div></div>
 </div><div class="label">light theme · neutral depth background · clear glass · notch inside bar</div></div><div><div class="phone dark"><h1>Spring UI</h1><div class="sub">390 premium animated widgets</div>
 <div class="glass search">⌕&nbsp; Search 390 widgets…</div>
 <div class="glass palette"><b>Colour palette</b> <span class="dim">Spring Blue</span><div class="dots"><div class="dot" style="background:#4584F7"></div><div class="dot" style="background:#3c4a63"></div><div class="dot" style="background:#a03a4a"></div><div class="dot" style="background:#55684f"></div><div class="dot" style="background:#8a6552"></div><div class="dot" style="background:#2e9e77"></div></div><div class="dim small">The signature Spring UI blue</div></div>
-<div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">35 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div>
-<div class="notchlabel">03 Liquid Notch — first / last slot</div>
+<div class="grid"><div class="glass card"><div class="tile"></div><h2>Navigation Bars</h2><p>Only bottom bars and rails</p><div class="count">34 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Tabs</h2><p>Only tab bars and segments</p><div class="count">19 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Toggles</h2><p>Only switches, every style</p><div class="count">27 widgets</div></div><div class="glass card"><div class="tile"></div><h2>Checkbox & Radio</h2><p>Only checkboxes and radios</p><div class="count">22 widgets</div></div></div>
+
+<div class="stage2">
+<h3>Inputs — clear glass field</h3><div class="glass pad"><b>Email</b><div class="dim">parth@example.com</div><div class="fillbar"><i></i></div></div>
+<h3>Navigation — viscous lens</h3><div class="glass lensbar"><div class="lens"></div><span>⌂</span><span>◎</span><span>♡</span><span>☰</span></div>
+<h3>Date &amp; Time — per-digit roll</h3><div class="glass pad"><div class="big">10:4<span class="rolld">5</span> AM</div><div class="dim">Fakt badlayelo ank fare che</div></div>
+<h3>Buttons + Feedback — spring press / slide</h3><div class="glass pad"><span class="pillbtn">Press · 0.96</span><div class="glass slidebox"><b>Slide to confirm</b><div class="knob">→</div></div></div>
+<h3>Effects + Feed + Micro — shimmer</h3><div class="glass pad"><div class="shim" style="width:70%"></div><div class="shim" style="width:45%"></div></div>
+</div>
+<div class="notchlabel">Stage 2 overnight — local only, not committed</div>
 <div class="notchwrap"><div class="bump" style="left:38px"></div><div class="disc" style="left:34px">⌂</div><div class="bar"><span></span><span>⌕</span><span>🔖</span><span>👤</span></div></div>
 <div class="notchwrap"><div class="bump" style="right:38px"></div><div class="disc" style="right:34px">👤</div><div class="bar"><span>⌂</span><span>⌕</span><span>🔖</span><span></span></div></div>
 </div><div class="label">dark theme · neutral depth background · clear glass · notch inside bar</div></div></body></html>
