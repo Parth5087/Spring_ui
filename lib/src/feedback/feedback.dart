@@ -10,11 +10,11 @@ import '../effects/effects.dart';
 import '../theme/spring_colors.dart';
 import '../theme/spring_palettes.dart';
 
-/// Deep pill surface for toasts / call / offline / bell / tooltip.
+/// Dark palette shade for glyphs sitting on the accent/amber fill
+/// (Undo button, warning badge), where white would wash out.
 ///
-/// Always a dark palette shade (never [BuildContext.springSubInk], which
-/// turns near-white in dark theme and would hide the white text on it),
-/// so white copy stays readable in both themes and follows the palette.
+/// Big feedback surfaces (toast, undo, call, offline, bell, banner)
+/// are clear GlassBox with theme ink instead of a dark pill.
 Color _feedbackPill(BuildContext context) =>
     context.springPalette.shades[1];
 
@@ -127,27 +127,12 @@ class _LiveIslandState extends State<LiveIsland>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 320),
-                      transitionBuilder: (child, animation) => ClipRect(
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                                  begin: const Offset(0, 0.7),
-                                  end: Offset.zero)
-                              .animate(CurvedAnimation(
-                                  parent: animation,
-                                  curve: Curves.easeOutCubic)),
-                          child: FadeTransition(
-                              opacity: animation, child: child),
-                        ),
-                      ),
-                      child: Text(_etaText,
-                          key: ValueKey<String>(_etaText),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900)),
-                    ),
+                    // Per-digit roll: only the changed second moves.
+                    SpringRollingText(_etaText,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900)),
                     Text('MIN · LIVE',
                         style: TextStyle(
                             color: context.springAccent,
@@ -378,17 +363,9 @@ class _ReactionDockState extends State<ReactionDock>
                         child: Container(
                           width: 68,
                           padding: const EdgeInsets.symmetric(vertical: 5),
-                          decoration: BoxDecoration(
-                            color: _feedbackPill(context),
-                            borderRadius: BorderRadius.circular(999),
-                            boxShadow: [
-                              BoxShadow(
-                                color: context.springDeep
-                                    .withValues(alpha: 0.30),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
+                          decoration: Glass.surface(
+                            radius: 999,
+                            brightness: Theme.of(context).brightness,
                           ),
                           child: AnimatedSwitcher(
                             duration: const Duration(milliseconds: 200),
@@ -396,8 +373,8 @@ class _ReactionDockState extends State<ReactionDock>
                               _names[_selected],
                               key: ValueKey<int>(_selected),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.springInk,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -748,18 +725,15 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                       ],
                     ),
                   )
-                : Container(
-                    key: ValueKey('closed'),
-                    width: double.infinity,
+                : GlassBox(
+                    key: const ValueKey('closed'),
+                    radius: 26,
                     padding: const EdgeInsets.symmetric(vertical: 26),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      color: context.springSurface,
-                      border: Border.all(
-                          color: context.springAccent.withValues(alpha: 0.7),
-                          width: 1.6),
-                    ),
-                    child: Column(
+                    borderColor:
+                        context.springAccent.withValues(alpha: 0.7),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
                       children: [
                         Text('🎁 Gift card',
                             style: TextStyle(
@@ -768,6 +742,7 @@ class _ParticleGiftCardState extends State<ParticleGiftCard>
                         Text('Tap to reveal',
                             style: TextStyle(color: context.springSubInk)),
                       ],
+                      ),
                     ),
                   ),
           ),
@@ -914,27 +889,17 @@ class _ToastStackState extends State<ToastStack> {
                     child: Transform.translate(
                         offset: Offset(0, (1 - t) * 18), child: child),
                   ),
-                  child: Container(
+                  child: GlassBox(
+                  radius: 22,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                  decoration: BoxDecoration(
-                    color: _feedbackPill(context),
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _feedbackPill(context).withValues(alpha: 0.35),
-                        blurRadius: 22,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
                   child: Row(
                     children: [
                       Container(
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
+                          color: context.springSurface,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(_toasts[i].$3,
@@ -948,19 +913,21 @@ class _ToastStackState extends State<ToastStack> {
                             Text(_toasts[i].$1,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: Colors.white,
+                                style: TextStyle(
+                                    color: context.springInk,
                                     fontWeight: FontWeight.w900)),
                             Text(_toasts[i].$2,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: Colors.white70, fontSize: 11)),
+                                style: TextStyle(
+                                    color: context.springSubInk,
+                                    fontSize: 11)),
                           ],
                         ),
                       ),
-                      const Text('now',
-                          style: TextStyle(color: Colors.white54, fontSize: 11)),
+                      Text('now',
+                          style: TextStyle(
+                              color: context.springMutedIcon, fontSize: 11)),
                     ],
                   ),
                   ),
@@ -1028,19 +995,9 @@ class _UndoCountdownState extends State<UndoCountdown> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
+        GlassBox(
+          radius: 24,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-          decoration: BoxDecoration(
-            color: _feedbackPill(context),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: _feedbackPill(context).withValues(alpha: 0.35),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
           child: Row(
             children: [
               SizedBox(
@@ -1062,15 +1019,16 @@ class _UndoCountdownState extends State<UndoCountdown> {
                         strokeWidth: 4,
                         strokeCap: StrokeCap.round,
                         backgroundColor:
-                            Colors.white.withValues(alpha: 0.18),
+                            context.springSubInk.withValues(alpha: 0.18),
                         valueColor: AlwaysStoppedAnimation<Color>(_undone
                             ? SpringColors.successGreen
                             : context.springAccent),
                       ),
                     ),
                     Text(_undone ? '✓' : '$_seconds',
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w900)),
+                        style: TextStyle(
+                            color: context.springInk,
+                            fontWeight: FontWeight.w900)),
                   ],
                 ),
               ),
@@ -1094,12 +1052,13 @@ class _UndoCountdownState extends State<UndoCountdown> {
                       child: Text(
                           _undone ? 'Trip restored' : 'Trip deleted',
                           key: ValueKey<bool>(_undone),
-                          style: const TextStyle(
-                              color: Colors.white,
+                          style: TextStyle(
+                              color: context.springInk,
                               fontWeight: FontWeight.w900)),
                     ),
-                    const Text('Saturday extra trip moved to trash',
-                        style: TextStyle(color: Colors.white70, fontSize: 11)),
+                    Text('Saturday extra trip moved to trash',
+                        style: TextStyle(
+                            color: context.springSubInk, fontSize: 11)),
                   ],
                 ),
               ),
@@ -1325,22 +1284,13 @@ class _DynamicCallState extends State<DynamicCall>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AnimatedContainer(
-              duration: Duration(milliseconds: 520),
+              duration: const Duration(milliseconds: 520),
               curve: Curves.easeOutCubic,
               width: _connected ? 250 : 120,
               height: 62,
+              child: GlassBox(
+              radius: 999,
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: _feedbackPill(context),
-                boxShadow: [
-                  BoxShadow(
-                    color: _feedbackPill(context).withValues(alpha: 0.35),
-                    blurRadius: 24,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-              ),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 380),
                 switchInCurve: Curves.easeOutCubic,
@@ -1385,18 +1335,19 @@ class _DynamicCallState extends State<DynamicCall>
                         ),
                         const Spacer(),
                         Text(time,
-                            style: const TextStyle(
-                                color: Colors.white,
+                            style: TextStyle(
+                                color: context.springInk,
                                 fontWeight: FontWeight.w900)),
                       ],
                     )
-                  : const Center(
-                      key: ValueKey<String>('ended'),
+                  : Center(
+                      key: const ValueKey<String>('ended'),
                       child: Text('Ended',
                           style: TextStyle(
-                              color: Colors.white70,
+                              color: context.springSubInk,
                               fontWeight: FontWeight.w800)),
                     ),
+              ),
               ),
             ),
             const SizedBox(width: 14),
@@ -1609,29 +1560,19 @@ class _OfflineBannerState extends State<OfflineBanner> {
           ),
           child: Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: Container(
-              width: double.infinity,
+            child: GlassBox(
+              radius: 20,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              decoration: BoxDecoration(
-                color: _feedbackPill(context),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: _feedbackPill(context).withValues(alpha: 0.30),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
               child: Row(
                 children: [
                   Icon(Icons.wifi_off_rounded, color: context.springAccent),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                         'You are offline — showing the latest saved information',
                         style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w700)),
+                            color: context.springInk,
+                            fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -1839,20 +1780,11 @@ class _BellRingState extends State<BellRing>
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
+            GlassBox(
+              radius: 30,
+              child: SizedBox(
               width: 92,
               height: 92,
-              decoration: BoxDecoration(
-                color: _feedbackPill(context),
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: _feedbackPill(context).withValues(alpha: 0.4),
-                    blurRadius: 26,
-                    offset: const Offset(0, 14),
-                  ),
-                ],
-              ),
               child: AnimatedBuilder(
                 animation: _ring,
                 builder: (context, child) => Transform.rotate(
@@ -1864,6 +1796,7 @@ class _BellRingState extends State<BellRing>
                 ),
                 child: Icon(Icons.notifications_rounded,
                     color: context.springAccent, size: 46),
+              ),
               ),
             ),
             Positioned(
@@ -2270,13 +2203,10 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
           setState(() => _pull = 0);
         }
       },
-      child: Container(
+      child: GlassBox(
+        radius: 30,
+        child: SizedBox(
         height: 215,
-        decoration: BoxDecoration(
-          color: context.springCard,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: context.springPrimary.withValues(alpha: 0.15)),
-        ),
         child: Column(
           children: [
             AnimatedContainer(
@@ -2366,6 +2296,7 @@ class _PullRefreshOrbState extends State<PullRefreshOrb>
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -3444,14 +3375,11 @@ class SpringRatingStars extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTapDown: onChanged == null ? null : (d) => _pickAt(d.localPosition.dx, width),
           onHorizontalDragUpdate: onChanged == null ? null : (d) => _pickAt(d.localPosition.dx, width),
-          child: Container(
+          child: GlassBox(
+            radius: 999,
+            borderColor: palette.primary.withValues(alpha: 0.28),
+            child: SizedBox(
             width: width, height: 72,
-            decoration: BoxDecoration(
-              color: context.springCard,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: palette.primary.withValues(alpha: 0.28)),
-              boxShadow: [BoxShadow(color: palette.primary.withValues(alpha: 0.16), blurRadius: 20, offset: const Offset(0, 8))],
-            ),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (var i = 1; i <= max; i++)
                 TweenAnimationBuilder<double>(
@@ -3495,7 +3423,19 @@ class SpringRatingStars extends StatelessWidget {
                             final a = k * math.pi / 3 + i * 0.4;
                             return Transform.translate(
                               offset: Offset(math.cos(a) * (14 + 18 * t), math.sin(a) * (14 + 18 * t)),
-                              child: Opacity(opacity: (1 - t) * 0.9, child: Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: k.isEven ? palette.primary : palette.deep))),
+                              child: Opacity(
+                              opacity: (1 - t) * 0.9,
+                              child: Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: k.isEven
+                                      ? palette.primary
+                                      : palette.deep,
+                                ),
+                              ),
+                            ),
                             );
                           },
                         ),
@@ -3512,6 +3452,7 @@ class SpringRatingStars extends StatelessWidget {
                   ]),
                 ),
             ]),
+            ),
           ),
         );
       }),
@@ -3821,15 +3762,30 @@ class _SpringSkeletonShimmerState extends State<SpringSkeletonShimmer>
     final base = widget.color ?? context.springPrimary;
     final block = context.springSubInk.withValues(
         alpha: context.springIsDark ? 0.22 : 0.1);
-    Widget bar(double widthFactor, double height) {
-      return FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: widthFactor,
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: block,
-            borderRadius: BorderRadius.circular(999),
+    Widget bar(double widthFactor, double height, int index) {
+      // Staggered reveal: bars rise in one after another, then the
+      // shimmer sweep travels across the settled skeleton.
+      final delay = index * 90;
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 480 + delay),
+        curve: Interval(delay / (480 + delay), 1, curve: Curves.easeOutCubic),
+        builder: (context, t, child) => Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 8),
+            child: child,
+          ),
+        ),
+        child: FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: widthFactor,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: block,
+              borderRadius: BorderRadius.circular(999),
+            ),
           ),
         ),
       );
@@ -3837,15 +3793,9 @@ class _SpringSkeletonShimmerState extends State<SpringSkeletonShimmer>
 
     return Semantics(
       label: 'Loading',
-      child: Container(
+      child: GlassBox(
+        radius: 26,
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: context.springCard,
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(
-            color: context.springSubInk.withValues(alpha: 0.1),
-          ),
-        ),
         child: AnimatedBuilder(
           animation: _sweep,
           builder: (context, child) {
@@ -3884,10 +3834,16 @@ class _SpringSkeletonShimmerState extends State<SpringSkeletonShimmer>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    bar(0.55, 16),
+                    bar(0.55, 16, 0),
                     const SizedBox(height: 12),
                     for (var i = 0; i < widget.lines; i++) ...[
-                      bar(i == widget.lines - 1 ? 0.42 : (0.92 - i * 0.08).clamp(0.3, 0.92), 11),
+                      bar(
+                        i == widget.lines - 1
+                            ? 0.42
+                            : (0.92 - i * 0.08).clamp(0.3, 0.92),
+                        11,
+                        i + 1,
+                      ),
                       if (i < widget.lines - 1) const SizedBox(height: 9),
                     ],
                   ],
@@ -3979,13 +3935,10 @@ class SpringStatusBanner extends StatelessWidget {
         opacity: t.clamp(0.0, 1.0),
         child: Transform.translate(offset: Offset(0, (1 - t) * 14), child: child),
       ),
-      child: Container(
+      child: GlassBox(
+      radius: 22,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: base.withValues(alpha: context.springIsDark ? 0.18 : 0.1),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: base.withValues(alpha: 0.45), width: 1.3),
-      ),
+      borderColor: base.withValues(alpha: 0.55),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

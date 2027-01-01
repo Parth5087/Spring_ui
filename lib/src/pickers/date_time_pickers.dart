@@ -138,18 +138,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   String get _weekdayLabel =>
       _weekFull[DateTime(_year, _month + 1, _day.clamp(1, _daysInMonth)).weekday - 1];
 
-  /// Clean glass card: thin rim, one soft shadow (no streaks).
-  BoxDecoration _card(BuildContext context, {double radius = 24}) => BoxDecoration(
-        color: context.springOpaqueCard,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: context.springIsDark
-              ? Colors.white.withValues(alpha: 0.14)
-              : context.springPrimary.withValues(alpha: 0.10),
-          width: 0.8,
-        ),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.28 : 0.06), blurRadius: 16, offset: const Offset(0, 6))],
-      );
+  // Big picker cards are GlassBox (clear glass); small cells and
+  // tracks stay flat springSurface/springCard. Coloured scenes
+  // (paper, sky, sundial, water) keep their own design surfaces.
 
   /// Always a gradient (flood / tint / surface pair) so AnimatedContainer
   /// lerps gradient-to-gradient and never muddies through a flat colour.
@@ -206,9 +197,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
   }
 
   Widget _cell(BuildContext context, String text, bool selected, VoidCallback onTap, {bool inRange = false, double height = 44, bool enabled = true, bool check = false}) {
-    return GestureDetector(
-      onTap: enabled ? () { HapticFeedback.selectionClick(); onTap(); } : null,
-      child: AnimatedScale(
+    // Spring press (PressScale: ~0.96 + haptic) around the selected
+    // pop; disabled cells stay still so they read as unavailable.
+    final inner = AnimatedScale(
         scale: selected ? 1.05 : 1,
         duration: const Duration(milliseconds: 340),
         curve: Curves.easeOutBack,
@@ -247,8 +238,9 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 : Text(text),
           ),
         ),
-      ),
     );
+    if (!enabled) return inner;
+    return PressScale(onTap: onTap, child: inner);
   }
 
   /// Value pill rolls (slide + scale) on change — never fades out.
@@ -501,7 +493,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)),
           ]));
         case SpringDateTimeStyle.wheelDate:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Pick a date', '$_day ${_months[_month]} $_year'),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -516,13 +508,14 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
           ]));
         case SpringDateTimeStyle.weekStrip:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'This week', 'Dec $_day'),
             const SizedBox(height: 14),
             SingleChildScrollView(controller: _weekScroll, scrollDirection: Axis.horizontal, physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.only(top: 8, bottom: 4),
               child: Row(children: [
-                for (var i = 0; i < 14; i++) Padding(padding: const EdgeInsets.only(right: 8), child: _rise(i, GestureDetector(
+                for (var i = 0; i < 14; i++) Padding(padding: const EdgeInsets.only(right: 8), child: _rise(i, PressScale(
+                  haptic: false,
                   onTap: () => _pickDay(i + 10),
                   // Fixed height: the selected day lifts, tilts and grows
                   // inside its slot, so the strip never reserves space.
@@ -559,7 +552,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
               ])),
           ]));
         case SpringDateTimeStyle.monthYear:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Month & year', '${_months[_month]} $_year'),
             const SizedBox(height: 14),
             for (var row = 0; row < 3; row++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
@@ -594,12 +587,13 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
         case SpringDateTimeStyle.quickChips:
           const labels = ['Today', 'Tomorrow', 'This weekend', 'Next week'];
           const days = [16, 17, 20, 23];
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _header(context, 'When?', 'Dec $_day'),
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, c) => Wrap(spacing: 8, runSpacing: 8, children: [
               for (var i = 0; i < labels.length; i++) _rise(i, SizedBox(width: (c.maxWidth - 8) / 2,
-                child: GestureDetector(
+                child: PressScale(
+                  haptic: false,
                   onTap: () => _pickDay(days[i]),
                   child: AnimatedScale(
                     scale: _day == days[i] ? 1.04 : 1,
@@ -630,7 +624,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
           ]));
 
         case SpringDateTimeStyle.slotGrid:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Available slots', _slots[_slot]),
             const SizedBox(height: 14),
             for (var row = 0; row < 3; row++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
@@ -656,7 +650,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             ]),
           ]));
         case SpringDateTimeStyle.alarmRepeat:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Alarm', _timeLabel),
             const SizedBox(height: 10),
             // Bell swings with a decaying pendulum whenever repeat changes.
@@ -675,7 +669,8 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             ),
             const SizedBox(height: 12),
             Row(children: [
-              for (var i = 0; i < 7; i++) Expanded(child: Center(child: _rise(i, GestureDetector(
+              for (var i = 0; i < 7; i++) Expanded(child: Center(child: _rise(i, PressScale(
+                haptic: false,
                 onTap: () { HapticFeedback.selectionClick(); setState(() { _repeat.contains(i) ? _repeat.remove(i) : _repeat.add(i); _bellSwing++; }); _emit(); },
                 child: AnimatedScale(scale: _repeat.contains(i) ? 1.10 : 1,
                   duration: const Duration(milliseconds: 360), curve: Curves.easeOutBack,
@@ -707,7 +702,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                 style: TextStyle(color: context.springPrimary, fontWeight: FontWeight.w900)),
           ]));
         case SpringDateTimeStyle.clockDial:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Pick a time', _timeLabel),
             const SizedBox(height: 14),
             GestureDetector(
@@ -729,11 +724,11 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
                       begin: Alignment.topLeft, end: Alignment.bottomRight,
                       colors: context.springIsDark
                           ? [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.05), Colors.white.withValues(alpha: 0.14)]
-                          : [Colors.white, context.springSurface, Colors.white],
+                          : [context.springCard, context.springSurface, context.springCard],
                     ),
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.springIsDark ? 0.40 : 0.12), blurRadius: 18, offset: const Offset(0, 8))])),
                 Container(width: 204, height: 204, decoration: BoxDecoration(shape: BoxShape.circle,
-                    color: context.springOpaqueCard,
+                    color: context.springCard,
                     border: Border.all(color: context.springPrimary.withValues(alpha: 0.22), width: 0.8))),
                 // Minute ticks around the rim, longer on the hours.
                 for (var i = 0; i < 60; i++) Positioned(
@@ -821,7 +816,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
             _amPm(context),
           ]));
         case SpringDateTimeStyle.timeWheel:
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Time', _timeLabel),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _drum([for (var i = 1; i <= 12; i++) '$i'], _hour - 1, (i) { setState(() => _hour = i + 1); _emit(); }, width: 60),
@@ -847,7 +842,7 @@ class _SpringDateTimePickerState extends State<SpringDateTimePicker>
           final endH24 = (endTotal ~/ 60) % 24;
           final endH = endH24 % 12 == 0 ? 12 : endH24 % 12;
           final endLabel = '$endH:${(endTotal % 60).toString().padLeft(2, '0')} ${endH24 >= 12 ? 'PM' : 'AM'}';
-          return Container(padding: const EdgeInsets.all(16), decoration: _card(context), child: Column(children: [
+          return GlassBox(radius: 24, padding: const EdgeInsets.all(16), child: Column(children: [
             _header(context, 'Duration', '${_durationH}h ${_durationM}m'),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _drum([for (var i = 0; i <= 12; i++) '${i}h'], _durationH, (i) { setState(() { _durationH = i; if (i == 12) _durationM = 0; }); _emitDuration(); }, width: 72),
@@ -974,9 +969,9 @@ class _SpringDrumState extends State<_SpringDrum> {
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
           child: Container(height: 50, margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(
-              color: context.springPrimary.withValues(alpha: context.springIsDark ? 0.18 : 0.10),
+              color: context.springCard,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.springPrimary.withValues(alpha: 0.38), width: 0.8))),
+              border: Border.all(color: Colors.white.withValues(alpha: context.springIsDark ? 0.42 : 0.95), width: 0.8))),
         ),
       ),
       // Depth fade: items roll away into shadow at both ends of the
@@ -1234,25 +1229,6 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   }
 
 
-  BoxDecoration _card(BuildContext context, {double radius = 24}) =>
-      BoxDecoration(
-        color: context.springOpaqueCard,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: context.springIsDark
-              ? Colors.white.withValues(alpha: 0.14)
-              : context.springPrimary.withValues(alpha: 0.10),
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black
-                .withValues(alpha: context.springIsDark ? 0.28 : 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          )
-        ],
-      );
 
   LinearGradient _grad(BuildContext context, bool selected, bool inRange) {
     if (selected) return context.springFlood;
@@ -1305,13 +1281,26 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
             fontSize: 13),
       );
 
+  /// Staggered entrance for grid cells: rise + grow, no fading.
+  /// Runs when the grid first appears (e.g. capsule morphs open).
+  Widget _rise(int index, Widget child) {
+    final delay = math.min(index, 18) * 28;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + delay),
+      curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutBack),
+      builder: (context, t, c) => Transform.translate(
+        offset: Offset(0, (1 - t) * 16),
+        child: Transform.scale(scale: 0.88 + 0.12 * t, child: c),
+      ),
+      child: child,
+    );
+  }
+
   Widget _dayCell(BuildContext context, int d, bool selected, bool inRange,
       VoidCallback onTap, {bool clear = false}) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
+    return PressScale(
+      onTap: onTap,
       child: AnimatedScale(
         scale: selected ? 1.06 : 1,
         duration: const Duration(milliseconds: 340),
@@ -1373,7 +1362,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: (row * 7 + col) < 1 || (row * 7 + col) > 31
                         ? const SizedBox(height: 42)
-                        : cell(row * 7 + col),
+                        : _rise(row * 7 + col, cell(row * 7 + col)),
                   ),
                 ),
             ]),
@@ -1447,15 +1436,12 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// A glass capsule swells and morphs open into a calendar, then
   /// drains back into the capsule on Done.
   Widget _capsule(BuildContext context) {
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
-        GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _capsuleOpen = !_capsuleOpen);
-          },
+        PressScale(
+          onTap: () => setState(() => _capsuleOpen = !_capsuleOpen),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 520),
             curve: Curves.easeOutBack,
@@ -1512,7 +1498,7 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                         _emit();
                       }),
                     ),
-                    GestureDetector(
+                    PressScale(
                       onTap: () =>
                           setState(() => _capsuleOpen = false),
                       child: Container(
@@ -1539,9 +1525,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// One clear glass lens glides and stretches between dates; the
   /// date under it reads larger and sharp.
   Widget _lens(BuildContext context) {
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'December 2026', 'Dec $_day'),
         const SizedBox(height: 14),
@@ -1694,9 +1680,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// Releasing a short drag lets the page fall back to where it was.
   Widget _pageCurl(BuildContext context) {
     final dark = context.springIsDark;
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         Row(children: [
           IconButton(
@@ -2150,9 +2136,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     final nextMonth = (_month + 1) % 12;
     final weekday =
         _weekFull[DateTime(_year, _month + 1, _day).weekday - 1];
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Tear-off calendar',
             '${_months[_month]} $_day'),
@@ -2422,9 +2408,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     final nextMonth = (_month + 1) % 12;
     final weekday =
         _weekFull[DateTime(_year, _month + 1, _day).weekday - 1];
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Wall calendar',
             '${_months[_month]} $_day'),
@@ -2596,9 +2582,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _orbitDate(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final weekday = _weekFull[DateTime(2026, 12, _day).weekday - 1];
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'December orbit', 'Dec $_day'),
         const SizedBox(height: 8),
@@ -2921,9 +2907,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   Widget _origamiMonth(BuildContext context) {
     final weekday =
         _weekFull[DateTime(2026, _month + 1, _day).weekday - 1];
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Origami month',
             '${_months[_month]} $_day'),
@@ -3158,9 +3144,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
                 : _waterHour < 17.8
                     ? 'Golden hour'
                     : 'Evening full';
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Water clock', _fmtMin(_waterHour * 60)),
         const SizedBox(height: 12),
@@ -3308,9 +3294,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
   Widget _arch(BuildContext context) {
     const base = 21;
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'This week', 'Dec ${base + _archSel}'),
         const SizedBox(height: 10),
@@ -3421,9 +3407,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// under a magnifying glass band, ends stretch like rubber.
   Widget _cylinder(BuildContext context) {
     final centre = _drumPos.round().clamp(1, 31);
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Pick a day', '$centre Dec 2026'),
         const SizedBox(height: 6),
@@ -3542,9 +3528,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     double yFor(double hour) =>
         12 + (hour - top) / (bottom - top) * axisHeight;
     String fmt(double hour) => _fmtMin(hour * 60);
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Drag to book',
             '${fmt(_blockStart)} · ${_blockLen}h'),
@@ -3752,9 +3738,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
   /// Curved ruler rolls under a fixed needle while liquid sloshes
   /// in the dial, lagging the drag and wobbling to rest.
   Widget _ruler(BuildContext context) {
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Liquid ruler', _fmtMin(_rulerMin)),
         const SizedBox(height: 12),
@@ -3846,9 +3832,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
   Widget _sky(BuildContext context) {
     final h = ((_skyHour % 24) + 24) % 24;
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Sky arc time', _fmtMin(h * 60)),
         const SizedBox(height: 12),
@@ -3976,9 +3962,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
     }
 
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Sundial time', _fmtMin(_sunHour * 60)),
         const SizedBox(height: 12),
@@ -4169,9 +4155,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
     final hourAngle = _morphHourAngle;
     final minuteAngle = _morphMinuteAngle;
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         Row(children: [
           Expanded(
@@ -4432,9 +4418,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
       (_flipMin % 60) ~/ 10,
       _flipMin % 10,
     ];
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Flip clock', _fmtMin(_flipMin.toDouble())),
         const SizedBox(height: 16),
@@ -4515,9 +4501,9 @@ class _BestDateTimePickerState extends State<_BestDateTimePicker>
 
     final h = _odoMin ~/ 60;
     final m = _odoMin % 60;
-    return Container(
+    return GlassBox(
+      radius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: _card(context),
       child: Column(children: [
         _header(context, 'Odometer duration', '${h}h ${m}m'),
         const SizedBox(height: 16),
