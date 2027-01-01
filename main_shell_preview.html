@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spring UI + Motion Kit — Main Shell Preview</title>
+<style>
+*{box-sizing:border-box;font-family:-apple-system,system-ui,sans-serif}
+body{margin:0;background:#0b0d12;color:#fff;display:flex;justify-content:center;padding:18px}
+.phone{width:min(390px,100%);height:min(844px,94vh);border-radius:44px;border:1px solid #ffffff2a;overflow:hidden;position:relative;background:#0b0d12}
+.screen{position:absolute;inset:0;padding:54px 20px 110px;overflow-y:auto;scrollbar-width:none;transition:opacity .45s,transform .45s}
+.screen::-webkit-scrollbar{display:none}
+.hidden{opacity:0;pointer-events:none;transform:translateX(24px)}
+h1{font-size:34px;margin:0;font-weight:900}.sub{color:#9aa7bd;font-weight:700;margin:4px 0 18px}
+.search{height:52px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff2e;display:flex;align-items:center;padding:0 18px;color:#9aa7bd;margin-bottom:16px}
+.card{background:#ffffff10;border:1px solid #ffffff2a;border-radius:24px;padding:16px;margin-bottom:12px;display:flex;gap:14px;align-items:center}
+.tile{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#4584f7,#2862bd);display:grid;place-items:center;font-size:22px;flex:none}
+.card b{display:block}.card span{color:#9aa7bd;font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 16px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff2a;font-weight:700;cursor:pointer}
+.chip.on{background:#4584f7;border-color:transparent}
+.demo{background:#ffffff0d;border:1px solid #ffffff22;border-radius:24px;padding:18px;margin-bottom:14px;text-align:center}
+.demo b{display:block;text-align:left;margin-bottom:14px}
+.pill{height:56px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff30;position:relative;overflow:hidden}
+.lens{position:absolute;top:5px;width:64px;height:44px;border-radius:999px;background:#ffffff2b;border:1px solid #ffffff55;animation:slide 3.2s ease-in-out infinite alternate}
+@keyframes slide{from{left:6px}to{left:calc(100% - 70px)}}
+.btn{display:inline-block;padding:14px 30px;border-radius:999px;background:linear-gradient(135deg,#4584f7,#2862bd);font-weight:800;animation:press 1.8s ease-in-out infinite}
+@keyframes press{0%,100%{transform:scale(1)}50%{transform:scale(.94)}}
+.toggle{width:76px;height:42px;border-radius:999px;background:#4584f7;margin:auto;position:relative}
+.knob{position:absolute;top:4px;width:34px;height:34px;border-radius:50%;background:#fff;animation:tog 2.2s ease-in-out infinite alternate}
+@keyframes tog{from{left:4px}to{left:38px}}
+.bar{position:absolute;left:20px;right:20px;bottom:22px;height:64px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff33;backdrop-filter:blur(22px);display:flex;padding:6px;z-index:5}
+.bar .sel{position:absolute;top:6px;height:52px;width:calc(50% - 6px);border-radius:999px;background:#4584f7e6;transition:left .45s cubic-bezier(.34,1.56,.64,1)}
+.bar button{flex:1;background:none;border:0;color:#9aa7bd;font-weight:800;font-size:13px;cursor:pointer;position:relative;z-index:1}
+.bar button.on{color:#fff}.note{text-align:center;color:#9aa7bd;font-size:12px;margin-top:10px}
+</style></head><body><div>
+<div class="phone">
+<section class="screen" id="spring"><h1>Spring UI</h1><p class="sub">390 premium animated widgets</p>
+<div class="search">Search widgets…</div>
+<div class="card"><div class="tile">▦</div><div><b>Navigation Bars</b><span>34 demos</span></div></div>
+<div class="card"><div class="tile">◐</div><div><b>Tabs</b><span>19 demos</span></div></div>
+<div class="card"><div class="tile">⬤</div><div><b>Toggles</b><span>27 demos</span></div></div>
+<div class="card"><div class="tile">☑</div><div><b>Checkbox &amp; Radio</b><span>22 demos</span></div></div>
+<div class="card"><div class="tile">＋</div><div><b>Quantity Selectors</b><span>21 demos</span></div></div>
+<div class="card"><div class="tile">◉</div><div><b>Live Widgets</b><span>3 demos</span></div></div></section>
+<section class="screen hidden" id="motion"><h1>Motion Kit</h1><p class="sub">Category by category, same theme</p>
+<div class="chips" id="chips"></div>
+<div class="demo"><b>Glass Lens Bar</b><div class="pill"><div class="lens"></div></div></div>
+<div class="demo"><b>Liquid Glass Button</b><span class="btn">Press me</span></div>
+<div class="demo"><b>Premium Toggle</b><div class="toggle"><div class="knob"></div></div></div>
+<div class="demo"><b>Scenes — full-screen</b><div class="card" style="margin:0"><div class="tile">☕</div><div style="text-align:left"><b>Cutting Chai</b><span>Full-screen scene</span></div></div></div></section>
+<nav class="bar"><div class="sel" id="sel" style="left:6px"></div>
+<button class="on" id="b0" onclick="go(0)">✦ Spring UI</button>
+<button id="b1" onclick="go(1)">◉ Motion Kit</button></nav>
+</div><p class="note">HTML preview only — not the Flutter build. Tap the bottom bar.</p></div>
+<script>
+const cats=['Buttons','Micro','Navigation','Toggles','Premium Toggles','Shop','Health','Ratings','Pickers','Cards','Scenes'];
+const chips=document.getElementById('chips');
+cats.forEach((c,i)=>{const d=document.createElement('div');d.className='chip'+(i==2?' on':'');d.textContent=c;d.onclick=()=>{chips.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));d.classList.add('on')};chips.appendChild(d)});
+function go(i){document.getElementById('spring').classList.toggle('hidden',i!=0);document.getElementById('motion').classList.toggle('hidden',i!=1);document.getElementById('sel').style.left=i==0?'6px':'50%';document.getElementById('b0').classList.toggle('on',i==0);document.getElementById('b1').classList.toggle('on',i==1)}
+setTimeout(()=>go(1),2600);setTimeout(()=>go(0),6200);
+</script></body></html>

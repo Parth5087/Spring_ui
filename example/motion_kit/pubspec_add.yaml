@@ -1,0 +1,6 @@
+flutter:
+  uses-material-design: true
+  shaders:
+    - shaders/chai.frag
+    - shaders/tide.frag
+    - shaders/lotus.frag

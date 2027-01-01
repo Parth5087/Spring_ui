@@ -1,0 +1,291 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rating widgets</title><style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,Roboto,sans-serif;min-height:100vh;padding:18px 10px 40px}
+h1{font-size:20px;text-align:center}.top{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}.top button{font:700 13px inherit;border:0;border-radius:99px;padding:10px 16px;background:rgba(127,127,127,.22);color:inherit;cursor:pointer}
+#grid{display:flex;flex-direction:column;align-items:center;gap:12px}.cell{width:min(100%,380px);border:1px solid rgba(127,127,127,.22);border-radius:18px;padding:8px 4px 10px;text-align:center}.cell small{display:block;font-size:12px;font-weight:700;opacity:.65}
+canvas{display:block;width:100%;aspect-ratio:240/150;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+canvas.drag{touch-action:none}
+</style></head><body><h1>6 Ratings</h1><div class="top"><button id="th">Light / Dark</button><button id="bg">Background badlo</button><button id="auto">Auto play: chalu</button></div><div id="grid"></div>
+<script>
+const dpr=devicePixelRatio||1,pi=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,floor=Math.floor,min=Math.min,max=Math.max;
+const q=new URLSearchParams(location.search);let dark=q.has('theme')?q.get('theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches,bgi=q.has('bg')?+q.get('bg'):0,auto=q.get('auto')!=='0';
+let g,p=0,t=0,on=false,grad=null;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*cl(u,0,1),mod=(a,b)=>((a%b)+b)%b,pow2=Math.pow;
+const ease=v=>{const u=cl(v,0,1);return u*u*(3-2*u)},easeBack=v=>{const u=cl(v,0,1)-1;return 1+2.2*u*u*u+1.2*u*u};
+const rnd=i=>{const v=sin(i*12.9898+4.1414)*43758.5453;return v-floor(v)};
+const mix=(a,b,u)=>{const f=cl(u,0,1),c=s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*f);return (c(16)<<16)|(c(8)<<8)|c(0)};
+const push=(l,v)=>l.push(v),join=(a,b)=>a+b+'%';
+const rgba=(c,a)=>`rgba(${(c>>16)&255},${(c>>8)&255},${c&255},${cl(a,0,1)})`;
+function paint(c,a){g.globalAlpha=c<0?cl(a,0,1):1;return c<0?grad:rgba(c,a)}
+function fill(c,a){g.fillStyle=paint(c,a);g.fill();g.globalAlpha=1}
+function pen(c,a,w){g.strokeStyle=paint(c,a);g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke();g.globalAlpha=1}
+// canvas filter device pixel ma hoy che, etle scale sathe gunvu
+let px=1;function blur(s){g.filter=s>0?`blur(${s*px}px)`:'none'}
+function lg(x1,y1,x2,y2,c,a,s){grad=g.createLinearGradient(x1,y1,x2,y2);c.forEach((v,i)=>grad.addColorStop(s[i],rgba(v,a[i])))}
+function rg(x,y,r,c,a,s){grad=g.createRadialGradient(x,y,0,x,y,r);c.forEach((v,i)=>grad.addColorStop(s[i],rgba(v,a[i])))}
+const save=()=>g.save(),restore=()=>g.restore(),move=(x,y)=>g.translate(x,y),turn=a=>g.rotate(a),zoom=(x,y)=>g.scale(x,y);
+function rrp(x,y,w,h,r){g.beginPath();g.roundRect(x,y,Math.max(0,w),h,max(0,min(r,w/2,h/2)))}
+function clipBox(x,y,w,h,r){rrp(x,y,w,h,r);g.clip()}
+function clipCircle(x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.clip()}
+function rect(x,y,w,h,c,a){g.beginPath();g.rect(x,y,max(0,w),h);fill(c,a)}
+function box(x,y,w,h,r,c,a){rrp(x,y,w,h,r);fill(c,a)}
+function boxLine(x,y,w,h,r,c,a,lw){rrp(x,y,w,h,r);pen(c,a,lw)}
+function circle(x,y,r,c,a){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,pi*2);fill(c,a)}
+function ring(x,y,r,c,a,lw){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,pi*2);pen(c,a,lw)}
+function oval(x,y,rx,ry,c,a){if(rx<=0||ry<=0)return;g.beginPath();g.ellipse(x,y,rx,ry,0,0,pi*2);fill(c,a)}
+function arc(x,y,r,s,w,c,a,lw){if(r<=0||w===0)return;g.beginPath();g.arc(x,y,r,s,s+w);pen(c,a,lw)}
+function line(x1,y1,x2,y2,c,a,lw){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);pen(c,a,lw)}
+function path(v){g.beginPath();g.moveTo(v[0],v[1]);for(let i=2;i+1<v.length;i+=2)g.lineTo(v[i],v[i+1])}
+function poly(v,c,a){path(v);g.closePath();fill(c,a)}
+function poly2(v,c,a,lw){path(v);pen(c,a,lw)}
+function smooth(v,c,a){const n=v.length/2,at=i=>[v[(i%n)*2],v[(i%n)*2+1]],md=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];g.beginPath();g.moveTo(...md(at(0),at(n-1)));for(let i=0;i<n;i++)g.quadraticCurveTo(...at(i),...md(at(i),at(i+1)));g.closePath();fill(c,a)}
+function curve(x0,y0,x1,y1,x2,y2,x3,y3,c,a,lw){g.beginPath();g.moveTo(x0,y0);g.bezierCurveTo(x1,y1,x2,y2,x3,y3);pen(c,a,lw)}
+function neckShape(x1,x2,y,r,neck,m){g.beginPath();g.moveTo(x1,y-r);g.quadraticCurveTo(m,y-neck*2+r,x2,y-r);g.lineTo(x2,y+r);g.quadraticCurveTo(m,y+neck*2-r,x1,y+r);g.closePath();fill(-1,1)}
+function sparkle(x,y,r,c,a){poly([x,y-r,x+r*.25,y-r*.25,x+r,y,x+r*.25,y+r*.25,x,y+r,x-r*.25,y+r*.25,x-r,y,x-r*.25,y-r*.25],c,a)}
+function write(s,x,y,f,c,a){g.font=f;g.textAlign='center';g.textBaseline='middle';g.fillStyle=paint(c,a);g.fillText(s,x,y);g.globalAlpha=1}
+const text=(s,x,y,size,c,a,b)=>write(s,x,y,`${b?800:500} ${size}px ui-monospace,monospace`,c,a);
+const script=(s,x,y,size,c,a)=>write(s,x,y,`italic 700 ${size}px serif`,c,a);
+let s=0,t1='',t2='',t3='',val=0,old=0;
+const str=v=>String(v),hyp=(a,b)=>Math.sqrt(a*a+b*b),font=(size,b)=>`${b>0?700:500} ${size}px -apple-system,Roboto,sans-serif`;
+const sans=(txt,x,y,size,c,a,b)=>write(txt,x,y,font(size,b),c,a),wid=(txt,size,b)=>{g.font=font(size,b);return g.measureText(txt).width};
+function left(txt,x,y,size,c,a,b){g.font=font(size,b);g.textAlign='left';g.textBaseline='middle';g.fillStyle=paint(c,a);g.fillText(txt,x,y);g.globalAlpha=1}
+const money=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+
+let pos=0,hit=128,w=[0,0,0,0,0,0,0,0],tags=['Fast','Friendly','Clean','Tasty'];const hits=Array(9).fill(0),fix1=v=>v.toFixed(1);
+const join2=(a,b)=>String(a)+b;
+function ink(){
+  return dark ? 0xf4f3fa : 0x1a1826;
+}
+function soft(){
+  return dark ? 0x8f8ca6 : 0x78768a;
+}
+function chipCol(){
+  return dark ? 0x292640 : 0xeceaf4;
+}
+function textCol(col){
+  return dark ? col : mix(col, 0x000000, 0.3);
+}
+function star(x,y,r,full,spin){
+  var pts = [];
+  for (var i = 0; i < 10; i++) {
+    var an = i * pi / 5 - pi / 2 + spin;
+    var d = i % 2 == 0 ? r : r * 0.5;
+    push(pts, x + cos(an) * d);
+    push(pts, y + sin(an) * d);
+  }
+  if (full > 0) {
+    blur(6); circle(x, y, r * 0.75, 0xffb52e, 0.4 * full); blur(0);
+    lg(x, y - r, x, y + r, [0xffdd6b, 0xffac1f], [full, full], [0, 1]);
+    poly(pts, -1, 1);
+    push(pts, pts[0]); push(pts, pts[1]);
+    poly2(pts, 0xffc03a, full, 2);
+  } else {
+    push(pts, pts[0]); push(pts, pts[1]);
+    poly2(pts, soft(), 0.65, 1.6);
+  }
+}
+function hopStar(x,y,r,i,last){
+  var u = s - i * 0.09;
+  var filled = i < val;
+  var lift = filled ? sin(cl(u / 0.34, 0, 1) * pi) * 13 : 0.0;
+  var k = filled ? 1 + sin(cl(u / 0.34, 0, 1) * pi) * 0.22 : 1.0;
+  var spin = filled && i == last ? ease((u - 0.05) / 0.6) * pi * 2 : 0.0;
+  star(x, y - lift, r * k, filled ? cl(u * 8, 0, 1) : 0.0, spin);
+}
+function sparks(x,y,u){
+  if (u > 0 && u < 1) {
+    for (var i = 0; i < 18; i++) {
+      var an = i * pi * 2 / 18 + rnd(i) * 0.4;
+      var d = 14 + ease(u) * (20 + rnd(i + 7) * 18);
+      var col = i % 4 == 0 ? 0xffc03a : (i % 4 == 1 ? 0x8b7cf6 : (i % 4 == 2 ? 0x3ed6ae : 0xf2618f));
+      circle(x + cos(an) * d, y + sin(an) * d + u * u * 8, 2.3 * (1 - u * 0.7), col, 1 - u * u);
+    }
+  }
+}
+function scoreCol(v){
+  return v < 4.5 ? 0xf2618f : (v < 6.5 ? 0x55a9f8 : (v < 8.5 ? 0xffc94d : 0x3ed6ae));
+}
+function d_bounce(){
+  var word = val == 0 ? 'Tap to rate' : (val == 1 ? 'Awful' : (val == 2 ? 'Bad' : (val == 3 ? 'Okay' : (val == 4 ? 'Good' : 'Amazing!'))));
+  var k = val == 0 ? 1.0 : easeBack(s / 0.35);
+  save(); move(120, 42); zoom(0.7 + 0.3 * k, 0.7 + 0.3 * k);
+  sans(word, 0, 0, 15, val == 0 ? soft() : textCol(0xf5a91c), 1, 1);
+  restore();
+  for (var i = 0; i < 5; i++) { hopStar(44 + i * 38, 96, 17, i, 4); }
+  if (val == 5) { sparks(196, 96, (s - 0.55) / 0.8); }
+}
+function d_scorepill(){
+  for (var i = 0; i <= 10; i++) {
+    var x = 16 + i * 19;
+    box(x, 78, 17, 24, 6, chipCol(), 1);
+    sans(str(i), x + 8.5, 90, 9.5, soft(), 1, 1);
+  }
+  if (val >= 0) {
+    var col = scoreCol(pos);
+    var x = 16 + pos * 19;
+    var squash = min(5, abs(val - pos) * 2.2);
+    blur(7); box(x, 78, 17, 24, 6, col, 0.6); blur(0);
+    box(x - squash, 76 + squash * 0.4, 17 + squash * 2, 28 - squash * 0.8, 7, col, 1);
+    sans(str(floor(cl(pos, 0, 10) + 0.5)), x + 8.5, 90, 10.5, 0x16131f, 1, 1);
+    var word = val < 5 ? 'Not good' : (val < 7 ? 'Okay' : (val < 9 ? 'Good' : 'Love it!'));
+    var k = easeBack(s / 0.3);
+    var bx = cl(x + 8.5, 36, 204);
+    save(); move(bx, 52); zoom(k, k);
+    box(0 - 30, 0 - 11, 60, 22, 11, chipCol(), 1);
+    poly([0 - 5, 9, 5, 9, 0, 16], chipCol(), 1);
+    sans(word, 0, 0, 10.5, textCol(col), 1, 1);
+    restore();
+  }
+  left('Not likely', 16, 118, 9, soft(), 1, 0);
+  left('Very likely', 223 - wid('Very likely', 9, 0), 118, 9, soft(), 1, 0);
+}
+function d_gauge(){
+  var zone = floor(cl(pos * 5, 0, 4.99));
+  var cols = [0x7a68f0, 0x4f8fe8, 0x2fc4c8, 0x45d49a, 0xf5c04a];
+  var faces = [0x9d90ff, 0x63b3ff, 0x3ed6c8, 0x6fe0a0, 0xa6dc72];
+  var word = zone == 0 ? 'Awful' : (zone == 1 ? 'Bad' : (zone == 2 ? 'Okay' : (zone == 3 ? 'Good' : 'Love it!')));
+  for (var i = 0; i < 5; i++) {
+    var on1 = i == zone;
+    if (on1) { blur(5); arc(88, 124, 66, pi + i * pi / 5 + 0.05, pi / 5 - 0.1, cols[i], 0.6, 10); blur(0); }
+    arc(88, 124, 66, pi + i * pi / 5 + 0.05, pi / 5 - 0.1, cols[i], on1 ? 1.0 : 0.38, on1 ? 11.0 : 9.0);
+  }
+  var bob = sin(t * 2.4) * 1.2;
+  var mood = cl((pos - 0.5) * 2.2, 0 - 1, 1);
+  circle(88, 92 + bob, 17, faces[zone], 1);
+  circle(82, 87 + bob, 2.2, 0x1b1830, 1); circle(94, 87 + bob, 2.2, 0x1b1830, 1);
+  curve(80, 98 + bob - mood * 2, 84, 98 + bob + mood * 7, 92, 98 + bob + mood * 7, 96, 98 + bob - mood * 2, 0x1b1830, 1, 2.2);
+  var an = pi + cl(pos, 0, 1) * pi;
+  var tx = 88 + cos(an) * 64;
+  var ty = 124 + sin(an) * 64;
+  blur(3); line(88, 127, tx, ty + 3, 0x000000, dark ? 0.4 : 0.15, 4); blur(0);
+  line(88, 124, tx, ty, ink(), 1, 3.5);
+  circle(88, 124, 7, ink(), 1);
+  circle(tx, ty, 9, 0xffffff, 0.35); ring(tx, ty, 9, ink(), 1, 2); circle(tx, ty, 3, cols[zone], 1);
+  sans(word, 196, 92, 15, textCol(cols[zone]), 1, 1);
+  sans('Your mood', 196, 111, 9.5, soft(), 1, 0);
+}
+function d_fly(){
+  var land = val > 0 ? cl((s - 1.15) / 0.35, 0, 1) : 0.0;
+  var before = old / 10.0;
+  var after = (before * hit + val) / (hit + 1);
+  var shown = lerp(before, val > 0 ? after : before, ease(land));
+  box(12, 28, 216, 38, 12, chipCol(), 0.75);
+  box(22, 37, 17, 20, 4, 0x7a68f0, 1); ring(40, 47, 5, 0x7a68f0, 1, 2.4);
+  left(t1, 52, 47, 12, ink(), 1, 1);
+  var pulse = 1 + sin(land * pi) * 0.5;
+  star(156, 46, 8 * pulse, 1, 0);
+  left(fix1(shown), 169, 47, 12.5, ink(), 1, 1);
+  var count = join2('(', join2(hit + (land > 0.5 ? 1 : 0), ')'));
+  left(count, 218 - wid(count, 9, 0), 47, 9, soft(), 1, 0);
+  left('Rate it', 18, 110, 11, soft(), 1, 0);
+  for (var i = 0; i < 5; i++) { hopStar(84 + i * 32, 110, 13, i, 0 - 1); }
+  var u = val > 0 ? (s - 0.55) / 0.6 : 0.0;
+  if (u > 0 && u < 1) {
+    var e = ease(u);
+    var x0 = 84 + (val - 1) * 32;
+    var x = lerp(x0, 156, e) + sin(e * pi) * 22;
+    var y = lerp(110, 46, e);
+    for (var j = 1; j < 5; j++) {
+      var e2 = ease(u - j * 0.06);
+      circle(lerp(x0, 156, e2) + sin(e2 * pi) * 22, lerp(110, 46, e2), 2.6 - j * 0.4, 0xffc03a, 0.6 - j * 0.12);
+    }
+    star(x, y, 12 - e * 4, 1, e * pi * 2);
+  }
+  if (val > 0) { sparks(156, 46, (s - 1.15) / 0.6); }
+}
+function d_tags(){
+  for (var i = 0; i < 5; i++) { hopStar(72 + i * 24, 40, 10.5, i, 0 - 1); }
+  var shownQ = val > 0 ? cl((s - 0.25) / 0.3, 0, 1) : 0.0;
+  sans(val > 0 ? t1 : 'Tap a star', 120, 74 + (1 - shownQ) * (val > 0 ? 6 : 0), 11, soft(), val > 0 ? shownQ : 1.0, 1);
+  var total = 0.0;
+  var wds = [];
+  for (var j = 0; j < tags.length; j++) {
+    var wd = wid(tags[j], 11, 1) + 20 + 13 * w[j];
+    push(wds, wd);
+    total += wd + 7;
+  }
+  var fit = min(1, 228 / max(1, total - 7));
+  var x = 120 - (total - 7) * fit / 2;
+  for (var k = 0; k < tags.length; k++) {
+    var wd = wds[k] * fit;
+    hits[k] = x;
+    hits[k + 1] = x + wd;
+    var show = val > 0 ? cl((s - 0.35 - k * 0.1) / 0.35, 0, 1) : 0.0;
+    if (show > 0) {
+      var pop1 = easeBack(show) * (1 + sin(w[k] * pi) * 0.1);
+      save(); move(x + wd / 2, 105); zoom(pop1 * fit, pop1);
+      var half = wds[k] / 2;
+      box(0 - half, 0 - 13, half * 2, 26, 13, chipCol(), 1);
+      boxLine(0 - half, 0 - 13, half * 2, 26, 13, soft(), 0.25, 1);
+      if (w[k] > 0) {
+        blur(6); box(0 - half, 0 - 10, half * 2, 24, 12, 0x4f8cff, 0.45 * w[k]); blur(0);
+        lg(0 - half, 0, half, 0, [0x7b5cf5, 0x2fa8ee], [w[k], w[k]], [0, 1]);
+        box(0 - half, 0 - 13, half * 2, 26, 13, -1, 1);
+        var m = cl(w[k] * 1.6 - 0.4, 0, 1);
+        poly2([0 - half + 9, 0, 0 - half + 12.5, 3.5 * m, 0 - half + 12.5 + 6 * m, 3.5 * m - 7 * m], 0xffffff, w[k], 1.8);
+      }
+      sans(tags[k], 6.5 * w[k], 0, 11, mix(ink(), 0xffffff, w[k]), 1, 1);
+      restore();
+    }
+    x += wd + 7 * fit;
+  }
+}
+function d_scorewheel(){
+  var now = floor(cl(pos, 1, 10) + 0.5);
+  var col = now < 4 ? 0xf2618f : (now < 6 ? 0x55a9f8 : (now < 9 ? 0x2fc4d8 : 0x3ed6ae));
+  var word = now < 4 ? 'Poor' : (now < 6 ? 'Fair' : (now < 9 ? 'Good' : 'Great!'));
+  blur(7); box(48, 69, 80, 32, 10, col, 0.35); blur(0);
+  box(48, 69, 80, 32, 10, dark ? 0x201d30 : 0xffffff, 1);
+  boxLine(48, 69, 80, 32, 10, col, 1, 1.8);
+  var base = floor(pos);
+  for (var i = 0 - 2; i < 4; i++) {
+    var n = base + i;
+    if (n >= 1 && n <= 10) {
+      var off = n - pos;
+      var far = min(1, abs(off) / 2.4);
+      var tilt = cl(off * 0.55, 0 - 1.45, 1.45);
+      save(); move(88, 85 + sin(tilt) * 62); zoom(1 - far * 0.18, max(0.2, cos(tilt)));
+      sans(str(n), 0, 0, 20 - 4 * min(1, abs(off)), mix(ink(), soft(), min(1, abs(off))), 1 - far * 0.75, 1);
+      restore();
+    }
+  }
+  sans(word, 176, 79, 16, textCol(col), 1, 1);
+  sans('out of 10', 176, 98, 9.5, soft(), 1, 0);
+}
+
+const items=[['StarBounce','bounce',0],['ScorePill','scorepill',-1],['MoodGauge','gauge',10],['ScoreFly','fly',0],['RatingTags','tags',0],['ScoreWheel','scorewheel',9]].map(([cls,key,start],i)=>{const cell=document.createElement('div');cell.className='cell';const c=document.createElement('canvas');c.setAttribute('aria-label',cls);if(key==='gauge'||key==='scorewheel')c.className='drag';
+ const n=document.createElement('small');n.textContent=cls.replace(/([a-z])([A-Z])/g,'$1 $2');cell.append(c,n);document.getElementById('grid').appendChild(cell);
+ const o={c,key,value:start,mask:0,s:9,t:i,pos:key==='gauge'?start/100:max(0,start),v:0,lastY:0,moved:0,held:false,chosen:Array(8).fill(0),wait:0,n:0,draw:eval('d_'+key)};o.target=o.pos;
+ const stars=v=>{o.value=v;o.s=0};
+ const gauge=({x,y})=>{let an=Math.atan2(y-124,x-88);if(an>0)an=x<88?-pi:0;o.target=cl(an/pi+1,0,1)};
+ o.down=p=>{o.held=true;o.lastY=p.y;o.moved=0;o.v=0;if(key==='gauge')gauge(p)};
+ o.move=p=>{if(!o.held)return;if(key==='gauge')gauge(p);else if(key==='scorewheel'){const d=(o.lastY-p.y)/26;o.lastY=p.y;o.moved+=abs(d);o.v=d*60;o.pos=cl(o.pos+d,.6,10.4)}};
+ o.up=({x,y})=>{o.held=false;navigator.vibrate&&navigator.vibrate(8);
+  if(key==='bounce'){if(y>66&&y<128)stars(cl(floor((x-25)/38),0,4)+1)}
+  else if(key==='fly'){if(y>86&&x>68)stars(cl(floor((x-68)/32),0,4)+1)}
+  else if(key==='tags'){if(y<60)stars(cl(floor((x-60)/24),0,4)+1);else if(o.value>0&&y>88&&y<124){for(let j=0;j<tags.length;j++)if(x>=hits[j]&&x<=hits[j+1]){o.mask^=1<<j;break}}}
+  else if(key==='scorepill'){const v=cl(floor((x-15)/19),0,10);if(o.value<0)o.pos=v;o.value=v;o.target=v;o.v=0;o.s=0}
+  else if(key==='scorewheel'){if(o.moved<.15){o.target=cl(Math.round(o.pos+(y-85)/28),1,10);o.v=0}else o.target=cl(Math.round(o.pos+o.v*.12),1,10)}};
+ o.step=dt=>{o.s+=dt;for(let j=0;j<8;j++)o.chosen[j]=cl(o.chosen[j]+((o.mask&(1<<j))?dt:-dt)/.28,0,1);
+  if(['scorepill','gauge','scorewheel'].includes(key)&&!(o.held&&key==='scorewheel')){o.v+=((o.target-o.pos)*190-o.v*19)*dt;o.pos+=o.v*dt}
+  if(key==='scorewheel')o.value=cl(Math.round(o.pos),1,10)};
+ o.demo=()=>{const k=o.n++;if(key==='bounce')stars([5,3,4,1][k%4]);if(key==='fly')stars(k%2?0:5);
+  if(key==='scorepill'){const v=[8,10,3,6][k%4];if(o.value<0)o.pos=v;o.value=v;o.target=v;o.s=0}
+  if(key==='gauge')o.target=[.9,.3,.7,.05][k%4];if(key==='scorewheel')o.target=[3,8,9,6][k%4];
+  if(key==='tags'){const m=k%4;if(m===0){o.mask=0;stars(4)}else if(m<3)o.mask|=1<<(m-1);else{o.value=0;o.mask=0}}};
+ const at=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*240/r.width,y:(e.clientY-r.top)*150/r.height}};
+ let downAt=null;const drag=key==='gauge'||key==='scorewheel';
+ c.onpointerdown=e=>{auto=false;label();downAt=at(e);if(drag)try{c.setPointerCapture(e.pointerId)}catch(_){}o.down(downAt)};
+ c.onpointermove=e=>o.move(at(e));c.onpointerup=e=>{if(o.held)o.up(at(e))};c.onpointercancel=()=>{o.held=false;o.target=key==='scorewheel'?cl(Math.round(o.pos),1,10):o.target};return o});
+const label=()=>document.getElementById('auto').textContent='Auto play: '+(auto?'chalu':'band');
+const BG=[()=>dark?'#131120':'#f6f5fa',()=>dark?'#1b2233':'#ffffff',()=>'linear-gradient(135deg,#ff8a5b,#b45cff 50%,#2fb8e6)'];
+function theme(){const b=document.body;b.style.background=BG[bgi]();b.style.color=dark?'#fff':'#14161c'}
+document.getElementById('th').onclick=()=>{dark=!dark;theme()};document.getElementById('bg').onclick=()=>{bgi=(bgi+1)%3;theme()};document.getElementById('auto').onclick=()=>{auto=!auto;label()};label();theme();
+function render(o){const c=o.c,cw=c.clientWidth||240;if(c.width!==Math.round(cw*dpr)){c.width=Math.round(cw*dpr);c.height=Math.round(cw*dpr*150/240)}
+ g=c.getContext('2d');const k=c.width/240;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,0,0);px=k;g.filter='none';
+ s=o.s;t=o.t;val=o.value;pos=o.pos;w=o.chosen;t1=o.key==='fly'?'Ceramic Mug':'What went well?';old=42;hit=128;o.draw()}
+let prevT;function loop(n){const dt=max(0,min(.05,(n-(prevT??n))/1000));prevT=n;
+ for(const o of items){const r=o.c.getBoundingClientRect(),seen=r.bottom>0&&r.top<innerHeight;o.t+=dt;o.step(dt);if(auto&&seen){o.wait+=dt;if(o.wait>(o.key==='tags'?1.4:2.3)){o.wait=0;o.demo()}}if(r.bottom>-40&&r.top<innerHeight+40)render(o)}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>

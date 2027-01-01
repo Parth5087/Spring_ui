@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 Premium Toggles</title><style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,Roboto,sans-serif;min-height:100vh;padding:18px 8px 40px}
+h1{font-size:21px;text-align:center}.top{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.top button{font:700 13px inherit;border:0;border-radius:99px;padding:10px 16px;background:rgba(127,127,127,.22);color:inherit;cursor:pointer}
+#grid{display:flex;flex-direction:column;align-items:center;gap:18px}.cell{display:flex;flex-direction:column;align-items:center;width:min(100%,360px);padding:6px 0 12px;border-radius:26px;overflow:hidden;transition:background .8s}
+.cell span{font-size:19px;font-weight:800;letter-spacing:-.3px}.cell small{font-size:10px;font-weight:700;letter-spacing:2px;opacity:.55}
+canvas{display:block;width:100%;max-width:340px;aspect-ratio:300/204;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+</style></head><body><h1>11 Premium Toggles</h1><div class="top"><button id="th">Light / Dark</button><button id="bg">Background badlo</button><button id="auto">Auto play: chalu</button></div><div id="grid"></div>
+<script>
+const dpr=devicePixelRatio||1,pi=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,floor=Math.floor,min=Math.min,max=Math.max;
+const q=new URLSearchParams(location.search);let dark=q.has('theme')?q.get('theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches,bgi=q.has('bg')?+q.get('bg'):0,auto=q.get('auto')!=='0';
+let g,p=0,t=0,on=false,grad=null;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*cl(u,0,1),mod=(a,b)=>((a%b)+b)%b,pow2=Math.pow;
+const ease=v=>{const u=cl(v,0,1);return u*u*(3-2*u)},easeBack=v=>{const u=cl(v,0,1)-1;return 1+2.2*u*u*u+1.2*u*u};
+const rnd=i=>{const v=sin(i*12.9898+4.1414)*43758.5453;return v-floor(v)};
+const mix=(a,b,u)=>{const f=cl(u,0,1),c=s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*f);return (c(16)<<16)|(c(8)<<8)|c(0)};
+const push=(l,v)=>l.push(v),join=(a,b)=>a+b+'%';
+const rgba=(c,a)=>`rgba(${(c>>16)&255},${(c>>8)&255},${c&255},${cl(a,0,1)})`;
+function paint(c,a){g.globalAlpha=c<0?cl(a,0,1):1;return c<0?grad:rgba(c,a)}
+function fill(c,a){g.fillStyle=paint(c,a);g.fill();g.globalAlpha=1}
+function pen(c,a,w){g.strokeStyle=paint(c,a);g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke();g.globalAlpha=1}
+// canvas filter device pixel ma hoy che, etle scale sathe gunvu
+let px=1;function blur(s){g.filter=s>0?`blur(${s*px}px)`:'none'}
+function lg(x1,y1,x2,y2,c,a,s){grad=g.createLinearGradient(x1,y1,x2,y2);c.forEach((v,i)=>grad.addColorStop(s[i],rgba(v,a[i])))}
+function rg(x,y,r,c,a,s){grad=g.createRadialGradient(x,y,0,x,y,r);c.forEach((v,i)=>grad.addColorStop(s[i],rgba(v,a[i])))}
+const save=()=>g.save(),restore=()=>g.restore(),move=(x,y)=>g.translate(x,y),turn=a=>g.rotate(a),zoom=(x,y)=>g.scale(x,y);
+function rrp(x,y,w,h,r){g.beginPath();g.roundRect(x,y,Math.max(0,w),h,max(0,min(r,w/2,h/2)))}
+function clipBox(x,y,w,h,r){rrp(x,y,w,h,r);g.clip()}
+function clipCircle(x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.clip()}
+function rect(x,y,w,h,c,a){g.beginPath();g.rect(x,y,max(0,w),h);fill(c,a)}
+function box(x,y,w,h,r,c,a){rrp(x,y,w,h,r);fill(c,a)}
+function boxLine(x,y,w,h,r,c,a,lw){rrp(x,y,w,h,r);pen(c,a,lw)}
+function circle(x,y,r,c,a){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,pi*2);fill(c,a)}
+function ring(x,y,r,c,a,lw){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,pi*2);pen(c,a,lw)}
+function oval(x,y,rx,ry,c,a){if(rx<=0||ry<=0)return;g.beginPath();g.ellipse(x,y,rx,ry,0,0,pi*2);fill(c,a)}
+function arc(x,y,r,s,w,c,a,lw){if(r<=0||w===0)return;g.beginPath();g.arc(x,y,r,s,s+w);pen(c,a,lw)}
+function line(x1,y1,x2,y2,c,a,lw){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);pen(c,a,lw)}
+function path(v){g.beginPath();g.moveTo(v[0],v[1]);for(let i=2;i+1<v.length;i+=2)g.lineTo(v[i],v[i+1])}
+function poly(v,c,a){path(v);g.closePath();fill(c,a)}
+function poly2(v,c,a,lw){path(v);pen(c,a,lw)}
+function smooth(v,c,a){const n=v.length/2,at=i=>[v[(i%n)*2],v[(i%n)*2+1]],md=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];g.beginPath();g.moveTo(...md(at(0),at(n-1)));for(let i=0;i<n;i++)g.quadraticCurveTo(...at(i),...md(at(i),at(i+1)));g.closePath();fill(c,a)}
+function curve(x0,y0,x1,y1,x2,y2,x3,y3,c,a,lw){g.beginPath();g.moveTo(x0,y0);g.bezierCurveTo(x1,y1,x2,y2,x3,y3);pen(c,a,lw)}
+function neckShape(x1,x2,y,r,neck,m){g.beginPath();g.moveTo(x1,y-r);g.quadraticCurveTo(m,y-neck*2+r,x2,y-r);g.lineTo(x2,y+r);g.quadraticCurveTo(m,y+neck*2-r,x1,y+r);g.closePath();fill(-1,1)}
+function sparkle(x,y,r,c,a){poly([x,y-r,x+r*.25,y-r*.25,x+r,y,x+r*.25,y+r*.25,x,y+r,x-r*.25,y+r*.25,x-r,y,x-r*.25,y-r*.25],c,a)}
+function write(s,x,y,f,c,a){g.font=f;g.textAlign='center';g.textBaseline='middle';g.fillStyle=paint(c,a);g.fillText(s,x,y);g.globalAlpha=1}
+const text=(s,x,y,size,c,a,b)=>write(s,x,y,`${b?800:500} ${size}px ui-monospace,monospace`,c,a);
+const script=(s,x,y,size,c,a)=>write(s,x,y,`italic 700 ${size}px serif`,c,a);
+/*ART*/
+const LIST=[/*LIST*/];
+// preview background: video jeva rang (band, chalu)
+const VID={symbiote:[0x17141c,0x0d0b12],snowglobe:[0xf0ebe6,0x232536],mercury:[0x16171e,0x14161f],dotmatrix:[0x1d1a22,0xeceaf0],boulder:[0x1a0d09,0x1a0d09],tide:[0xdfe9ee,0x10264c],neon:[0x222b42,0x4a1f36],arc:[0x1c1014,0x1c1014],origami:[0xeedfd0,0xf7d8cc],eclipse:[0x0c0f22,0x0c0f22],blob:[0xddd3f2,0xfbd7c6]};
+const items=LIST.map(([name,key,dur],i)=>{const cell=document.createElement('div');cell.className='cell';const c=document.createElement('canvas');c.setAttribute('role','switch');c.setAttribute('aria-label',name);c.setAttribute('aria-checked','false');c.tabIndex=0;
+ const n=document.createElement('small');n.textContent=String(i+1).padStart(2,'0')+' / 11';const h=document.createElement('span');h.textContent=name;cell.append(c,n,h);document.getElementById('grid').appendChild(cell);
+ const o={c,cell,key,dur,p:0,on:false,t:i,wait:1+i*.13,fn:eval('t_'+key)};
+ const flip=()=>{o.on=!o.on;o.wait=0;c.setAttribute('aria-checked',String(o.on));navigator.vibrate&&navigator.vibrate(10)};o.flip=flip;
+ c.onclick=()=>{auto=false;label();flip()};c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.onclick()}};return o});
+const BG=[null,()=>dark?'#14161d':'#eef0f5',()=>'linear-gradient(135deg,#ff8a5b,#b45cff 50%,#2fb8e6)'];
+function theme(){const b=document.body;b.style.background=bgi===0?(dark?'#0b0c10':'#f4f4f6'):BG[bgi]();b.style.color=dark?'#fff':'#12141c';
+ for(const o of items){const v=VID[o.key][o.on?1:0];o.cell.style.background=bgi===0?rgba(v,1):'transparent';const lum=((v>>16)&255)*.3+((v>>8)&255)*.6+(v&255)*.1;o.cell.style.color=bgi===0?(lum<120?'#fff':'#2a1c20'):'inherit'}}
+const label=()=>document.getElementById('auto').textContent='Auto play: '+(auto?'chalu':'band');
+document.getElementById('th').onclick=()=>{dark=!dark;theme()};document.getElementById('bg').onclick=()=>{bgi=(bgi+1)%3;theme()};document.getElementById('auto').onclick=()=>{auto=!auto;label()};label();
+function render(o){const c=o.c,w=c.clientWidth||300;if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(w*dpr*204/300)}
+ g=c.getContext('2d');const s=c.width/300;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(s,0,0,s,0,10*s);px=s;p=o.p;t=o.t;on=o.on;g.filter='none';o.fn()}
+let prev;function loop(n){const dt=Math.max(0,min(.05,(n-(prev??n))/1000));prev=n;let changed=false;
+ for(const o of items){o.t+=dt;const before=o.p;o.p=o.on?min(1,o.p+dt/o.dur):max(0,o.p-dt/o.dur);
+  if(auto&&before===o.p){o.wait+=dt;if(o.wait>1.6){o.flip();changed=true}}
+  const r=o.c.getBoundingClientRect();if(r.bottom>-50&&r.top<innerHeight+50)render(o)}
+ if(changed)theme();requestAnimationFrame(loop)}
+items.forEach(o=>o.c.addEventListener('click',theme));theme();requestAnimationFrame(loop);
+</script></body></html>

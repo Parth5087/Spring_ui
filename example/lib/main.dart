@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:spring_ui/spring_ui.dart';
 
+import 'motion_kit_shell.dart';
+
 void main() => runApp(const SpringUiExampleApp());
 
 /// Spring UI example app: strict per-type categories, search across
@@ -52,11 +54,156 @@ class _SpringUiExampleAppState extends State<SpringUiExampleApp> {
           brightness: Brightness.dark,
         ),
       ),
-        home: _HomeScreen(
+        home: _MainShell(
           isDark: _dark,
           onToggleTheme: _toggleTheme,
           palette: _palette,
           onPaletteChanged: _selectPalette,
+        ),
+      ),
+    );
+  }
+}
+
+/// Main shell: one liquid-glass navigation bar with two tabs.
+/// Tab one is the Spring UI gallery exactly as before; tab two is
+/// the Motion Kit project, category by category. Both share the
+/// same theme and palette.
+class _MainShell extends StatefulWidget {
+  const _MainShell({
+    required this.isDark,
+    required this.onToggleTheme,
+    required this.palette,
+    required this.onPaletteChanged,
+  });
+
+  final bool isDark;
+  final VoidCallback onToggleTheme;
+  final SpringPalette palette;
+  final ValueChanged<SpringPalette> onPaletteChanged;
+
+  @override
+  State<_MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<_MainShell> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _tab,
+            children: [
+              _HomeScreen(
+                isDark: widget.isDark,
+                onToggleTheme: widget.onToggleTheme,
+                palette: widget.palette,
+                onPaletteChanged: widget.onPaletteChanged,
+              ),
+              MotionKitTab(
+                isDark: widget.isDark,
+                onToggleTheme: widget.onToggleTheme,
+              ),
+            ],
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.paddingOf(context).bottom + 14,
+            child: _MainGlassBar(
+              index: _tab,
+              onChanged: (i) => setState(() => _tab = i),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MainGlassBar extends StatelessWidget {
+  const _MainGlassBar({required this.index, required this.onChanged});
+
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  static const _tabs = <(IconData, String)>[
+    (Icons.auto_awesome_rounded, 'Spring UI'),
+    (Icons.motion_photos_on_rounded, 'Motion Kit'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SpringPaletteScope.of(context);
+    return GlassBox(
+      radius: 999,
+      child: SizedBox(
+        height: 64,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final slot = constraints.maxWidth / _tabs.length;
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  left: index * slot + 6,
+                  top: 6,
+                  width: slot - 12,
+                  height: 52,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.primary.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            onChanged(i);
+                          },
+                          child: SizedBox(
+                            height: 64,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _tabs[i].$1,
+                                  size: 22,
+                                  color: i == index
+                                      ? Colors.white
+                                      : context.springSubInk,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _tabs[i].$2,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: i == index
+                                        ? Colors.white
+                                        : context.springSubInk,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -2120,7 +2267,7 @@ class _HomeScreenState extends State<_HomeScreen> {
               20,
               MediaQuery.paddingOf(context).top + 24,
               20,
-              40,
+              120,
             ),
             children: [
               Padding(
