@@ -307,10 +307,17 @@ close and action)
 
 ## Example
 
-Run the example app to try every widget. It opens in dark (night) theme;
-pull the bulb cord in the top-right corner for light theme, and tap a
-palette swatch to recolor the whole app. Widgets are
-grouped in strict per-type categories with search across all of them:
+Run the example app to try every widget. A liquid-glass bar at the bottom
+switches between two tabs that share one theme and colour palette:
+
+- **Spring UI** — the package gallery: 365 demos in 19 strict per-type
+  categories, with search across all of them.
+- **Motion Kit** — a second collection of 87 demos in its own categories
+  (Buttons, Micro, Navigation, Toggles, Premium Toggles, Shop, Health,
+  Ratings, Pickers, Cards and full-screen Scenes).
+
+It opens in dark (night) theme; pull the bulb cord in the top-right corner
+for light theme, and tap a palette swatch to recolor the whole app:
 
 ```bash
 cd example
