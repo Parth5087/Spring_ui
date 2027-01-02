@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring UI Live Widgets Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07080c;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:18px 14px 36px}
+h1{font-size:28px;margin:4px 2px 6px}.sub{color:#aeb6c6;margin:0 2px 20px;line-height:1.45}
+section{margin:0 auto 26px;max-width:430px}h2{font-size:19px;margin:0 2px 3px}section p{color:#9aa5b8;font-size:13px;margin:0 2px 10px}
+iframe.bar{height:190px;min-height:0;background:#101116}
+iframe{display:block;width:100%;height:min(760px,calc(100vh - 90px));min-height:560px;border:0;border-radius:24px;background:#000;overflow:hidden}
+.stage{background:linear-gradient(180deg,#e8eefb,#dfe8fa);border-radius:24px;padding:34px 14px 22px}
+.stage.tall{padding-top:58px}
+.bar{position:relative;height:64px;border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.74));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 24px rgba(20,30,60,.14),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.10);display:flex}
+.bar button{flex:1;border:0;background:none;font-size:24px;color:rgba(14,15,18,.55);cursor:pointer;position:relative;z-index:2;transition:color .25s}
+.bar button.on{color:#0a78ff}
+.ind{position:absolute;top:5px;height:54px;border-radius:27px;transition:left .55s cubic-bezier(.34,1.4,.4,1),width .55s cubic-bezier(.34,1.4,.4,1);z-index:1}
+.lens{background:linear-gradient(180deg,#f6f7f9,#fff 50%,#f3f4f7);box-shadow:0 7px 18px rgba(20,30,60,.16),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.12)}
+.ball{position:absolute;width:52px;height:52px;border-radius:50%;top:-30px;background:linear-gradient(180deg,#3d9bff,#0a78ff 55%,#0663d6);box-shadow:0 7px 18px rgba(10,90,200,.35),inset 0 1px 0 rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;z-index:3;transition:left .56s cubic-bezier(.45,0,.35,1)}
+.disc{position:absolute;width:50px;height:50px;border-radius:50%;top:-31px;background:linear-gradient(180deg,#2a2c34,#101218);box-shadow:0 6px 16px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;z-index:3;transition:left .6s cubic-bezier(.34,1.3,.4,1)}
+.bump{position:absolute;top:-26px;height:32px;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.78));transition:left .6s cubic-bezier(.34,1.3,.4,1);z-index:0}
+.pill{background:linear-gradient(180deg,#2f93ff,#0a78ff 55%,#0668dd);box-shadow:0 6px 18px rgba(10,90,200,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+.bar .pillbtn{color:rgba(14,15,18,.55)} .bar .pillbtn.on{color:#fff;font-size:15px;font-weight:700}
+</style></head><body>
+<h1>Glass Bars + Liquid Tab Bar + Live Widgets</h1><p class="sub">Navigation Bars demos 01-05 in one clean glass family - real backdrop blur, no background, no colour blobs - plus all three Live Widgets scenes autoplay. Tap each bar; they also auto-play. This is an HTML preview, not the Flutter build.</p>
+<section><h2>Navigation 01 · Glass Lens Nav Bar</h2><p>Drag the clear lens</p><div class="stage"><div class="bar" data-kind="lens" data-sel="1"><div class="ind lens"></div><button data-i="0" class="">⌂</button><button data-i="1" class="on">⌕</button><button data-i="2" class="">🔖</button><button data-i="3" class="">👤</button></div></div></section>
+<section><h2>Navigation 02 · Hop Glass Nav Bar</h2><p>Ball hops between tabs</p><div class="stage tall"><div class="bar" data-kind="hop" data-sel="2"><div class="ball">🔖</div><button data-i="0" class="">⌂</button><button data-i="1" class="">⌕</button><button data-i="2" class="on">🔖</button><button data-i="3" class="">👤</button></div></div></section>
+<section><h2>Navigation 03 · Name Pill Nav Bar</h2><p>Selected tab shows its name</p><div class="stage"><div class="bar" data-kind="pill" data-sel="3"><div class="ind pill"></div><button data-i="0" class="pillbtn ">⌂</button><button data-i="1" class="pillbtn ">⌕</button><button data-i="2" class="pillbtn ">🔖</button><button data-i="3" class="pillbtn on">👤 Profile</button></div></div></section>
+<section><h2>Navigation 04 · Liquid Tab Bar</h2><p>Drag the glass lens</p><iframe class="bar" title="Navigation 04 · Liquid Tab Bar" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Liquid Tab Bar Preview&lt;/title&gt;&lt;style&gt;html,body{margin:0;height:100%;font-family:-apple-system,Roboto,sans-serif}body{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px}
+h1{font-size:24px;margin:0}button{border:0;border-radius:20px;padding:10px 18px;font:600 14px inherit;cursor:pointer}canvas{width:min(100vw,400px);height:84px;touch-action:none;user-select:none;-webkit-user-select:none}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;h1&gt;Liquid Tab Bar&lt;/h1&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Liquid glass tab bar&quot;&gt;&lt;/canvas&gt;&lt;button id=&quot;b&quot;&gt;Light / Dark&lt;/button&gt;&lt;p id=&quot;h&quot;&gt;Tap or press and drag&lt;/p&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),g=c.getContext(&#x27;2d&#x27;),H=84,BH=64,SIDE=8,CY=42;
+const q=new URLSearchParams(location.search);
+let dark=q.has(&#x27;theme&#x27;)?q.get(&#x27;theme&#x27;)===&#x27;dark&#x27;:matchMedia(&#x27;(prefers-color-scheme: dark)&#x27;).matches,W=360,dpr=1;
+const S={sel:0,x:0,v:0,press:0,pv:0,hold:0,drag:false,dragX:0};
+const cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v)),lerp=(a,b,t)=&gt;a+(b-a)*t;
+const spacing=()=&gt;(W-SIDE*2-8)/5.3,pillW=()=&gt;spacing()*1.3,slot=i=&gt;SIDE+4+pillW()/2+i*spacing(),near=x=&gt;cl(Math.round((x-slot(0))/spacing()),0,4);
+function step(dt){const t=S.drag?S.dragX:slot(S.sel);S.v+=((t-S.x)*(S.drag?520:260)-S.v*(S.drag?40:25))*dt;S.x+=S.v*dt;if(S.hold&gt;0)S.hold-=dt;
+ const up=S.drag||S.hold&gt;0||Math.abs(t-S.x)&gt;8;S.pv+=(((up?1:0)-S.press)*380-S.pv*28)*dt;S.press+=S.pv*dt}
+const W_=a=&gt;`rgba(255,255,255,${cl(a,0,1)})`,K=a=&gt;`rgba(0,0,0,${cl(a,0,1)})`;
+const rr=(cx,cy,w,h)=&gt;({l:cx-w/2,t:cy-h/2,w,h,cx,cy});
+const shrink=(r,d)=&gt;rr(r.cx,r.cy,r.w-2*d,r.h-2*d);
+function path(r,p=new Path2D()){p.roundRect(r.l,r.t,r.w,r.h,r.h/2);return p}
+const vgrad=(r,cols,stops)=&gt;{const gr=g.createLinearGradient(0,r.t,0,r.t+r.h);cols.forEach((col,i)=&gt;gr.addColorStop(stops?stops[i]:i/(cols.length-1),col));return gr};
+function shadow(r,dy,sig,a){g.save();const out=new Path2D();out.rect(r.l-40,r.t-40,r.w+80,r.h+80);path(r,out);g.clip(out,&#x27;evenodd&#x27;);g.filter=`blur(${sig*dpr}px)`;g.fillStyle=K(a);g.fill(path(rr(r.cx,r.cy+dy,r.w,r.h)));g.restore()}
+function rim(r,cols,stops,w){g.strokeStyle=vgrad(r,cols,stops);g.lineWidth=w;g.stroke(path(shrink(r,w/2)))}
+const ICONS=[[&quot;M-8.4  5.6C-9.9  3.8  -10.8  1.6  -10.8  -.8C-10.8  -6.4  -5.9  -10.6  .3  -10.6C6.5  -10.6  11.4  -6.4  11.4  -.8C11.4  4.8  6.5  9  .3  9C-1.3  9  -2.8  8.8  -4.1  8.3L-10  10.4Z&quot;], [&quot;M-3.1 -11.0H8.1A3.4 3.4 0 0 1 11.5 -7.6V7.6A3.4 3.4 0 0 1 8.1 11.0H-3.1A3.4 3.4 0 0 1 -6.5 7.6V-7.6A3.4 3.4 0 0 1 -3.1 -11.0Z&quot;, &quot;M-6.5  -4.5L-8.2  -4.5Q-11.2  -4.5  -11.2  -1.5L-11.2  7.6Q-11.2  11  -7.8  11L-4  11&quot;, &quot;M-1.6  -5L6.6  -5M-1.6  -.2L2.4  -.2&quot;], [&quot;M-4  8.6L-4  6C-4  3.6  -8.2  1.6  -8.2  -3.2C-8.2  -7.6  -4.6  -11.2  0  -11.2C4.6  -11.2  8.2  -7.6  8.2  -3.2C8.2  1.6  4  3.6  4  6L4  8.6Z&quot;, &quot;M-2.6  11.4L2.6  11.4&quot;], [&quot;M-6.5 -10.5H6.5A4.0 4.0 0 0 1 10.5 -6.5V6.5A4.0 4.0 0 0 1 6.5 10.5H-6.5A4.0 4.0 0 0 1 -10.5 6.5V-6.5A4.0 4.0 0 0 1 -6.5 -10.5Z&quot;, &quot;M-4.8  .4L-1.4  3.8L5  -3.4&quot;], [&quot;M-2.2  9.2C-5  8.4  -5.8  4.6  -3.4  1.6C-4.6  -3  -2.6  -10  3.2  -10C9  -10  11  -3  9.8  1.6C12.2  4.6  11.4  8.4  8.6  9.2Q8  11.6  6.2  11.2Q4.8  10.9  4.8  9.4L1.6  9.4Q1.6  10.9  .2  11.2Q-1.6  11.6  -2.2  9.2Z&quot;, &quot;M-5.4  9.8Q-6.4  11.8  -7.8  11Q-8.6  10.4  -8.4  9C-11.2  8  -12  4.6  -9.6  1.6C-10.8  -2.6  -9.2  -9  -4.4  -9.8&quot;]].map(a=&gt;a.map(s=&gt;new Path2D(s)));
+function draw(){const p=cl(S.press,0,1),on=cl(p*2.2,0,1),sc=1+.03*S.press,bar=rr(W/2,CY,(W-SIDE*2)*sc,BH*sc);
+ g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ shadow(bar,8,12,dark?.45:.10);
+ g.fillStyle=vgrad(bar,dark?[`rgba(${lerp(42,57,p)},${lerp(42,58,p)},${lerp(46,62,p)},.87)`,`rgba(${lerp(34,50,p)},${lerp(34,51,p)},${lerp(37,55,p)},.87)`]:[W_(.86),W_(.74)]);g.fill(path(bar));
+ rim(bar,dark?[W_(.30),W_(.06),W_(.16)]:[W_(1),K(.07),K(.14)],[0,.5,1],1);
+ if(p&lt;.5){g.fillStyle=K((dark?.48:.085)*(1-p*2));g.fill(path(rr(S.x,CY,pillW(),54)))}
+ const st=cl(Math.abs(S.v)/3200,0,.18),lens=rr(S.x,CY,lerp(pillW(),pillW()*1.24,p)*(1+st),lerp(54,74,p)*(1-st*.45));
+ if(on&gt;0){shadow(lens,7,9,(dark?.50:.14)*on);
+  g.fillStyle=vgrad(lens,dark?[`rgba(48,48,52,${on})`,`rgba(60,61,66,${on})`,`rgba(48,48,52,${on})`]:[`rgba(246,247,249,${.97*on})`,`rgba(255,255,255,${.97*on})`,`rgba(243,244,247,${.97*on})`]);g.fill(path(lens))}
+ g.strokeStyle=dark?&#x27;#f4f4f6&#x27;:&#x27;#0e0f12&#x27;;g.lineWidth=2.1;g.lineCap=&#x27;round&#x27;;g.lineJoin=&#x27;round&#x27;;
+ ICONS.forEach((paths,i)=&gt;{const ix=W/2+(slot(i)-W/2)*sc,n=cl(1-Math.abs(ix-S.x)/spacing(),0,1),z=1+.17*p*n*n*(3-2*n);
+  g.save();g.translate(ix,CY);g.scale(z*1.05,z*1.05);paths.forEach(pt=&gt;g.stroke(pt));g.restore()});
+ if(on&gt;0){g.save();g.clip(path(lens));
+  g.filter=`blur(${3.5*dpr}px)`;g.lineWidth=7;g.strokeStyle=vgrad(lens,[K((dark?.75:.09)*on),K(0),K((dark?.70:.08)*on)]);g.stroke(path(shrink(lens,1.5)));
+  const a=(dark?.55:.6)*on,cg=g.createConicGradient(0,lens.cx,lens.cy);
+  [[0,&#x27;0,200,255&#x27;,0],[.12,&#x27;0,200,255&#x27;,.8],[.25,&#x27;180,108,255&#x27;,1],[.38,&#x27;255,107,138&#x27;,.8],[.5,&#x27;255,176,0&#x27;,0],[.62,&#x27;255,197,61&#x27;,.8],[.75,&#x27;82,224,138&#x27;,1],[.88,&#x27;0,200,255&#x27;,.8],[1,&#x27;0,200,255&#x27;,0]].forEach(([s,col,m])=&gt;cg.addColorStop(s,`rgba(${col},${a*m})`));
+  g.filter=`blur(${1.2*dpr}px)`;g.lineWidth=2.2;g.strokeStyle=cg;g.stroke(path(shrink(lens,3)));g.restore();
+  rim(lens,dark?[W_(.42*on),W_(.04*on),W_(.28*on)]:[K(.16*on),K(.10*on),K(.20*on)],[0,.5,1],1);
+  rim(shrink(lens,1),[W_((dark?.14:1)*on),W_(0),W_((dark?.10:.9)*on)],[0,.45,1],1.2)}}
+function theme(){document.body.style.background=dark?&#x27;#08182f&#x27;:&#x27;#e7effd&#x27;;document.body.style.color=dark?&#x27;#fff&#x27;:&#x27;#12141c&#x27;;draw()}
+function resize(){dpr=devicePixelRatio||1;W=Math.min(400,innerWidth);c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);S.x=slot(S.sel);draw()}
+addEventListener(&#x27;resize&#x27;,resize);
+document.getElementById(&#x27;b&#x27;).onclick=()=&gt;{dark=!dark;theme()};
+const select=i=&gt;{S.sel=i},px=e=&gt;(e.clientX-c.getBoundingClientRect().left);
+let held=false;
+c.onpointerdown=e=&gt;{held=true;S.down=px(e);c.setPointerCapture(e.pointerId);S.hold=.2;select(near(px(e)))};
+c.onpointermove=e=&gt;{if(!held)return;const x=px(e);if(!S.drag&amp;&amp;Math.abs(x-S.down)&lt;6)return;S.drag=true;S.dragX=cl(x,slot(0),slot(4));select(near(x))};
+c.onpointerup=c.onpointercancel=()=&gt;{held=false;if(S.drag){S.drag=false;S.hold=.1}};
+resize();theme();
+let last;requestAnimationFrame(function f(n){let dt=Math.min(.033,(n-(last??n))/1000);last=n;while(dt&gt;0){const h=Math.min(dt,1/240);step(h);dt-=h}draw();requestAnimationFrame(f)});
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
+<section><h2>Live Widgets 01 · Cutting Chai</h2><p>Hold to pour · dip the biscuit</p><iframe title="Live Widgets 01 · Cutting Chai" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Chai Tapri Preview&lt;/title&gt;
+&lt;style&gt;body{margin:0;background:#000;display:flex;justify-content:center;font-family:Georgia,serif}
+#w{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh)}canvas{width:100%;height:100%;display:block}
+#c{touch-action:none;cursor:pointer}#t{position:absolute;left:0;right:0;bottom:7%;text-align:center;color:#f6e3c4;pointer-events:none}
+#t b{display:block;font-weight:400;font-size:30px;letter-spacing:1px}#t span{font:500 11px sans-serif;letter-spacing:4px;color:#d9a066}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;div id=&quot;w&quot;&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Kettle pouring cutting chai into a glass at a night time tea stall&quot;&gt;&lt;/canvas&gt;
+&lt;div id=&quot;t&quot;&gt;&lt;b&gt;Cutting Chai&lt;/b&gt;&lt;span id=&quot;hint&quot;&gt;HOLD TO POUR &amp;middot; DIP THE BISCUIT&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+#define FlutterFragCoord() vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y)
+
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform float uTilt;
+uniform float uLevel;
+uniform float uHead;
+uniform float uTail;
+uniform float uSlosh;
+uniform float uFoam;
+uniform float uBx;
+uniform float uBy;
+uniform float uBang;
+uniform float uSoak;
+uniform float uCut;
+uniform float uDroop;
+uniform float uBulb;
+uniform float uIn;
+uniform float uCrumb;
+out vec4 fragColor;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i &lt; 5; i++) {
+    v += a * noise(p);
+    p = p * 2.03 + vec2(11.3, 7.7);
+    a *= 0.5;
+  }
+  return v;
+}
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float fill(float d) { return 1.0 - smoothstep(-0.0015, 0.0015, d); }
+float band(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * sat(dot(pa, ba) / dot(ba, ba)));
+}
+float rbox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+const vec2 PIVOT = vec2(-0.175, 0.56);
+
+// raat ni street: door ni lights (out of focus)
+vec3 background(vec2 p) {
+  vec3 col = mix(vec3(0.085, 0.045, 0.030), vec3(0.012, 0.020, 0.040), smoothstep(-0.15, 0.45, p.y));
+  col += vec3(0.05, 0.025, 0.01) * fbm(p * 5.0);
+  for (int i = 0; i &lt; 26; i++) {
+    float f = float(i);
+    vec2 c = vec2(hash(vec2(f, 1.0)) * 0.8 - 0.4, hash(vec2(f, 2.0)) * 0.46 - 0.10);
+    c.x += sin(uTime * 0.12 + f) * 0.012;
+    float r = 0.012 + 0.034 * hash(vec2(f, 3.0));
+    float d = length(p - c);
+    float disc = smoothstep(r, r * 0.72, d) * (0.75 + 0.35 * smoothstep(r * 0.5, r * 0.9, d));
+    float k = hash(vec2(f, 4.0));
+    vec3 tint = k &lt; 0.55 ? vec3(1.0, 0.55, 0.18) : k &lt; 0.75 ? vec3(1.0, 0.25, 0.12)
+              : k &lt; 0.9 ? vec3(0.25, 0.75, 0.70) : vec3(0.85, 0.88, 1.0);
+    float tw = 0.8 + 0.2 * sin(uTime * (0.7 + k) + f * 3.0);
+    col += tint * disc * (0.07 + 0.20 * hash(vec2(f, 5.0))) * tw;
+  }
+  return col;
+}
+
+vec3 counter(vec2 p) {
+  float depth = -0.215 - p.y;
+  vec2 w = vec2(p.x * (1.0 + depth * -0.9), depth);
+  float grain = fbm(vec2(w.x * 7.0, w.y * 90.0 + fbm(w * 8.0) * 4.0));
+  vec3 col = mix(vec3(0.075, 0.035, 0.016), vec3(0.29, 0.150, 0.062), grain);
+  col *= 0.75 + 0.35 * noise(vec2(w.x * 3.0, w.y * 14.0));
+  col *= 1.0 - 0.6 * fill(abs(fract(w.x * 3.3 + 0.2) - 0.5) - 0.006);
+  col += vec3(1.0, 0.55, 0.20) * 0.20 * band(p.x, -0.09, 0.22) * band(depth, 0.02, 0.12);
+  col += vec3(1.0, 0.75, 0.45) * 0.35 * band(depth, 0.0, 0.004);
+  return col * (1.0 - smoothstep(0.05, 0.30, depth) * 0.6);
+}
+
+void main() {
+  vec2 fc = FlutterFragCoord().xy;
+  vec2 p = (fc - 0.5 * uSize) / uSize.y;
+  p.y = -p.y;
+
+  float tilt = uTilt;
+  float level01 = uLevel;
+  float pouring = step(0.99, uHead) * (1.0 - step(0.99, uTail));
+
+  vec3 col = background(p);
+  vec2 BULB = PIVOT + vec2(sin(uBulb), -cos(uBulb)) * 0.205;
+  float sway = BULB.x - PIVOT.x;
+
+  // hanging bulb
+  float flick = 0.95 + 0.05 * noise(vec2(uTime * 9.0, 0.0));
+  float bd = length(p - BULB);
+  col *= 1.0 - fill(seg(p, PIVOT, BULB + vec2(0.0, 0.035)) - 0.0022) * 0.85;
+  col += vec3(1.0, 0.58, 0.20) * flick * (0.020 / (bd + 0.035)) * 0.75;
+  col = mix(col, vec3(1.0, 0.93, 0.72), fill(length((p - BULB) * vec2(1.0, 0.82)) - 0.026) * flick);
+  col = mix(col, vec3(0.10, 0.07, 0.05), fill(rbox(p - BULB - vec2(0.0, 0.035), vec2(0.015, 0.013), 0.004)));
+
+  // counter + glass shadow
+  float onCounter = 1.0 - smoothstep(-0.217, -0.213, p.y);
+  col = mix(col, counter(p), onCounter);
+  col += vec3(1.0, 0.55, 0.20) * 0.14 * band(p.x, sway * 2.2 - 0.09, 0.13) * band(p.y, -0.25, 0.05) * onCounter;
+  float sh = length((p - vec2(0.018, -0.272)) * vec2(1.0, 4.5));
+  col *= 1.0 - 0.65 * (1.0 - smoothstep(0.05, 0.14, sh)) * onCounter;
+  col += vec3(1.0, 0.48, 0.10) * 0.22 * level01 * band(p.x, 0.04, 0.055) * band(p.y, -0.292, 0.012);
+
+  /* ---------- glass ---------- */
+  const float YB = -0.265, YT = 0.015;
+  float h = sat((p.y - YB) / (YT - YB));
+  float hw = mix(0.066, 0.100, h);
+  float nx = clamp(p.x / hw, -1.0, 1.0);
+  float ang = asin(nx);
+  float outer = max(abs(p.x) - hw, max(p.y - YT, YB - p.y));
+  outer = min(outer, length(vec2(p.x, (p.y - YB) * 4.2)) - 0.066);
+  float inGlass = fill(outer);
+  float flute = cos(ang * 15.0) * (1.0 - smoothstep(0.50, 0.58, h));
+
+  if (inGlass &gt; 0.0) {
+    vec2 bent = vec2(p.x * 0.72 - flute * 0.006, p.y);
+    vec3 g = background(bent) * 0.85 + vec3(0.015, 0.018, 0.020);
+    g += vec3(1.0, 0.6, 0.25) * 0.05;
+
+    float base = YB + 0.030;
+    float flat_ = mix(base, YT - 0.030, level01);
+    float level = flat_ + uSlosh * p.x;
+    float rl = mix(0.066, 0.100, sat((flat_ - YB) / (YT - YB))) - 0.007;
+    float iw = hw - 0.007;
+    float body = max(abs(p.x) - iw, max(p.y - level, base - p.y));
+    float wet = fill(body) * step(0.002, level01);
+    if (wet &gt; 0.0) {
+      vec3 chai = mix(vec3(0.34, 0.125, 0.035), vec3(0.80, 0.46, 0.20), sqrt(sat(1.0 - nx * nx)));
+      chai *= 0.82 + 0.30 * sat((p.y - base) / 0.22);
+      chai += vec3(0.20, 0.09, 0.02) * band(nx, -0.45, 0.30);
+      chai *= 0.94 + 0.12 * fbm(p * 38.0 + vec2(0.0, uTime * 0.15));
+      chai += vec3(0.10, 0.05, 0.01) * flute;
+      g = mix(g, chai, wet);
+    }
+    // upar ni surface ane feen
+    float se = length(vec2(p.x / rl, (p.y - level) / (rl * 0.19))) - 1.0;
+    float top = (1.0 - smoothstep(-0.03, 0.03, se)) * step(0.002, level01);
+    if (top &gt; 0.0) {
+      float rip = sin(length(vec2(p.x, (p.y - level) * 4.0)) * 260.0 - uTime * 16.0) * pouring;
+      vec3 sur = vec3(0.66, 0.36, 0.15) + 0.05 * rip;
+      float froth = smoothstep(0.40, 0.75, fbm(vec2(p.x * 75.0, (p.y - level) * 300.0) + uTime * 0.25));
+      float ring = smoothstep(-0.55, -0.05, se) + pouring * band(length(vec2(p.x, (p.y - level) * 4.0)), 0.0, 0.028);
+      sur = mix(sur, vec3(0.93, 0.76, 0.52), sat(ring) * (0.35 + 0.65 * froth));
+      // parpota
+      vec2 bp = vec2(p.x, (p.y - level) * 4.5) * 95.0;
+      vec2 cell = floor(bp);
+      float br = 0.18 + 0.25 * hash(cell + 3.0);
+      float bub = 1.0 - smoothstep(0.05, 0.14, abs(length(fract(bp) - 0.5) - br));
+      float life = step(hash(cell + floor(uTime * 0.7 + hash(cell))), uFoam * 0.55);
+      sur += vec3(0.30, 0.22, 0.12) * bub * life;
+      float crumb = length(vec2(p.x - 0.012, (p.y - level) * 3.5)) - 0.030 * uCrumb + (noise(p * 260.0) - 0.5) * 0.014;
+      sur = mix(sur, vec3(0.52, 0.31, 0.11), fill(crumb) * step(0.02, uCrumb));
+      g = mix(g, sur, top);
+    }
+    // thick base
+    float bm = fill(p.y - base) ;
+    g = mix(g, g * 0.55 + vec3(0.16, 0.19, 0.18) * (0.4 + band(nx, -0.5, 0.2) + band(nx, 0.55, 0.12)), bm * 0.75);
+    g += vec3(0.8, 0.9, 0.9) * 0.30 * band(p.y, base, 0.0025);
+
+    // reflections
+    g += vec3(1.0, 0.82, 0.58) * (0.55 * band(nx, -0.80 + sway * 1.6, 0.045) + 0.18 * band(nx, -0.60 + sway * 1.6, 0.11));
+    g += vec3(0.55, 0.75, 1.0) * 0.30 * band(nx, 0.83, 0.040);
+    g += vec3(0.9, 0.92, 0.9) * 0.10 * pow(sat(flute), 6.0) * (0.3 + abs(nx));
+    g += vec3(0.7, 0.78, 0.78) * 0.28 * smoothstep(0.86, 1.0, abs(nx));
+    col = mix(col, g, inGlass);
+  }
+  float rim = length(vec2(p.x / 0.100, (p.y - YT) / 0.019)) - 1.0;
+  float rimLine = 1.0 - smoothstep(0.0, 0.07, abs(rim + 0.02));
+  col += vec3(0.95, 0.90, 0.80) * rimLine * (0.28 + 0.6 * band(p.x, -0.075, 0.03) + 0.3 * band(p.x, 0.08, 0.02));
+
+  /* ---------- pouring chai ---------- */
+  vec2 kc = mix(vec2(0.215, 0.275), vec2(0.150, 0.205), tilt);
+  float a = 0.58 * tilt;
+  mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a));
+  vec2 tip = kc + R * vec2(-0.150, 0.052);
+  float surfaceY = mix(YB + 0.030, YT - 0.030, level01) - uSlosh * 0.004;
+  float head = tip.y - uHead * (tip.y - surfaceY);
+  float tail = tip.y - uTail * (tip.y - surfaceY);
+  if (uHead &gt; uTail &amp;&amp; p.y &gt; head &amp;&amp; p.y &lt; tail) {
+    float k = sat((tip.y - p.y) / (tip.y - surfaceY));
+    float x = mix(tip.x, -0.004, sqrt(k)) + (noise(vec2(p.y * 40.0 + uTime * 14.0, 1.0)) - 0.5) * 0.004 * k;
+    float w = mix(0.0085, 0.0050, k) * (0.9 + 0.2 * noise(vec2(p.y * 70.0 + uTime * 22.0, 4.0)));
+    float d = (p.x - x) / w;
+    vec3 liquid = mix(vec3(0.42, 0.17, 0.05), vec3(0.86, 0.52, 0.22), sqrt(sat(1.0 - d * d)));
+    liquid += vec3(1.0, 0.85, 0.60) * 0.55 * band(d, -0.45, 0.22);
+    col = mix(col, liquid, fill(abs(p.x - x) - w));
+  }
+
+  // chhanta: gravity vala tipa
+  if (pouring &gt; 0.0) {
+    for (int i = 0; i &lt; 9; i++) {
+      float f = float(i);
+      float t = uTime * 2.6 + f * 0.37;
+      float n = floor(t), a1 = fract(t) * 0.22;
+      float vx = (hash(vec2(n, f)) - 0.5) * 0.34;
+      float vy = 0.16 + 0.22 * hash(vec2(f, n));
+      vec2 d = vec2(-0.004 + vx * a1, surfaceY + vy * a1 - 1.5 * a1 * a1);
+      if (d.y &gt; surfaceY &amp;&amp; abs(d.x) &lt; 0.085) {
+        col = mix(col, vec3(0.93, 0.66, 0.36), fill(length(p - d) - 0.0028 * (1.0 - fract(t) * 0.6)));
+      }
+    }
+  }
+
+  /* ---------- steel kettle ---------- */
+  vec2 q = vec2(cos(a) * (p.x - kc.x) + sin(a) * (p.y - kc.y),
+                -sin(a) * (p.x - kc.x) + cos(a) * (p.y - kc.y));
+  float wBody = mix(0.092, 0.062, sat((q.y + 0.065) / 0.13));
+  float dBody = max(abs(q.x) - wBody, abs(q.y) - 0.066) - 0.006;
+  float ts = sat((q.x + 0.150) / 0.085);
+  float dSpout = seg(q, vec2(-0.150, 0.052), vec2(-0.066, -0.022)) - mix(0.008, 0.021, ts);
+  float dLid = rbox(q - vec2(0.0, 0.082), vec2(0.050, 0.011), 0.010);
+  float dKnob = length(q - vec2(0.0, 0.103)) - 0.012;
+  float dHandle = max(abs(length((q - vec2(0.055, 0.030)) * vec2(1.0, 0.92)) - 0.078) - 0.009, -(q.y - 0.02));
+  float dKettle = min(min(dBody, dSpout), min(dLid, dKnob));
+  if (dHandle &lt; 0.002) {
+    vec3 grip = vec3(0.035, 0.028, 0.025) + vec3(0.5, 0.35, 0.2) * band(length((q - vec2(0.055, 0.030)) * vec2(1.0, 0.92)), 0.083, 0.003);
+    col = mix(col, grip, fill(dHandle));
+  }
+  if (dKettle &lt; 0.002) {
+    float n = clamp(q.x / wBody, -1.0, 1.0);
+    if (dSpout &lt; dBody) n = clamp((q.x + q.y + 0.085) * 26.0, -1.0, 1.0);
+    vec3 steel = vec3(0.10, 0.10, 0.11);
+    steel += vec3(0.75, 0.55, 0.36) * band(n, -0.62, 0.16);
+    steel += vec3(1.0, 0.95, 0.88) * 0.85 * band(n, -0.42, 0.045);
+    steel += vec3(0.30, 0.33, 0.40) * band(n, 0.30, 0.30);
+    steel += vec3(0.45, 0.62, 0.85) * band(n, 0.84, 0.07);
+    steel += vec3(0.55, 0.30, 0.12) * band(q.y, -0.052, 0.014);
+    steel *= 0.90 + 0.20 * noise(vec2(q.x * 30.0, q.y * 650.0));
+    steel *= 1.0 - 0.6 * band(q.y, 0.069, 0.003) - 0.3 * band(q.y, -0.040, 0.002);
+    steel += vec3(0.4) * band(q.y, 0.090, 0.003);
+    col = mix(col, steel, fill(dKettle));
+  }
+
+  /* ---------- biscuit ---------- */
+  {
+    float c = cos(uBang), s = sin(uBang);
+    vec2 d = p - vec2(uBx, uBy);
+    vec2 q = vec2(c * d.x + s * d.y, -s * d.x + c * d.y);
+    float fromBottom = q.y + 0.066;
+    float soft = max(0.0, uSoak - fromBottom);
+    q.x -= uDroop * soft * soft * 7.0;
+    float db = rbox(q, vec2(0.034, 0.066), 0.011) - 0.0018 * abs(sin((q.x + q.y) * 330.0));
+    if (uCut &gt; 0.0) db = max(db, uCut + (noise(vec2(q.x * 190.0, 2.0)) - 0.5) * 0.020 - fromBottom);
+    float under = 0.0;
+    if (uIn &gt; 0.5) {
+      float lv = mix(YB + 0.030, YT - 0.030, level01) + uSlosh * p.x;
+      if (level01 &gt; 0.002 &amp;&amp; abs(p.x) &lt; hw - 0.007 &amp;&amp; p.y &lt; lv) under = 1.0;
+    }
+    float sh2 = rbox(q - vec2(0.008, -0.008), vec2(0.034, 0.066), 0.02);
+    col *= 1.0 - 0.35 * (1.0 - smoothstep(-0.01, 0.02, sh2)) * (1.0 - uIn);
+    if (db &lt; 0.002 &amp;&amp; under &lt; 0.5) {
+      float grain = fbm(q * 260.0);
+      vec3 bis = mix(vec3(0.72, 0.45, 0.17), vec3(0.96, 0.73, 0.38), grain);
+      bis *= 1.0 - 0.34 * smoothstep(-0.012, 0.0, db);
+      float frame = rbox(q, vec2(0.025, 0.056), 0.008);
+      bis *= 1.0 - 0.24 * band(frame, 0.0, 0.0016);
+      bis += vec3(0.18, 0.12, 0.05) * band(frame, 0.0028, 0.0014);
+      vec2 cell = fract(q / vec2(0.018, 0.022)) - 0.5;
+      float hole = length(cell * vec2(0.018, 0.022)) - 0.0022;
+      bis *= 1.0 - 0.45 * fill(hole) * step(frame, -0.004);
+      float wetness = smoothstep(-0.004, 0.006, uSoak - fromBottom) * step(0.001, uSoak);
+      bis = mix(bis, bis * vec3(0.58, 0.44, 0.34) + vec3(0.25, 0.14, 0.05) * band(q.x, -0.015, 0.006), wetness);
+      bis *= 0.86 + 0.24 * sat(0.5 - q.x * 9.0 + q.y * 3.0);
+      if (uIn &gt; 0.5 &amp;&amp; p.y &lt; YT) bis = bis * 0.92 + vec3(1.0, 0.85, 0.6) * 0.30 * band(nx, -0.80, 0.045);
+      col = mix(col, bis, fill(db));
+    }
+  }
+
+  /* ---------- varaal ---------- */
+  float rise = p.y - (YT - 0.02);
+  if (rise &gt; 0.0) {
+    float amount = smoothstep(0.05, 0.5, level01);
+    vec2 s = vec2(p.x + sin(rise * 14.0 - uTime * 1.3) * 0.022 * sat(rise * 5.0), rise);
+    vec2 flow = vec2(s.x * 15.0, s.y * 8.0 - uTime * 0.85);
+    float warp = fbm(flow * 0.8);
+    float wisps = smoothstep(0.42, 0.82, fbm(flow + warp * 1.8));
+    float shape = band(s.x, 0.0, 0.050 + rise * 0.22) * smoothstep(0.0, 0.045, rise) * (1.0 - smoothstep(0.10, 0.40, rise));
+    col = mix(col, vec3(0.96, 0.91, 0.86), sat(wisps * shape * amount * 0.85));
+  }
+
+  // cinematic finish
+  col *= 1.0 - 0.55 * smoothstep(0.25, 0.75, length(p * vec2(1.15, 0.85)));
+  col = col / (1.0 + col * 0.18) * 1.12;
+  col += (hash(fc + fract(uTime) * 100.0) - 0.5) * 0.028;
+  col *= smoothstep(0.0, 0.8, uTime);
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),gl=c.getContext(&#x27;webgl2&#x27;);
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const a=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+const uS=gl.getUniformLocation(pr,&#x27;uSize&#x27;),uT=gl.getUniformLocation(pr,&#x27;uTime&#x27;);
+const U=[&#x27;uTilt&#x27;,&#x27;uLevel&#x27;,&#x27;uHead&#x27;,&#x27;uTail&#x27;,&#x27;uSlosh&#x27;,&#x27;uFoam&#x27;,&#x27;uBx&#x27;,&#x27;uBy&#x27;,&#x27;uBang&#x27;,&#x27;uSoak&#x27;,&#x27;uCut&#x27;,&#x27;uDroop&#x27;,&#x27;uBulb&#x27;,&#x27;uIn&#x27;,&#x27;uCrumb&#x27;].map(n=&gt;gl.getUniformLocation(pr,n));
+// ---- physics (lib/main.dart jevu j) ----
+const S={t:0,tilt:0,tv:0,level:0,head:0,tail:0,fall:0,stop:0,slosh:0,sv:0,foam:0,drink:false,hold:false,bx:-.165,by:-.27,vx:0,vy:0,ang:.35,soak:0,soggy:0,cut:0,droop:0,inG:false,drag:false,fx:0,fy:0,rest:0,crumb:0,bulb:.04,bv:0,lean:0};
+const RX=-.165,RY=-.27,clip=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+function step(dt){
+  S.t+=dt;
+  S.tv+=((S.hold?1:0)-S.tilt)*55*dt-S.tv*11*dt;S.tilt+=S.tv*dt;
+  const flowing=S.hold&amp;&amp;S.tilt&gt;.85&amp;&amp;S.level&lt;1;
+  if(flowing){if(S.tail&gt;0){S.head=S.tail=S.fall=S.stop=0}S.fall+=dt;S.head=Math.min(1,16*S.fall*S.fall)}
+  else if(S.head&gt;0){S.stop+=dt;S.tail=Math.min(1,16*S.stop*S.stop);if(S.head&lt;1){S.fall+=dt;S.head=Math.min(1,16*S.fall*S.fall)}if(S.tail&gt;=1)S.head=S.tail=S.fall=S.stop=0}
+  const hit=S.head&gt;=1&amp;&amp;S.tail&lt;1;
+  if(hit){S.level=Math.min(1,S.level+dt*.24);S.foam=Math.min(1,S.foam+dt*1.5);S.sv+=Math.sin(S.t*23)*1.1*dt}
+  else S.foam=Math.max(0,S.foam-dt*.22);
+  if(S.drink){S.level=Math.max(0,S.level-dt*.7);if(S.level===0)S.drink=false}
+  S.sv+=(-(S.slosh-S.lean)*90-S.sv*2.2)*dt;S.slosh=clip(S.slosh+S.sv*dt,-.45,.45);
+  S.bv+=(-30*Math.sin(S.bulb)-S.bv*.35)*dt;S.bulb+=S.bv*dt;
+  S.crumb=Math.max(0,S.crumb-dt*.3);
+  // biscuit: spring thi aangli pachal jay
+  const tx=S.drag?S.fx:RX,ty=S.drag?S.fy:RY,k=S.drag?260:90,damp=S.drag?26:15;
+  S.vx+=((tx-S.bx)*k-S.vx*damp)*dt;S.vy+=((ty-S.by)*k-S.vy*damp)*dt;
+  const wasBottom=S.by-.066+S.cut;S.bx+=S.vx*dt;S.by+=S.vy*dt;
+  let bottom=S.by-.066+S.cut;
+  if(!S.inG&amp;&amp;wasBottom&gt;=.015&amp;&amp;bottom&lt;.015&amp;&amp;Math.abs(S.bx)&lt;.085)S.inG=true;
+  if(S.inG){if(bottom&gt;.02)S.inG=false;else{S.bx=clip(S.bx,-.05,.05);if(bottom&lt;-.232){S.by+=-.232-bottom;S.vy=0;bottom=-.232}}}
+  const target=S.drag?clip(-S.vx*.5,-.45,.45):(S.inG?0:.35);
+  S.ang+=(target-S.ang)*Math.min(1,dt*9);
+  const surf=-.235+S.level*.22,depth=S.inG&amp;&amp;S.level&gt;0?surf-bottom:0;
+  if(depth&gt;0){S.soak=Math.max(S.soak,Math.min(.132-S.cut,depth+S.cut));S.soggy=Math.min(1,S.soggy+dt*.3);S.sv+=S.vy*dt*4}
+  S.droop=S.soggy*S.soggy*(S.vx&gt;0?-1:1);
+  if(S.soggy&gt;=1){S.cut=Math.max(S.soak,.03);S.soak=S.cut+.004;S.soggy=0;S.crumb=1;S.foam=1;S.sv+=1.6;S.broke=true}
+  if(!S.drag&amp;&amp;Math.hypot(S.bx-RX,S.by-RY)&lt;.004&amp;&amp;(S.cut&gt;0||S.soak&gt;0)){S.rest+=dt;if(S.rest&gt;1.2){S.cut=S.soak=S.soggy=S.rest=0}}else S.rest=0;
+}
+let lx=null,last=0;
+const at=e=&gt;{const r=c.getBoundingClientRect();return[(e.clientX-r.left-r.width/2)/r.height,-(e.clientY-r.top-r.height/2)/r.height]};
+c.onpointerdown=e=&gt;{c.setPointerCapture(e.pointerId);const[x,y]=at(e);
+  if(Math.abs(x-S.bx)&lt;.06&amp;&amp;Math.abs(y-S.by)&lt;.09){S.drag=true;S.fx=S.bx;S.fy=S.by;S.ox=S.bx-x;S.oy=S.by-y;return}
+  if(Math.hypot(x+.175,y-.355)&lt;.07){S.bv+=x&lt;-.175?1.6:-1.6;return}
+  lx=e.clientX;const n=performance.now();if(n-last&lt;300&amp;&amp;S.level&gt;0)S.drink=true;else S.hold=true;last=n};
+c.onpointermove=e=&gt;{if(S.drag){const[x,y]=at(e);S.fx=x+S.ox;S.fy=y+S.oy;return}if(lx===null)return;const dx=(e.clientX-lx)/c.clientWidth;lx=e.clientX;if(S.level&gt;0)S.sv+=dx*5};
+c.onpointerup=c.onpointercancel=()=&gt;{S.hold=S.drag=false;lx=null};
+c.oncontextmenu=e=&gt;e.preventDefault();
+let __scale=Math.min(1.2,devicePixelRatio||1),__ema=16.7,__frames=0,__active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;typeof e.data.springLiveActive===&#x27;boolean&#x27;)__active=e.data.springLiveActive});function __govern(raw){if(raw&lt;=0||raw&gt;.25)return;__ema+=(raw*1000-__ema)*.08;if(++__frames&lt;24)return;if(__ema&gt;19&amp;&amp;__scale&gt;.65){__scale=Math.max(.65,__scale*.85);__frames=0}else if(__ema&lt;13.5&amp;&amp;__scale&lt;Math.min(1.5,devicePixelRatio||1)){__scale=Math.min(1.5,devicePixelRatio||1,__scale*1.08);__frames=0}}
+function draw(t){const d=__scale,w=c.clientWidth*d|0,h=c.clientHeight*d|0;
+if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+gl.uniform2f(uS,w,h);gl.uniform1f(uT,t);[S.tilt,S.level,S.head,S.tail,S.slosh,S.foam,S.bx,S.by,S.ang,S.soak,S.cut,S.droop,S.bulb,S.inG?1:0,S.crumb].forEach((v,i)=&gt;gl.uniform1f(U[i],v));gl.drawArrays(gl.TRIANGLES,0,3)}
+const q=new URLSearchParams(location.search).get(&#x27;t&#x27;);
+if(q!==null){for(let t=0;t&lt;+q;t+=1/60){S.hold=t&gt;.5&amp;&amp;t&lt;4;S.drag=t&gt;5&amp;&amp;t&lt;11;if(S.drag){S.fx=t&lt;5.8?0:.01;S.fy=t&lt;5.8?.16:(t&lt;9.6?-.02:.15)}step(1/60)}draw(+q)}else{let p;requestAnimationFrame(function f(n){const raw=(n-(p??n))/1000;p=n;if(!__active){requestAnimationFrame(f);return}__govern(raw);step(Math.min(.033,raw));draw(S.t);requestAnimationFrame(f)})}
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
+<section><h2>Live Widgets 02 · Tide</h2><p>Touch the sea · drag the moon</p><iframe title="Live Widgets 02 · Tide" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Tide Preview&lt;/title&gt;
+&lt;style&gt;body{margin:0;background:#000;display:flex;justify-content:center;font-family:-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+#w{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh)}canvas{width:100%;height:100%;display:block;touch-action:none}
+#t{position:absolute;left:0;right:0;bottom:6%;text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 12px #000,0 0 4px #000}
+#m{font-size:44px;font-weight:300;font-variant-numeric:tabular-nums}#s{font-size:11px;letter-spacing:4px;color:#8fc4ff}#h{font-size:12px;opacity:.55;margin-top:12px}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;div id=&quot;w&quot;&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;Moonlit sea with a lantern boat; the water ripples when touched and the moon sets the tide&quot;&gt;&lt;/canvas&gt;
+&lt;div id=&quot;t&quot;&gt;&lt;div id=&quot;m&quot;&gt;&lt;/div&gt;&lt;div id=&quot;s&quot;&gt;&lt;/div&gt;&lt;div id=&quot;h&quot;&gt;Touch the water &amp;middot; drag the moon&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+#define FlutterFragCoord() vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y)
+
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform float uTide;
+uniform float uLean;
+uniform vec2 uMoon;
+uniform vec3 uRip[8];
+uniform float uBoatX;
+out vec4 fragColor;
+
+const float HZ = 0.07;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i &lt; 4; i++) {
+    v += a * noise(p);
+    p = p * 2.03 + vec2(11.3, 7.7);
+    a *= 0.5;
+  }
+  return v;
+}
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+float fill(float d) { return 1.0 - smoothstep(-0.0015, 0.0015, d); }
+
+// aangli thi uthti lehar
+float ripples(vec2 w) {
+  float h = 0.0;
+  for (int i = 0; i &lt; 8; i++) {
+    float age = uTime - uRip[i].z;
+    if (age &gt; 0.0 &amp;&amp; age &lt; 4.0) {
+      float d = length(w - uRip[i].xy) - age * 0.9;
+      h += 0.040 * sin(d * 24.0) * exp(-age * 1.0) * exp(-d * d * 14.0);
+    }
+  }
+  return h;
+}
+
+// hodi ni pachal ni V aakar ni lehar (hodi dabi baju jay che)
+float wake(vec2 w) {
+  float a = w.x - uBoatX * 3.3 - 0.20;
+  float b = w.y - 3.3;
+  if (a &lt; 0.0) return 0.0;
+  float d = abs(b) - a * 0.34;
+  return 0.019 * sin(a * 24.0 - uTime * 7.0) * exp(-d * d * 55.0) * exp(-a * 0.9) * smoothstep(0.0, 0.15, a);
+}
+
+// paani ni unchai (world x, z)
+float waves(vec2 w) {
+  float t = uTime;
+  float h = 0.026 * sin(dot(w, vec2(0.5, 2.1)) - t * 1.5 + noise(w * 0.7) * 2.0);
+  h += 0.016 * sin(dot(w, vec2(-1.9, 2.9)) - t * 2.1 + noise(w * 1.3 + 4.0) * 2.5);
+  h += 0.009 * sin(dot(w, vec2(4.3, 3.1)) - t * 2.9);
+  h += 0.022 * (noise(w * 2.6 + vec2(t * 0.35, -t * 0.55)) - 0.5);
+  h += 0.009 * (noise(w * 7.0 - vec2(t * 0.6, t * 0.8)) - 0.5);
+  return h + ripples(w) + wake(w);
+}
+
+vec3 sky(vec3 d) {
+  vec3 m = normalize(vec3(uMoon.x, uMoon.y - HZ, 1.0));
+  float up = sat(d.y * 1.9);
+  vec3 col = mix(vec3(0.085, 0.160, 0.280), vec3(0.008, 0.018, 0.055), sqrt(up));
+  float md = length(d - m);
+  col += vec3(0.45, 0.60, 0.90) * (0.010 / (md + 0.035));
+  float cloud = smoothstep(0.45, 0.85, fbm(vec2(d.x * 3.0 + uTime * 0.012, d.y * 11.0)));
+  col = mix(col, vec3(0.085, 0.125, 0.205) + vec3(0.35, 0.42, 0.55) * exp(-md * 7.0), cloud * 0.6 * (1.0 - up));
+  float face = 1.0 - smoothstep(0.042, 0.046, md);
+  vec3 moon = vec3(0.98, 0.97, 0.90) * (0.78 + 0.30 * fbm((d.xy - m.xy) * 75.0));
+  col = mix(col, moon, face * (1.0 - cloud * 0.3));
+  vec2 g = d.xy / max(d.z, 0.2) * 90.0;
+  vec2 cell = floor(g);
+  float star = step(0.965, hash(cell)) * (1.0 - smoothstep(0.05, 0.16, length(fract(g) - 0.5)));
+  col += star * (0.55 + 0.45 * sin(uTime * 2.0 + hash(cell + 7.0) * 30.0)) * step(0.02, d.y) * (1.0 - cloud);
+  return col;
+}
+
+float tri(vec2 p, vec2 a, vec2 b, vec2 c) {
+  vec2 e0 = b - a, e1 = c - b, e2 = a - c;
+  float s0 = sign(e0.x * (p.y - a.y) - e0.y * (p.x - a.x));
+  float s1 = sign(e1.x * (p.y - b.y) - e1.y * (p.x - b.x));
+  float s2 = sign(e2.x * (p.y - c.y) - e2.y * (p.x - c.x));
+  return abs(s0 + s1 + s2) &gt; 2.5 ? 1.0 : 0.0;
+}
+
+// hodi, q = waterline thi local
+vec4 boat(vec2 q) {
+  vec4 o = vec4(0.0);
+  if (abs(q.x) &gt; 0.14 || q.y &lt; -0.02 || q.y &gt; 0.22) return o;
+  float half_ = 0.048 + q.y * 1.35;
+  float hull = max(abs(q.x) - half_, max(q.y - 0.030 - q.x * q.x * 2.2, -0.008 - q.y));
+  if (hull &lt; 0.0015) {
+    vec3 wood = mix(vec3(0.10, 0.045, 0.022), vec3(0.32, 0.16, 0.07), sat(q.y * 26.0 + 0.2));
+    wood *= 0.85 + 0.3 * noise(q * vec2(60.0, 500.0));
+    wood += vec3(0.55, 0.62, 0.80) * 0.45 * (1.0 - smoothstep(0.0, 0.004, abs(hull + 0.002))) * step(0.02, q.y);
+    o = vec4(wood, fill(hull));
+  }
+  if (abs(q.x) &lt; 0.0022 &amp;&amp; q.y &gt; 0.025 &amp;&amp; q.y &lt; 0.200) o = vec4(0.20, 0.14, 0.10, 1.0);
+  float belly = sin(sat((q.y - 0.040) / 0.155) * 3.1416) * (0.012 + 0.003 * sin(uTime * 1.7));
+  float main_ = tri(q - vec2(belly, 0.0), vec2(0.004, 0.196), vec2(0.004, 0.042), vec2(0.066, 0.046));
+  if (main_ &gt; 0.0) o = vec4(mix(vec3(0.62, 0.66, 0.74), vec3(0.95, 0.93, 0.88), sat(1.0 - q.x * 14.0)), 1.0);
+  float jib = tri(q + vec2(belly * 0.5, 0.0), vec2(-0.004, 0.170), vec2(-0.052, 0.042), vec2(-0.004, 0.042));
+  if (jib &gt; 0.0) o = vec4(vec3(0.82, 0.40, 0.18) * (0.75 + q.y * 1.6), 1.0);
+  return o;
+}
+
+void main() {
+  vec2 fc = FlutterFragCoord().xy;
+  vec2 s = (fc - 0.5 * uSize) / uSize.y;
+  s.y = -s.y;
+  float c = cos(uLean), sn = sin(uLean);
+  vec2 p = vec2(c * s.x + sn * (s.y - HZ), HZ - sn * s.x + c * (s.y - HZ));
+
+  vec3 d = normalize(vec3(p.x, p.y - HZ, 1.0));
+  vec3 col;
+  vec3 n = vec3(0.0, 1.0, 0.0);
+  if (d.y &gt;= -0.001) {
+    col = sky(d);
+    float ridge = HZ - 0.003 + (0.012 + 0.030 * fbm(vec2(p.x * 7.0, 3.0))) * smoothstep(-0.02, 0.20, -p.x);
+    col = mix(col, vec3(0.012, 0.022, 0.045), fill(p.y - ridge) * step(p.x, 0.02));
+  } else {
+    float t = 1.0 / -d.y;
+    vec2 w = d.xz * t;
+    float e = 0.012 + t * 0.002;
+    float h = waves(w);
+    float far = 1.0 / (1.0 + t * t * 0.004);
+    n = normalize(vec3(-(waves(w + vec2(e, 0.0)) - h) / e * far, 1.0,
+                       -(waves(w + vec2(0.0, e)) - h) / e * far));
+    vec3 r = reflect(d, n);
+    r.y = abs(r.y);
+    float fres = 0.04 + 0.96 * pow(1.0 - sat(dot(-d, n)), 4.0);
+    vec3 deep = mix(vec3(0.004, 0.028, 0.055), vec3(0.015, 0.095, 0.135), sat(h * 14.0 + 0.4));
+    col = mix(deep, sky(r), sat(fres + 0.12));
+    vec3 m = normalize(vec3(uMoon.x, uMoon.y - HZ, 1.0));
+    float spec = max(dot(r, m), 0.0);
+    col += vec3(0.95, 0.96, 0.88) * (pow(spec, 900.0) * 1.7 + pow(spec, 70.0) * 0.13);
+    // feen
+    float a = w.x - uBoatX * 3.3 - 0.18;
+    float b = w.y - 3.3;
+    if (a &gt; 0.0) {
+      float trail = exp(-b * b / (0.012 + a * 0.07)) * exp(-a * 0.9) * smoothstep(0.0, 0.1, a);
+      float foam = smoothstep(0.28, 0.68, noise(vec2(w.x * 16.0 - uTime * 0.4, w.y * 26.0)));
+      col = mix(col, vec3(0.55, 0.66, 0.80), sat(trail * (0.25 + foam)));
+    }
+    col = mix(col, vec3(0.075, 0.140, 0.245), sat(1.0 - exp(-t * 0.035)));
+  }
+
+  /* ---------- lakda no thambhlo (tide gauge) ---------- */
+  float wl = mix(-0.205, -0.085, uTide) + waves(vec2(-0.55, 2.7)) * 0.22;
+  float px = p.x + 0.175;
+  float mirror = p.y &lt; wl ? 1.0 : 0.0;
+  float py = mirror &gt; 0.0 ? 2.0 * wl - p.y : p.y;
+  float wob = mirror * (n.x * 0.09);
+  float post = max(abs(px + wob) - 0.022, py - 0.145);
+  if (post &lt; 0.0015) {
+    float nx = clamp((px + wob) / 0.022, -1.0, 1.0);
+    vec3 wood = vec3(0.17, 0.10, 0.055) * (0.55 + 0.75 * noise(vec2(px * 260.0, py * 28.0)));
+    wood *= 0.45 + 0.75 * sqrt(1.0 - nx * nx * 0.9);
+    wood += vec3(0.35, 0.45, 0.70) * 0.30 * smoothstep(0.55, 1.0, nx);
+    wood = mix(wood, wood * 0.45 + vec3(0.0, 0.035, 0.025), 1.0 - smoothstep(-0.088, -0.070, py));
+    float mark = fill(abs(fract((py + 0.205) / 0.030) - 0.5) * 0.030 - 0.0016) * step(px, 0.0);
+    wood = mix(wood, vec3(0.85, 0.82, 0.70), mark * 0.75);
+    col = mix(col, wood, fill(post) * (mirror &gt; 0.0 ? 0.45 * exp(-(wl - p.y) * 7.0) : 1.0));
+  }
+  col += vec3(0.6, 0.75, 0.9) * 0.45 * (1.0 - smoothstep(0.001, 0.005, abs(p.y - wl))) * (1.0 - smoothstep(0.018, 0.040, abs(px)));
+
+  /* ---------- hodi ---------- */
+  // dhima, vajandar hichka: heave ane pitch
+  vec2 bw = vec2(uBoatX * 3.3, 3.3);
+  float heave = 0.0065 * sin(uTime * 1.25) + 0.0028 * sin(uTime * 2.05 + 1.3)
+              + ripples(bw) * 0.45;
+  float tiltB = 0.060 * sin(uTime * 1.25 + 1.45) + 0.025 * sin(uTime * 0.83)
+              + (ripples(bw + vec2(0.3, 0.0)) - ripples(bw - vec2(0.3, 0.0))) * 1.6;
+  vec2 foot = vec2(uBoatX, HZ - 1.0 / bw.y + heave);
+  float cb = cos(tiltB), sb = sin(tiltB);
+  vec2 rel = p - foot;
+  vec2 q = vec2(cb * rel.x + sb * rel.y, -sb * rel.x + cb * rel.y);
+  vec2 lamp = foot + vec2(-sb, cb) * 0.052 + vec2(cb, sb) * -0.040;
+  if (rel.y &lt; -0.004) {
+    vec4 rf = boat(vec2(q.x + n.x * 0.10, -q.y * 1.1 + n.z * 0.05));
+    col = mix(col, rf.rgb * 0.55, rf.a * 0.55 * exp(rel.y * 8.0));
+    float below = foot.y * 2.0 - lamp.y - p.y;
+    float streak = exp(-pow((p.x - lamp.x + n.x * 0.16) / 0.012, 2.0)) * exp(-below * below * 90.0);
+    col += vec3(1.0, 0.55, 0.16) * streak * 0.55;
+  }
+  vec4 b = boat(q);
+  b.rgb += vec3(1.0, 0.55, 0.18) * 0.35 * exp(-length(p - lamp) * 26.0);
+  col = mix(col, b.rgb, b.a);
+  float flick = 0.92 + 0.08 * noise(vec2(uTime * 8.0, 1.0));
+  col += vec3(1.0, 0.56, 0.17) * flick * (0.0021 / (length(p - lamp) + 0.008)) * 0.55;
+  col = mix(col, vec3(1.0, 0.90, 0.62), fill(length(p - lamp) - 0.0062));
+
+  col *= 1.0 - 0.45 * smoothstep(0.30, 0.75, length(s * vec2(1.2, 0.8)));
+  col = col / (1.0 + col * 0.20) * 1.14;
+  col += (hash(fc + fract(uTime) * 100.0) - 0.5) * 0.022;
+  col *= smoothstep(0.0, 1.0, uTime);
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),gl=c.getContext(&#x27;webgl2&#x27;),HZ=.07;
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const a=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+const U={};[&#x27;uSize&#x27;,&#x27;uTime&#x27;,&#x27;uTide&#x27;,&#x27;uLean&#x27;,&#x27;uMoon&#x27;,&#x27;uRip&#x27;,&#x27;uBoatX&#x27;].forEach(n=&gt;U[n]=gl.getUniformLocation(pr,n));
+const S={t:0,tide:.6,mx:.09,my:.27,tx:.09,ty:.27,last:-1,next:0,drag:false,down:false,rising:true,bx:.07,rip:new Float32Array(24).fill(-100)};
+function drop(x,y){const dy=y-HZ;if(dy&gt;-.02||S.t-S.last&lt;.09)return;S.last=S.t;S.rip.set([x/-dy,1/-dy,S.t],S.next*3);S.next=(S.next+1)%8}
+function step(dt){S.t+=dt;S.bx-=dt*(.026+.006*Math.sin(S.t*.7));if(S.bx&lt;-.45)S.bx=.45;S.mx+=(S.tx-S.mx)*Math.min(1,dt*8);S.my+=(S.ty-S.my)*Math.min(1,dt*8);
+const ch=(Math.max(0,Math.min(1,(S.my-.13)/.28))-S.tide)*Math.min(1,dt*.9);S.tide+=ch;if(Math.abs(ch)&gt;.0002)S.rising=ch&gt;0}
+let __scale=Math.min(1.2,devicePixelRatio||1),__ema=16.7,__frames=0,__active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;typeof e.data.springLiveActive===&#x27;boolean&#x27;)__active=e.data.springLiveActive});function __govern(raw){if(raw&lt;=0||raw&gt;.25)return;__ema+=(raw*1000-__ema)*.08;if(++__frames&lt;24)return;if(__ema&gt;19&amp;&amp;__scale&gt;.65){__scale=Math.max(.65,__scale*.85);__frames=0}else if(__ema&lt;13.5&amp;&amp;__scale&lt;Math.min(1.5,devicePixelRatio||1)){__scale=Math.min(1.5,devicePixelRatio||1,__scale*1.08);__frames=0}}
+function draw(){const d=__scale,w=c.clientWidth*d|0,h=c.clientHeight*d|0;
+if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+gl.uniform2f(U.uSize,w,h);gl.uniform1f(U.uTime,S.t);gl.uniform1f(U.uTide,S.tide);gl.uniform1f(U.uLean,0);gl.uniform2f(U.uMoon,S.mx,S.my);gl.uniform3fv(U.uRip,S.rip);gl.uniform1f(U.uBoatX,S.bx);
+gl.drawArrays(gl.TRIANGLES,0,3);
+document.getElementById(&#x27;m&#x27;).textContent=(.4+S.tide*2.1).toFixed(1)+&#x27; m&#x27;;document.getElementById(&#x27;s&#x27;).textContent=S.rising?&#x27;TIDE RISING&#x27;:&#x27;TIDE FALLING&#x27;}
+const at=e=&gt;{const r=c.getBoundingClientRect();return[(e.clientX-r.left-r.width/2)/r.height,-(e.clientY-r.top-r.height/2)/r.height]};
+c.onpointerdown=e=&gt;{c.setPointerCapture(e.pointerId);const[x,y]=at(e);S.down=true;if(Math.hypot(x-S.mx,y-S.my)&lt;.08)S.drag=true;else drop(x,y)};
+c.onpointermove=e=&gt;{if(!S.down)return;const[x,y]=at(e);if(S.drag){S.tx=Math.max(-.2,Math.min(.2,x));S.ty=Math.max(.13,Math.min(.41,y))}else drop(x,y)};
+c.onpointerup=c.onpointercancel=()=&gt;{S.down=S.drag=false};
+const q=new URLSearchParams(location.search).get(&#x27;t&#x27;);
+if(q!==null){for(let t=0;t&lt;+q;t+=1/60){if(+q&gt;6){S.tx=-.02;S.ty=.40}if(Math.abs(t-(+q-.9))&lt;.009)drop(-.02,-.17);step(1/60)}draw()}
+else{let p;requestAnimationFrame(function f(n){const raw=(n-(p??n))/1000;p=n;if(!__active){requestAnimationFrame(f);return}__govern(raw);step(Math.min(.033,raw));draw();requestAnimationFrame(f)})}
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
+<section><h2>Live Widgets 03 · Lotus</h2><p>Drag to turn · tap water · double tap</p><iframe title="Live Widgets 03 · Lotus" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Lotus Preview&lt;/title&gt;
+&lt;style&gt;body{margin:0;background:#000;display:flex;justify-content:center;font-family:-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+#w{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh)}canvas{width:100%;height:100%;display:block;touch-action:none}
+.o{position:absolute;left:0;right:0;text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 14px #000}
+#t{top:7%}#t b{display:block;font:400 40px Georgia,serif;letter-spacing:6px}#t span{font-size:11px;letter-spacing:5px;color:#f5b8c8}
+#f{bottom:6%}#g{display:inline-block;padding:10px 22px;border-radius:30px;background:#ffffff14;border:1px solid #ffffff2e;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:12px;letter-spacing:.5px;white-space:nowrap}&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;&lt;div id=&quot;w&quot;&gt;&lt;canvas id=&quot;c&quot; role=&quot;img&quot; aria-label=&quot;A pink lotus blooming on dark water with lily pads; drag to rotate&quot;&gt;&lt;/canvas&gt;
+&lt;div class=&quot;o&quot; id=&quot;t&quot;&gt;&lt;b&gt;KAMAL&lt;/b&gt;&lt;span id=&quot;s&quot;&gt;BLOOMING&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;o&quot; id=&quot;f&quot;&gt;&lt;span id=&quot;g&quot;&gt;Drag &amp;middot; tap water &amp;middot; double tap&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;script type=&quot;x-shader&quot; id=&quot;fs&quot;&gt;#version 300 es
+precision highp float;
+#define FlutterFragCoord() vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y)
+
+
+uniform vec2 uSize;
+uniform float uTime;
+uniform float uBloom;
+uniform float uYaw;
+uniform float uPitch;
+uniform vec3 uRip[6];
+out vec4 fragColor;
+
+const vec3 SUN = vec3(-0.45, 0.55, -0.70);
+const float H = 0.24; // phool paani thi ketlu uncho
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float sat(float x) { return clamp(x, 0.0, 1.0); }
+
+// ek pankhdi: x = distance, y = lambai (0..1), z = pahodai (-1..1)
+vec3 petal(vec3 p, float el, float len, float wid, float curl) {
+  float c = cos(el), s = sin(el);
+  float u = c * p.x + s * p.y;
+  float v = -s * p.x + c * p.y;
+  float t = sat(u / len);
+  float wd = wid * pow(max(sin(3.14159 * pow(t, 1.18)), 0.0), 0.62) + 0.006 * (1.0 - t);
+  float wn = p.z / wd;
+  v -= curl * t * t * len + 0.62 * p.z * p.z / wid - 0.035 * sin(t * 3.14159);
+  float side = max(abs(p.z) - wd, 0.0);
+  float end = max(max(-u, u - len), 0.0);
+  float d = sqrt(side * side + v * v + end * end) - 0.007 * (1.0 - t * 0.6);
+  return vec3(d * 0.55, t, clamp(wn, -1.0, 1.0));
+}
+
+// pankhdi nu golu chakkar
+vec3 ringOf(vec3 p, float n, float off, float el, float len, float wid, float curl, float y) {
+  float seg_ = 6.28318 / n;
+  float a = atan(p.z, p.x) - off;
+  float id = floor(a / seg_ + 0.5);
+  float near = a - id * seg_ &gt;= 0.0 ? 1.0 : -1.0;
+  float r = length(p.xz);
+  vec3 best = vec3(1e3, 0.0, 0.0);
+  for (int i = 0; i &lt; 2; i++) {
+    float k = id + float(i) * near;
+    float da = a - k * seg_;
+    float jitter = hash(vec2(mod(k, n), n));
+    vec3 q = vec3(r * cos(da) - 0.09, p.y - y, r * sin(da));
+    vec3 h = petal(q, el + (jitter - 0.5) * 0.13, len * (0.93 + 0.12 * jitter), wid, curl);
+    if (h.x &lt; best.x) best = h;
+  }
+  return best;
+}
+
+// x = distance, y = t, z = w, w = material
+vec4 map(vec3 p) {
+  p.y -= H;
+  float b = uBloom;
+  float breathe = 0.012 * sin(uTime * 1.3);
+  vec3 h = ringOf(p, 8.0, 0.0, mix(1.24, 0.16, b) + breathe, 0.90, 0.265, mix(0.38, 0.24, b), 0.07);
+  vec4 res = vec4(h, 1.0);
+  h = ringOf(p, 8.0, 0.39, mix(1.35, 0.56, b) + breathe, 0.79, 0.230, mix(0.33, 0.24, b), 0.11);
+  if (h.x &lt; res.x) res = vec4(h, 2.0);
+  h = ringOf(p, 7.0, 0.11, mix(1.46, 1.00, b), 0.65, 0.175, mix(0.22, 0.20, b), 0.15);
+  if (h.x &lt; res.x) res = vec4(h, 3.0);
+
+  // vachche ni gadi
+  float r = length(p.xz);
+  float pod = max(r - mix(0.08, 0.17, sat((p.y - 0.14) / 0.22)), abs(p.y - 0.26) - 0.10) - 0.012;
+  if (pod &lt; res.x) res = vec4(pod, p.y, r, 4.0);
+
+  // kesar (stamens)
+  float s = 6.28318 / 26.0;
+  float a = atan(p.z, p.x);
+  float da = a - floor(a / s + 0.5) * s;
+  vec3 q = vec3(r * cos(da), p.y, r * sin(da));
+  vec3 A = vec3(0.14, 0.18, 0.0), B = vec3(mix(0.18, 0.33, b), 0.45, 0.0);
+  vec3 pa = q - A, ba = B - A;
+  float k = sat(dot(pa, ba) / dot(ba, ba));
+  float st = length(pa - ba * k) - mix(0.005, 0.014, smoothstep(0.75, 1.0, k));
+  if (st &lt; res.x) res = vec4(st * 0.8, k, 0.0, 5.0);
+  return res;
+}
+
+vec4 march(vec3 ro, vec3 rd, int steps, out float dist, out float edgeT, out float edgeR) {
+  dist = -1.0;
+  edgeT = -1.0;
+  edgeR = 1.0;
+  vec3 oc = ro - vec3(0.0, 0.35 + H, 0.0);
+  float bb = dot(oc, rd);
+  float cc = dot(oc, oc) - 1.21;
+  float disc = bb * bb - cc;
+  if (disc &lt; 0.0) return vec4(0.0);
+  float t = max(-bb - sqrt(disc), 0.0);
+  float tmax = -bb + sqrt(disc);
+  for (int i = 0; i &lt; 96; i++) {
+    if (i &gt;= steps || t &gt; tmax) break;
+    vec4 h = map(ro + rd * t);
+    if (h.x &lt; 0.0008 * t) { dist = t; return h; }
+    if (h.x / max(t, 0.1) &lt; edgeR) { edgeR = h.x / max(t, 0.1); edgeT = t; }
+    t += h.x;
+  }
+  return vec4(0.0);
+}
+
+vec3 sky(vec3 d) {
+  vec3 sun = normalize(SUN);
+  float up = sat(d.y * 1.4 + 0.25);
+  vec3 col = mix(vec3(0.050, 0.105, 0.095), vec3(0.008, 0.022, 0.038), up);
+  float sd = max(dot(d, sun), 0.0);
+  col += vec3(1.0, 0.55, 0.26) * (pow(sd, 6.0) * 0.30 + pow(sd, 40.0) * 0.45);
+  // door na jhaad ane bokeh
+  vec2 g = vec2(atan(d.z, d.x) * 7.0, d.y * 11.0);
+  for (int i = 0; i &lt; 2; i++) {
+    vec2 gg = g * (1.0 + float(i) * 0.7) + float(i) * 3.7;
+    vec2 cell = floor(gg);
+    float rr = 0.18 + 0.28 * hash(cell + 3.0);
+    vec2 cen = 0.5 + (vec2(hash(cell + 1.0), hash(cell + 2.0)) - 0.5) * 0.35;
+    float disc = smoothstep(rr, rr * 0.65, length(fract(gg) - cen)) * step(0.62, hash(cell));
+    vec3 tint = hash(cell + 5.0) &lt; 0.6 ? vec3(0.45, 0.80, 0.50) : vec3(1.0, 0.72, 0.36);
+    col += tint * disc * 0.11 * (1.0 - sat(d.y * 1.8)) * (0.8 + 0.2 * sin(uTime + hash(cell) * 20.0));
+  }
+  return col;
+}
+
+vec3 shade(vec3 pos, vec3 rd, vec4 h) {
+  vec2 e = vec2(0.0035, -0.0035);
+  vec3 n = normalize(e.xyy * map(pos + e.xyy).x + e.yyx * map(pos + e.yyx).x +
+                     e.yxy * map(pos + e.yxy).x + e.xxx * map(pos + e.xxx).x);
+  if (dot(n, rd) &gt; 0.0) n = -n;
+  vec3 sun = normalize(SUN);
+  float t = h.y, w = h.z;
+  vec3 base;
+  float thin = 0.0, gloss = 0.25;
+  if (h.w &lt; 3.5) {
+    float tipStart = 0.36 + (h.w - 1.0) * 0.05;
+    base = mix(vec3(1.0, 0.82, 0.80), vec3(0.99, 0.45, 0.62), smoothstep(tipStart - 0.20, tipStart + 0.38, t));
+    base = mix(base, vec3(0.86, 0.14, 0.42), smoothstep(0.74, 1.0, t));
+    float veins = abs(sin(w * 17.0 + noise(vec2(w * 6.0, t * 5.0)) * 1.5));
+    base *= 0.88 + 0.12 * smoothstep(0.0, 0.55, veins);
+    base = mix(base, vec3(1.0, 0.85, 0.50), (1.0 - smoothstep(0.02, 0.20, t)) * 0.7);
+    base *= 0.93 + 0.12 * noise(vec2(w * 40.0, t * 70.0));
+    thin = 1.0;
+  } else if (h.w &lt; 4.5) {
+    base = vec3(0.78, 0.66, 0.10);
+    if (n.y &gt; 0.6) {
+      vec2 g = fract(pos.xz * 17.0) - 0.5;
+      base = mix(base, vec3(0.30, 0.34, 0.04), 1.0 - smoothstep(0.16, 0.26, length(g)));
+    }
+  } else {
+    base = mix(vec3(0.95, 0.80, 0.30), vec3(1.0, 0.62, 0.05), t);
+    gloss = 0.1;
+  }
+  float ao = sat(0.66 + 0.45 * smoothstep(0.05, 0.62, length(pos - vec3(0.0, 0.10 + H, 0.0))));
+  ao *= 0.65 + 0.35 * sat(map(pos + n * 0.09).x / 0.055);
+  float dif = sat(dot(n, sun) * 0.65 + 0.35);
+  float fillL = sat(dot(n, normalize(vec3(0.6, 0.45, 0.65))));
+  vec3 col = base * (vec3(1.0, 0.80, 0.62) * dif * 0.80 + vec3(0.80, 0.62, 0.66) * fillL * 0.40
+                     + vec3(0.30, 0.21, 0.22) * (0.6 + 0.4 * n.y)) * ao;
+  // pankhdi mathi nikalto prakash
+  col += base * vec3(0.20, 0.09, 0.10) * thin;
+  float back = pow(sat(dot(rd, sun) * 0.5 + 0.5), 2.0);
+  col += base * vec3(1.0, 0.42, 0.34) * back * thin * 0.34 * smoothstep(0.1, 0.9, t);
+  float fres = pow(1.0 - sat(dot(n, -rd)), 3.0);
+  col += vec3(1.0, 0.72, 0.66) * fres * 0.28 * ao * thin;
+  col += vec3(1.0, 0.92, 0.82) * pow(sat(dot(reflect(rd, n), sun)), 40.0) * gloss;
+  // jhakal na tipa
+  if (thin &gt; 0.0) {
+    vec2 g = vec2(w * 4.0, t * 9.0) + h.w * 7.0;
+    vec2 cell = floor(g);
+    vec2 f = fract(g) - 0.5 - (vec2(hash(cell), hash(cell + 9.0)) - 0.5) * 0.5;
+    float drop = step(0.80, hash(cell + 4.0));
+    float l = length(f);
+    col *= 1.0 - drop * 0.16 * (1.0 - smoothstep(0.13, 0.20, l));
+    col += vec3(1.0, 0.97, 0.94) * drop * (1.0 - smoothstep(0.015, 0.060, length(f - vec2(-0.05, 0.05))))
+           * (0.8 + 0.2 * sin(uTime * 3.0 + hash(cell) * 30.0));
+  }
+  return col;
+}
+
+float ripple(vec2 p) {
+  float h = 0.0022 * sin(dot(p, vec2(3.1, 5.3)) + uTime * 1.1 + noise(p * 2.0) * 3.0);
+  h += 0.006 * noise(p * 2.4 + vec2(uTime * 0.12, -uTime * 0.09));
+  h += 0.0022 * sin((length(p) - uTime * 0.22) * 22.0) * exp(-length(p) * 1.3);
+  for (int i = 0; i &lt; 6; i++) {
+    float age = uTime - uRip[i].z;
+    if (age &gt; 0.0 &amp;&amp; age &lt; 4.0) {
+      float d = length(p - uRip[i].xy) - age * 0.75;
+      h += 0.018 * sin(d * 30.0) * exp(-age * 1.0) * exp(-d * d * 22.0);
+    }
+  }
+  return h;
+}
+
+// kamal na paan: vadki jeva (paraboloid), dandi par uncha
+float leafHit(vec3 ro, vec3 rd, vec2 c, float y, float k, out vec2 q) {
+  vec2 o = ro.xz - c;
+  float A = k * dot(rd.xz, rd.xz) + 1e-5;
+  float B = 2.0 * k * dot(o, rd.xz) - rd.y;
+  float C = k * dot(o, o) + y - ro.y;
+  float D = B * B - 4.0 * A * C;
+  q = vec2(0.0);
+  if (D &lt; 0.0) return -1.0;
+  float t = (-B - sqrt(D)) / (2.0 * A);
+  if (t &lt; 0.0) t = (-B + sqrt(D)) / (2.0 * A);
+  q = o + rd.xz * t;
+  return t;
+}
+
+// ubhi dandi: x = ray par antar, y = t
+vec2 stem(vec3 ro, vec3 rd, vec2 c, float top) {
+  vec2 o = c - ro.xz;
+  float t = dot(o, rd.xz) / max(dot(rd.xz, rd.xz), 1e-5);
+  float y = ro.y + rd.y * t;
+  if (t &lt; 0.0 || y &lt; 0.0 || y &gt; top) return vec2(1.0, -1.0);
+  vec2 bend = vec2(0.030, 0.018) * sin(y / top * 3.14159);
+  return vec2(length(o + bend - rd.xz * t), t);
+}
+
+void plants(vec3 ro, vec3 rd, inout vec3 col, inout float best, float px) {
+  vec3 sun = normalize(SUN);
+  vec2 sf = stem(ro, rd, vec2(0.0), H + 0.12);
+  if (sf.y &gt; 0.0 &amp;&amp; sf.y &lt; best &amp;&amp; sf.x &lt; 0.040) {
+    float x = sf.x / 0.040;
+    vec3 g = vec3(0.10, 0.25, 0.06) * (0.45 + 0.75 * sqrt(max(1.0 - x * x, 0.0)));
+    col = mix(col, g, 1.0 - smoothstep(0.040 - px * sf.y, 0.040, sf.x));
+    best = sf.y;
+  }
+  for (int i = 0; i &lt; 5; i++) {
+    float f = float(i);
+    float a = f * 1.2566 + 0.62;
+    float R = 0.40 + 0.20 * hash(vec2(f, 2.0));
+    vec2 c = vec2(cos(a), sin(a)) * (1.22 + 0.45 * hash(vec2(f, 7.0)));
+    c += vec2(sin(uTime * 0.5 + f), cos(uTime * 0.4 + f * 2.0)) * 0.012;
+    float y = 0.05 + 0.22 * hash(vec2(f, 11.0));
+    float k = 0.30 + 0.25 * hash(vec2(f, 5.0));
+    vec2 st = stem(ro, rd, c, y);
+    if (st.y &gt; 0.0 &amp;&amp; st.y &lt; best &amp;&amp; st.x &lt; 0.022) {
+      col = mix(col, vec3(0.06, 0.16, 0.05), 1.0 - smoothstep(0.022 - px * st.y, 0.022, st.x));
+      best = st.y;
+    }
+    vec2 q;
+    float t = leafHit(ro, rd, c, y, k, q);
+    if (t &lt; 0.0 || t &gt; best) continue;
+    float r = length(q);
+    float ang = atan(q.y, q.x) + f;
+    float edge = R * (1.0 + 0.035 * sin(ang * 6.0 + f) + 0.012 * sin(ang * 17.0));
+    float aa = px * t * 1.6;
+    float cover = 1.0 - smoothstep(edge - aa, edge + aa, r);
+    if (cover &lt;= 0.0) continue;
+    float u = r / edge;
+    vec3 n = normalize(vec3(-2.0 * k * q.x, 1.0, -2.0 * k * q.y));
+    vec3 leaf = mix(vec3(0.050, 0.180, 0.095), vec3(0.150, 0.340, 0.140), u * 0.7 + noise(q * 9.0 + f) * 0.45);
+    float vein = abs(fract((ang + noise(q * 7.0) * 0.10) * 3.5014) - 0.5);
+    leaf += vec3(0.09, 0.15, 0.06) * (1.0 - smoothstep(0.0, 0.05 / (0.15 + u), vein)) * (1.0 - u * 0.6);
+    leaf += vec3(0.10, 0.14, 0.07) * (1.0 - smoothstep(0.0, 0.09, u));
+    leaf *= 0.88 + 0.24 * noise(q * 45.0);
+    if (dot(n, rd) &gt; 0.0) { leaf *= 0.50; n = -n; } // paan ni niche ni baju
+    leaf *= 0.85 + 0.55 * sat(dot(n, sun));
+    leaf += vec3(0.50, 0.62, 0.60) * pow(1.0 - sat(dot(n, -rd)), 3.0) * 0.22;
+    leaf += vec3(1.0, 0.66, 0.38) * pow(sat(dot(reflect(rd, n), sun)), 6.0) * 0.20;
+    leaf *= 1.0 - 0.18 * smoothstep(0.90, 1.0, u);
+    // paani na moti
+    for (int j = 0; j &lt; 3; j++) {
+      float g = float(j);
+      vec2 dc = vec2(cos(g * 2.3 + f), sin(g * 2.3 + f)) * R * (0.12 + 0.40 * hash(vec2(f, g)));
+      vec2 v = (q - dc) / (0.018 + 0.024 * hash(vec2(g, f)));
+      float l = length(v);
+      leaf *= 1.0 - 0.32 * (1.0 - smoothstep(1.0, 1.6, length(v - vec2(0.35))));
+      if (l &lt; 1.0) {
+        leaf = leaf * (1.15 + 0.5 * dot(v, vec2(0.7))) + vec3(0.30, 0.42, 0.46) * l * l * l;
+        leaf += vec3(1.0) * (1.0 - smoothstep(0.10, 0.30, length(v + vec2(0.36))));
+      }
+    }
+    col = mix(col, leaf, cover);
+    best = t;
+  }
+}
+
+void main() {
+  vec2 fc = FlutterFragCoord().xy;
+  vec2 s = (fc - 0.5 * uSize) / uSize.y;
+  s.y = -s.y;
+
+  vec3 target = vec3(0.0, 0.38, 0.0);
+  vec3 ro = target + 4.1 * vec3(sin(uYaw) * cos(uPitch), sin(uPitch), cos(uYaw) * cos(uPitch));
+  vec3 fw = normalize(target - ro);
+  vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(rt, fw);
+  vec3 rd = normalize(fw * 1.17 + rt * s.x + up * s.y);
+
+  float px = 1.0 / (uSize.y * 1.17);
+  vec3 col = sky(rd);
+  float td, eT, eR;
+  vec4 hit = march(ro, rd, 96, td, eT, eR);
+
+  float tw = rd.y &lt; 0.0 ? -ro.y / rd.y : -1.0;
+  float best = 1e4;
+  if (tw &gt; 0.0 &amp;&amp; (td &lt; 0.0 || tw &lt; td)) {
+    best = tw;
+    vec3 wp = ro + rd * tw;
+    vec2 p = wp.xz;
+    float e = 0.012;
+    float h = ripple(p);
+    vec3 n = normalize(vec3(-(ripple(p + vec2(e, 0.0)) - h) / e, 1.0,
+                            -(ripple(p + vec2(0.0, e)) - h) / e));
+    vec3 r = reflect(rd, n);
+    r.y = abs(r.y);
+    vec3 from = wp + vec3(0.0, 0.004, 0.0);
+    vec3 refl = sky(r);
+    float rtd, a1, a2;
+    vec4 rh = march(from, r, 44, rtd, a1, a2);
+    if (rtd &gt; 0.0) refl = shade(from + r * rtd, r, rh);
+    float far = rtd &gt; 0.0 ? rtd : 1e4;
+    float before = far;
+    plants(from, r, refl, far, px * 3.0);
+    float fres = 0.22 + 0.78 * pow(1.0 - sat(-rd.y), 4.0);
+    col = vec3(0.004, 0.022, 0.020) + refl * (fres + (rtd &gt; 0.0 || far &lt; before ? 0.30 : 0.10));
+    col += vec3(1.0, 0.66, 0.36) * pow(sat(dot(r, normalize(SUN))), 30.0) * 0.55;
+    col *= 1.0 - 0.40 * exp(-dot(p, p) * 9.0);
+    col = mix(col, sky(vec3(rd.x, 0.02, rd.z)), smoothstep(3.5, 12.0, length(p)));
+  } else if (td &gt; 0.0) {
+    best = td;
+    col = shade(ro + rd * td, rd, hit);
+  }
+  // pankhdi ni dhaar ne lisi karo
+  if (td &lt; 0.0 &amp;&amp; eT &gt; 0.0 &amp;&amp; eR &lt; px * 1.6 &amp;&amp; eT &lt; best) {
+    vec3 ep = ro + rd * eT;
+    col = mix(col, shade(ep, rd, map(ep)), 1.0 - smoothstep(px * 0.2, px * 1.6, eR));
+    best = eT;
+  }
+  plants(ro, rd, col, best, px);
+
+  // agiya
+  for (int i = 0; i &lt; 16; i++) {
+    float f = float(i);
+    vec2 c = vec2(sin(uTime * (0.10 + 0.05 * hash(vec2(f, 1.0))) + f * 2.4) * 0.30,
+                  sin(uTime * 0.14 + f * 1.7) * 0.22 + (hash(vec2(f, 3.0)) - 0.5) * 0.5);
+    float tw_ = pow(sat(0.5 + 0.5 * sin(uTime * 1.6 + f * 4.0)), 3.0);
+    col += vec3(1.0, 0.84, 0.40) * tw_ * (0.0000035 / (dot(s - c, s - c) + 0.000012)) * 0.7;
+  }
+
+  col += vec3(1.0, 0.52, 0.28) * 0.05 * smoothstep(0.6, 0.0, length(s - vec2(-0.2, 0.35)));
+  col *= 1.0 - 0.50 * smoothstep(0.28, 0.75, length(s * vec2(1.2, 0.85)));
+  col = col * 1.12 / (1.0 + col * 0.22);
+  col = pow(max(col, 0.0), vec3(0.95));
+  col += (hash(fc + fract(uTime) * 100.0) - 0.5) * 0.018;
+  col *= smoothstep(0.0, 1.0, uTime);
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+&lt;/script&gt;
+&lt;script&gt;
+const c=document.getElementById(&#x27;c&#x27;),gl=c.getContext(&#x27;webgl2&#x27;);
+const sh=(t,s)=&gt;{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,&#x27;#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}&#x27;));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,document.getElementById(&#x27;fs&#x27;).textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const a=gl.getAttribLocation(pr,&#x27;a&#x27;);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+const U={};[&#x27;uSize&#x27;,&#x27;uTime&#x27;,&#x27;uBloom&#x27;,&#x27;uYaw&#x27;,&#x27;uPitch&#x27;,&#x27;uRip&#x27;].forEach(n=&gt;U[n]=gl.getUniformLocation(pr,n));
+const S={t:0,bloom:0,bv:0,open:true,yaw:0,yv:.0,pitch:.56,next:0,last:-1,rip:new Float32Array(18).fill(-100)};
+const cl=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+function step(dt){S.t+=dt;const goal=S.open&amp;&amp;S.t&gt;.8?1:0;S.bv+=((goal-S.bloom)*2.2-S.bv*2.7)*dt;S.bloom+=S.bv*dt;
+if(!down){S.yaw+=(S.yv+.07)*dt;S.yv*=Math.exp(-dt*2.5)}}
+let __scale=Math.min(1.2,devicePixelRatio||1),__ema=16.7,__frames=0,__active=true;addEventListener(&#x27;message&#x27;,e=&gt;{if(e.data&amp;&amp;typeof e.data.springLiveActive===&#x27;boolean&#x27;)__active=e.data.springLiveActive});function __govern(raw){if(raw&lt;=0||raw&gt;.25)return;__ema+=(raw*1000-__ema)*.08;if(++__frames&lt;24)return;if(__ema&gt;19&amp;&amp;__scale&gt;.65){__scale=Math.max(.65,__scale*.85);__frames=0}else if(__ema&lt;13.5&amp;&amp;__scale&lt;Math.min(1.5,devicePixelRatio||1)){__scale=Math.min(1.5,devicePixelRatio||1,__scale*1.08);__frames=0}}
+function draw(){const w=c.clientWidth*__scale|0,h=c.clientHeight*__scale|0;
+if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+gl.uniform2f(U.uSize,w,h);gl.uniform1f(U.uTime,S.t);gl.uniform1f(U.uBloom,S.bloom);gl.uniform1f(U.uYaw,S.yaw);gl.uniform1f(U.uPitch,S.pitch);gl.uniform3fv(U.uRip,S.rip);
+gl.drawArrays(gl.TRIANGLES,0,3);document.getElementById(&#x27;s&#x27;).textContent=S.open?(S.bloom&gt;.96?&#x27;IN FULL BLOOM&#x27;:&#x27;BLOOMING&#x27;):&#x27;RESTING&#x27;}
+function drop(e){const r=c.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/r.height,y=-(e.clientY-r.top-r.height/2)/r.height;
+const cp=Math.cos(S.pitch),sp=Math.sin(S.pitch),cy=Math.cos(S.yaw),sy=Math.sin(S.yaw);
+const o=[4.1*sy*cp,.38+4.1*sp,4.1*cy*cp],f=[-sy*cp,-sp,-cy*cp],rt=[cy,0,-sy],up=[-sy*sp,cp,-cy*sp];
+const d=[0,1,2].map(i=&gt;f[i]*1.17+rt[i]*x+up[i]*y);if(d[1]&gt;=0)return;const t=-o[1]/d[1];S.rip.set([o[0]+d[0]*t,o[2]+d[2]*t,S.t],S.next*3);S.next=(S.next+1)%6}
+let down=false,px=0,py=0,moved=0,tap=0;
+c.onpointerdown=e=&gt;{c.setPointerCapture(e.pointerId);down=true;px=e.clientX;py=e.clientY;moved=0;S.yv=0};
+c.onpointermove=e=&gt;{if(!down)return;const dx=(e.clientX-px)/c.clientWidth,dy=(e.clientY-py)/c.clientHeight;px=e.clientX;py=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);S.yaw-=dx*4;S.yv=-dx*120;S.pitch=cl(S.pitch+dy*2,.26,1.05)};
+c.onpointerup=e=&gt;{down=false;if(moved&lt;.02){const n=performance.now();if(n-tap&lt;300)S.open=!S.open;else drop(e);tap=n}};
+c.onpointercancel=()=&gt;down=false;
+const q=new URLSearchParams(location.search);
+if(q.has(&#x27;t&#x27;)){for(let t=0;t&lt;+q.get(&#x27;t&#x27;);t+=1/60)step(1/60);if(q.has(&#x27;p&#x27;))S.pitch=+q.get(&#x27;p&#x27;);draw()}
+else{let p;requestAnimationFrame(function f(n){const raw=(n-(p??n))/1000;p=n;if(!__active){requestAnimationFrame(f);return}__govern(raw);step(Math.min(.033,raw));draw();requestAnimationFrame(f)})}
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section>
+<script>
+// Only the most visible scene animates; neighbours pause during scroll.
+(function(){
+  var frames=[].slice.call(document.querySelectorAll('iframe'));
+  var ratios=frames.map(function(){return 0});
+  function send(){
+    var best=Math.max.apply(null,ratios.concat([0]));
+    frames.forEach(function(frame,i){
+      var active=ratios[i]>=0.12&&(ratios[i]>=0.6||ratios[i]>=best-0.01);
+      if(frame.contentWindow)frame.contentWindow.postMessage({springLiveActive:active},'*');
+    });
+  }
+  var observer=new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      ratios[frames.indexOf(entry.target)]=entry.intersectionRatio;
+    });
+    send();
+  },{threshold:[0,0.12,0.3,0.6,0.9]});
+  frames.forEach(function(frame){
+    observer.observe(frame);
+    frame.addEventListener('load',send);
+  });
+})();
+</script>
+<script>
+const icons=['⌂','⌕','🔖','👤'],labels=['Home','Search','Saved','Profile'];
+document.querySelectorAll('.bar').forEach(bar=>{
+ const kind=bar.dataset.kind;let sel=+bar.dataset.sel;
+ const btns=[...bar.querySelectorAll('button')];
+ function place(){
+  const w=bar.clientWidth,slot=w/4,cx=slot*(sel+.5);
+  btns.forEach((b,i)=>{b.classList.toggle('on',i===sel);
+   if(kind==='pill')b.textContent=icons[i]+(i===sel?' '+labels[i]:'');});
+  const ind=bar.querySelector('.ind');
+  if(ind){const iw=kind==='pill'?slot*1.72:84;ind.style.width=iw+'px';
+   ind.style.left=Math.max(6,Math.min(w-6-iw,cx-iw/2))+'px';}
+  const ball=bar.querySelector('.ball');
+  if(ball){ball.style.left=(cx-26)+'px';ball.textContent=icons[sel];
+   ball.animate([{transform:'translateY(0)'},{transform:'translateY(-42px)'},{transform:'translateY(0) scale(1.12,.86)'},{transform:'translateY(0)'}],{duration:560,easing:'ease-in-out'});}
+  const disc=bar.querySelector('.disc'),bump=bar.querySelector('.bump');
+  if(disc){disc.style.left=(cx-25)+'px';disc.textContent=icons[sel];}
+  if(bump){bump.style.width='118px';bump.style.left=(cx-59)+'px';}
+ }
+ btns.forEach(b=>b.onclick=()=>{sel=+b.dataset.i;place();});
+ place();addEventListener('resize',place);
+ setInterval(()=>{const r=bar.getBoundingClientRect();
+  if(r.bottom>0&&r.top<innerHeight){sel=(sel+1)%4;place();}},2600);
+});
+</script>
+</body></html>

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop animations</title><style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,Roboto,sans-serif;min-height:100vh;padding:18px 10px 40px}
+h1{font-size:20px;text-align:center}.top{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}.top button{font:700 13px inherit;border:0;border-radius:99px;padding:10px 16px;background:rgba(127,127,127,.22);color:inherit;cursor:pointer}
+#grid{display:flex;flex-direction:column;align-items:center;gap:12px}.cell{width:min(100%,380px);border:1px solid rgba(127,127,127,.22);border-radius:18px;padding:8px 6px 10px;text-align:center}.cell small{display:block;font-size:12px;font-weight:700;opacity:.65}
+canvas{display:block;width:100%;aspect-ratio:300/220;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+</style></head><body><h1>11 Shop animations</h1><div class="top"><button id="th">Light / Dark</button><button id="bg">Background badlo</button><button id="auto">Auto play: chalu</button></div><div id="grid"></div>
+<script>
+/*PEN*/
+let s=0,t1='',t2='',t3='',val=0,old=0;
+const str=v=>String(v),hyp=(a,b)=>Math.sqrt(a*a+b*b),font=(size,b)=>`${b>0?700:500} ${size}px -apple-system,Roboto,sans-serif`;
+const sans=(txt,x,y,size,c,a,b)=>write(txt,x,y,font(size,b),c,a),wid=(txt,size,b)=>{g.font=font(size,b);return g.measureText(txt).width};
+function left(txt,x,y,size,c,a,b){g.font=font(size,b);g.textAlign='left';g.textBaseline='middle';g.fillStyle=paint(c,a);g.fillText(txt,x,y);g.globalAlpha=1}
+const money=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+/*ART*/
+const LIST=[/*LIST*/];
+const items=LIST.map(([label,key,dur,vals,start],i)=>{const cell=document.createElement('div');cell.className='cell';const c=document.createElement('canvas');c.setAttribute('aria-label',label);c.tabIndex=0;
+ const n=document.createElement('small');n.textContent=label.replace(/([a-z])([A-Z])/g,'$1 $2');cell.append(c,n);document.getElementById('grid').appendChild(cell);
+ const o={c,key,dur,vals,on:start,s:0,t:i,done:0,draw:eval('d_'+key)};
+ o.set=v=>{o.on=v;o.s=0;o.done=0};
+ o.tap=()=>{navigator.vibrate&&navigator.vibrate(10);if(key==='wishlist')o.set(!o.on);else if(!o.on)o.set(true);else if(o.s>o.dur)o.set(['ordermap','truck','parcel'].includes(key))};
+ c.onclick=()=>{auto=false;label2();o.tap()};c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.onclick()}};return o});
+const BG=[()=>dark?'#121214':'#f2f1ef',()=>dark?'#1b2233':'#ffffff',()=>'linear-gradient(135deg,#ff8a5b,#b45cff 50%,#2fb8e6)'];
+function theme(){const b=document.body;b.style.background=BG[bgi]();b.style.color=dark?'#fff':'#14161c'}
+const label2=()=>document.getElementById('auto').textContent='Auto play: '+(auto?'chalu':'band');
+document.getElementById('th').onclick=()=>{dark=!dark;theme()};document.getElementById('bg').onclick=()=>{bgi=(bgi+1)%3;theme()};
+document.getElementById('auto').onclick=()=>{auto=!auto;label2()};label2();theme();
+function render(o){const c=o.c,w=c.clientWidth||300;if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(w*dpr*220/300)}
+ g=c.getContext('2d');const k=c.width/300;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,0,0);px=k;g.filter='none';
+ s=o.s;t=o.t;on=o.on;({t1='',t2='',t3='',val=0,old=0}=o.vals);const au=cl((o.s-.6)/3.4,0,1);p=au*au*(3-2*au);o.draw()}
+let prevT;function loop(n){const dt=max(0,min(.05,(n-(prevT??n))/1000));prevT=n;
+ for(const o of items){const r=o.c.getBoundingClientRect(),seen=r.bottom>0&&r.top<innerHeight;o.t+=dt;if(o.on){if(seen||!auto)o.s+=dt}
+  if(auto&&seen){if(!o.on){o.done+=dt;if(o.done>.8)o.set(true)}else if(o.s>o.dur){o.done+=dt;if(o.done>1.8)o.set(!['cart','wishlist','checkout','tag','price','coupon','pay','returns'].includes(o.key))}}
+  if(r.bottom>-40&&r.top<innerHeight+40)render(o)}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>

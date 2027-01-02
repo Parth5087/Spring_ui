@@ -1,0 +1,425 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Healthcare loaders</title><style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,Roboto,sans-serif;min-height:100vh;padding:18px 10px 40px}
+h1{font-size:20px;text-align:center}.top{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}.top button{font:700 13px inherit;border:0;border-radius:99px;padding:10px 16px;background:rgba(127,127,127,.22);color:inherit;cursor:pointer}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:auto}.cell{border:1px solid rgba(127,127,127,.22);border-radius:18px;padding:6px 4px 10px;text-align:center;min-width:0}.cell small{display:block;font-size:11px;font-weight:700;opacity:.65}
+canvas{display:block;width:100%;aspect-ratio:240/232}
+</style></head><body><h1>10 Healthcare loaders</h1><div class="top"><button id="th">Light / Dark</button><button id="bg">Background badlo</button></div><div id="grid"></div>
+<script>
+const dpr=devicePixelRatio||1,pi=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,floor=Math.floor,min=Math.min,max=Math.max;
+const q=new URLSearchParams(location.search);let dark=q.has('theme')?q.get('theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches,bgi=q.has('bg')?+q.get('bg'):0,auto=q.get('auto')!=='0';
+let g,p=0,t=0,on=false,grad=null;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*cl(u,0,1),mod=(a,b)=>((a%b)+b)%b,pow2=Math.pow;
+const ease=v=>{const u=cl(v,0,1);return u*u*(3-2*u)},easeBack=v=>{const u=cl(v,0,1)-1;return 1+2.2*u*u*u+1.2*u*u};
+const rnd=i=>{const v=sin(i*12.9898+4.1414)*43758.5453;return v-floor(v)};
+const mix=(a,b,u)=>{const f=cl(u,0,1),c=s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*f);return (c(16)<<16)|(c(8)<<8)|c(0)};
+const push=(l,v)=>l.push(v),join=(a,b)=>a+b+'%';
+const rgba=(c,a)=>`rgba(${(c>>16)&255},${(c>>8)&255},${c&255},${cl(a,0,1)})`;
+function paint(c,a){g.globalAlpha=c<0?cl(a,0,1):1;return c<0?grad:rgba(c,a)}
+function fill(c,a){g.fillStyle=paint(c,a);g.fill();g.globalAlpha=1}
+function pen(c,a,w){g.strokeStyle=paint(c,a);g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke();g.globalAlpha=1}
+// canvas filter device pixel ma hoy che, etle scale sathe gunvu
+let px=1;function blur(s){g.filter=s>0?`blur(${s*px}px)`:'none'}
+function lg(x1,y1,x2,y2,c,a,s){grad=g.createLinearGradient(x1,y1,x2,y2);c.forEach((v,i)=>grad.addColorStop(s[i],rgba(v,a[i])))}
+function rg(x,y,r,c,a,s){grad=g.createRadialGradient(x,y,0,x,y,r);c.forEach((v,i)=>grad.addColorStop(s[i],rgba(v,a[i])))}
+const save=()=>g.save(),restore=()=>g.restore(),move=(x,y)=>g.translate(x,y),turn=a=>g.rotate(a),zoom=(x,y)=>g.scale(x,y);
+function rrp(x,y,w,h,r){g.beginPath();g.roundRect(x,y,Math.max(0,w),h,max(0,min(r,w/2,h/2)))}
+function clipBox(x,y,w,h,r){rrp(x,y,w,h,r);g.clip()}
+function clipCircle(x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.clip()}
+function rect(x,y,w,h,c,a){g.beginPath();g.rect(x,y,max(0,w),h);fill(c,a)}
+function box(x,y,w,h,r,c,a){rrp(x,y,w,h,r);fill(c,a)}
+function boxLine(x,y,w,h,r,c,a,lw){rrp(x,y,w,h,r);pen(c,a,lw)}
+function circle(x,y,r,c,a){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,pi*2);fill(c,a)}
+function ring(x,y,r,c,a,lw){if(r<=0)return;g.beginPath();g.arc(x,y,r,0,pi*2);pen(c,a,lw)}
+function oval(x,y,rx,ry,c,a){if(rx<=0||ry<=0)return;g.beginPath();g.ellipse(x,y,rx,ry,0,0,pi*2);fill(c,a)}
+function arc(x,y,r,s,w,c,a,lw){if(r<=0||w===0)return;g.beginPath();g.arc(x,y,r,s,s+w);pen(c,a,lw)}
+function line(x1,y1,x2,y2,c,a,lw){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);pen(c,a,lw)}
+function path(v){g.beginPath();g.moveTo(v[0],v[1]);for(let i=2;i+1<v.length;i+=2)g.lineTo(v[i],v[i+1])}
+function poly(v,c,a){path(v);g.closePath();fill(c,a)}
+function poly2(v,c,a,lw){path(v);pen(c,a,lw)}
+function smooth(v,c,a){const n=v.length/2,at=i=>[v[(i%n)*2],v[(i%n)*2+1]],md=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];g.beginPath();g.moveTo(...md(at(0),at(n-1)));for(let i=0;i<n;i++)g.quadraticCurveTo(...at(i),...md(at(i),at(i+1)));g.closePath();fill(c,a)}
+function curve(x0,y0,x1,y1,x2,y2,x3,y3,c,a,lw){g.beginPath();g.moveTo(x0,y0);g.bezierCurveTo(x1,y1,x2,y2,x3,y3);pen(c,a,lw)}
+function neckShape(x1,x2,y,r,neck,m){g.beginPath();g.moveTo(x1,y-r);g.quadraticCurveTo(m,y-neck*2+r,x2,y-r);g.lineTo(x2,y+r);g.quadraticCurveTo(m,y+neck*2-r,x1,y+r);g.closePath();fill(-1,1)}
+function sparkle(x,y,r,c,a){poly([x,y-r,x+r*.25,y-r*.25,x+r,y,x+r*.25,y+r*.25,x,y+r,x-r*.25,y+r*.25,x-r,y,x-r*.25,y-r*.25],c,a)}
+function write(s,x,y,f,c,a){g.font=f;g.textAlign='center';g.textBaseline='middle';g.fillStyle=paint(c,a);g.fillText(s,x,y);g.globalAlpha=1}
+const text=(s,x,y,size,c,a,b)=>write(s,x,y,`${b?800:500} ${size}px ui-monospace,monospace`,c,a);
+const script=(s,x,y,size,c,a)=>write(s,x,y,`italic 700 ${size}px serif`,c,a);
+let s=0,t1='',t2='',t3='',val=0,old=0;
+const str=v=>String(v),hyp=(a,b)=>Math.sqrt(a*a+b*b),font=(size,b)=>`${b>0?700:500} ${size}px -apple-system,Roboto,sans-serif`;
+const sans=(txt,x,y,size,c,a,b)=>write(txt,x,y,font(size,b),c,a),wid=(txt,size,b)=>{g.font=font(size,b);return g.measureText(txt).width};
+function left(txt,x,y,size,c,a,b){g.font=font(size,b);g.textAlign='left';g.textBaseline='middle';g.fillStyle=paint(c,a);g.fillText(txt,x,y);g.globalAlpha=1}
+const money=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+
+function ink(){
+  return dark ? 0xf4f4f6 : 0x1b1b1e;
+}
+function soft(){
+  return dark ? 0x93949b : 0x84848a;
+}
+function face(){
+  return dark ? 0x222328 : 0xeeedeb;
+}
+function rim(){
+  return dark ? 0x3b3c44 : 0xffffff;
+}
+function pop(u){
+  return u <= 0 ? 0.0 : (u >= 1 ? 1.0 : easeBack(u));
+}
+function card(x,y,wd,ht,r,a){
+  blur(9); box(x + 4, y + 10, wd - 8, ht - 4, r, 0x000000, (dark ? 0.5 : 0.14) * a); blur(0);
+  lg(0, y, 0, y + ht, [dark ? 0x2a2b31 : 0xf7f6f4, face()], [a, a], [0, 1]);
+  box(x, y, wd, ht, r, -1, 1);
+  boxLine(x + 1.5, y + 1.5, wd - 3, ht - 3, r - 1.5, rim(), 0.95 * a, 3);
+}
+function disc(x,y,r,a){
+  blur(3); circle(x, y + 3, r, 0x000000, (dark ? 0.4 : 0.14) * a); blur(0);
+  circle(x, y, r, dark ? 0x34353c : 0xfbfbfa, a);
+}
+function tick(x,y,r,u){
+  var k = pop(u * 2);
+  circle(x, y, r * k, 0x1f9655, 1);
+  var v = cl(u * 2 - 0.6, 0, 1);
+  if (v > 0) {
+    var m = min(1, v * 2.2);
+    line(x - r * 0.42, y + r * 0.02, x - r * 0.42 + r * 0.3 * m, y + r * 0.02 + r * 0.3 * m, 0xffffff, 1, r * 0.17);
+    if (v > 0.45) {
+      var n = (v - 0.45) / 0.55;
+      line(x - r * 0.12, y + r * 0.32, x - r * 0.12 + r * 0.55 * n, y + r * 0.32 - r * 0.6 * n, 0xffffff, 1, r * 0.17);
+    }
+  }
+}
+function heart(x,y,r,col,a,fill){
+  var pts = [];
+  for (var i = 0; i < 26; i++) {
+    var an = i * pi * 2 / 26;
+    var sn = sin(an);
+    push(pts, x + r * sn * sn * sn);
+    push(pts, y - r * (13 * cos(an) - 5 * cos(2 * an) - 2 * cos(3 * an) - cos(4 * an)) / 16);
+  }
+  if (fill > 0) { poly(pts, col, a); }
+  push(pts, pts[0]); push(pts, pts[1]);
+  poly2(pts, col, a, 2);
+}
+function message(y){
+  sans(t3, 120, y, 11, soft(), 1, 0);
+}
+function phase(period){
+  return mod(t, period);
+}
+function ecg(u){
+  var v = mod(u, 1.0);
+  if (v > 0.16 && v < 0.28) { return 0 - sin((v - 0.16) / 0.12 * pi) * 0.14; }
+  if (v >= 0.38 && v < 0.43) { return (v - 0.38) / 0.05 * 0.22; }
+  if (v >= 0.43 && v < 0.49) { return lerp(0.22, 0 - 1, (v - 0.43) / 0.06); }
+  if (v >= 0.49 && v < 0.55) { return lerp(0 - 1, 0.4, (v - 0.49) / 0.06); }
+  if (v >= 0.55 && v < 0.6) { return lerp(0.4, 0, (v - 0.55) / 0.05); }
+  if (v > 0.68 && v < 0.86) { return 0 - sin((v - 0.68) / 0.18 * pi) * 0.22; }
+  return 0.0;
+}
+function capsule(x,y,ang,k,a){
+  save(); move(x, y); turn(ang);
+  blur(2); box(0 - 8 * k, 0 - 13 * k, 16 * k, 31 * k, 8 * k, 0x000000, 0.16 * a); blur(0);
+  box(0 - 8 * k, 0 - 15 * k, 16 * k, 30 * k, 8 * k, 0xfbfaf8, a);
+  save(); clipBox(0 - 8 * k, 0 - 15 * k, 16 * k, 19 * k, 0);
+  lg(0 - 8 * k, 0, 8 * k, 0, [0xfb7f3c, 0xee4d12], [a, a], [0, 1]);
+  box(0 - 8 * k, 0 - 15 * k, 16 * k, 30 * k, 8 * k, -1, 1);
+  restore();
+  line(0 - 4 * k, 0 - 9 * k, 0 - 4 * k, 5 * k, 0xffffff, 0.55 * a, 2.4 * k);
+  restore();
+}
+function rays(x,y,r,u,count){
+  if (u > 0 && u < 1) {
+    for (var i = 0; i < count; i++) {
+      var an = i * pi * 2 / count + pi / count;
+      var r1 = r + ease(u) * 10;
+      var r2 = r1 + 9 * sin(u * pi);
+      line(x + cos(an) * r1, y + sin(an) * r1, x + cos(an) * r2, y + sin(an) * r2, 0xee5327, 1 - u * u, 2);
+    }
+  }
+}
+function foot(x,y,side,a){
+  oval(x, y + 3, 4.6, 10, 0xf4621f, a);
+  oval(x, y + 12, 3.4, 4, 0xf4621f, a);
+  for (var i = 0; i < 4; i++) { circle(x - side * (3 - i * 2.2), y - 10 - (i == 1 || i == 2 ? 1.4 : 0.0), 1.4, 0xf4621f, a); }
+}
+function knob(x,y,r){
+  blur(3); circle(x, y + 3, r, 0x000000, 0.25); blur(0);
+  rg(x - r * 0.35, y - r * 0.4, r * 1.8, [0xffffff, 0xcfccc7], [1, 1], [0, 1]); circle(x, y, r, -1, 1);
+}
+function d_heart(){
+  card(28, 40, 184, 148, 22, 1);
+  box(39, 51, 162, 94, 11, 0x1e1a1f, 1);
+  save(); clipBox(39, 51, 162, 94, 11);
+  for (var i = 1; i < 9; i++) { line(39 + i * 19, 51, 39 + i * 19, 145, 0xffffff, 0.05, 1); }
+  for (var j = 1; j < 5; j++) { line(39, 51 + j * 19, 201, 51 + j * 19, 0xffffff, 0.05, 1); }
+  var head = mod(t * val / 150.0, 1.0);
+  for (var k = 0; k < 80; k++) {
+    var u1 = head - k / 110;
+    var u2 = head - (k + 1) / 110;
+    if (u2 < 0) { u1 += 1; u2 += 1; }
+    if (u1 >= 1) { u1 -= 1; u2 -= 1; }
+    if (u2 >= 0) { line(46 + u1 * 148, 106 + ecg(u1 * 2) * 36, 46 + u2 * 148, 106 + ecg(u2 * 2) * 36, 0xf4621f, 1 - k / 80, 2.2); }
+  }
+  var hx = 46 + head * 148;
+  var hy = 106 + ecg(head * 2) * 36;
+  blur(5); circle(hx, hy, 7, 0xf4621f, 0.9); blur(0);
+  circle(hx, hy, 3, 0xffffff, 1);
+  restore();
+  var beat = sin(cl(mod(t * val / 60.0, 1.0) / 0.3, 0, 1) * pi);
+  heart(55, 166, 8 * (1 + beat * 0.25), 0xee5327, 1, 1);
+  left(str(val), 72, 166, 16, ink(), 1, 1);
+  left('BPM', 94, 167, 9, soft(), 1, 1);
+  line(150, 166, 174, 166, soft(), 0.35, 4);
+  circle(182, 166, 2.6, 0xee5327, 0.4 + 0.6 * beat);
+  disc(195, 166, 6, 1);
+  message(214);
+}
+function d_pills(){
+  var c = phase(7.4);
+  var refill = ease((c - 6.6) / 0.5);
+  blur(8); oval(120, 190, 88, 6, 0x000000, dark ? 0.5 : 0.18); blur(0);
+  card(34, 40, 86, 148, 14, 1);
+  var landed = 0;
+  for (var i = 0; i < 6; i++) {
+    var col = i < 3 ? 1 : 0;
+    var row = i % 3;
+    var x = 59 + col * 36;
+    var y = 72 + row * 42;
+    var start = 0.5 + i * 0.85;
+    box(x - 13, y - 19, 26, 38, 13, dark ? 0x1a1b1f : 0xdedbd5, 1);
+    if (c < start) { capsule(x, y, 0, 1, 1); }
+    else {
+      poly2([x - 6, y - 1, x - 2, y + 2, x + 2, y - 1, x + 6, y + 2], soft(), 0.7, 1.4);
+      if (refill > 0) { capsule(x, y, 0, refill, refill); }
+      if (c >= start + 0.7) { landed += 1; }
+    }
+  }
+  var keep = 1 - refill;
+  oval(167, 128, 33, 7, dark ? 0x4a4b52 : 0xd9d6d0, 1);
+  for (var m = 0; m < landed; m++) { capsule(148 + mod(m * 17, 40), 128 - floor(m / 3) * 4, 1.2 + rnd(m) * 0.8, 0.85, keep); }
+  lg(134, 0, 200, 0, [0xffffff, 0xe4e2de], [1, 1], [0, 1]);
+  poly([134, 128, 200, 128, 193, 186, 187, 189, 147, 189, 141, 186], -1, 1);
+  poly([136.2, 146, 197.8, 146, 196.2, 160, 137.8, 160], 0xf4621f, 1);
+  for (var j = 0; j < 6; j++) {
+    var start2 = 0.5 + j * 0.85;
+    var u = (c - start2) / 0.7;
+    if (u > 0 && u < 1) {
+      var fx = 59 + (j < 3 ? 36 : 0);
+      var fy = 72 + (j % 3) * 42;
+      capsule(lerp(fx, 165, u), lerp(fy, 124, u * u) - sin(u * pi) * 44, u * (3.6 + rnd(j)), 1, 1);
+    }
+  }
+  message(214);
+}
+function d_dna(){
+  rg(120, 112, 84, [0xf4621f, 0xf4621f], [0.14, 0.0], [0, 1]); circle(120, 112, 84, -1, 1);
+  oval(120, 196, 38, 7, rim(), 1);
+  for (var i = 0; i < 11; i++) {
+    var ph = t * 2.1 + i * 0.56;
+    var y = 40 + i * 13.6;
+    var dx = sin(ph) * 47;
+    var z = cos(ph);
+    var swap = (i + 2) % 12 < 6;
+    var ca = swap ? 0xf4621f : ink();
+    var cb = swap ? ink() : 0xf4621f;
+    line(120 - dx, y, 120 + dx, y, soft(), 0.4, 2);
+    if (z > 0) {
+      circle(120 - dx, y, 5 - z * 2, cb, 0.75 - z * 0.25);
+      circle(120 + dx, y, 5 + z * 2.6, ca, 1);
+    } else {
+      circle(120 + dx, y, 5 + z * 2, ca, 0.75 + z * 0.25);
+      circle(120 - dx, y, 5 - z * 2.6, cb, 1);
+    }
+  }
+  message(218);
+}
+function d_syringe(){
+  var c = phase(3.8);
+  var f = p >= 0 ? p : (c < 1.7 ? ease(c / 1.5) : 1 - ease((c - 2.2) / 1.0));
+  blur(8); oval(120, 190, 78, 6, 0x000000, dark ? 0.5 : 0.16); blur(0);
+  save(); move(124, 112); turn(0 - 0.52); move(0, sin(t * 2) * 1.5);
+  var stop = 46 - 84 * f - 8;
+  var end = stop - 64;
+  line(stop, 0, end, 0, dark ? 0x9a9ba2 : 0xd8d6d2, 1, 7);
+  box(end - 5, 0 - 16, 8, 32, 4, 0xf4621f, 1);
+  box(0 - 52, 0 - 15, 100, 30, 7, dark ? 0x2b2d34 : 0xfbfaf8, 0.92);
+  boxLine(0 - 52, 0 - 15, 100, 30, 7, dark ? 0x5a5c66 : 0xd4d2ce, 1, 1.4);
+  if (f > 0.01) {
+    lg(0, 0 - 11, 0, 11, [0xfb8a45, 0xec4a10], [1, 1], [0, 1]);
+    box(46 - 84 * f, 0 - 11, 84 * f, 22, 3, -1, 1);
+    line(49 - 84 * f, 0 - 6, 42, 0 - 6, 0xffffff, 0.45 * cl(f * 4, 0, 1), 2.4);
+  }
+  box(stop, 0 - 12, 8, 24, 2.5, 0x1d1b1f, 1);
+  for (var i = 0; i < 12; i++) { line(0 - 40 + i * 7, 0 - 15, 0 - 40 + i * 7, i % 3 == 0 ? 0 - 7 : 0 - 10, soft(), 0.8, 1); }
+  box(0 - 58, 0 - 24, 8, 48, 4, dark ? 0xe9e9ec : 0xffffff, 1);
+  poly([48, 0 - 10, 58, 0 - 4, 58, 4, 48, 10], dark ? 0xd0d1d6 : 0xe4e2de, 1);
+  line(58, 0, 100, 0, 0x9a9ca4, 1, 2);
+  var drop = (c - 2.4) / 0.9;
+  if (p < 0 && drop > 0 && drop < 1) { circle(103 + drop * 5, drop * drop * 26, 3.4 * (1 - drop * 0.4), 0xf4621f, 1 - drop); }
+  restore();
+  message(214);
+}
+function d_thermo(){
+  var c = phase(4.4);
+  var f = p >= 0 ? p : (c < 3 ? ease(c / 1.8) : 1 - ease((c - 3) / 1.1));
+  blur(9); oval(112, 188, 30, 7, 0x000000, dark ? 0.55 : 0.18); blur(0);
+  card(100, 30, 40, 156, 20, 1);
+  var top = 158 - 108 * max(0.04, f);
+  rg(118, 164, 30, [0xf4621f, 0xf4621f], [0.35 * f, 0.0], [0, 1]); circle(118, 164, 30, -1, 1);
+  box(113, 42, 10, 120, 5, dark ? 0x17181c : 0xe8e6e2, 1);
+  lg(113, 0, 123, 0, [0xfb8a45, 0xec4a10], [1, 1], [0, 1]);
+  box(114.5, top, 7, 164 - top, 3.5, -1, 1);
+  rg(114, 160, 22, [0xfb8a45, 0xec4a10], [1, 1], [0, 1]); circle(118, 165, 13, -1, 1);
+  for (var i = 0; i < 13; i++) { line(i % 5 == 0 ? 127 : 130, 48 + i * 8, 136, 48 + i * 8, i % 5 == 0 ? ink() : soft(), i % 5 == 0 ? 0.9 : 0.6, 1.4); }
+  var show = p >= 0 ? cl((p - 0.96) * 25, 0, 1) : cl((c - 1.8) / 0.4, 0, 1) * (1 - cl((c - 2.9) / 0.2, 0, 1));
+  if (show > 0) {
+    var k = pop(show);
+    save(); move(178, 62); zoom(k, k);
+    box(0 - 24, 0 - 13, 52, 26, 13, dark ? 0xf1f1f3 : 0x1d1b1e, 1);
+    poly([0 - 23, 0 - 5, 0 - 31, 0, 0 - 23, 5], dark ? 0xf1f1f3 : 0x1d1b1e, 1);
+    sans(t1, 2, 0, 12, dark ? 0x1d1b1e : 0xffffff, 1, 1);
+    restore();
+    rays(180, 62, 34, p >= 0 ? 0.0 : (c - 1.9) / 0.8, 7);
+  }
+  message(214);
+}
+function d_doctor(){
+  card(62, 16, 116, 180, 20, 1);
+  box(108, 22, 24, 4, 2, soft(), 0.35);
+  for (var i = 0; i < 3; i++) {
+    var v = mod(t * 0.55 + i / 3, 1.0);
+    ring(120, 76, 31 + v * 24, 0xf4621f, 0.55 * (1 - v), 1.4);
+  }
+  circle(120, 76, 31, 0xfdd9c1, 1);
+  save(); clipCircle(120, 76, 31);
+  var nod = sin(t * 1.6) * 1.2;
+  oval(120, 113, 28, 24, 0xfbfaf8, 1);
+  poly([111, 90, 129, 90, 120, 104], 0xe2e0dc, 1);
+  curve(108, 91, 108, 104, 112, 108, 114, 112, 0xee5327, 1, 2.4);
+  curve(132, 91, 132, 104, 128, 108, 126, 112, 0xee5327, 1, 2.4);
+  box(115, 82 + nod, 10, 11, 4, 0xe29a72, 1);
+  oval(120, 72 + nod, 13, 15, 0xedab82, 1);
+  smooth([106, 68 + nod, 108, 57 + nod, 120, 53 + nod, 134, 56 + nod, 134, 68 + nod, 128, 63 + nod, 116, 64 + nod, 108, 63 + nod], 0x231d1c, 1);
+  circle(115, 73 + nod, 1.3, 0x231d1c, mod(t, 3.2) > 3.05 ? 0.15 : 1.0);
+  circle(125, 73 + nod, 1.3, 0x231d1c, mod(t, 3.2) > 3.05 ? 0.15 : 1.0);
+  restore();
+  sans(t1, 120, 124, 12.5, ink(), 1, 1);
+  sans(t2, 120, 140, 9.5, soft(), 1, 0);
+  for (var d = 0; d < 3; d++) { circle(112 + d * 8, 154, 2.2, 0xf4621f, 0.25 + 0.75 * (floor(mod(t * 2.5, 3.0)) == d ? 1 : 0)); }
+  var beat = 0.5 + 0.5 * sin(t * 4);
+  blur(8); circle(120, 173, 16 + beat * 4, 0xf4621f, 0.45); blur(0);
+  rg(116, 168, 24, [0xfb8a45, 0xec4a10], [1, 1], [0, 1]); circle(120, 173, 14, -1, 1);
+  box(113, 168.5, 10, 9, 2, 0xffffff, 1); poly([123.5, 171, 128, 168.5, 128, 177.5, 123.5, 175], 0xffffff, 1);
+  message(214);
+}
+function d_centrifuge(){
+  blur(9); oval(120, 184, 62, 7, 0x000000, dark ? 0.5 : 0.16); blur(0);
+  card(46, 34, 148, 148, 40, 1);
+  circle(120, 108, 58, 0x1d1b1e, 1);
+  ring(120, 108, 58, dark ? 0x55565e : 0x1d1b1e, 1, 1);
+  circle(120, 108, 50, dark ? 0x2c2d33 : 0xe6e2dc, 1);
+  var angle = t * 5.5 - cos(t * 1.25) * 4.4;
+  var speed = 5.5 + 5.5 * sin(t * 1.25);
+  var smear = cl((speed - 5) / 6, 0, 1);
+  for (var i = 0; i < 6; i++) {
+    var an = angle + i * pi / 3;
+    if (smear > 0) { arc(120, 108, 39, an - smear * 0.75, smear * 0.75, 0xf4621f, 0.38 * smear, 10); }
+    save(); move(120, 108); turn(an);
+    line(8, 0, 30, 0, 0xffffff, 0.9, 9);
+    box(16, 0 - 5, 17, 10, 4, 0xfb8a45, 1);
+    rg(38, 0 - 3, 14, [0xfb8a45, 0xec4a10], [1, 1], [0, 1]); circle(41, 0, 7, -1, 1);
+    restore();
+  }
+  knob(120, 108, 13);
+  circle(176, 52, 3.4, 0xf4621f, 0.35 + 0.65 * abs(sin(t * (1 + speed * 0.4))));
+  message(214);
+}
+function d_cross(){
+  blur(9); oval(120, 184, 58, 7, 0x000000, dark ? 0.5 : 0.16); blur(0);
+  card(52, 40, 136, 136, 34, 1);
+  lg(0, 52, 0, 164, [dark ? 0x17181c : 0xe3e0da, dark ? 0x26272d : 0xfbfaf8], [1, 1], [0, 1]);
+  box(64, 52, 112, 112, 22, -1, 1);
+  var c = phase(2.8);
+  var join = ease((c - 0.5) / 0.6) * (1 - ease((c - 2.0) / 0.55));
+  var turnBy = ease((c - 0.4) / 0.75) * pi / 2;
+  var d = lerp(36, 28, join);
+  var glow = cl((c - 1.05) / 0.25, 0, 1) * (1 - cl((c - 1.8) / 0.3, 0, 1));
+  if (glow > 0) { rg(120, 108, 62, [0xf4621f, 0xf4621f], [0.45 * glow, 0.0], [0, 1]); circle(120, 108, 62, -1, 1); }
+  save(); move(120, 108); turn(turnBy);
+  for (var i = 0; i < 4; i++) {
+    var an = i * pi / 2;
+    var x = cos(an) * d;
+    var y = sin(an) * d;
+    lg(x - 14, y - 14, x + 14, y + 14, [0xfb8a45, 0xec4a10], [1, 1], [0, 1]);
+    box(x - 14, y - 14, 28, 28, lerp(8, 5, join), -1, 1);
+  }
+  if (join > 0.5) { box(0 - 15, 0 - 15, 30, 30, 2, 0xf4621f, cl(join * 2 - 1, 0, 1)); }
+  restore();
+  rays(120, 108, 70, (c - 1.1) / 0.6, 8);
+  message(214);
+}
+function d_breathe(){
+  var b = p >= 0 ? p : 0.5 - 0.5 * cos(t * 1.15);
+  blur(10); oval(120, 188, 60, 7, 0x000000, dark ? 0.45 : 0.13); blur(0);
+  card(44, 34, 152, 152, 76, 1);
+  lg(0, 44, 0, 176, [dark ? 0x1a1b1f : 0xe6e3de, dark ? 0x27282e : 0xfcfbf9], [1, 1], [0, 1]);
+  circle(120, 110, 66, -1, 1);
+  ring(120, 110, 25 + 36 * b, 0xf4621f, 0.35, 1.2);
+  for (var i = 0; i < 6; i++) {
+    var an = i * pi / 3 + t * 0.25 + b * 0.9 - pi / 2;
+    circle(120 + cos(an) * (7 + 20 * b), 110 + sin(an) * (7 + 20 * b), 13 + 13 * b, 0xf4792f, 0.4);
+  }
+  circle(120, 110, 7 + 2 * b, 0xffffff, 1);
+  var rising = sin(t * 1.15) >= 0;
+  sans(t3 != '' ? t3 : (rising ? 'Breathe in' : 'Breathe out'), 120, 214, 12, soft(), 1, 0);
+}
+function d_watch(){
+  var c = phase(4.2);
+  var f = p >= 0 ? p : ease((c - 0.3) / 2.5);
+  var strap = dark ? 0x3b3a3d : 0xdcd6cf;
+  blur(9); oval(126, 188, 44, 8, 0x000000, dark ? 0.5 : 0.14); blur(0);
+  box(98, 8, 44, 62, 8, strap, 1); box(98, 150, 44, 54, 8, strap, 1);
+  circle(120, 194, 2.4, soft(), 0.7);
+  box(164, 84, 8, 24, 4, 0xf4621f, 1); box(164, 116, 6, 16, 3, soft(), 0.6);
+  card(72, 52, 96, 112, 30, 1);
+  box(81, 61, 78, 94, 22, 0x1e1b20, 1);
+  ring(120, 108, 28, 0xffffff, 0.1, 6);
+  var start = 0 - pi / 2;
+  if (f > 0.005) {
+    lg(120, 80, 120, 136, [0xfb9a55, 0xec4a10], [1, 1], [0, 1]);
+    arc(120, 108, 28, start, pi * 2 * min(f, 0.999), -1, 1, 6);
+    circle(120 + cos(start + pi * 2 * f) * 28, 108 + sin(start + pi * 2 * f) * 28, 2.6, 0xffffff, 1);
+  }
+  var full = f >= 0.995;
+  if (!full) {
+    var step = floor(mod(t * 2.4, 2.0));
+    foot(114, 104, 0 - 1, step == 0 ? 1.0 : 0.4);
+    foot(127, 106, 1, step == 1 ? 1.0 : 0.4);
+  } else {
+    tick(120, 108, 14, p >= 0 ? 1.0 : cl((c - 2.9) / 0.6, 0, 1));
+  }
+  rays(120, 108, 30, p >= 0 ? 0.0 : (c - 2.8) / 0.7, 8);
+  message(220);
+}
+
+const LIST=[['HeartMonitor','heart',{val:72,t3:'Checking your vitals...'}],
+['PillPop','pills',{t3:'Preparing your medicines...'}],
+['DnaSpin','dna',{t3:'Analysing your sample...'}],
+['SyringeFill','syringe',{t3:'Getting your dose ready...'}],
+['Thermometer','thermo',{t1:'98.6°',t3:'Taking your temperature...'}],
+['DoctorCall','doctor',{t1:'Dr. Mehta',t2:'General physician',t3:'Connecting you...'}],
+['Centrifuge','centrifuge',{t3:'Running your tests...'}],
+['CrossBuild','cross',{t3:'Loading your records...'}],
+['BreatheBloom','breathe',{t3:''}],
+['WatchRing','watch',{t3:'Counting your steps...'}]];
+const items=LIST.map(([label,key,vals],i)=>{const cell=document.createElement('div');cell.className='cell';const c=document.createElement('canvas');c.setAttribute('role','img');c.setAttribute('aria-label',label);
+ const n=document.createElement('small');n.textContent=label.replace(/([a-z])([A-Z])/g,'$1 $2');cell.append(c,n);document.getElementById('grid').appendChild(cell);return {c,key,vals,t:i*.4,draw:eval('d_'+key)}});
+const BG=[()=>dark?'#121214':'#e9e7e1',()=>dark?'#1b2233':'#ffffff',()=>'linear-gradient(135deg,#ff8a5b,#b45cff 50%,#2fb8e6)'];
+function theme(){const b=document.body;b.style.background=BG[bgi]();b.style.color=dark?'#fff':'#14161c'}
+document.getElementById('th').onclick=()=>{dark=!dark;theme()};document.getElementById('bg').onclick=()=>{bgi=(bgi+1)%3;theme()};theme();
+function render(o){const c=o.c,w=c.clientWidth||240;if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(w*dpr*232/240)}
+ g=c.getContext('2d');const k=c.width/240;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,0,0);px=k;g.filter='none';
+ t=o.t;p=-1;({t1='',t2='',t3='',val=0}=o.vals);o.draw()}
+let prevT;function loop(n){const dt=max(0,min(.05,(n-(prevT??n))/1000));prevT=n;for(const o of items){o.t+=dt;const r=o.c.getBoundingClientRect();if(r.bottom>-40&&r.top<innerHeight+40)render(o)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Healthcare loaders</title><style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,Roboto,sans-serif;min-height:100vh;padding:18px 10px 40px}
+h1{font-size:20px;text-align:center}.top{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}.top button{font:700 13px inherit;border:0;border-radius:99px;padding:10px 16px;background:rgba(127,127,127,.22);color:inherit;cursor:pointer}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:auto}.cell{border:1px solid rgba(127,127,127,.22);border-radius:18px;padding:6px 4px 10px;text-align:center;min-width:0}.cell small{display:block;font-size:11px;font-weight:700;opacity:.65}
+canvas{display:block;width:100%;aspect-ratio:240/232}
+</style></head><body><h1>10 Healthcare loaders</h1><div class="top"><button id="th">Light / Dark</button><button id="bg">Background badlo</button></div><div id="grid"></div>
+<script>
+/*PEN*/
+/*ART*/
+const LIST=[/*LIST*/];
+const items=LIST.map(([label,key,vals],i)=>{const cell=document.createElement('div');cell.className='cell';const c=document.createElement('canvas');c.setAttribute('role','img');c.setAttribute('aria-label',label);
+ const n=document.createElement('small');n.textContent=label.replace(/([a-z])([A-Z])/g,'$1 $2');cell.append(c,n);document.getElementById('grid').appendChild(cell);return {c,key,vals,t:i*.4,draw:eval('d_'+key)}});
+const BG=[()=>dark?'#121214':'#e9e7e1',()=>dark?'#1b2233':'#ffffff',()=>'linear-gradient(135deg,#ff8a5b,#b45cff 50%,#2fb8e6)'];
+function theme(){const b=document.body;b.style.background=BG[bgi]();b.style.color=dark?'#fff':'#14161c'}
+document.getElementById('th').onclick=()=>{dark=!dark;theme()};document.getElementById('bg').onclick=()=>{bgi=(bgi+1)%3;theme()};theme();
+function render(o){const c=o.c,w=c.clientWidth||240;if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(w*dpr*232/240)}
+ g=c.getContext('2d');const k=c.width/240;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,0,0);px=k;g.filter='none';
+ t=o.t;p=-1;({t1='',t2='',t3='',val=0}=o.vals);o.draw()}
+let prevT;function loop(n){const dt=max(0,min(.05,(n-(prevT??n))/1000));prevT=n;for(const o of items){o.t+=dt;const r=o.c.getBoundingClientRect();if(r.bottom>-40&&r.top<innerHeight+40)render(o)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
